@@ -83,26 +83,28 @@
 
 
   #bg { position: fixed; inset: 0; z-index: -1; background: var(--bg); overflow: hidden; }
-  #bg .layer {
-    position: absolute; inset: -40px;
-    background-size: cover; background-position: center;
-    opacity: 0; transition: opacity 0.9s;
-    filter: blur(var(--blur, 24px)) brightness(0.55);
-  }
+  #bg .layer { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s; }
   #bg .layer.on { opacity: 1; }
+  /* ::before = dark blurred fill behind; ::after = the artwork itself */
+  #bg .layer::before, #bg .layer::after {
+    content: ""; position: absolute;
+    background-image: var(--art); background-position: center; background-repeat: no-repeat;
+  }
+  #bg .layer::before { inset: -40px; background-size: cover; filter: blur(28px) brightness(0.45); }
+  #bg .layer::after  { inset: 0; background-size: cover; filter: blur(var(--blur, 0px)) brightness(0.6); }
   #bg::after { content: ""; position: absolute; inset: 0;
-    background: linear-gradient(rgba(16,24,32,.35), rgba(16,24,32,.6)); }
-  body[data-bg="soft"] { --blur: 1.5px; }
-  body[data-bg="blur"] { --blur: 12px; }
+    background: linear-gradient(rgba(16,24,32,.3), rgba(16,24,32,.55)); }
+  body[data-bg="fit"]   #bg .layer::after { background-size: contain; }
+  body[data-bg="soft"]  { --blur: 1.5px; }
+  body[data-bg="blur"]  { --blur: 12px; }
   body[data-bg="sharp"] { --blur: 0px; }
-  body[data-bg="sharp"] #bg .layer { inset: 0; }
   body[data-bg="off"] #bg .layer { display: none; }
   body[data-bg="off"] #bg::after { display: none; }
 
   @media (prefers-reduced-motion: reduce) { #lyrics p, #bg .layer { transition: none; } }
 </style>
 </head>
-<body data-bg="soft">
+<body data-bg="fit">
 
 <div id="bg" aria-hidden="true"><div class="layer" id="bgA"></div><div class="layer" id="bgB"></div></div>
 
@@ -118,7 +120,7 @@
   <button id="earlier" title="Show lines earlier">Earlier</button>
   <span id="offsetLabel">Sync 0.0 s</span>
   <button id="later" title="Show lines later">Later</button>
-  <button id="bgMode">Background: soft art</button>
+  <button id="bgMode">Background: fit to screen</button>
   <button id="fullscreen">Full screen</button>
   <button id="logout">Log out</button>
 </footer>
@@ -214,14 +216,14 @@ async function handleCallback() {
 
 /* ---------- Album art background ---------- */
 
-const BG_MODES = [["soft", "soft art"], ["blur", "blurred art"], ["sharp", "sharp art"], ["off", "off"]];
-let bgIndex = Math.max(0, BG_MODES.findIndex(m => m[0] === LS.getItem("bgmode2")));
+const BG_MODES = [["fit", "fit to screen"], ["soft", "fills screen"], ["blur", "fills, blurred"], ["sharp", "fills, sharp"], ["off", "off"]];
+let bgIndex = Math.max(0, BG_MODES.findIndex(m => m[0] === LS.getItem("bgmode3")));
 let layerOn = 0;
 
 function applyBgMode() {
   document.body.dataset.bg = BG_MODES[bgIndex][0];
   $("bgMode").textContent = "Background: " + BG_MODES[bgIndex][1];
-  LS.setItem("bgmode2", BG_MODES[bgIndex][0]);
+  LS.setItem("bgmode3", BG_MODES[bgIndex][0]);
 }
 $("bgMode").onclick = () => { bgIndex = (bgIndex + 1) % BG_MODES.length; applyBgMode(); };
 
@@ -231,7 +233,7 @@ function setBackground(url) {
   img.onload = () => {            // wait for the image so the crossfade doesn't flash
     const layers = [$("bgA"), $("bgB")];
     const next = layers[1 - layerOn];
-    next.style.backgroundImage = 'url("' + url + '")';
+    next.style.setProperty("--art", 'url("' + url + '")');
     next.classList.add("on");
     layers[layerOn].classList.remove("on");
     layerOn = 1 - layerOn;
