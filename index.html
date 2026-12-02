@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotify Lyrics</title>
+<style>
+  :root {
+    --bg: #101820;
+    --ink: #f2efe6;
+    --dim: #5f6c78;
+    --accent: #7fb7be;
+    --panel: #18232e;
+    --err: #e8a598;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #now { padding: 20px 28px 8px; min-height: 76px; }
+  #title { font-size: 1.15rem; font-weight: 600; }
+  #artist { font-size: 0.95rem; color: var(--accent); margin-top: 2px; }
+  #status { font-size: 0.85rem; color: #aab6c0; margin-top: 4px; }
+  #now { text-shadow: 0 1px 10px rgba(0,0,0,.7); }
+
+  #lyrics {
+    flex: 1;
+    overflow-y: auto;
+    padding: 38vh 28px;
+    scrollbar-width: none;
+    text-align: center;
+  }
+  #lyrics::-webkit-scrollbar { display: none; }
+  #lyrics p {
+    margin: 0 auto 0.7em;
+    max-width: 22em;
+    font-size: clamp(1.6rem, 4.2vw, 3.1rem);
+    line-height: 1.2;
+    font-weight: 650;
+    opacity: 0.4;
+    text-shadow: 0 2px 20px rgba(0,0,0,.7);
+    transition: opacity 0.25s;
+  }
+  #lyrics p.near { opacity: 0.68; }
+  #lyrics p.current { opacity: 1; }
+  #lyrics.plain p { opacity: 0.85; font-size: 1.3rem; font-weight: 500; margin-bottom: 0.4em; }
+
+  #controls {
+    display: flex; gap: 10px; align-items: center; justify-content: center;
+    padding: 10px; background: rgba(24,35,46,.8); font-size: 0.9rem; position: relative;
+  }
+  button {
+    background: transparent; color: var(--ink); border: 1px solid var(--dim);
+    border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #offsetLabel { min-width: 5.5em; text-align: center; color: #aab6c0; }
+
+  #setup {
+    position: fixed; inset: 0; background: var(--bg); z-index: 5;
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  #setup.show { display: flex; }
+  #setup .box { max-width: 34rem; width: 100%; }
+  #setup h1 { font-size: 1.6rem; margin: 0 0 12px; }
+  #setup p { color: #b9c2ca; line-height: 1.5; }
+  #setup label { display: block; margin: 18px 0 6px; font-weight: 600; }
+  #setup input {
+    width: 100%; padding: 10px; font: inherit; color: var(--ink);
+    background: var(--panel); border: 1px solid var(--dim); border-radius: 6px;
+  }
+  code { background: var(--panel); padding: 2px 6px; border-radius: 4px; user-select: all; }
+  #setupError { color: var(--err); margin-top: 12px; min-height: 1.4em; }
+  #loginBtn { margin-top: 16px; background: var(--accent); color: #0b1219; border: 0; font-weight: 700; padding: 10px 18px; }
+
+
+  #bg { position: fixed; inset: 0; z-index: -1; background: var(--bg); overflow: hidden; }
+  #bg .layer {
+    position: absolute; inset: -40px;
+    background-size: cover; background-position: center;
+    opacity: 0; transition: opacity 0.9s;
+    filter: blur(var(--blur, 24px)) brightness(0.55);
+  }
+  #bg .layer.on { opacity: 1; }
+  #bg::after { content: ""; position: absolute; inset: 0;
+    background: linear-gradient(rgba(16,24,32,.35), rgba(16,24,32,.6)); }
+  body[data-bg="sharp"] { --blur: 0px; }
+  body[data-bg="sharp"] #bg .layer { inset: 0; }
+  body[data-bg="off"] #bg .layer { display: none; }
+  body[data-bg="off"] #bg::after { display: none; }
+
+  @media (prefers-reduced-motion: reduce) { #lyrics p, #bg .layer { transition: none; } }
+</style>
+</head>
+<body data-bg="blur">
+
+<div id="bg" aria-hidden="true"><div class="layer" id="bgA"></div><div class="layer" id="bgB"></div></div>
+
+<header id="now">
+  <div id="title">Waiting for Spotify</div>
+  <div id="artist"></div>
+  <div id="status"></div>
+</header>
+
+<section id="lyrics" aria-label="Lyrics"></section>
+
+<footer id="controls">
+  <button id="earlier" title="Show lines earlier">Earlier</button>
+  <span id="offsetLabel">Sync 0.0 s</span>
+  <button id="later" title="Show lines later">Later</button>
+  <button id="bgMode">Background: blurred art</button>
+  <button id="fullscreen">Full screen</button>
+  <button id="logout">Log out</button>
+</footer>
+
+<div id="setup" role="dialog" aria-labelledby="setupTitle">
+  <div class="box">
+    <h1 id="setupTitle">Connect to Spotify</h1>
+    <p>In your Spotify developer dashboard, open your app's settings and add this exact redirect URI, then save:</p>
+    <p><code id="redirectShow"></code></p>
+    <label for="clientId">Client ID</label>
+    <input id="clientId" autocomplete="off" spellcheck="false">
+    <button id="loginBtn">Log in with Spotify</button>
+    <div id="setupError"></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const LS = window.localStorage;
+const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
+const SCOPE = "user-read-playback-state";
+const POLL_MS = 5000;
+
+const S = {
+  id: null, lines: [], plain: "",
+  progress: 0, fetchedAt: 0, playing: false,
+  offset: parseFloat(LS.getItem("offset") || "0"), idx: -1, nextPoll: POLL_MS
+};
+
+/* ---------- Auth (Authorization Code with PKCE) ---------- */
+
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf)))
+  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+function showSetup(msg) {
+  $("redirectShow").textContent = REDIRECT;
+  $("clientId").value = LS.getItem("cid") || "";
+  $("setupError").textContent = msg || "";
+  $("setup").classList.add("show");
+}
+
+async function login() {
+  const cid = $("clientId").value.trim();
+  if (!cid) { $("setupError").textContent = "Enter your Client ID first."; return; }
+  LS.setItem("cid", cid);
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  LS.setItem("verifier", verifier);
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  const p = new URLSearchParams({
+    client_id: cid, response_type: "code", redirect_uri: REDIRECT, scope: SCOPE,
+    code_challenge_method: "S256", code_challenge: challenge
+  });
+  location.href = "https://accounts.spotify.com/authorize?" + p;
+}
+
+async function tokenRequest(params) {
+  const r = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params)
+  });
+  if (!r.ok) throw new Error("Token request failed (" + r.status + ")");
+  const j = await r.json();
+  LS.setItem("access", j.access_token);
+  LS.setItem("expires", String(Date.now() + j.expires_in * 1000));
+  if (j.refresh_token) LS.setItem("refresh", j.refresh_token);
+  return j.access_token;
+}
+
+async function getToken() {
+  const access = LS.getItem("access");
+  if (access && Number(LS.getItem("expires")) - Date.now() > 60000) return access;
+  const refresh = LS.getItem("refresh");
+  if (!refresh) return null;
+  return tokenRequest({ grant_type: "refresh_token", refresh_token: refresh, client_id: LS.getItem("cid") });
+}
+
+async function handleCallback() {
+  const q = new URLSearchParams(location.search);
+  if (!q.has("code") && !q.has("error")) return;
+  history.replaceState({}, "", REDIRECT);
+  if (q.has("error")) { showSetup("Spotify said: " + q.get("error")); return; }
+  try {
+    await tokenRequest({
+      grant_type: "authorization_code", code: q.get("code"), redirect_uri: REDIRECT,
+      client_id: LS.getItem("cid"), code_verifier: LS.getItem("verifier")
+    });
+  } catch (e) { showSetup(e.message); }
+}
+
+
+/* ---------- Album art background ---------- */
+
+const BG_MODES = [["blur", "blurred art"], ["sharp", "sharp art"], ["off", "off"]];
+let bgIndex = Math.max(0, BG_MODES.findIndex(m => m[0] === LS.getItem("bgmode")));
+let layerOn = 0;
+
+function applyBgMode() {
+  document.body.dataset.bg = BG_MODES[bgIndex][0];
+  $("bgMode").textContent = "Background: " + BG_MODES[bgIndex][1];
+  LS.setItem("bgmode", BG_MODES[bgIndex][0]);
+}
+$("bgMode").onclick = () => { bgIndex = (bgIndex + 1) % BG_MODES.length; applyBgMode(); };
+
+function setBackground(url) {
+  if (!url) return;
+  const img = new Image();
+  img.onload = () => {            // wait for the image so the crossfade doesn't flash
+    const layers = [$("bgA"), $("bgB")];
+    const next = layers[1 - layerOn];
+    next.style.backgroundImage = 'url("' + url + '")';
+    next.classList.add("on");
+    layers[layerOn].classList.remove("on");
+    layerOn = 1 - layerOn;
+  };
+  img.src = url;
+}
+
+/* ---------- Lyrics ---------- */
+
+function parseLRC(text) {
+  const out = [];
+  for (const raw of text.split("\n")) {
+    const stamps = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+    if (!stamps.length) continue;
+    const line = raw.replace(/\[[^\]]*\]/g, "").trim() || "♪";
+    for (const m of stamps) out.push({ t: Number(m[1]) * 60 + Number(m[2]), text: line });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+async function fetchLyrics(item) {
+  const artist = item.artists[0].name;
+  const base = "https://lrclib.net/api/";
+  const get = new URLSearchParams({
+    track_name: item.name, artist_name: artist, album_name: item.album.name,
+    duration: Math.round(item.duration_ms / 1000)
+  });
+  let r = await fetch(base + "get?" + get);
+  if (r.ok) return r.json();
+
+  // Fallback: looser search with remaster/live suffixes stripped.
+  const clean = item.name.replace(/\s*[-(\[].*(remaster|live|version|mono|stereo|mix).*$/i, "");
+  r = await fetch(base + "search?" + new URLSearchParams({ track_name: clean, artist_name: artist }));
+  if (!r.ok) return null;
+  const list = await r.json();
+  return list.find(x => x.syncedLyrics) || list[0] || null;
+}
+
+async function loadLyrics(item) {
+  setBackground(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
+  S.id = item.id; S.lines = []; S.plain = ""; S.idx = -1;
+  $("title").textContent = item.name;
+  $("artist").textContent = item.artists.map(a => a.name).join(", ");
+  $("status").textContent = "Looking for lyrics…";
+  $("lyrics").innerHTML = ""; $("lyrics").className = "";
+  let data = null;
+  try { data = await fetchLyrics(item); } catch (e) { $("status").textContent = "Lyrics lookup failed: " + e.message; return; }
+  if (S.id !== item.id) return; // song changed while we were fetching
+
+  if (data && data.syncedLyrics) {
+    S.lines = parseLRC(data.syncedLyrics);
+    $("status").textContent = "Synced lyrics from LRCLIB";
+    renderLines();
+  } else if (data && data.plainLyrics) {
+    S.plain = data.plainLyrics;
+    $("status").textContent = "Only unsynced lyrics found";
+    $("lyrics").className = "plain";
+    $("lyrics").innerHTML = S.plain.split("\n").map(l => "<p>" + esc(l) + "</p>").join("");
+    $("lyrics").scrollTop = 0;
+  } else {
+    $("status").textContent = "No lyrics found for this song";
+  }
+}
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function renderLines() {
+  $("lyrics").innerHTML = S.lines.map((l, i) => `<p data-i="${i}">${esc(l.text)}</p>`).join("");
+  $("lyrics").scrollTop = 0;
+}
+
+/* ---------- Spotify polling ---------- */
+
+function idle(msg) {
+  S.playing = false;
+  if (S.id) { S.id = null; S.lines = []; $("lyrics").innerHTML = ""; $("artist").textContent = ""; }
+  $("title").textContent = msg;
+  $("status").textContent = "";
+}
+
+async function poll() {
+  let delay = POLL_MS;
+  try {
+    const token = await getToken();
+    if (!token) { showSetup(); return; }
+    const r = await fetch("https://api.spotify.com/v1/me/player/currently-playing", {
+      headers: { Authorization: "Bearer " + token }
+    });
+    if (r.status === 204) idle("Nothing playing");
+    else if (r.status === 401) LS.removeItem("access");
+    else if (r.status === 429) delay = (Number(r.headers.get("Retry-After")) || 10) * 1000;
+    else if (r.ok) {
+      const j = await r.json();
+      if (!j.item || j.currently_playing_type !== "track") idle("Not a song");
+      else {
+        S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing;
+        if (j.item.id !== S.id) loadLyrics(j.item);
+      }
+    } else $("status").textContent = "Spotify error " + r.status;
+  } catch (e) {
+    $("status").textContent = "Error: " + e.message;
+  }
+  setTimeout(poll, delay);
+}
+
+/* ---------- Display loop ---------- */
+
+function positionSec() {
+  const ms = S.progress + (S.playing ? performance.now() - S.fetchedAt : 0);
+  return ms / 1000 + S.offset;
+}
+
+function frame() {
+  if (S.lines.length) {
+    const pos = positionSec();
+    let idx = -1;
+    for (let i = 0; i < S.lines.length; i++) { if (S.lines[i].t <= pos) idx = i; else break; }
+    if (idx !== S.idx) {
+      S.idx = idx;
+      const ps = $("lyrics").children;
+      for (let i = 0; i < ps.length; i++) {
+        ps[i].className = i === idx ? "current" : (Math.abs(i - idx) === 1 ? "near" : "");
+      }
+      const el = idx >= 0 ? ps[idx] : null;
+      if (el) {
+        const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+      }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Controls ---------- */
+
+function setOffset(v) {
+  S.offset = Math.round(v * 100) / 100;
+  LS.setItem("offset", String(S.offset));
+  $("offsetLabel").textContent = "Sync " + (S.offset > 0 ? "+" : "") + S.offset.toFixed(2) + " s";
+}
+$("earlier").onclick = () => setOffset(S.offset + 0.25);  // lines appear sooner
+$("later").onclick = () => setOffset(S.offset - 0.25);
+$("fullscreen").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+$("logout").onclick = () => { ["access", "refresh", "expires"].forEach(k => LS.removeItem(k)); location.reload(); };
+$("loginBtn").onclick = login;
+
+let wake = null;
+async function keepAwake() {
+  try { if ("wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
+
+(async function start() {
+  setOffset(S.offset);
+  applyBgMode();
+  keepAwake();
+  await handleCallback();
+  if (!LS.getItem("refresh")) { showSetup(); return; }
+  poll();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
