@@ -72,6 +72,27 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
   #actions svg { display: block; }
+  #queueBtn { margin-top: 12px; align-self: flex-start; min-height: 44px; padding: 8px 22px; border-radius: 22px; }
+
+  /* Up-next drawer, slides over the lyrics side */
+  #queuePanel {
+    display: none; position: fixed; top: 0; right: 0; bottom: var(--bpad, 0px); width: 520px; max-width: 92vw; z-index: 7;
+    flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856;
+    box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none;
+  }
+  #queuePanel.show { display: flex; }
+  #queueHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #queueHead h2 { flex: 1; margin: 0; font-size: 1.3rem; }
+  #queueHead button { min-height: 44px; padding: 6px 14px; }
+  #queueList { flex: 1; overflow-y: auto; padding: 6px 0 16px; }
+  .qlabel { padding: 10px 16px 4px; font-size: 0.8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+  .qrow { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
+  .qrow .n { width: 1.6em; flex: none; text-align: right; color: #7f8e9b; font-size: 0.9rem; }
+  .qrow img, .qrow .noart { width: 46px; height: 46px; flex: none; border-radius: 6px; background: #223040; object-fit: cover; }
+  .qrow .t { min-width: 0; }
+  .qrow b, .qrow small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qrow b { font-weight: 650; }
+  .qrow small { color: #aab6c0; font-size: 0.85rem; margin-top: 2px; }
   #playBtn { width: 62px; height: 62px; background: var(--ink); color: #0b1219; border-color: var(--ink); }
   #likeBtn[aria-pressed="true"] { color: #1ed760; border-color: #1ed760; }
   #prog { align-items: center; gap: 10px; font-size: 0.8rem; color: #aab6c0; margin-top: 14px; max-width: 38vh; }
@@ -223,6 +244,7 @@
   <button id="earlier" title="Show lines earlier">Earlier</button>
   <span id="offsetLabel">Sync 0.0 s</span>
   <button id="later" title="Show lines later">Later</button>
+  <button id="mapsBtn" title="Open Google Maps">Maps</button>
   <button id="moreBtn" aria-expanded="false">More</button>
   <div id="more">
     <button id="layoutBtn">Layout: split</button>
@@ -256,11 +278,21 @@
       <button id="playBtn" aria-label="Play"></button>
       <button id="nextBtn" aria-label="Next song"></button>
     </div>
+    <button id="queueBtn" aria-expanded="false">Queue</button>
     <div id="status"></div>
     <div id="net"></div>
   </aside>
   <section id="lyrics" aria-label="Lyrics"></section>
 </main>
+
+<aside id="queuePanel" aria-label="Up next">
+  <div id="queueHead">
+    <h2>Up next</h2>
+    <button id="queueRefresh" aria-label="Refresh queue">Refresh</button>
+    <button id="queueClose" aria-label="Close queue">&times;</button>
+  </div>
+  <div id="queueList"></div>
+</aside>
 
 
 <div id="setup" role="dialog" aria-labelledby="setupTitle">
@@ -511,6 +543,7 @@ async function loadLyrics(item) {
   setBackground(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
   S.id = item.id; S.lines = []; S.plain = ""; S.idx = -1; S.mood = null; applyMoodMotion();
   S.liked = null; renderHeart(); checkLiked(item.id);
+  if (queueOpen) refreshQueue();
   $("title").textContent = item.name;
   $("artist").textContent = item.artists.map(a => a.name).join(", ");
   $("status").textContent = "Looking for lyrics…";
@@ -818,6 +851,69 @@ $("results").addEventListener("click", e => {
   if (row) playUri(row.getAttribute("data-uri"));
 });
 document.addEventListener("click", e => { if (!$("searchWrap").contains(e.target)) closeResults(); });
+
+/* ---------- Google Maps launcher ---------- */
+
+// Opens the Google Maps app on the device running this page. Falls back to maps.google.com if the app isn't there.
+function openMaps() {
+  const web = "https://www.google.com/maps";
+  const ua = navigator.userAgent || "";
+  if (/Android/i.test(ua)) {
+    location.href = "intent://www.google.com/maps#Intent;scheme=https;package=com.google.android.apps.maps;" +
+      "S.browser_fallback_url=" + encodeURIComponent(web) + ";end";
+  } else if (/iPhone|iPad|iPod/i.test(ua)) {
+    location.href = "comgooglemaps://";
+    setTimeout(() => { if (document.visibilityState === "visible") location.href = web; }, 1500);
+  } else {
+    window.open(web, "_blank");
+  }
+}
+$("mapsBtn").onclick = openMaps;
+
+/* ---------- Queue ---------- */
+
+let queueOpen = false, queueSeq = 0;
+
+function queueRow(t, n) {
+  const imgs = (t.album && t.album.images) || t.images || [];
+  const img = imgs.length ? imgs[imgs.length - 1].url : "";     // smallest picture
+  const by = t.artists ? t.artists.map(a => a.name).join(", ") : (t.show ? t.show.name : "");
+  return '<div class="qrow">' + (n ? '<span class="n">' + n + '</span>' : '') +
+    (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="noart"></div>') +
+    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(by) + '</small></span></div>';
+}
+
+async function refreshQueue() {
+  const box = $("queueList");
+  const seq = ++queueSeq;
+  box.innerHTML = '<div class="resMsg">Loading…</div>';
+  try {
+    const r = await api("GET", "/me/player/queue");
+    if (seq !== queueSeq || !r) return;
+    if (!r.ok) { box.innerHTML = '<div class="resMsg">Couldn\'t load the queue (Spotify error ' + r.status + ').</div>'; return; }
+    const j = await r.json();
+    if (seq !== queueSeq) return;
+    const items = (j.queue || []).filter(t => t && t.name);
+    let html = "";
+    if (j.currently_playing && j.currently_playing.name) html += '<div class="qlabel">Now playing</div>' + queueRow(j.currently_playing, 0);
+    html += '<div class="qlabel">Next up</div>';
+    html += items.length ? items.map((t, i) => queueRow(t, i + 1)).join("") : '<div class="resMsg">Nothing queued after this song.</div>';
+    box.innerHTML = html;
+  } catch (e) {
+    if (seq === queueSeq) box.innerHTML = '<div class="resMsg">No connection. Tap Refresh to try again.</div>';
+  }
+}
+
+function setQueue(open) {
+  queueOpen = open;
+  $("queuePanel").classList.toggle("show", open);
+  $("queueBtn").setAttribute("aria-expanded", String(open));
+  if (open) refreshQueue();
+}
+$("queueBtn").onclick = () => setQueue(!queueOpen);
+$("queueClose").onclick = () => setQueue(false);
+$("queueRefresh").onclick = refreshQueue;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && queueOpen) setQueue(false); });
 
 /* ---------- Controls ---------- */
 
