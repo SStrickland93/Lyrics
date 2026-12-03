@@ -67,6 +67,8 @@
   .res span.t { min-width: 0; }
   .res b, .res small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .resMsg { padding: 16px; color: #aab6c0; }
+  #startBtn { margin-top: 10px; min-height: 48px; padding: 8px 24px; border-radius: 24px; }
+  #startBtn[hidden] { display: none; }
   #actions { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
   #actions button {
     width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 50%;
@@ -354,6 +356,7 @@
       </div>
     </div>
     <div id="title">Waiting for Spotify</div>
+    <button id="startBtn" hidden>Start Spotify</button>
     <div id="artist"></div>
     <div id="prog">
       <span id="tElapsed">0:00</span>
@@ -708,6 +711,7 @@ async function loadLyrics(item) {
   S.id = item.id; S.lines = []; S.plain = ""; S.idx = -1; S.mood = null; applyMoodMotion();
   S.adj = 0; statusToken++; statusSaved = null; armTap(false);
   histRecord(item);
+  $("startBtn").hidden = true;
   loadVolume();
   S.liked = null; renderHeart(); checkLiked(item.id);
   if (queueOpen) refreshQueue();
@@ -762,6 +766,7 @@ function idle(msg) {
   if (S.id) { S.id = null; S.lines = []; $("lyrics").innerHTML = ""; $("artist").textContent = ""; }
   $("title").textContent = msg;
   $("status").textContent = "";
+  $("startBtn").hidden = false;
 }
 
 let pollTimer = null, polling = false;
@@ -801,6 +806,33 @@ async function poll() {
   polling = false;
   schedulePoll(offline ? 3000 : delay);   // retry sooner while offline
 }
+
+// "Start Spotify": when nothing is playing, ask Spotify to resume on the phone (or whichever device was used last).
+// This can't open the app itself. It only works while Spotify is still running somewhere, so say so if not.
+let startBusy = false;
+async function startSpotify() {
+  if (startBusy) return;
+  startBusy = true; const btn = $("startBtn"); btn.disabled = true; btn.textContent = "Starting…";
+  const fail = msg => tempStatus(msg, 8000);
+  try {
+    const r = await api("GET", "/me/player/devices");
+    if (!r) return;
+    if (!r.ok) { await actionError(r); return; }
+    const list = ((await r.json()).devices || []).filter(d => d && d.id && !d.is_restricted);
+    if (!list.length) { fail("Spotify isn't running on any device. Open Spotify on your iPhone, then tap Start Spotify again."); return; }
+    const dev = list.find(d => d.is_active) || list.find(d => /smartphone|tablet/i.test(d.type || "")) || list[0];
+    let t = await api("PUT", "/me/player", null, { device_ids: [dev.id], play: true });
+    if (t && !t.ok && t.status !== 403) {
+      t = await api("PUT", "/me/player/play", { device_id: dev.id });       // plain resume as a second try
+    }
+    if (!t) return;
+    if (t.ok) { tempStatus("Starting on " + (dev.name || "your device") + "…", 4000); schedulePoll(1200); }
+    else if (t.status === 404) fail("Spotify couldn't find anything to resume. Press play in Spotify on your iPhone once.");
+    else await actionError(t);
+  } catch (e) { fail("No connection. Couldn't start Spotify."); }
+  finally { startBusy = false; btn.disabled = false; btn.textContent = "Start Spotify"; }
+}
+$("startBtn").onclick = startSpotify;
 
 /* ---------- Display loop ---------- */
 
