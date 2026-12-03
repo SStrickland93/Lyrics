@@ -174,6 +174,7 @@
   #lyrics p.d2 { opacity: 0.45; filter: blur(1px); }
   #lyrics p.d3 { opacity: 0.32; filter: blur(2px); }
   #lyrics p.current { opacity: 1; }
+  #lyrics.arming p { cursor: pointer; outline: 1px dashed rgba(255,255,255,.3); outline-offset: 4px; border-radius: 8px; }
   #lyrics.plain p { opacity: 0.85; font-size: 1.3rem; font-weight: 500; margin-bottom: 0.4em; }
 
   #controls {
@@ -293,6 +294,7 @@
 <nav id="controls" aria-label="Display controls">
   <button id="karaoke">Karaoke: off</button>
   <button id="bgMode">Background: fit to screen</button>
+  <button id="syncBtn" title="Re-sync the lyrics to the song">Sync lyrics</button>
   <button id="earlier" title="Show lines earlier">Earlier</button>
   <span id="offsetLabel">Sync 0.0 s</span>
   <button id="later" title="Show lines later">Later</button>
@@ -641,6 +643,7 @@ async function loadLyrics(item) {
   setArt(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
   setBackground(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
   S.id = item.id; S.lines = []; S.plain = ""; S.idx = -1; S.mood = null; applyMoodMotion();
+  S.adj = 0; statusToken++; statusSaved = null; armTap(false);
   histRecord(item);
   S.liked = null; renderHeart(); checkLiked(item.id);
   if (queueOpen) refreshQueue();
@@ -720,6 +723,7 @@ async function poll() {
       else {
         S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing; renderPlay();
         S.duration = j.item.duration_ms / 1000;
+        if (S.recenter) { S.recenter = false; S.idx = -2; }
         if (j.item.id !== S.id) loadLyrics(j.item);
       }
     } else $("status").textContent = "Spotify error " + r.status;
@@ -740,7 +744,7 @@ function rawSec() {
   const ms = S.progress + (S.playing ? performance.now() - S.fetchedAt : 0);
   return S.duration ? Math.min(ms / 1000, S.duration) : ms / 1000;
 }
-function positionSec() { return rawSec() + S.offset; }
+function positionSec() { return rawSec() + S.offset + (S.adj || 0); }
 
 const fmtTime = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 
@@ -1264,6 +1268,54 @@ $("histList").addEventListener("click", e => {
   playUri("spotify:track:" + row.getAttribute("data-id"));      // play it again
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && histOpen) setHist(false); });
+
+/* ---------- Sync lyrics button ---------- */
+
+// Step 1: ask Spotify where the song is right now and put the highlighted line back in the middle.
+// Step 2: for 10 seconds every lyric line is tappable. Tap the one being sung and the lyrics are
+// shifted so that line becomes "now". The shift lasts for this song only.
+let statusToken = 0, statusSaved = null, tapUntil = 0, tapTimer = null;
+
+function tempStatus(text, ms) {
+  const token = ++statusToken;
+  if (statusSaved === null) statusSaved = $("status").textContent;
+  $("status").textContent = text;
+  setTimeout(() => {
+    if (token === statusToken) { $("status").textContent = statusSaved; statusSaved = null; }
+  }, ms);
+}
+
+function armTap(on) {
+  clearTimeout(tapTimer);
+  tapUntil = on ? performance.now() + 10000 : 0;
+  $("lyrics").classList.toggle("arming", on);
+  $("syncBtn").textContent = on ? "Tap a line…" : "Sync lyrics";
+  if (on) tapTimer = setTimeout(() => armTap(false), 10000);
+}
+
+function syncLyrics() {
+  resyncNow();                         // fetch Spotify's position right now
+  S.recenter = true; S.idx = -2;       // and re-centre the current line as soon as it arrives
+  if (!S.lines.length) {
+    tempStatus(S.plain ? "These lyrics have no timing, so there is nothing to sync." : "No lyrics to sync yet.", 4000);
+    return;
+  }
+  armTap(true);
+  tempStatus("Position refreshed. Still off? Tap the line being sung right now.", 10000);
+}
+
+$("syncBtn").onclick = syncLyrics;
+$("lyrics").addEventListener("click", e => {
+  if (!tapUntil || performance.now() > tapUntil) return;
+  const row = e.target.closest ? e.target.closest("p[data-i]") : null;
+  if (!row) return;
+  const line = S.lines[Number(row.getAttribute("data-i"))];
+  if (!line) return;
+  S.adj = line.t - (rawSec() + S.offset);    // make the tapped line the current one
+  S.idx = -2;
+  armTap(false);
+  tempStatus("Synced to that line. Use Earlier or Later to fine-tune.", 4000);
+});
 
 /* ---------- Controls ---------- */
 
