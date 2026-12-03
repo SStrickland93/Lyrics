@@ -215,6 +215,7 @@
   }
   #more { display: none; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 8px; }
   #more.show { display: flex; }
+  #controls button { min-height: 54px; padding: 10px 18px; }
   #controls button, #controls span { margin: 3px; }
   button {
     background: rgba(255,255,255,.1); color: var(--ink); border: 2px solid #8fa3b3;
@@ -331,6 +332,7 @@
 <nav id="controls" aria-label="Display controls">
   <button id="karaoke">Karaoke: off</button>
   <button id="bgMode">Background: fit to screen</button>
+  <button id="layoutBtn" title="Switch between the split and centered layouts">Layout: split</button>
   <button id="syncBtn" title="Re-sync the lyrics to the song">Sync lyrics</button>
   <button id="earlier" title="Show lines earlier">Earlier</button>
   <span id="offsetLabel">Sync 0.0 s</span>
@@ -338,7 +340,6 @@
   <button id="mapsBtn" title="Open Google Maps">Maps</button>
   <button id="moreBtn" aria-expanded="false">More</button>
   <div id="more">
-    <button id="layoutBtn">Layout: split</button>
     <button id="fullscreen">Full screen</button>
     <button id="padLess" title="Use more of the screen">Bottom margin −</button>
     <span id="padLabel">0 px</span>
@@ -1912,6 +1913,13 @@ $("lyrics").addEventListener("click", e => {
 
 // Some car radios draw the browser taller than what's visible. This lifts the page's bottom edge
 // (in 20 px steps) until the lyrics are centred in the visible area. Remembered per device.
+// Safety net: if the layout ever gets stuck, open the page with ?reset on the end of the address to clear the layout and bottom margin.
+try {
+  if (/[?&]reset\b/.test(location.search)) {
+    ["layout", "bpad"].forEach(k => LS.removeItem(k));
+    history.replaceState(null, "", location.pathname);
+  }
+} catch (e) {}
 let bpad = parseInt(LS.getItem("bpad") || "0", 10) || 0;
 function applyPad() {
   document.body.style.setProperty("--bpad", bpad + "px");
