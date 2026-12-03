@@ -141,6 +141,10 @@
   #qrCaption { text-align: center; font-weight: 650; font-size: 1.1rem; overflow-wrap: anywhere; }
   #jamHelp { text-align: center; color: #aab6c0; line-height: 1.5; font-size: 0.95rem; max-width: 30em; }
   #jamHelp.err { color: var(--err); }
+  #jamSync { text-align: center; color: #8fa3b3; font-size: 0.85rem; line-height: 1.4; max-width: 30em; }
+  #jamSync:empty { display: none; }
+  #jamSync button { min-height: 40px; margin-top: 6px; padding: 4px 14px; }
+  #jamPaste { min-height: 50px; padding: 0 16px; flex: none; }
   #jamForm { display: flex; gap: 8px; width: 100%; }
   #jamInput {
     flex: 1; min-width: 0; height: 50px; padding: 0 16px; font: inherit; color: var(--ink);
@@ -458,11 +462,13 @@
     <div id="qrBox" hidden><canvas id="qrCanvas" aria-label="QR code"></canvas></div>
     <div id="qrCaption"></div>
     <div id="jamHelp"></div>
+    <div id="jamSync"></div>
     <div id="jamForm" hidden>
+      <button id="jamPaste">Paste link</button>
       <input id="jamInput" type="url" placeholder="Paste the Jam link" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Jam invite link">
       <button id="jamShow">Show QR</button>
     </div>
-    <button id="jamChange" hidden>Use a different link</button>
+    <button id="jamChange" hidden>Paste a new link</button>
     <button id="jamDebug">Debug: show raw Spotify data</button>
     <div id="jamDumpNote"></div>
     <pre id="jamDump" hidden></pre>
@@ -488,7 +494,7 @@ window.addEventListener("error", e => { $("status").textContent = "Script error:
 window.addEventListener("unhandledrejection", e => { $("status").textContent = "Error: " + ((e.reason && e.reason.message) || e.reason); });
 const LS = window.localStorage;
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
-const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read";
+const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read playlist-read-private playlist-modify-private";
 const POLL_MS = 5000;
 
 const S = {
@@ -1180,8 +1186,96 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && queueOpen)
 
 // Spotify doesn't let apps start a Jam or read its invite link, so you paste the link here once
 // (copy it from Spotify's Invite screen) and this page shows it as a QR code for passengers to scan.
-let jamOpen = false, jamMode = "jam", jamLink = "";
-try { jamLink = LS.getItem("jamLink") || ""; } catch (e) {}
+let jamOpen = false, jamMode = "jam", jamLink = "", jamAt = 0, jamTimer = null;
+try { jamLink = LS.getItem("jamLink") || ""; jamAt = Number(LS.getItem("jamAt")) || 0; } catch (e) {}
+
+/* ---------- Jam link sync between devices ----------
+   Spotify has no Jam API, so the phone and the radio pass the link through a private playlist in your own
+   Spotify account called "Lyrics Jam Link". The phone writes the link into its description; the radio reads it. */
+
+const JAM_BOX_NAME = "Lyrics Jam Link";
+let jamBoxId = "", jamBoxMissAt = 0;
+try { jamBoxId = LS.getItem("jamBoxId") || ""; } catch (e) {}
+function jamErr(code) { const e = new Error(code); e.code = code; return e; }
+function jamSyncNote(text, withLogin) {
+  const n = $("jamSync"); n.textContent = text || "";
+  if (text && withLogin) {
+    const b = document.createElement("button"); b.textContent = "Log in again";
+    b.onclick = () => showSetup("Log in again to let this page keep the Jam link in sync between your phone and the radio.");
+    n.appendChild(document.createElement("br")); n.appendChild(b);
+  }
+}
+
+async function jamBoxFind(create) {
+  if (jamBoxId) return jamBoxId;
+  if (!create && Date.now() - jamBoxMissAt < 4000) return null;      // recently looked and it wasn't there
+  for (let off = 0; off < 200; off += 50) {
+    const r = await api("GET", "/me/playlists", { limit: "50", offset: String(off) });
+    if (!r) throw jamErr("login");
+    if (r.status === 401 || r.status === 403) throw jamErr("perm");
+    if (!r.ok) throw jamErr("err");
+    const items = (await r.json()).items || [];
+    const hit = items.find(x => x && x.name === JAM_BOX_NAME);
+    if (hit) { jamBoxId = hit.id; try { LS.setItem("jamBoxId", jamBoxId); } catch (e) {} return jamBoxId; }
+    if (items.length < 50) break;
+  }
+  if (!create) { jamBoxMissAt = Date.now(); return null; }
+  const body = { name: JAM_BOX_NAME, description: "", public: false };
+  let r = await api("POST", "/me/playlists", null, body);
+  if (r && (r.status === 404 || r.status === 405)) {                    // older route needs your user id
+    const me = await api("GET", "/me");
+    if (me && me.ok) { const u = await me.json(); r = await api("POST", "/users/" + encodeURIComponent(u.id) + "/playlists", null, body); }
+  }
+  if (!r) throw jamErr("login");
+  if (r.status === 401 || r.status === 403) throw jamErr("perm");
+  if (!r.ok) throw jamErr("err");
+  jamBoxId = (await r.json()).id;
+  try { LS.setItem("jamBoxId", jamBoxId); } catch (e) {}
+  return jamBoxId;
+}
+
+function jamBoxForget() { jamBoxId = ""; try { LS.removeItem("jamBoxId"); } catch (e) {} }
+
+async function jamMailWrite(link, ts, retried) {
+  const id = await jamBoxFind(true);
+  const r = await api("PUT", "/playlists/" + encodeURIComponent(id), null, { description: link + " " + ts });
+  if (!r) throw jamErr("login");
+  if (r.status === 404 && !retried) { jamBoxForget(); return jamMailWrite(link, ts, true); }   // playlist was deleted
+  if (r.status === 401 || r.status === 403) throw jamErr("perm");
+  if (!r.ok) throw jamErr("err");
+}
+
+async function jamMailRead() {
+  const id = await jamBoxFind(false);
+  if (!id) return null;
+  let r = await api("GET", "/playlists/" + encodeURIComponent(id), { fields: "description" });
+  if (r && r.status === 400) r = await api("GET", "/playlists/" + encodeURIComponent(id));
+  if (!r) throw jamErr("login");
+  if (r.status === 404) { jamBoxForget(); return null; }
+  if (r.status === 401 || r.status === 403) throw jamErr("perm");
+  if (!r.ok) throw jamErr("err");
+  const d = (await r.json()).description || "";
+  const t = document.createElement("textarea"); t.innerHTML = d;       // Spotify stores descriptions HTML-escaped
+  const m = /^(\S+)\s+(\d{10,})\s*$/.exec(t.value.trim());
+  return m ? { link: m[1], ts: Number(m[2]) } : null;
+}
+
+// Radio side: pick up a newer link that the phone sent.
+async function jamPull() {
+  try {
+    const m = await jamMailRead();
+    if (m && m.ts > jamAt && m.link !== jamLink) {
+      jamLink = m.link; jamAt = m.ts;
+      try { LS.setItem("jamLink", jamLink); LS.setItem("jamAt", String(jamAt)); } catch (e) {}
+      if (jamOpen && jamMode === "jam") renderJam();
+    }
+    if (jamOpen) jamSyncNote(jamLink ? "Synced with your Spotify account." : "");
+  } catch (e) {
+    if (!jamOpen) return;
+    if (e.code === "perm") jamSyncNote("This page needs one more Spotify permission to sync the Jam link between devices.", true);
+    else jamSyncNote("Couldn't check for a new Jam link right now.");
+  }
+}
 
 function drawQR(text) {
   const qr = new QRGen.QRCode(-1, QRGen.Level.M);
@@ -1214,11 +1308,13 @@ function renderJam() {
     } else jamMsg("Play a song first, then this will show its code.");
   } else if (jamLink) {
     link = jamLink; caption = "Scan to join the Jam";
-    jamMsg("If the Jam has ended, use a different link.");
+    const old = jamAt && Date.now() - jamAt > 8 * 3600 * 1000;
+    jamMsg(jamAt ? "Link saved " + agoText(jamAt) + ". " + (old ? "That may be an old Jam. Paste the new link if you started another one." : "If you started a new Jam, paste the new link.")
+                 : "If the Jam has ended, paste a new link.", !!old);
     $("jamChange").hidden = false;
   } else {
     $("jamForm").hidden = false;
-    jamMsg("Start a Jam in Spotify (in CarPlay: Now Playing, then Queue and Jam), tap Invite, copy the link, and paste it here.");
+    jamMsg("Start a Jam in Spotify, tap Invite, and copy the link. Then tap Paste link here on your phone. The radio picks it up on its own.");
   }
   if (!link) return;
   try { drawQR(link); $("qrBox").hidden = false; $("qrCaption").textContent = caption; }
@@ -1233,18 +1329,44 @@ function setJam(open) {
   if (open && showOpen) setShow(false);
   $("jamPanel").classList.toggle("show", open);
   $("jamBtn").setAttribute("aria-expanded", String(open));
-  if (open) renderJam();
+  clearInterval(jamTimer); jamTimer = null;
+  if (open) { renderJam(); jamPull(); jamTimer = setInterval(() => { if (jamMode === "jam") jamPull(); }, 6000); }
 }
 
-function saveJam() {
-  const v = $("jamInput").value.trim();
-  if (!/^https:\/\/[^\/\s]*spotify[^\/\s]*\//i.test(v)) { jamMsg("That doesn't look like a Spotify link. It should start with https:// and contain spotify.", true); return; }
+// Take the link from whatever was pasted: just the link, or a whole share message that contains it.
+function jamExtract(text) {
+  const all = String(text || "").match(/https?:\/\/[^\s<>"']+/g) || [];
+  const hit = all.map(u => u.replace(/[.,;:!?)\]]+$/, "")).find(u => /^https:\/\/[^\/\s]*spotify[^\/\s]*\//i.test(u));
+  return hit || "";
+}
+
+async function jamAccept(v) {
+  if (!v) { jamMsg("I couldn't find a Spotify link in that. Copy the invite link from Spotify and try again.", true); return; }
   if (/[^\x20-\x7e]/.test(v)) { jamMsg("That link has characters I can't put in a QR code.", true); return; }
-  jamLink = v;
-  try { LS.setItem("jamLink", v); } catch (e) {}
+  jamLink = v; jamAt = Date.now();
+  try { LS.setItem("jamLink", v); LS.setItem("jamAt", String(jamAt)); } catch (e) {}
   $("jamInput").value = "";
   renderJam();
+  jamSyncNote("Sending to your other devices…");
+  try { await jamMailWrite(v, jamAt); jamSyncNote("Sent. The radio will update within a few seconds."); }
+  catch (e) {
+    if (e.code === "perm") jamSyncNote("Saved here, but this page needs one more Spotify permission to send it to the radio.", true);
+    else jamSyncNote("Saved here, but couldn't send it to your other devices. Check the connection and paste it again.");
+  }
 }
+
+async function jamPasteFromClipboard() {
+  let text = "";
+  try { text = await navigator.clipboard.readText(); }
+  catch (e) {
+    $("jamForm").hidden = false;
+    jamMsg("This browser wouldn't let me read the clipboard. Paste the link into the box and tap Show QR.", true);
+    return;
+  }
+  await jamAccept(jamExtract(text));
+}
+
+function saveJam() { jamAccept(jamExtract($("jamInput").value)); }
 
 $("jamBtn").onclick = () => setJam(!jamOpen);
 $("jamClose").onclick = () => setJam(false);
@@ -1252,10 +1374,8 @@ $("tabJam").onclick = () => { jamMode = "jam"; renderJam(); };
 $("tabSong").onclick = () => { jamMode = "song"; renderJam(); };
 $("jamShow").onclick = saveJam;
 $("jamInput").addEventListener("keydown", e => { if (e.key === "Enter") saveJam(); });
-$("jamChange").onclick = () => {
-  jamLink = ""; try { LS.removeItem("jamLink"); } catch (e) {}
-  renderJam(); $("jamInput").focus();
-};
+$("jamChange").onclick = jamPasteFromClipboard;
+$("jamPaste").onclick = jamPasteFromClipboard;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && jamOpen) setJam(false); });
 
 // Debug helper: shows what Spotify's API returns right now, so we can see whether an active Jam shows up in it.
