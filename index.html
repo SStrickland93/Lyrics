@@ -77,15 +77,29 @@
   #sideBtns button { min-height: 44px; padding: 8px 22px; border-radius: 22px; }
 
   /* Up-next drawer, slides over the lyrics side */
-  #queuePanel, #jamPanel, #histPanel, #topPanel {
+  #queuePanel, #jamPanel, #histPanel, #topPanel, #showPanel {
     display: none; position: fixed; top: 0; right: 0; bottom: var(--bpad, 0px); width: 520px; max-width: 92vw; z-index: 7;
     flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856;
     box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none;
   }
-  #queuePanel.show, #jamPanel.show, #histPanel.show, #topPanel.show { display: flex; }
-  #queueHead, #jamHead, #histHead, #topHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
-  #queueHead h2, #jamHead h2, #histHead h2, #topHead h2 { flex: 1; margin: 0; font-size: 1.3rem; }
-  #queueHead button, #jamHead button, #histHead button, #topHead button { min-height: 44px; padding: 6px 14px; }
+  #queuePanel.show, #jamPanel.show, #histPanel.show, #topPanel.show, #showPanel.show { display: flex; }
+  #queueHead, #jamHead, #histHead, #topHead, #showHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #queueHead h2, #jamHead h2, #histHead h2, #topHead h2, #showHead h2 { flex: 1; margin: 0; font-size: 1.3rem; }
+  #queueHead button, #jamHead button, #histHead button, #topHead button, #showHead button { min-height: 44px; padding: 6px 14px; }
+  #showSetup { padding: 10px 16px 0; display: none; flex-direction: column; gap: 8px; }
+  #showSetup.show { display: flex; }
+  #showSetup label { font-size: 0.85rem; color: #aab6c0; }
+  #showSetup input, #showSetup select { min-height: 44px; padding: 6px 10px; font-size: 1rem; border-radius: 8px; border: 1px solid #3a4856; background: #0e151c; color: #fff; width: 100%; box-sizing: border-box; }
+  #showSetup .row { display: flex; gap: 8px; }
+  #showSetup button { min-height: 44px; padding: 6px 16px; }
+  #showNote { padding: 8px 16px 0; color: #aab6c0; font-size: 0.85rem; line-height: 1.4; }
+  #showNote:empty { display: none; }
+  #showNote button { min-height: 40px; margin-top: 6px; padding: 4px 14px; }
+  #showList { flex: 1; overflow-y: auto; padding: 6px 0 16px; }
+  a.srow { text-decoration: none; color: inherit; }
+  .srow .date { flex: none; width: 58px; text-align: center; line-height: 1.1; }
+  .srow .date b { display: block; font-size: 1.5rem; }
+  .srow .date small { display: block; text-transform: uppercase; letter-spacing: .05em; color: #8fd3ff; margin: 0; }
   #topTabs, #topKinds { display: flex; gap: 8px; padding: 10px 16px 0; }
   #topKinds { padding-top: 12px; }
   #topTabs button, #topKinds button { flex: 1; min-height: 44px; padding: 6px 8px; border-radius: 22px; }
@@ -350,6 +364,7 @@
       <button id="volBtn" aria-expanded="false">Volume</button>
       <button id="histBtn" aria-expanded="false">History</button>
       <button id="topBtn" aria-expanded="false">Top 10</button>
+      <button id="showBtn" aria-expanded="false">Shows</button>
     </div>
     <div id="status"></div>
     <div id="net"></div>
@@ -393,6 +408,27 @@
   </div>
   <div id="topNote"></div>
   <div id="topList"></div>
+</aside>
+
+<aside id="showPanel" aria-label="Shows near you">
+  <div id="showHead">
+    <h2>Shows near you</h2>
+    <button id="showGear" aria-label="Change location or key">Settings</button>
+    <button id="showRefresh" aria-label="Refresh shows">Refresh</button>
+    <button id="showClose" aria-label="Close shows">&times;</button>
+  </div>
+  <div id="showSetup">
+    <label for="tmKey">Ticketmaster API key (free at developer.ticketmaster.com)</label>
+    <input id="tmKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row">
+      <div style="flex:1"><label for="tmZip">ZIP code</label><input id="tmZip" type="text" inputmode="numeric" maxlength="5" autocomplete="off"></div>
+      <div style="flex:1"><label for="tmRadius">Distance</label>
+        <select id="tmRadius"><option value="25">25 miles</option><option value="50">50 miles</option><option value="100">100 miles</option><option value="200">200 miles</option></select></div>
+    </div>
+    <button id="tmSave">Save and search</button>
+  </div>
+  <div id="showNote"></div>
+  <div id="showList"></div>
 </aside>
 
 <aside id="jamPanel" aria-label="Listening party">
@@ -1047,6 +1083,7 @@ function setQueue(open) {
   if (open && volOpen) setVol(false);
   if (open && histOpen) setHist(false);
   if (open && topOpen) setTop(false);
+  if (open && showOpen) setShow(false);
   $("queuePanel").classList.toggle("show", open);
   $("queueBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshQueue();
@@ -1111,6 +1148,7 @@ function setJam(open) {
   if (open && volOpen) setVol(false);
   if (open && histOpen) setHist(false);
   if (open && topOpen) setTop(false);
+  if (open && showOpen) setShow(false);
   $("jamPanel").classList.toggle("show", open);
   $("jamBtn").setAttribute("aria-expanded", String(open));
   if (open) renderJam();
@@ -1190,7 +1228,7 @@ function queueVolume(v) { clearTimeout(volTimer); volTimer = setTimeout(() => se
 
 function setVol(open) {
   volOpen = open;
-  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); }
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); if (showOpen) setShow(false); }
   $("volPanel").classList.toggle("show", open);
   $("volBtn").setAttribute("aria-expanded", String(open));
   if (open) loadVolume();
@@ -1209,7 +1247,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && volOpen) s
 // one extra permission) and a local list this page keeps itself (works straight away, only sees songs
 // that were playing while this page was open).
 let histOpen = false, histSeq = 0;
-var topOpen = false;
+var topOpen = false, showOpen = false;
 const HIST_MAX = 100;
 
 function histLoadLocal() { try { return JSON.parse(LS.getItem("history") || "[]"); } catch (e) { return []; } }
@@ -1287,7 +1325,7 @@ async function refreshHistory() {
 
 function setHist(open) {
   histOpen = open;
-  if (open) { setQueue(false); setJam(false); setVol(false); setTop(false); }
+  if (open) { setQueue(false); setJam(false); setVol(false); setTop(false); setShow(false); }
   $("histPanel").classList.toggle("show", open);
   $("histBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshHistory();
@@ -1361,7 +1399,7 @@ async function refreshTop() {
 
 function setTop(open) {
   topOpen = open;
-  if (open) { setQueue(false); setJam(false); setVol(false); if (histOpen) setHist(false); }
+  if (open) { setQueue(false); setJam(false); setVol(false); if (histOpen) setHist(false); setShow(false); }
   $("topPanel").classList.toggle("show", open);
   $("topBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshTop();
@@ -1389,6 +1427,190 @@ $("topList").addEventListener("click", e => {
   playUri("spotify:track:" + row.getAttribute("data-id"));
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && topOpen) setTop(false); });
+
+/* ---------- Shows near you (Ticketmaster events for the artists you listen to) ---------- */
+
+let showSeq = 0;
+const SHOW_TTL = 12 * 3600 * 1000;               // reuse results for 12 hours (saves your daily API quota)
+const SHOW_MAX_ARTISTS = 30;
+
+const tm = {
+  key: () => (LS.getItem("tmKey") || "").trim(),
+  zip: () => (LS.getItem("tmZip") || "").trim(),
+  radius: () => LS.getItem("tmRadius") || "50"
+};
+
+function normName(n) { return String(n || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim(); }
+function sleepMs(ms) { return new Promise(r => setTimeout(r, ms)); }
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function showRows(events) {
+  return events.map(e => {
+    const parts = (e.date || "").split("-");
+    const mon = parts.length === 3 ? MONTHS[parseInt(parts[1], 10) - 1] || "" : "";
+    const day = parts.length === 3 ? String(parseInt(parts[2], 10)) : "?";
+    const where = [e.venue, e.city].filter(Boolean).join(", ");
+    return '<a class="hrow srow" target="_blank" rel="noopener" href="' + esc(e.url) + '">' +
+      '<span class="date"><small>' + esc(mon) + '</small><b>' + esc(day) + '</b></span>' +
+      (e.img ? '<img src="' + esc(e.img) + '" alt="">' : '<div class="noart"></div>') +
+      '<span class="t"><b>' + esc(e.artist) + '</b><small>' + esc(where) + (e.time ? ' · ' + esc(e.time) : '') + '</small></span></a>';
+  }).join("");
+}
+
+function tmFmtTime(t) {
+  const m = /^(\d{2}):(\d{2})/.exec(t || "");
+  if (!m) return "";
+  let h = parseInt(m[1], 10); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12;
+  return h + ":" + m[2] + " " + ap;
+}
+
+async function showTopArtists() {
+  const names = [], seen = {};
+  for (const range of ["medium_term", "short_term"]) {
+    const r = await api("GET", "/me/top/artists", { time_range: range, limit: "25" });
+    if (!r) return null;
+    if (r.status === 401 || r.status === 403) { const e = new Error("perm"); e.code = "perm"; throw e; }
+    if (!r.ok) continue;
+    const j = await r.json();
+    (j.items || []).forEach(a => {
+      const k = normName(a.name);
+      if (a.name && !seen[k]) { seen[k] = 1; names.push(a.name); }
+    });
+  }
+  return names.slice(0, SHOW_MAX_ARTISTS);
+}
+
+async function showFind(name, key, zip, radius) {
+  const q = new URLSearchParams({
+    apikey: key, keyword: name, classificationName: "music", countryCode: "US",
+    postalCode: zip, radius: radius, unit: "miles", size: "8", sort: "date,asc", locale: "*"
+  });
+  const r = await fetchT("https://app.ticketmaster.com/discovery/v2/events.json?" + q, null, 10000);
+  if (r.status === 401 || r.status === 403) { const e = new Error("key"); e.code = "key"; throw e; }
+  if (r.status === 429) { const e = new Error("rate"); e.code = "rate"; throw e; }
+  if (!r.ok) return [];
+  const j = await r.json();
+  const want = normName(name), out = [];
+  ((j._embedded && j._embedded.events) || []).forEach(ev => {
+    const atts = (ev._embedded && ev._embedded.attractions) || [];
+    const hit = atts.some(a => normName(a.name) === want);          // exact artist match, skips tribute acts
+    if (!hit) return;
+    const v = (ev._embedded && ev._embedded.venues && ev._embedded.venues[0]) || {};
+    const st = (ev.dates && ev.dates.start) || {};
+    const imgs = (ev.images || []).slice().sort((a, b) => (a.width || 0) - (b.width || 0));
+    out.push({
+      id: ev.id, artist: name, name: ev.name, url: ev.url,
+      date: st.localDate || "", time: tmFmtTime(st.localTime),
+      venue: v.name || "", city: (v.city && v.city.name) || "",
+      img: imgs.length ? imgs[0].url : ""
+    });
+  });
+  return out;
+}
+
+function showSetupOpen(open) {
+  $("showSetup").classList.toggle("show", open);
+  if (open) {
+    $("tmKey").value = tm.key(); $("tmZip").value = tm.zip(); $("tmRadius").value = tm.radius();
+  }
+}
+
+async function refreshShows(force) {
+  const seq = ++showSeq;
+  const list = $("showList"), note = $("showNote");
+  const key = tm.key(), zip = tm.zip(), radius = tm.radius();
+  note.textContent = "";
+  if (!key || !/^\d{5}$/.test(zip)) {
+    showSetupOpen(true); list.innerHTML = "";
+    note.textContent = "Enter your Ticketmaster key and ZIP code to see shows near you.";
+    return;
+  }
+  showSetupOpen(false);
+
+  const ck = "showsCache", cacheKey = zip + "|" + radius;
+  if (!force) {
+    try {
+      const c = JSON.parse(LS.getItem(ck) || "null");
+      if (c && c.k === cacheKey && Date.now() - c.t < SHOW_TTL) {
+        list.innerHTML = c.events.length ? showRows(c.events) : '<div class="resMsg">No upcoming shows found for your artists within ' + esc(radius) + ' miles.</div>';
+        note.textContent = c.events.length + " show" + (c.events.length === 1 ? "" : "s") + " within " + radius + " miles of " + zip + ". Checked " + agoText(c.t) + ".";
+        return;
+      }
+    } catch (e) {}
+  }
+
+  list.innerHTML = '<div class="resMsg">Looking up your top artists…</div>';
+  let names;
+  try { names = await showTopArtists(); }
+  catch (e) {
+    if (seq !== showSeq) return;
+    list.innerHTML = "";
+    if (e.code === "perm") {
+      note.textContent = "Log in again to let this page read your top artists. ";
+      const b = document.createElement("button"); b.textContent = "Log in again";
+      b.onclick = () => showSetup("Log in again to let this page read your Spotify top artists.");
+      note.appendChild(b);
+    } else note.textContent = "Couldn't reach Spotify. Try Refresh in a moment.";
+    return;
+  }
+  if (seq !== showSeq) return;
+  if (!names) return;
+  if (!names.length) { list.innerHTML = '<div class="resMsg">Spotify has no top artists for you yet.</div>'; return; }
+
+  const events = [], byId = {};
+  let failed = 0, fatal = "";
+  for (let i = 0; i < names.length; i++) {
+    if (seq !== showSeq) return;
+    list.innerHTML = '<div class="resMsg">Checking ' + (i + 1) + ' of ' + names.length + ' artists…</div>' + (events.length ? showRows(events.slice().sort((a, b) => a.date < b.date ? -1 : 1)) : "");
+    try {
+      const found = await showFind(names[i], key, zip, radius);
+      found.forEach(ev => { if (!byId[ev.id]) { byId[ev.id] = 1; events.push(ev); } });
+    } catch (e) {
+      if (e.code === "key" || e.code === "rate") { fatal = e.code; break; }
+      failed++;
+    }
+    await sleepMs(260);                                  // stay under Ticketmaster's 5 requests per second
+  }
+  if (seq !== showSeq) return;
+  events.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+
+  if (fatal === "key") {
+    list.innerHTML = ""; showSetupOpen(true);
+    note.textContent = "Ticketmaster rejected the API key. Check it and try again.";
+    return;
+  }
+  if (fatal === "rate") {
+    note.textContent = "Ticketmaster's daily limit was reached, so this list may be incomplete. Try again later.";
+  } else if (failed > names.length / 2) {
+    note.textContent = "Connection problems. Showing what loaded. Try Refresh.";
+  } else {
+    note.textContent = events.length + " show" + (events.length === 1 ? "" : "s") + " within " + radius + " miles of " + zip + ", from " + names.length + " of your top artists.";
+    try { LS.setItem(ck, JSON.stringify({ k: cacheKey, t: Date.now(), events: events })); } catch (e) {}
+  }
+  list.innerHTML = events.length ? showRows(events) : '<div class="resMsg">No upcoming shows found for your artists within ' + esc(radius) + ' miles.</div>';
+}
+
+function setShow(open) {
+  showOpen = open;
+  if (open) { setQueue(false); setJam(false); setVol(false); if (histOpen) setHist(false); if (topOpen) setTop(false); }
+  $("showPanel").classList.toggle("show", open);
+  $("showBtn").setAttribute("aria-expanded", String(open));
+  if (open) refreshShows(false);
+}
+
+$("showBtn").onclick = () => setShow(!showOpen);
+$("showClose").onclick = () => setShow(false);
+$("showRefresh").onclick = () => refreshShows(true);
+$("showGear").onclick = () => showSetupOpen(!$("showSetup").classList.contains("show"));
+$("tmSave").onclick = () => {
+  const key = $("tmKey").value.trim(), zip = $("tmZip").value.trim();
+  if (!key) { $("showNote").textContent = "Paste your Ticketmaster API key first."; return; }
+  if (!/^\d{5}$/.test(zip)) { $("showNote").textContent = "Enter a 5-digit US ZIP code."; return; }
+  LS.setItem("tmKey", key); LS.setItem("tmZip", zip); LS.setItem("tmRadius", $("tmRadius").value);
+  try { LS.removeItem("showsCache"); } catch (e) {}
+  refreshShows(true);
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape" && showOpen) setShow(false); });
 
 /* ---------- Sync lyrics button ---------- */
 
