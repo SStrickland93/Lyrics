@@ -37,6 +37,14 @@
     box-shadow: 0 12px 40px rgba(0,0,0,.55);
   }
   #artImg[hidden] { display: none; }
+  #actions { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+  #actions button {
+    width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  #actions svg { display: block; }
+  #playBtn { width: 62px; height: 62px; background: var(--ink); color: #0b1219; border-color: var(--ink); }
+  #likeBtn[aria-pressed="true"] { color: #1ed760; border-color: #1ed760; }
   #prog { align-items: center; gap: 10px; font-size: 0.8rem; color: #aab6c0; margin-top: 14px; max-width: 44vh; }
   #bar { flex: 1; height: 5px; background: rgba(255,255,255,.22); border-radius: 3px; overflow: hidden; }
   #barFill { display: block; height: 100%; width: 0; background: var(--ink); }
@@ -207,6 +215,10 @@
       <div id="bar"><i id="barFill"></i></div>
       <span id="tTotal">0:00</span>
     </div>
+    <div id="actions">
+      <button id="likeBtn" aria-pressed="false" aria-label="Add to Liked Songs"></button>
+      <button id="playBtn" aria-label="Play"></button>
+    </div>
     <div id="status"></div>
     <div id="net"></div>
   </aside>
@@ -232,7 +244,7 @@ window.addEventListener("error", e => { $("status").textContent = "Script error:
 window.addEventListener("unhandledrejection", e => { $("status").textContent = "Error: " + ((e.reason && e.reason.message) || e.reason); });
 const LS = window.localStorage;
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
-const SCOPE = "user-read-playback-state";
+const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify";
 const POLL_MS = 5000;
 
 const S = {
@@ -461,6 +473,7 @@ async function loadLyrics(item) {
   setArt(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
   setBackground(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
   S.id = item.id; S.lines = []; S.plain = ""; S.idx = -1; S.mood = null; applyMoodMotion();
+  S.liked = null; renderHeart(); checkLiked(item.id);
   $("title").textContent = item.name;
   $("artist").textContent = item.artists.map(a => a.name).join(", ");
   $("status").textContent = "Looking for lyrics…";
@@ -507,7 +520,7 @@ function renderLines() {
 /* ---------- Spotify polling ---------- */
 
 function idle(msg) {
-  S.playing = false;
+  S.playing = false; renderPlay();
   if (S.id) { S.id = null; S.lines = []; $("lyrics").innerHTML = ""; $("artist").textContent = ""; }
   $("title").textContent = msg;
   $("status").textContent = "";
@@ -534,7 +547,7 @@ async function poll() {
       const j = await r.json();
       if (!j.item || j.currently_playing_type !== "track") idle("Not a song");
       else {
-        S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing;
+        S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing; renderPlay();
         S.duration = j.item.duration_ms / 1000;
         if (j.item.id !== S.id) loadLyrics(j.item);
       }
@@ -545,7 +558,7 @@ async function poll() {
   }
   // If we haven't heard from Spotify for a while, say so.
   const offline = S.lastOk && performance.now() - S.lastOk > 12000;
-  $("net").textContent = offline ? "Connection lost. Lyrics keep running and will resync when it returns." : "";
+  if (performance.now() > (S.flashUntil || 0)) $("net").textContent = offline ? "Connection lost. Lyrics keep running and will resync when it returns." : "";
   polling = false;
   schedulePoll(offline ? 3000 : delay);   // retry sooner while offline
 }
@@ -606,6 +619,79 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+/* ---------- Play/pause and Liked Songs ---------- */
+
+const ICON = {
+  play: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+  heart: on => '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path ' +
+    (on ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"') +
+    ' d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>'
+};
+
+function renderPlay() {
+  $("playBtn").innerHTML = S.playing ? ICON.pause : ICON.play;
+  $("playBtn").setAttribute("aria-label", S.playing ? "Pause" : "Play");
+}
+function renderHeart() {
+  $("likeBtn").innerHTML = ICON.heart(!!S.liked);
+  $("likeBtn").setAttribute("aria-pressed", String(!!S.liked));
+  $("likeBtn").setAttribute("aria-label", S.liked ? "Remove from Liked Songs" : "Add to Liked Songs");
+}
+
+// Show a short message in the red line (the poll loop leaves it alone for a few seconds).
+function flash(msg) { $("net").textContent = msg; S.flashUntil = performance.now() + 6000; }
+
+async function api(method, path, query) {
+  const token = await getToken();
+  if (!token) { showSetup(); return null; }
+  const url = "https://api.spotify.com/v1" + path + (query ? "?" + new URLSearchParams(query) : "");
+  return fetchT(url, { method: method, headers: { Authorization: "Bearer " + token } });
+}
+
+async function actionError(r) {
+  let msg = "";
+  try { const j = await r.json(); msg = (j.error && j.error.message) || ""; } catch (e) {}
+  if (r.status === 403 && /scope/i.test(msg)) showSetup("These buttons need extra Spotify permissions. Log in again to allow them.");
+  else if (r.status === 403) flash(/premium/i.test(msg) ? "Spotify Premium is required for this button." : "Spotify refused: " + msg);
+  else if (r.status === 404) flash("No active Spotify device to control.");
+  else if (r.status === 429) flash("Spotify is busy, try again in a moment.");
+  else flash("Spotify error " + r.status + (msg ? ": " + msg : ""));
+}
+
+async function togglePlay() {
+  const wasPlaying = S.playing, pos = rawSec() * 1000;
+  S.progress = pos; S.fetchedAt = performance.now(); S.playing = !wasPlaying; renderPlay();   // update instantly
+  const undo = () => { S.progress = pos; S.fetchedAt = performance.now(); S.playing = wasPlaying; renderPlay(); };
+  try {
+    const r = await api("PUT", wasPlaying ? "/me/player/pause" : "/me/player/play");
+    if (r && r.ok) schedulePoll(1500);          // confirm with Spotify shortly
+    else { undo(); if (r) await actionError(r); }
+  } catch (e) { undo(); flash("No connection. Couldn't reach Spotify."); }
+}
+
+async function checkLiked(id) {
+  if (!id) return;
+  try {
+    const r = await api("GET", "/me/library/contains", { uris: "spotify:track:" + id });
+    if (r && r.ok) { const a = await r.json(); if (S.id === id) { S.liked = !!a[0]; renderHeart(); } }
+  } catch (e) { /* no connection or old permissions: leave the heart empty */ }
+}
+
+async function toggleLike() {
+  const id = S.id;
+  if (!id) return;
+  const want = !S.liked;
+  S.liked = want; renderHeart();                // update instantly
+  const undo = () => { if (S.id === id) { S.liked = !want; renderHeart(); } };
+  try {
+    const r = await api(want ? "PUT" : "DELETE", "/me/library", { uris: "spotify:track:" + id });
+    if (!r || !r.ok) { undo(); if (r) await actionError(r); }
+  } catch (e) { undo(); flash("No connection. Couldn't update Liked Songs."); }
+}
+$("playBtn").onclick = togglePlay;
+$("likeBtn").onclick = toggleLike;
+
 /* ---------- Controls ---------- */
 
 // Some car radios draw the browser taller than what's visible. This lifts the page's bottom edge
@@ -659,6 +745,8 @@ window.addEventListener("online", resyncNow);
   applyKaraoke();
   applyPad();
   applyLayout();
+  renderPlay();
+  renderHeart();
   keepAwake();
   await handleCallback();
   if (!LS.getItem("refresh")) { showSetup(); return; }
