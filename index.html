@@ -166,8 +166,12 @@
   #playBtn { width: 62px; height: 62px; background: var(--ink); color: #0b1219; border-color: var(--ink); }
   #likeBtn[aria-pressed="true"] { color: #1ed760; border-color: #1ed760; }
   #prog { align-items: center; gap: 10px; font-size: 0.8rem; color: #aab6c0; margin-top: 14px; max-width: 38vh; }
-  #bar { flex: 1; height: 5px; background: rgba(255,255,255,.22); border-radius: 3px; overflow: hidden; }
-  #barFill { display: block; height: 100%; width: 0; background: var(--ink); }
+  /* The bar is tall so it's easy to hit with a finger; the visible track is the thin line inside it. */
+  #bar { flex: 1; position: relative; height: 36px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  #bar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: rgba(255,255,255,.22); }
+  #barFill { display: block; position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; width: 0; border-radius: 3px; background: var(--ink); }
+  #barFill::after { content: ""; position: absolute; right: -9px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: inherit; box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
+  #bar.drag #barFill::after { width: 24px; height: 24px; margin-top: -12px; right: -12px; }
 
   #lyrics {
     flex: 1;
@@ -351,9 +355,9 @@
     </div>
     <div id="title">Waiting for Spotify</div>
     <div id="artist"></div>
-    <div id="prog" aria-hidden="true">
+    <div id="prog">
       <span id="tElapsed">0:00</span>
-      <div id="bar"><i id="barFill"></i></div>
+      <div id="bar" role="slider" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barFill"></i></div>
       <span id="tTotal">0:00</span>
     </div>
     <div id="actions">
@@ -810,7 +814,7 @@ const fmtTime = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padSt
 
 // Progress bar and clock, redrawn only when they visibly change.
 function updateProgress() {
-  if (!S.duration) return;
+  if (!S.duration || S.seeking) return;
   const t = rawSec();
   const label = fmtTime(t);
   if (label !== S.lastClock) {
@@ -952,6 +956,54 @@ async function skipNext() {
 $("restartBtn").innerHTML = ICON.restart;
 $("nextBtn").innerHTML = ICON.next;
 $("restartBtn").onclick = restartSong;
+
+// Drag or tap the progress bar to jump to that part of the song.
+function seekFrac(e) {
+  const r = $("bar").getBoundingClientRect();
+  const f = r.width > 0 ? (e.clientX - r.left) / r.width : 0;
+  return Math.max(0, Math.min(1, f));
+}
+function seekPreview(f) {
+  $("barFill").style.width = (f * 100) + "%";
+  $("tElapsed").textContent = fmtTime(f * S.duration);
+  $("bar").setAttribute("aria-valuenow", String(Math.round(f * 100)));
+}
+async function seekTo(f) {
+  const ms = Math.round(f * S.duration * 1000);
+  const prevProgress = S.progress, prevAt = S.fetchedAt;
+  S.progress = ms; S.fetchedAt = performance.now(); S.idx = -2;      // move the lyrics right away
+  S.lastClock = null; S.lastBar = null;
+  try {
+    const r = await api("PUT", "/me/player/seek", { position_ms: String(Math.min(ms, Math.max(0, Math.round(S.duration * 1000) - 500))) });
+    if (r && r.ok) schedulePoll(800);
+    else {
+      if (r) await actionError(r);
+      S.progress = prevProgress; S.fetchedAt = prevAt; S.idx = -2; schedulePoll(300);
+    }
+  } catch (e) {
+    flash("No connection. Couldn't jump to that spot.");
+    S.progress = prevProgress; S.fetchedAt = prevAt; S.idx = -2; schedulePoll(1500);
+  }
+}
+(function () {
+  const bar = $("bar");
+  let activeId = null;
+  bar.addEventListener("pointerdown", e => {
+    if (!S.duration || (e.button !== undefined && e.button > 0)) return;
+    activeId = e.pointerId; S.seeking = true; bar.classList.add("drag");
+    try { bar.setPointerCapture(e.pointerId); } catch (x) {}
+    seekPreview(seekFrac(e)); e.preventDefault();
+  });
+  bar.addEventListener("pointermove", e => { if (S.seeking && e.pointerId === activeId) seekPreview(seekFrac(e)); });
+  const finish = (e, commit) => {
+    if (!S.seeking || e.pointerId !== activeId) return;
+    S.seeking = false; activeId = null; bar.classList.remove("drag");
+    if (commit) seekTo(seekFrac(e)); else { S.lastClock = null; S.lastBar = null; }
+  };
+  bar.addEventListener("pointerup", e => finish(e, true));
+  bar.addEventListener("pointercancel", e => finish(e, false));
+})();
+
 $("nextBtn").onclick = skipNext;
 
 /* ---------- Search ---------- */
