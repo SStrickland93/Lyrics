@@ -79,12 +79,37 @@
   #sideBtns button { min-height: 44px; padding: 8px 22px; border-radius: 22px; }
 
   /* Up-next drawer, slides over the lyrics side */
-  #queuePanel, #jamPanel, #histPanel, #topPanel, #showPanel {
+  #queuePanel, #jamPanel, #histPanel, #topPanel, #showPanel, #homePanel {
     display: none; position: fixed; top: 0; right: 0; bottom: var(--bpad, 0px); width: 520px; max-width: 92vw; z-index: 7;
     flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856;
     box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none;
   }
-  #queuePanel.show, #jamPanel.show, #histPanel.show, #topPanel.show, #showPanel.show { display: flex; }
+  #queuePanel.show, #jamPanel.show, #histPanel.show, #topPanel.show, #showPanel.show, #homePanel.show { display: flex; }
+  #homePanel { width: min(900px, 94vw); max-width: 94vw; }
+  #homeHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #homeHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
+  #homeHead button { min-height: 44px; padding: 6px 14px; }
+  #homeChips { display: flex; gap: 8px; padding: 10px 16px 0; flex-wrap: wrap; }
+  #homeChips button { min-height: 44px; padding: 6px 18px; border-radius: 22px; }
+  #homeChips button[aria-pressed="true"] { background: #fff; color: #111; border-color: #fff; }
+  #homeNote { padding: 8px 16px 0; color: #aab6c0; font-size: 0.85rem; line-height: 1.4; }
+  #homeNote:empty { display: none; }
+  #homeNote button { min-height: 40px; margin-top: 6px; padding: 4px 14px; }
+  #homeBody { flex: 1; overflow-y: auto; padding: 6px 0 24px; -webkit-overflow-scrolling: touch; }
+  .hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; padding: 12px 16px 6px; }
+  .htile { display: flex; align-items: center; gap: 0; min-height: 64px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; background: rgba(255,255,255,.1); text-align: left; font-weight: 650; }
+  .htile:hover, .htile:focus-visible { background: rgba(255,255,255,.2); }
+  .htile img, .htile .noart { width: 64px; height: 64px; flex: none; object-fit: cover; background: #223040; }
+  .htile .liked { width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #4b2bd4, #9be8c8); font-size: 1.6rem; }
+  .htile span.t { padding: 0 12px; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
+  .hshelf h3 { margin: 20px 16px 8px; font-size: 1.3rem; }
+  .hrail { display: flex; gap: 14px; overflow-x: auto; padding: 4px 16px 10px; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+  .hcard { flex: none; width: 150px; padding: 0; border: 0; background: transparent; text-align: left; font-weight: 400; scroll-snap-align: start; }
+  .hcard img, .hcard .noart { display: block; width: 150px; height: 150px; border-radius: 8px; object-fit: cover; background: #223040; }
+  .hcard.artist img, .hcard.artist .noart { border-radius: 50%; }
+  .hcard b { display: block; margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+  .hcard small { display: block; margin-top: 2px; color: #aab6c0; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hcard:hover img, .hcard:focus-visible img { filter: brightness(1.15); }
   #queueHead, #jamHead, #histHead, #topHead, #showHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #queueHead h2, #jamHead h2, #histHead h2, #topHead h2, #showHead h2 { flex: 1; margin: 0; font-size: 1.3rem; }
   #queueHead button, #jamHead button, #histHead button, #topHead button, #showHead button { min-height: 44px; padding: 6px 14px; }
@@ -379,6 +404,7 @@
       <button id="nextBtn" aria-label="Next song"></button>
     </div>
     <div id="sideBtns">
+      <button id="homeBtn" aria-expanded="false">Home</button>
       <button id="queueBtn" aria-expanded="false">Queue</button>
       <button id="jamBtn" aria-expanded="false">Jam QR</button>
       <button id="histBtn" aria-expanded="false">History</button>
@@ -408,6 +434,22 @@
   </div>
   <div id="histNote"></div>
   <div id="histList"></div>
+</aside>
+
+<aside id="homePanel" aria-label="Home">
+  <div id="homeHead">
+    <h2 id="homeTitle">Home</h2>
+    <button id="homeRefresh" aria-label="Refresh home">Refresh</button>
+    <button id="homeClose" aria-label="Close home">&times;</button>
+  </div>
+  <div id="homeChips">
+    <button data-f="all" aria-pressed="true">All</button>
+    <button data-f="playlists" aria-pressed="false">Playlists</button>
+    <button data-f="albums" aria-pressed="false">Albums</button>
+    <button data-f="artists" aria-pressed="false">Artists</button>
+  </div>
+  <div id="homeNote"></div>
+  <div id="homeBody"></div>
 </aside>
 
 <aside id="topPanel" aria-label="Your top 10">
@@ -495,7 +537,7 @@ window.addEventListener("error", e => { $("status").textContent = "Script error:
 window.addEventListener("unhandledrejection", e => { $("status").textContent = "Error: " + ((e.reason && e.reason.message) || e.reason); });
 const LS = window.localStorage;
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
-const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read playlist-read-private playlist-modify-private";
+const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read playlist-read-private playlist-modify-private user-follow-read";
 const POLL_MS = 5000;
 
 const S = {
@@ -1174,6 +1216,7 @@ function setQueue(open) {
   if (open && histOpen) setHist(false);
   if (open && topOpen) setTop(false);
   if (open && showOpen) setShow(false);
+  if (open && homeOpen) setHome(false);
   $("queuePanel").classList.toggle("show", open);
   $("queueBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshQueue();
@@ -1328,6 +1371,7 @@ function setJam(open) {
   if (open && histOpen) setHist(false);
   if (open && topOpen) setTop(false);
   if (open && showOpen) setShow(false);
+  if (open && homeOpen) setHome(false);
   $("jamPanel").classList.toggle("show", open);
   $("jamBtn").setAttribute("aria-expanded", String(open));
   clearInterval(jamTimer); jamTimer = null;
@@ -1496,7 +1540,7 @@ $("volSide").addEventListener("click", () => { if (!volOK && volWhy) volMsg(volW
 // one extra permission) and a local list this page keeps itself (works straight away, only sees songs
 // that were playing while this page was open).
 let histOpen = false, histSeq = 0;
-var topOpen = false, showOpen = false;
+var topOpen = false, showOpen = false, homeOpen = false;
 const HIST_MAX = 100;
 
 function histLoadLocal() { try { return JSON.parse(LS.getItem("history") || "[]"); } catch (e) { return []; } }
@@ -1574,7 +1618,7 @@ async function refreshHistory() {
 
 function setHist(open) {
   histOpen = open;
-  if (open) { setQueue(false); setJam(false); setTop(false); setShow(false); }
+  if (open) { setQueue(false); setJam(false); setTop(false); setShow(false); setHome(false); }
   $("histPanel").classList.toggle("show", open);
   $("histBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshHistory();
@@ -1648,7 +1692,7 @@ async function refreshTop() {
 
 function setTop(open) {
   topOpen = open;
-  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); setShow(false); }
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); setShow(false); setHome(false); }
   $("topPanel").classList.toggle("show", open);
   $("topBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshTop();
@@ -1841,7 +1885,7 @@ async function refreshShows(force) {
 
 function setShow(open) {
   showOpen = open;
-  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); }
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setHome(false); }
   $("showPanel").classList.toggle("show", open);
   $("showBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshShows(false);
@@ -1860,6 +1904,183 @@ $("tmSave").onclick = () => {
   refreshShows(true);
 };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && showOpen) setShow(false); });
+
+/* ---------- Home: your library and recent listening, laid out like Spotify's home page ----------
+   Spotify's own personalised shelves (Daily Mix, Discover Weekly, DJ, "Made for you") are not offered to apps like this one.
+   What it can show: what you played recently, your playlists (including Spotify-made ones you've saved), saved albums and followed artists. */
+
+let homeSeq = 0, homeFilter = "all", homeData = null;
+const HOME_TTL = 30 * 60 * 1000;
+
+function homeImg(list, want) {
+  const a = (list || []).filter(i => i && i.url);
+  if (!a.length) return "";
+  a.sort((x, y) => (x.width || 0) - (y.width || 0));
+  const hit = a.find(i => (i.width || 0) >= (want || 150));
+  return (hit || a[a.length - 1]).url;
+}
+function homeCard(it) {
+  const img = it.img ? '<img src="' + esc(it.img) + '" alt="" loading="lazy">' : '<div class="noart"></div>';
+  return '<button class="hcard ' + esc(it.kind) + '" data-uri="' + esc(it.uri) + '">' + img +
+    '<b>' + esc(it.name) + '</b><small>' + esc(it.sub || "") + '</small></button>';
+}
+function homeShelf(title, items) {
+  if (!items || !items.length) return "";
+  return '<section class="hshelf"><h3>' + esc(title) + '</h3><div class="hrail">' + items.map(homeCard).join("") + '</div></section>';
+}
+function homeTile(it) {
+  if (it.kind === "liked") return '<button class="htile" data-kind="liked"><span class="liked">&#9829;</span><span class="t">Liked Songs</span></button>';
+  const img = it.img ? '<img src="' + esc(it.img) + '" alt="" loading="lazy">' : '<div class="noart"></div>';
+  return '<button class="htile" data-uri="' + esc(it.uri) + '">' + img + '<span class="t">' + esc(it.name) + '</span></button>';
+}
+
+function homeRender() {
+  const d = homeData, body = $("homeBody"), f = homeFilter;
+  if (!d) return;
+  let h = "";
+  if (f === "all") h += '<div class="hgrid">' + [{ kind: "liked" }].concat(d.recent || []).slice(0, 8).map(homeTile).join("") + '</div>';
+  if (f === "all" || f === "playlists") {
+    h += homeShelf("Made by Spotify (saved in your library)", d.spotify);
+    h += homeShelf("Your playlists", d.mine);
+  }
+  if (f === "all" || f === "albums") h += homeShelf("Your albums", d.albums);
+  if (f === "all" || f === "artists") {
+    h += homeShelf("Artists you follow", d.following);
+    h += homeShelf("Your top artists", d.top);
+  }
+  body.innerHTML = h || '<div class="resMsg">Nothing to show here yet.</div>';
+}
+
+async function homeGet(path, query) {
+  const r = await api("GET", path, query);
+  if (!r) throw jamErr("login");
+  if (r.status === 401 || r.status === 403) throw jamErr("perm");
+  if (!r.ok) throw jamErr("err");
+  return r.json();
+}
+
+async function refreshHome(force) {
+  const seq = ++homeSeq, note = $("homeNote");
+  note.textContent = "";
+  try {
+    const c = JSON.parse(LS.getItem("homeCache") || "null");
+    if (c && c.data) { homeData = c.data; homeRender(); if (!force && Date.now() - c.t < HOME_TTL) return; }
+  } catch (e) {}
+  if (!homeData) $("homeBody").innerHTML = '<div class="resMsg">Loading…</div>';
+
+  let perm = false, failed = 0;
+  const safe = async fn => { try { return await fn(); } catch (e) { if (e.code === "perm") perm = true; else failed++; return null; } };
+  const [pl1, pl2, alb, fol, topA, rec] = await Promise.all([
+    safe(() => homeGet("/me/playlists", { limit: "50" })),
+    safe(() => homeGet("/me/playlists", { limit: "50", offset: "50" })),
+    safe(() => homeGet("/me/albums", { limit: "20" })),
+    safe(() => homeGet("/me/following", { type: "artist", limit: "20" })),
+    safe(() => homeGet("/me/top/artists", { time_range: "medium_term", limit: "12" })),
+    safe(() => homeGet("/me/player/recently-played", { limit: "50" }))
+  ]);
+  if (seq !== homeSeq) return;
+
+  const plAll = ((pl1 && pl1.items) || []).concat((pl2 && pl2.items) || []).filter(x => x && x.uri && x.name);
+  const toPl = p => ({ kind: "playlist", uri: p.uri, name: p.name, img: homeImg(p.images, 200),
+    sub: p.owner && p.owner.display_name ? "By " + p.owner.display_name : "Playlist" });
+  const spotify = plAll.filter(p => p.owner && p.owner.id === "spotify").map(toPl);
+  const mine = plAll.filter(p => !(p.owner && p.owner.id === "spotify")).map(toPl);
+  const albums = ((alb && alb.items) || []).map(x => x && x.album).filter(a => a && a.uri).map(a => ({
+    kind: "album", uri: a.uri, name: a.name, img: homeImg(a.images, 200), sub: (a.artists && a.artists[0] && a.artists[0].name) || "Album" }));
+  const toAr = a => ({ kind: "artist", uri: a.uri, name: a.name, img: homeImg(a.images, 200), sub: "Artist" });
+  const following = ((fol && fol.artists && fol.artists.items) || []).filter(a => a && a.uri).map(toAr);
+  const top = ((topA && topA.items) || []).filter(a => a && a.uri).map(toAr);
+
+  // Recently played, shown by what you were listening to (album, playlist or artist), newest first.
+  const byUri = {};
+  spotify.concat(mine, following, top).forEach(x => { byUri[x.uri] = x; });
+  const recent = [], seen = {};
+  ((rec && rec.items) || []).forEach(x => {
+    const ctx = x && x.context, t = x && x.track;
+    if (!ctx || !ctx.uri || seen[ctx.uri] || recent.length >= 7) return;
+    let it = null;
+    if (ctx.type === "album" && t && t.album) it = { kind: "album", uri: t.album.uri, name: t.album.name, img: homeImg(t.album.images, 100) };
+    else if (byUri[ctx.uri]) it = byUri[ctx.uri];
+    if (it) { seen[ctx.uri] = 1; recent.push(it); }
+  });
+
+  if (!plAll.length && !albums.length && !following.length && !top.length && !recent.length && (perm || failed)) {
+    if (perm) {
+      note.textContent = "Log in again to let this page read your library. ";
+      const b = document.createElement("button"); b.textContent = "Log in again";
+      b.onclick = () => showSetup("Log in again to let this page read your playlists, albums and followed artists.");
+      note.appendChild(b);
+    } else note.textContent = "Couldn't reach Spotify. Try Refresh in a moment.";
+    if (!homeData) $("homeBody").innerHTML = "";
+    return;
+  }
+  homeData = { spotify: spotify, mine: mine, albums: albums, following: following, top: top, recent: recent };
+  try { LS.setItem("homeCache", JSON.stringify({ t: Date.now(), data: homeData })); } catch (e) {}
+  if (perm) {
+    note.textContent = "Some parts need one more Spotify permission. ";
+    const b = document.createElement("button"); b.textContent = "Log in again";
+    b.onclick = () => showSetup("Log in again to let this page read your playlists, albums and followed artists.");
+    note.appendChild(b);
+  } else if (failed) note.textContent = "Some parts didn't load. Try Refresh.";
+  homeRender();
+}
+
+// Start something from Home on the active device, falling back to the phone if nothing is active.
+async function homePlay(body) {
+  const send = async deviceId => api("PUT", "/me/player/play", deviceId ? { device_id: deviceId } : null, body);
+  try {
+    let r = await send("");
+    if (r && r.status === 404) {
+      const d = await api("GET", "/me/player/devices");
+      if (d && d.ok) {
+        const list = ((await d.json()).devices || []).filter(x => x && x.id && !x.is_restricted);
+        const dev = list.find(x => /smartphone|tablet/i.test(x.type || "")) || list[0];
+        if (dev) r = await send(dev.id);
+      }
+    }
+    if (!r) return;
+    if (r.ok) { setHome(false); schedulePoll(1200); }
+    else if (r.status === 404) tempStatus("Spotify isn't running on any device. Open Spotify on your iPhone, then try again.", 8000);
+    else await actionError(r);
+  } catch (e) { tempStatus("No connection. Couldn't start that.", 6000); }
+}
+
+async function homePlayLiked() {
+  try {
+    const r = await api("GET", "/me/tracks", { limit: "50" });
+    if (!r) return;
+    if (!r.ok) { await actionError(r); return; }
+    const uris = ((await r.json()).items || []).map(x => x && x.track && x.track.uri).filter(Boolean);
+    if (!uris.length) { tempStatus("No liked songs found.", 5000); return; }
+    await homePlay({ uris: uris });
+  } catch (e) { tempStatus("No connection. Couldn't start Liked Songs.", 6000); }
+}
+
+function setHome(open) {
+  homeOpen = open;
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setShow(false); }
+  $("homePanel").classList.toggle("show", open);
+  $("homeBtn").setAttribute("aria-expanded", String(open));
+  if (open) refreshHome(false);
+}
+
+$("homeBtn").onclick = () => setHome(!homeOpen);
+$("homeClose").onclick = () => setHome(false);
+$("homeRefresh").onclick = () => refreshHome(true);
+$("homeChips").addEventListener("click", e => {
+  const b = e.target.closest ? e.target.closest("button") : null;
+  if (!b) return;
+  homeFilter = b.dataset.f;
+  document.querySelectorAll("#homeChips button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  homeRender(); $("homeBody").scrollTop = 0;
+});
+$("homeBody").addEventListener("click", e => {
+  const t = e.target.closest ? e.target.closest("[data-uri], [data-kind=liked]") : null;
+  if (!t) return;
+  if (t.getAttribute("data-kind") === "liked") { homePlayLiked(); return; }
+  homePlay({ context_uri: t.getAttribute("data-uri") });
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && homeOpen) setHome(false); });
 
 /* ---------- Sync lyrics button ---------- */
 
