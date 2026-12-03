@@ -33,10 +33,39 @@
   #status { font-size: 0.85rem; color: #aab6c0; margin-top: 4px; }
   #net { font-size: 0.85rem; color: var(--err); margin-top: 4px; min-height: 1.2em; }
   #artImg {
-    display: block; width: 100%; max-width: 44vh; height: auto; border-radius: 14px;
+    display: block; width: 100%; max-width: 38vh; height: auto; border-radius: 14px;
     box-shadow: 0 12px 40px rgba(0,0,0,.55);
   }
   #artImg[hidden] { display: none; }
+  #searchWrap { position: relative; margin-bottom: 14px; max-width: 460px; text-shadow: none; }
+  #searchInput {
+    width: 100%; height: 50px; padding: 0 48px 0 18px; font: inherit; font-size: 1.05rem; color: var(--ink);
+    background: rgba(255,255,255,.12); border: 2px solid #8fa3b3; border-radius: 25px;
+  }
+  #searchInput::placeholder { color: #aab6c0; }
+  #searchInput::-webkit-search-cancel-button { display: none; }
+  #searchClear {
+    position: absolute; top: 4px; right: 4px; width: 42px; height: 42px; min-height: 0; padding: 0;
+    border-radius: 50%; border: 0; background: transparent; font-size: 1.6rem; line-height: 1;
+  }
+  #searchClear[hidden] { display: none; }
+  #results {
+    position: absolute; top: 56px; left: 0; right: 0; z-index: 6; max-height: 52vh; overflow-y: auto;
+    background: rgba(14,21,28,.97); border: 2px solid #3a4856; border-radius: 14px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.6);
+  }
+  #results[hidden] { display: none; }
+  .res {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 7px 12px;
+    text-align: left; border: 0; border-radius: 0; background: transparent; font-weight: 400;
+  }
+  .res:hover, .res:focus-visible { background: rgba(255,255,255,.1); }
+  .res img, .res .noart { width: 46px; height: 46px; flex: none; border-radius: 6px; background: #223040; object-fit: cover; }
+  .res b { display: block; font-weight: 650; }
+  .res small { display: block; color: #aab6c0; font-size: 0.85rem; margin-top: 2px; }
+  .res span.t { min-width: 0; }
+  .res b, .res small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .resMsg { padding: 16px; color: #aab6c0; }
   #actions { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
   #actions button {
     width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 50%;
@@ -45,7 +74,7 @@
   #actions svg { display: block; }
   #playBtn { width: 62px; height: 62px; background: var(--ink); color: #0b1219; border-color: var(--ink); }
   #likeBtn[aria-pressed="true"] { color: #1ed760; border-color: #1ed760; }
-  #prog { align-items: center; gap: 10px; font-size: 0.8rem; color: #aab6c0; margin-top: 14px; max-width: 44vh; }
+  #prog { align-items: center; gap: 10px; font-size: 0.8rem; color: #aab6c0; margin-top: 14px; max-width: 38vh; }
   #bar { flex: 1; height: 5px; background: rgba(255,255,255,.22); border-radius: 3px; overflow: hidden; }
   #barFill { display: block; height: 100%; width: 0; background: var(--ink); }
 
@@ -207,6 +236,12 @@
 
 <main id="main">
   <aside id="side">
+    <div id="searchWrap">
+      <input id="searchInput" type="search" enterkeyhint="search" placeholder="Search Spotify for a song"
+             autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search Spotify for a song">
+      <button id="searchClear" aria-label="Clear search" hidden>&times;</button>
+      <div id="results" hidden></div>
+    </div>
     <div id="artWrap"><img id="artImg" alt="" hidden></div>
     <div id="title">Waiting for Spotify</div>
     <div id="artist"></div>
@@ -217,7 +252,9 @@
     </div>
     <div id="actions">
       <button id="likeBtn" aria-pressed="false" aria-label="Add to Liked Songs"></button>
+      <button id="restartBtn" aria-label="Restart song"></button>
       <button id="playBtn" aria-label="Play"></button>
+      <button id="nextBtn" aria-label="Next song"></button>
     </div>
     <div id="status"></div>
     <div id="net"></div>
@@ -602,6 +639,7 @@ function frame() {
         ps[i].className = i === idx ? "current" : d === 1 ? "d1" : d === 2 ? "d2" : d === 3 ? "d3" : "";
       }
       const el = idx >= 0 ? ps[idx] : null;
+      if (!el) $("lyrics").scrollTop = 0;
       if (el) {
         const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
         el.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
@@ -623,6 +661,8 @@ function frame() {
 
 const ICON = {
   play: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>',
+  restart: '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>',
+  next: '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
   heart: on => '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path ' +
     (on ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"') +
@@ -642,11 +682,14 @@ function renderHeart() {
 // Show a short message in the red line (the poll loop leaves it alone for a few seconds).
 function flash(msg) { $("net").textContent = msg; S.flashUntil = performance.now() + 6000; }
 
-async function api(method, path, query) {
+async function api(method, path, query, body) {
   const token = await getToken();
   if (!token) { showSetup(); return null; }
   const url = "https://api.spotify.com/v1" + path + (query ? "?" + new URLSearchParams(query) : "");
-  return fetchT(url, { method: method, headers: { Authorization: "Bearer " + token } });
+  const headers = { Authorization: "Bearer " + token };
+  const opts = { method: method, headers: headers };
+  if (body) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+  return fetchT(url, opts);
 }
 
 async function actionError(r) {
@@ -691,6 +734,90 @@ async function toggleLike() {
 }
 $("playBtn").onclick = togglePlay;
 $("likeBtn").onclick = toggleLike;
+
+
+async function restartSong() {
+  try {
+    const r = await api("PUT", "/me/player/seek", { position_ms: "0" });
+    if (r && r.ok) { S.progress = 0; S.fetchedAt = performance.now(); S.idx = -2; schedulePoll(800); }
+    else if (r) await actionError(r);
+  } catch (e) { flash("No connection. Couldn't restart the song."); }
+}
+
+async function skipNext() {
+  try {
+    const r = await api("POST", "/me/player/next");
+    if (r && r.ok) schedulePoll(1200);        // the next poll picks up the new song
+    else if (r) await actionError(r);
+  } catch (e) { flash("No connection. Couldn't skip."); }
+}
+$("restartBtn").innerHTML = ICON.restart;
+$("nextBtn").innerHTML = ICON.next;
+$("restartBtn").onclick = restartSong;
+$("nextBtn").onclick = skipNext;
+
+/* ---------- Search ---------- */
+
+let searchTimer = null, searchSeq = 0;
+function closeResults() { $("results").hidden = true; }
+function showResultsMsg(text) { $("results").innerHTML = '<div class="resMsg">' + esc(text) + '</div>'; $("results").hidden = false; }
+
+async function runSearch() {
+  const q = $("searchInput").value.trim();
+  $("searchClear").hidden = !$("searchInput").value;
+  if (q.length < 2) { closeResults(); return; }
+  const seq = ++searchSeq;
+  showResultsMsg("Searching…");
+  try {
+    const r = await api("GET", "/search", { q: q, type: "track", limit: "10" });
+    if (seq !== searchSeq) return;            // a newer search replaced this one
+    if (!r) { closeResults(); return; }
+    if (!r.ok) { showResultsMsg("Search failed (Spotify error " + r.status + ")."); return; }
+    const j = await r.json();
+    if (seq !== searchSeq) return;
+    renderResults((j.tracks && j.tracks.items) || []);
+  } catch (e) { if (seq === searchSeq) showResultsMsg("No connection. Try again in a moment."); }
+}
+
+function renderResults(items) {
+  items = items.filter(t => t && t.uri);
+  if (!items.length) { showResultsMsg("No songs found."); return; }
+  $("results").innerHTML = items.map(t => {
+    const imgs = (t.album && t.album.images) || [];
+    const img = imgs.length ? imgs[imgs.length - 1].url : "";   // smallest picture
+    const artists = (t.artists || []).map(a => a.name).join(", ");
+    return '<button class="res" data-uri="' + esc(t.uri) + '">' +
+      (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="noart"></div>') +
+      '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(artists) + '</small></span></button>';
+  }).join("");
+  $("results").hidden = false;
+}
+
+async function playUri(uri) {
+  closeResults();
+  $("searchInput").blur();                    // hides the on-screen keyboard
+  try {
+    const r = await api("PUT", "/me/player/play", null, { uris: [uri] });
+    if (r && r.ok) { $("searchInput").value = ""; $("searchClear").hidden = true; schedulePoll(1200); }
+    else if (r) await actionError(r);
+  } catch (e) { flash("No connection. Couldn't start the song."); }
+}
+
+$("searchInput").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  $("searchClear").hidden = !$("searchInput").value;
+  searchTimer = setTimeout(runSearch, 450);
+});
+$("searchInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") { clearTimeout(searchTimer); runSearch(); }
+  if (e.key === "Escape") closeResults();
+});
+$("searchClear").onclick = () => { $("searchInput").value = ""; $("searchClear").hidden = true; closeResults(); $("searchInput").focus(); };
+$("results").addEventListener("click", e => {
+  const row = e.target.closest ? e.target.closest(".res") : null;
+  if (row) playUri(row.getAttribute("data-uri"));
+});
+document.addEventListener("click", e => { if (!$("searchWrap").contains(e.target)) closeResults(); });
 
 /* ---------- Controls ---------- */
 
