@@ -77,15 +77,27 @@
   #sideBtns button { min-height: 44px; padding: 8px 22px; border-radius: 22px; }
 
   /* Up-next drawer, slides over the lyrics side */
-  #queuePanel, #jamPanel, #histPanel {
+  #queuePanel, #jamPanel, #histPanel, #topPanel {
     display: none; position: fixed; top: 0; right: 0; bottom: var(--bpad, 0px); width: 520px; max-width: 92vw; z-index: 7;
     flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856;
     box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none;
   }
-  #queuePanel.show, #jamPanel.show, #histPanel.show { display: flex; }
-  #queueHead, #jamHead, #histHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
-  #queueHead h2, #jamHead h2, #histHead h2 { flex: 1; margin: 0; font-size: 1.3rem; }
-  #queueHead button, #jamHead button, #histHead button { min-height: 44px; padding: 6px 14px; }
+  #queuePanel.show, #jamPanel.show, #histPanel.show, #topPanel.show { display: flex; }
+  #queueHead, #jamHead, #histHead, #topHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #queueHead h2, #jamHead h2, #histHead h2, #topHead h2 { flex: 1; margin: 0; font-size: 1.3rem; }
+  #queueHead button, #jamHead button, #histHead button, #topHead button { min-height: 44px; padding: 6px 14px; }
+  #topTabs, #topKinds { display: flex; gap: 8px; padding: 10px 16px 0; }
+  #topKinds { padding-top: 12px; }
+  #topTabs button, #topKinds button { flex: 1; min-height: 44px; padding: 6px 8px; border-radius: 22px; }
+  #topTabs button[aria-pressed="true"], #topKinds button[aria-pressed="true"] { background: #fff; color: #111; }
+  #topNote { padding: 8px 16px 0; color: #aab6c0; font-size: 0.85rem; line-height: 1.4; }
+  #topNote:empty { display: none; }
+  #topNote button { min-height: 40px; margin-top: 6px; padding: 4px 14px; }
+  #topList { flex: 1; overflow-y: auto; padding: 6px 0 16px; }
+  .trow { cursor: default; }
+  button.trow { cursor: pointer; }
+  .trow .rank { flex: none; width: 34px; text-align: center; font-size: 1.4rem; font-weight: 750; color: #8fd3ff; }
+  .trow:nth-child(-n+3) .rank { color: #ffd166; }
   #histNote { padding: 8px 16px 0; color: #aab6c0; font-size: 0.85rem; line-height: 1.4; }
   #histNote:empty { display: none; }
   #histNote button { min-height: 40px; margin-top: 6px; padding: 4px 14px; }
@@ -337,6 +349,7 @@
       <button id="jamBtn" aria-expanded="false">Jam QR</button>
       <button id="volBtn" aria-expanded="false">Volume</button>
       <button id="histBtn" aria-expanded="false">History</button>
+      <button id="topBtn" aria-expanded="false">Top 10</button>
     </div>
     <div id="status"></div>
     <div id="net"></div>
@@ -361,6 +374,25 @@
   </div>
   <div id="histNote"></div>
   <div id="histList"></div>
+</aside>
+
+<aside id="topPanel" aria-label="Your top 10">
+  <div id="topHead">
+    <h2>Your top 10</h2>
+    <button id="topRefresh" aria-label="Refresh top 10">Refresh</button>
+    <button id="topClose" aria-label="Close top 10">&times;</button>
+  </div>
+  <div id="topKinds">
+    <button data-kind="artists" aria-pressed="true">Artists</button>
+    <button data-kind="tracks" aria-pressed="false">Songs</button>
+  </div>
+  <div id="topTabs">
+    <button data-range="short_term" aria-pressed="false">4 weeks</button>
+    <button data-range="medium_term" aria-pressed="true">6 months</button>
+    <button data-range="long_term" aria-pressed="false">Past year</button>
+  </div>
+  <div id="topNote"></div>
+  <div id="topList"></div>
 </aside>
 
 <aside id="jamPanel" aria-label="Listening party">
@@ -414,7 +446,7 @@ window.addEventListener("error", e => { $("status").textContent = "Script error:
 window.addEventListener("unhandledrejection", e => { $("status").textContent = "Error: " + ((e.reason && e.reason.message) || e.reason); });
 const LS = window.localStorage;
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
-const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played";
+const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read";
 const POLL_MS = 5000;
 
 const S = {
@@ -1014,6 +1046,7 @@ function setQueue(open) {
   if (open && jamOpen) setJam(false);
   if (open && volOpen) setVol(false);
   if (open && histOpen) setHist(false);
+  if (open && topOpen) setTop(false);
   $("queuePanel").classList.toggle("show", open);
   $("queueBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshQueue();
@@ -1077,6 +1110,7 @@ function setJam(open) {
   if (open) setQueue(false);
   if (open && volOpen) setVol(false);
   if (open && histOpen) setHist(false);
+  if (open && topOpen) setTop(false);
   $("jamPanel").classList.toggle("show", open);
   $("jamBtn").setAttribute("aria-expanded", String(open));
   if (open) renderJam();
@@ -1156,7 +1190,7 @@ function queueVolume(v) { clearTimeout(volTimer); volTimer = setTimeout(() => se
 
 function setVol(open) {
   volOpen = open;
-  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); }
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); }
   $("volPanel").classList.toggle("show", open);
   $("volBtn").setAttribute("aria-expanded", String(open));
   if (open) loadVolume();
@@ -1175,6 +1209,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && volOpen) s
 // one extra permission) and a local list this page keeps itself (works straight away, only sees songs
 // that were playing while this page was open).
 let histOpen = false, histSeq = 0;
+var topOpen = false;
 const HIST_MAX = 100;
 
 function histLoadLocal() { try { return JSON.parse(LS.getItem("history") || "[]"); } catch (e) { return []; } }
@@ -1252,7 +1287,7 @@ async function refreshHistory() {
 
 function setHist(open) {
   histOpen = open;
-  if (open) { setQueue(false); setJam(false); setVol(false); }
+  if (open) { setQueue(false); setJam(false); setVol(false); setTop(false); }
   $("histPanel").classList.toggle("show", open);
   $("histBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshHistory();
@@ -1268,6 +1303,92 @@ $("histList").addEventListener("click", e => {
   playUri("spotify:track:" + row.getAttribute("data-id"));      // play it again
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && histOpen) setHist(false); });
+
+/* ---------- Top 10 (Spotify's own ranking of what you listen to most) ---------- */
+
+let topSeq = 0, topKind = "artists", topRange = "medium_term";
+try { topKind = LS.getItem("topKind") || topKind; topRange = LS.getItem("topRange") || topRange; } catch (e) {}
+
+function topRows(items, kind) {
+  return items.map((x, i) => {
+    const imgs = kind === "artists" ? (x.images || []) : ((x.album && x.album.images) || []);
+    const img = imgs.length ? imgs[imgs.length - 1].url : "";
+    const sub = kind === "artists"
+      ? ((x.genres || []).slice(0, 2).join(", "))
+      : (x.artists || []).map(a => a.name).join(", ");
+    const tag = kind === "tracks" ? "button" : "div";
+    return '<' + tag + ' class="hrow trow" data-id="' + esc(x.id) + '">' +
+      '<span class="rank">' + (i + 1) + '</span>' +
+      (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="noart"></div>') +
+      '<span class="t"><b>' + esc(x.name) + '</b><small>' + esc(sub) + '</small></span></' + tag + '>';
+  }).join("");
+}
+
+function topSyncTabs() {
+  document.querySelectorAll("#topKinds button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.kind === topKind)));
+  document.querySelectorAll("#topTabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.range === topRange)));
+}
+
+async function refreshTop() {
+  const seq = ++topSeq;
+  const list = $("topList"), note = $("topNote");
+  topSyncTabs();
+  note.textContent = ""; list.innerHTML = '<div class="resMsg">Loading…</div>';
+  let items = null, why = "";
+  try {
+    const r = await api("GET", "/me/top/" + topKind, { time_range: topRange, limit: "10" });
+    if (seq !== topSeq || !r) return;
+    if (r.ok) { const j = await r.json(); items = (j.items || []).filter(x => x && x.id).slice(0, 10); }
+    else if (r.status === 403 || r.status === 401) why = "perm";
+    else why = "err";
+  } catch (e) { why = "net"; }
+  if (seq !== topSeq) return;
+
+  if (items === null) {
+    list.innerHTML = "";
+    if (why === "perm") {
+      note.textContent = "Log in again to let this page read your top artists and songs. ";
+      const b = document.createElement("button"); b.textContent = "Log in again";
+      b.onclick = () => showSetup("Log in again to let this page read your Spotify top artists and songs.");
+      note.appendChild(b);
+    } else if (why === "net") note.textContent = "No connection. Try Refresh when it's back.";
+    else note.textContent = "Spotify's top list isn't available right now. Try Refresh in a moment.";
+    return;
+  }
+  note.textContent = "Ranked by Spotify from your listening. It updates on Spotify's schedule, not live.";
+  list.innerHTML = items.length ? topRows(items, topKind) : '<div class="resMsg">Not enough listening yet for this range.</div>';
+}
+
+function setTop(open) {
+  topOpen = open;
+  if (open) { setQueue(false); setJam(false); setVol(false); if (histOpen) setHist(false); }
+  $("topPanel").classList.toggle("show", open);
+  $("topBtn").setAttribute("aria-expanded", String(open));
+  if (open) refreshTop();
+}
+
+$("topBtn").onclick = () => setTop(!topOpen);
+$("topClose").onclick = () => setTop(false);
+$("topRefresh").onclick = refreshTop;
+$("topKinds").addEventListener("click", e => {
+  const b = e.target.closest ? e.target.closest("button") : null;
+  if (!b) return;
+  topKind = b.dataset.kind; try { LS.setItem("topKind", topKind); } catch (e2) {}
+  refreshTop();
+});
+$("topTabs").addEventListener("click", e => {
+  const b = e.target.closest ? e.target.closest("button") : null;
+  if (!b) return;
+  topRange = b.dataset.range; try { LS.setItem("topRange", topRange); } catch (e2) {}
+  refreshTop();
+});
+$("topList").addEventListener("click", e => {
+  const row = e.target.closest ? e.target.closest("button.trow") : null;
+  if (!row) return;
+  setTop(false);
+  playUri("spotify:track:" + row.getAttribute("data-id"));
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && topOpen) setTop(false); });
 
 /* ---------- Sync lyrics button ---------- */
 
