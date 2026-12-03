@@ -76,15 +76,28 @@
   }
   #actions svg { display: block; }
   #sideBtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-  #sideBtns button { min-height: 44px; padding: 8px 22px; border-radius: 22px; }
+  #sideBtns button { min-height: 44px; padding: 8px 16px; border-radius: 22px; }
+  #sideBtns .brk { flex-basis: 100%; height: 0; margin: -10px 0 0; }
 
   /* Up-next drawer, slides over the lyrics side */
-  #queuePanel, #jamPanel, #histPanel, #topPanel, #showPanel, #homePanel {
+  #queuePanel, #jamPanel, #histPanel, #topPanel, #showPanel, #homePanel, #likedPanel {
     display: none; position: fixed; top: 0; right: 0; bottom: var(--bpad, 0px); width: 520px; max-width: 92vw; z-index: 7;
     flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856;
     box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none;
   }
-  #queuePanel.show, #jamPanel.show, #histPanel.show, #topPanel.show, #showPanel.show, #homePanel.show { display: flex; }
+  #queuePanel.show, #jamPanel.show, #histPanel.show, #topPanel.show, #showPanel.show, #homePanel.show, #likedPanel.show { display: flex; }
+  #likedHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #likedHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
+  #likedHead button { min-height: 44px; padding: 6px 14px; }
+  #likedTools { display: flex; gap: 8px; padding: 10px 16px 0; }
+  #likedTools button { min-height: 44px; padding: 6px 16px; border-radius: 22px; flex: none; }
+  #likedFilter { flex: 1; min-width: 0; height: 44px; padding: 0 16px; font: inherit; color: var(--ink); background: rgba(255,255,255,.12); border: 2px solid #8fa3b3; border-radius: 22px; }
+  #likedFilter::placeholder { color: #aab6c0; }
+  #likedNote { padding: 8px 16px 0; color: #aab6c0; font-size: 0.85rem; line-height: 1.4; }
+  #likedNote:empty { display: none; }
+  #likedNote button { min-height: 40px; margin-top: 6px; padding: 4px 14px; }
+  #likedList { flex: 1; overflow-y: auto; padding: 6px 0 16px; -webkit-overflow-scrolling: touch; }
+  .lrow .n { flex: none; width: 2.4em; text-align: right; color: #7f8e9b; font-size: 0.85rem; }
   #homePanel { width: min(900px, 94vw); max-width: 94vw; }
   #homeHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #homeHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
@@ -408,6 +421,8 @@
       <button id="queueBtn" aria-expanded="false">Queue</button>
       <button id="jamBtn" aria-expanded="false">Jam QR</button>
       <button id="histBtn" aria-expanded="false">History</button>
+      <span class="brk"></span>
+      <button id="likedBtn" aria-expanded="false">My Liked</button>
       <button id="topBtn" aria-expanded="false">Top 10</button>
       <button id="showBtn" aria-expanded="false">Shows</button>
     </div>
@@ -450,6 +465,21 @@
   </div>
   <div id="homeNote"></div>
   <div id="homeBody"></div>
+</aside>
+
+<aside id="likedPanel" aria-label="My liked songs">
+  <div id="likedHead">
+    <h2 id="likedTitle">My Liked</h2>
+    <button id="likedRefresh" aria-label="Reload liked songs">Refresh</button>
+    <button id="likedClose" aria-label="Close liked songs">&times;</button>
+  </div>
+  <div id="likedTools">
+    <button id="likedPlay">Play all</button>
+    <button id="likedShuffle">Shuffle</button>
+    <input id="likedFilter" type="search" placeholder="Filter your liked songs" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Filter liked songs">
+  </div>
+  <div id="likedNote"></div>
+  <div id="likedList"></div>
 </aside>
 
 <aside id="topPanel" aria-label="Your top 10">
@@ -1217,6 +1247,7 @@ function setQueue(open) {
   if (open && topOpen) setTop(false);
   if (open && showOpen) setShow(false);
   if (open && homeOpen) setHome(false);
+  if (open && likedOpen) setLiked(false);
   $("queuePanel").classList.toggle("show", open);
   $("queueBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshQueue();
@@ -1372,6 +1403,7 @@ function setJam(open) {
   if (open && topOpen) setTop(false);
   if (open && showOpen) setShow(false);
   if (open && homeOpen) setHome(false);
+  if (open && likedOpen) setLiked(false);
   $("jamPanel").classList.toggle("show", open);
   $("jamBtn").setAttribute("aria-expanded", String(open));
   clearInterval(jamTimer); jamTimer = null;
@@ -1540,7 +1572,7 @@ $("volSide").addEventListener("click", () => { if (!volOK && volWhy) volMsg(volW
 // one extra permission) and a local list this page keeps itself (works straight away, only sees songs
 // that were playing while this page was open).
 let histOpen = false, histSeq = 0;
-var topOpen = false, showOpen = false, homeOpen = false;
+var topOpen = false, showOpen = false, homeOpen = false, likedOpen = false;
 const HIST_MAX = 100;
 
 function histLoadLocal() { try { return JSON.parse(LS.getItem("history") || "[]"); } catch (e) { return []; } }
@@ -1618,7 +1650,7 @@ async function refreshHistory() {
 
 function setHist(open) {
   histOpen = open;
-  if (open) { setQueue(false); setJam(false); setTop(false); setShow(false); setHome(false); }
+  if (open) { setQueue(false); setJam(false); setTop(false); setShow(false); setHome(false); setLiked(false); }
   $("histPanel").classList.toggle("show", open);
   $("histBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshHistory();
@@ -1692,7 +1724,7 @@ async function refreshTop() {
 
 function setTop(open) {
   topOpen = open;
-  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); setShow(false); setHome(false); }
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); setShow(false); setHome(false); setLiked(false); }
   $("topPanel").classList.toggle("show", open);
   $("topBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshTop();
@@ -1885,7 +1917,7 @@ async function refreshShows(force) {
 
 function setShow(open) {
   showOpen = open;
-  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setHome(false); }
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setHome(false); setLiked(false); }
   $("showPanel").classList.toggle("show", open);
   $("showBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshShows(false);
@@ -2058,7 +2090,7 @@ async function homePlayLiked() {
 
 function setHome(open) {
   homeOpen = open;
-  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setShow(false); }
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setShow(false); setLiked(false); }
   $("homePanel").classList.toggle("show", open);
   $("homeBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshHome(false);
@@ -2081,6 +2113,107 @@ $("homeBody").addEventListener("click", e => {
   homePlay({ context_uri: t.getAttribute("data-uri") });
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && homeOpen) setHome(false); });
+
+/* ---------- My Liked: every song you've liked ---------- */
+
+const LIKED_MAX = 3000;                     // stop after this many so a huge library can't hog the radio
+let likedSeq = 0, likedAll = [], likedTotal = 0, likedLoading = false;
+
+function likedRowsHtml(list) {
+  return list.map((t, i) =>
+    '<button class="hrow lrow" data-i="' + i + '">' +
+    '<span class="n">' + (i + 1) + '</span>' +
+    (t.img ? '<img src="' + esc(t.img) + '" alt="" loading="lazy">' : '<div class="noart"></div>') +
+    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(t.artists) + '</small></span></button>').join("");
+}
+
+function likedView() {                                   // the list you're looking at: all, or filtered
+  const q = $("likedFilter").value.trim().toLowerCase();
+  if (!q) return likedAll;
+  return likedAll.filter(t => (t.name + " " + t.artists + " " + (t.album || "")).toLowerCase().indexOf(q) >= 0);
+}
+
+function likedRender() {
+  const view = likedView(), list = $("likedList");
+  $("likedTitle").textContent = "My Liked" + (likedTotal ? " (" + likedTotal.toLocaleString() + ")" : "");
+  list.innerHTML = view.length ? likedRowsHtml(view)
+    : '<div class="resMsg">' + (likedLoading ? "Loading…" : likedAll.length ? "No liked songs match that." : "No liked songs yet.") + '</div>';
+}
+
+async function loadLiked() {
+  const seq = ++likedSeq, note = $("likedNote");
+  likedAll = []; likedTotal = 0; likedLoading = true; note.textContent = "";
+  $("likedList").innerHTML = '<div class="resMsg">Loading…</div>';
+  let offset = 0;
+  try {
+    while (offset < LIKED_MAX) {
+      const r = await api("GET", "/me/tracks", { limit: "50", offset: String(offset) });
+      if (seq !== likedSeq) return;
+      if (!r) { likedLoading = false; return; }
+      if (r.status === 401 || r.status === 403) {
+        likedLoading = false; $("likedList").innerHTML = "";
+        note.textContent = "Log in again to let this page read your liked songs. ";
+        const b = document.createElement("button"); b.textContent = "Log in again";
+        b.onclick = () => showSetup("Log in again to let this page read your liked songs.");
+        note.appendChild(b); return;
+      }
+      if (!r.ok) throw new Error("http " + r.status);
+      const j = await r.json();
+      const items = j.items || [];
+      likedTotal = j.total || likedTotal;
+      items.forEach(x => {
+        const t = x && x.track;
+        if (!t || !t.uri || t.is_local) return;
+        const imgs = (t.album && t.album.images) || [];
+        likedAll.push({ uri: t.uri, name: t.name, artists: (t.artists || []).map(a => a.name).join(", "),
+          album: (t.album && t.album.name) || "", img: imgs.length ? imgs[imgs.length - 1].url : "" });
+      });
+      if (offset === 0) likedRender();                    // show the first page right away
+      if (items.length < 50 || (likedTotal && offset + 50 >= likedTotal)) break;
+      offset += 50;
+    }
+    if (likedTotal > LIKED_MAX) note.textContent = "Showing your " + LIKED_MAX.toLocaleString() + " most recent liked songs.";
+  } catch (e) {
+    if (seq !== likedSeq) return;
+    note.textContent = likedAll.length ? "Connection problems. Showing what loaded. Try Refresh." : "Couldn't reach Spotify. Try Refresh in a moment.";
+  }
+  if (seq !== likedSeq) return;
+  likedLoading = false;
+  likedRender();
+}
+
+function setLiked(open) {
+  likedOpen = open;
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setShow(false); setHome(false); }
+  $("likedPanel").classList.toggle("show", open);
+  $("likedBtn").setAttribute("aria-expanded", String(open));
+  if (open && !likedAll.length && !likedLoading) loadLiked();
+}
+
+// Spotify takes up to 100 songs per request, so playback starts with the next 100 from the tapped song.
+async function likedPlay(uris) {
+  if (!uris.length) return;
+  await homePlay({ uris: uris.slice(0, 100) });
+  setLiked(false);
+}
+
+$("likedBtn").onclick = () => setLiked(!likedOpen);
+$("likedClose").onclick = () => setLiked(false);
+$("likedRefresh").onclick = loadLiked;
+$("likedFilter").addEventListener("input", likedRender);
+$("likedPlay").onclick = () => likedPlay(likedView().map(t => t.uri));
+$("likedShuffle").onclick = () => {
+  const a = likedView().map(t => t.uri);
+  for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); const x = a[i]; a[i] = a[k]; a[k] = x; }
+  likedPlay(a);
+};
+$("likedList").addEventListener("click", e => {
+  const row = e.target.closest ? e.target.closest(".lrow") : null;
+  if (!row) return;
+  $("likedFilter").blur();
+  likedPlay(likedView().slice(Number(row.getAttribute("data-i"))).map(t => t.uri));
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && likedOpen) setLiked(false); });
 
 /* ---------- Sync lyrics button ---------- */
 
