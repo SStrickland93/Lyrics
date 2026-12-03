@@ -77,15 +77,30 @@
   #sideBtns button { min-height: 44px; padding: 8px 22px; border-radius: 22px; }
 
   /* Up-next drawer, slides over the lyrics side */
-  #queuePanel, #jamPanel {
+  #queuePanel, #jamPanel, #histPanel {
     display: none; position: fixed; top: 0; right: 0; bottom: var(--bpad, 0px); width: 520px; max-width: 92vw; z-index: 7;
     flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856;
     box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none;
   }
-  #queuePanel.show, #jamPanel.show { display: flex; }
-  #queueHead, #jamHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
-  #queueHead h2, #jamHead h2 { flex: 1; margin: 0; font-size: 1.3rem; }
-  #queueHead button, #jamHead button { min-height: 44px; padding: 6px 14px; }
+  #queuePanel.show, #jamPanel.show, #histPanel.show { display: flex; }
+  #queueHead, #jamHead, #histHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #queueHead h2, #jamHead h2, #histHead h2 { flex: 1; margin: 0; font-size: 1.3rem; }
+  #queueHead button, #jamHead button, #histHead button { min-height: 44px; padding: 6px 14px; }
+  #histNote { padding: 8px 16px 0; color: #aab6c0; font-size: 0.85rem; line-height: 1.4; }
+  #histNote:empty { display: none; }
+  #histNote button { min-height: 40px; margin-top: 6px; padding: 4px 14px; }
+  #histList { flex: 1; overflow-y: auto; padding: 6px 0 16px; }
+  .hrow {
+    display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 16px;
+    text-align: left; border: 0; border-radius: 0; background: transparent; font-weight: 400;
+  }
+  .hrow:hover, .hrow:focus-visible { background: rgba(255,255,255,.1); }
+  .hrow img, .hrow .noart { width: 46px; height: 46px; flex: none; border-radius: 6px; background: #223040; object-fit: cover; }
+  .hrow .t { min-width: 0; flex: 1; }
+  .hrow b, .hrow small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hrow b { font-weight: 650; }
+  .hrow small { color: #aab6c0; font-size: 0.85rem; margin-top: 2px; }
+  .hrow .ago { flex: none; color: #7f8e9b; font-size: 0.8rem; }
   #jamBody { flex: 1; overflow-y: auto; padding: 14px 18px 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   #jamTabs { display: flex; gap: 8px; }
   #jamTabs button[aria-pressed="true"] { background: var(--ink); color: #0b1219; border-color: var(--ink); }
@@ -100,6 +115,27 @@
     background: rgba(255,255,255,.12); border: 2px solid #8fa3b3; border-radius: 25px;
   }
   #jamInput::placeholder { color: #aab6c0; }
+
+  #volPanel {
+    display: none; position: fixed; left: 24px; bottom: calc(var(--bpad, 0px) + 24px); width: 380px; max-width: calc(100vw - 48px);
+    z-index: 7; padding: 14px 16px 16px; background: rgba(14,21,28,.97); border: 2px solid #3a4856; border-radius: 16px;
+    box-shadow: 0 14px 40px rgba(0,0,0,.6); text-shadow: none;
+  }
+  #volPanel.show { display: block; }
+  #volHead { display: flex; align-items: center; justify-content: space-between; font-size: 1.2rem; }
+  #volHead button { min-height: 44px; padding: 4px 14px; }
+  #volDevice { color: var(--accent); font-size: 0.9rem; margin-top: 2px; min-height: 1.2em; }
+  #volRow { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  #volRow button { width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.7rem; line-height: 1; flex: none; }
+  #volRow button:disabled, #volSlider:disabled { opacity: .4; }
+  #volSlider { flex: 1; min-width: 0; height: 44px; background: transparent; -webkit-appearance: none; appearance: none; }
+  #volSlider::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: rgba(255,255,255,.3); }
+  #volSlider::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; background: var(--ink); border: 0; }
+  #volSlider::-moz-range-track { height: 8px; border-radius: 4px; background: rgba(255,255,255,.3); }
+  #volSlider::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: var(--ink); border: 0; }
+  #volLabel { text-align: center; font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+  #volMsg { color: #aab6c0; font-size: 0.9rem; line-height: 1.45; margin-top: 6px; min-height: 1.3em; }
+  #volMsg.err { color: var(--err); }
   #queueList { flex: 1; overflow-y: auto; padding: 6px 0 16px; }
   .qlabel { padding: 10px 16px 4px; font-size: 0.8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
   .qrow { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
@@ -297,6 +333,8 @@
     <div id="sideBtns">
       <button id="queueBtn" aria-expanded="false">Queue</button>
       <button id="jamBtn" aria-expanded="false">Jam QR</button>
+      <button id="volBtn" aria-expanded="false">Volume</button>
+      <button id="histBtn" aria-expanded="false">History</button>
     </div>
     <div id="status"></div>
     <div id="net"></div>
@@ -311,6 +349,16 @@
     <button id="queueClose" aria-label="Close queue">&times;</button>
   </div>
   <div id="queueList"></div>
+</aside>
+
+<aside id="histPanel" aria-label="Recently played">
+  <div id="histHead">
+    <h2>Recently played</h2>
+    <button id="histRefresh" aria-label="Refresh history">Refresh</button>
+    <button id="histClose" aria-label="Close history">&times;</button>
+  </div>
+  <div id="histNote"></div>
+  <div id="histList"></div>
 </aside>
 
 <aside id="jamPanel" aria-label="Listening party">
@@ -334,6 +382,18 @@
   </div>
 </aside>
 
+<div id="volPanel" role="dialog" aria-label="Volume">
+  <div id="volHead"><b>Volume</b><button id="volClose" aria-label="Close volume">&times;</button></div>
+  <div id="volDevice"></div>
+  <div id="volRow">
+    <button id="volDown" aria-label="Volume down">&minus;</button>
+    <input id="volSlider" type="range" min="0" max="100" step="1" value="50" aria-label="Volume">
+    <button id="volUp" aria-label="Volume up">+</button>
+  </div>
+  <div id="volLabel">50%</div>
+  <div id="volMsg"></div>
+</div>
+
 <div id="setup" role="dialog" aria-labelledby="setupTitle">
   <div class="box">
     <h1 id="setupTitle">Connect to Spotify</h1>
@@ -352,7 +412,7 @@ window.addEventListener("error", e => { $("status").textContent = "Script error:
 window.addEventListener("unhandledrejection", e => { $("status").textContent = "Error: " + ((e.reason && e.reason.message) || e.reason); });
 const LS = window.localStorage;
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
-const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify";
+const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played";
 const POLL_MS = 5000;
 
 const S = {
@@ -581,6 +641,7 @@ async function loadLyrics(item) {
   setArt(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
   setBackground(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
   S.id = item.id; S.lines = []; S.plain = ""; S.idx = -1; S.mood = null; applyMoodMotion();
+  histRecord(item);
   S.liked = null; renderHeart(); checkLiked(item.id);
   if (queueOpen) refreshQueue();
   $("title").textContent = item.name;
@@ -947,6 +1008,8 @@ async function refreshQueue() {
 function setQueue(open) {
   queueOpen = open;
   if (open && jamOpen) setJam(false);
+  if (open && volOpen) setVol(false);
+  if (open && histOpen) setHist(false);
   $("queuePanel").classList.toggle("show", open);
   $("queueBtn").setAttribute("aria-expanded", String(open));
   if (open) refreshQueue();
@@ -1008,6 +1071,8 @@ function renderJam() {
 function setJam(open) {
   jamOpen = open;
   if (open) setQueue(false);
+  if (open && volOpen) setVol(false);
+  if (open && histOpen) setHist(false);
   $("jamPanel").classList.toggle("show", open);
   $("jamBtn").setAttribute("aria-expanded", String(open));
   if (open) renderJam();
@@ -1034,6 +1099,171 @@ $("jamChange").onclick = () => {
   renderJam(); $("jamInput").focus();
 };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && jamOpen) setJam(false); });
+
+/* ---------- Volume ---------- */
+
+// Spotify only lets apps change the volume of some devices. Phones usually refuse (their volume is the
+// phone's own buttons), so this panel checks first and says so instead of pretending to work.
+let volOpen = false, volTimer = null;
+
+function volMsg(text, isErr) { $("volMsg").textContent = text; $("volMsg").className = isErr ? "err" : ""; }
+function volSet(v) {
+  v = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+  $("volSlider").value = v; $("volLabel").textContent = v + "%";
+  return v;
+}
+function volEnable(on) { ["volSlider", "volDown", "volUp"].forEach(id => { $(id).disabled = !on; }); }
+
+async function loadVolume() {
+  volEnable(false); $("volDevice").textContent = ""; volMsg("Checking the playing device…");
+  try {
+    const r = await api("GET", "/me/player");
+    if (!r) return;
+    if (r.status === 204) { volMsg("No active Spotify device. Start a song first.", true); return; }
+    if (!r.ok) { volMsg("Couldn't reach Spotify (error " + r.status + ").", true); return; }
+    const j = await r.json();
+    const d = j && j.device;
+    if (!d) { volMsg("No active Spotify device. Start a song first.", true); return; }
+    $("volDevice").textContent = d.name + (d.type ? " (" + String(d.type).toLowerCase() + ")" : "");
+    if (typeof d.volume_percent === "number") volSet(d.volume_percent);
+    if (d.supports_volume === false) {
+      volMsg("Spotify doesn't let apps change this device's volume. Use the radio's knob or the phone's volume buttons.", true);
+      return;
+    }
+    volEnable(true); volMsg("");
+  } catch (e) { volMsg("No connection. Close this and try again.", true); }
+}
+
+async function sendVolume(v) {
+  try {
+    const r = await api("PUT", "/me/player/volume", { volume_percent: String(v) });
+    if (!r) return;
+    if (r.ok) { volMsg(""); return; }
+    let msg = ""; try { const j = await r.clone().json(); msg = (j.error && j.error.message) || ""; } catch (e) {}
+    if (r.status === 403 && !/scope/i.test(msg)) {
+      volEnable(false);
+      volMsg("Spotify won't let apps change this device's volume. Use the radio's knob or the phone's volume buttons.", true);
+    } else if (r.status === 404) volMsg("No active Spotify device.", true);
+    else await actionError(r);
+  } catch (e) { volMsg("No connection. Volume wasn't changed.", true); }
+}
+
+function queueVolume(v) { clearTimeout(volTimer); volTimer = setTimeout(() => sendVolume(v), 250); }
+
+function setVol(open) {
+  volOpen = open;
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); }
+  $("volPanel").classList.toggle("show", open);
+  $("volBtn").setAttribute("aria-expanded", String(open));
+  if (open) loadVolume();
+}
+
+$("volBtn").onclick = () => setVol(!volOpen);
+$("volClose").onclick = () => setVol(false);
+$("volSlider").addEventListener("input", () => queueVolume(volSet($("volSlider").value)));
+$("volDown").onclick = () => queueVolume(volSet(Number($("volSlider").value) - 10));
+$("volUp").onclick = () => queueVolume(volSet(Number($("volSlider").value) + 10));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && volOpen) setVol(false); });
+
+/* ---------- History ---------- */
+
+// Two sources: Spotify's own recently-played list (covers everything you played on any device, but needs
+// one extra permission) and a local list this page keeps itself (works straight away, only sees songs
+// that were playing while this page was open).
+let histOpen = false, histSeq = 0;
+const HIST_MAX = 100;
+
+function histLoadLocal() { try { return JSON.parse(LS.getItem("history") || "[]"); } catch (e) { return []; } }
+function histRecord(item) {
+  try {
+    const list = histLoadLocal();
+    if (list.length && list[0].id === item.id) return;               // same song again (lyrics retry)
+    const imgs = (item.album && item.album.images) || [];
+    list.unshift({
+      id: item.id, name: item.name,
+      artists: (item.artists || []).map(a => a.name).join(", "),
+      img: imgs.length ? imgs[imgs.length - 1].url : "",
+      t: Date.now()
+    });
+    LS.setItem("history", JSON.stringify(list.slice(0, HIST_MAX)));
+  } catch (e) { /* storage full or blocked: skip */ }
+}
+
+function agoText(ms) {
+  const m = Math.floor((Date.now() - ms) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60);
+  if (h < 24) return h + (h === 1 ? " hour ago" : " hours ago");
+  const d = Math.round(h / 24);
+  return d + (d === 1 ? " day ago" : " days ago");
+}
+
+function histRows(items) {
+  return items.map(t =>
+    '<button class="hrow" data-id="' + esc(t.id) + '">' +
+    (t.img ? '<img src="' + esc(t.img) + '" alt="">' : '<div class="noart"></div>') +
+    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(t.artists) + '</small></span>' +
+    '<span class="ago">' + esc(agoText(t.t)) + '</span></button>').join("");
+}
+
+async function refreshHistory() {
+  const seq = ++histSeq;
+  const list = $("histList"), note = $("histNote");
+  note.textContent = ""; list.innerHTML = '<div class="resMsg">Loading…</div>';
+  let items = null, why = "";
+  try {
+    const r = await api("GET", "/me/player/recently-played", { limit: "50" });
+    if (seq !== histSeq || !r) return;
+    if (r.ok) {
+      const j = await r.json();
+      items = [];
+      (j.items || []).forEach(x => {
+        const t = x && x.track;
+        if (!t || !t.id) return;
+        if (items.length && items[items.length - 1].id === t.id) return;   // back-to-back repeats
+        const imgs = (t.album && t.album.images) || [];
+        items.push({
+          id: t.id, name: t.name, artists: (t.artists || []).map(a => a.name).join(", "),
+          img: imgs.length ? imgs[imgs.length - 1].url : "", t: Date.parse(x.played_at) || Date.now()
+        });
+      });
+    } else if (r.status === 403) why = "perm";
+    else why = "err";
+  } catch (e) { why = "net"; }
+  if (seq !== histSeq) return;
+
+  if (items === null) {                                   // fall back to this page's own list
+    items = histLoadLocal();
+    if (why === "perm") {
+      note.innerHTML = 'Showing songs played while this page was open. To include everything you played in Spotify, log in again to allow it. ';
+      const b = document.createElement("button"); b.textContent = "Log in again";
+      b.onclick = () => showSetup("Log in again to let this page read your Spotify listening history.");
+      note.appendChild(b);
+    } else if (why === "net") note.textContent = "No connection. Showing songs played while this page was open.";
+    else note.textContent = "Spotify's list isn't available right now. Showing songs played while this page was open.";
+  }
+  list.innerHTML = items.length ? histRows(items) : '<div class="resMsg">Nothing played yet.</div>';
+}
+
+function setHist(open) {
+  histOpen = open;
+  if (open) { setQueue(false); setJam(false); setVol(false); }
+  $("histPanel").classList.toggle("show", open);
+  $("histBtn").setAttribute("aria-expanded", String(open));
+  if (open) refreshHistory();
+}
+
+$("histBtn").onclick = () => setHist(!histOpen);
+$("histClose").onclick = () => setHist(false);
+$("histRefresh").onclick = refreshHistory;
+$("histList").addEventListener("click", e => {
+  const row = e.target.closest ? e.target.closest(".hrow") : null;
+  if (!row) return;
+  setHist(false);
+  playUri("spotify:track:" + row.getAttribute("data-id"));      // play it again
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && histOpen) setHist(false); });
 
 /* ---------- Controls ---------- */
 
