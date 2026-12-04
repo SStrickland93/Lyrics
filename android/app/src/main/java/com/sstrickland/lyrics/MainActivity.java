@@ -5,12 +5,16 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.DisplayCutout;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -57,14 +61,45 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#101820"));
-        setContentView(web, new ViewGroup.LayoutParams(
+
+        // Car radios differ a lot in how their status bar, navigation bar and screen edges behave: some
+        // draw them over the app without making room. So the app always lays out behind them and then
+        // pads itself by exactly the space they take, which keeps the page inside the visible screen.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#101820"));
+        root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        layOutBehindBars();
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override
+            @SuppressWarnings("deprecation")
+            public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+                int l = insets.getSystemWindowInsetLeft(), t = insets.getSystemWindowInsetTop();
+                int r = insets.getSystemWindowInsetRight(), b = insets.getSystemWindowInsetBottom();
+                if (Build.VERSION.SDK_INT >= 28) {
+                    DisplayCutout c = insets.getDisplayCutout();
+                    if (c != null) {
+                        l = Math.max(l, c.getSafeInsetLeft()); t = Math.max(t, c.getSafeInsetTop());
+                        r = Math.max(r, c.getSafeInsetRight()); b = Math.max(b, c.getSafeInsetBottom());
+                    }
+                }
+                v.setPadding(l, t, r, b);
+                return insets;
+            }
+        });
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);          // the page keeps its login and settings here
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setSupportMultipleWindows(false);
+        // Radios often have a large system font size set. Left alone, the WebView blows every piece of
+        // text up by that amount and the player no longer fits; the page sizes itself to the screen instead.
+        s.setTextZoom(100);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(false);
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
@@ -168,14 +203,31 @@ public class MainActivity extends Activity {
         handler.postDelayed(retry, RETRY_MS);
     }
 
+    private static final int LAYOUT_BEHIND_BARS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+
+    @SuppressWarnings("deprecation")
+    private void layOutBehindBars() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(LAYOUT_BEHIND_BARS);
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+    }
+
     @SuppressWarnings("deprecation")
     private void hideSystemBars(boolean hide) {
         View decor = getWindow().getDecorView();
         decor.setSystemUiVisibility(hide
                 ? View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                  | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                  | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                : View.SYSTEM_UI_FLAG_VISIBLE);
+                  | View.SYSTEM_UI_FLAG_FULLSCREEN | LAYOUT_BEHIND_BARS
+                : LAYOUT_BEHIND_BARS);
+        if (!hide) layOutBehindBars();
     }
 
     /** Back never closes the app: it just steps out of full screen, or sends the app to the background. */
