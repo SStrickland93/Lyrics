@@ -360,6 +360,67 @@
   }
 
   @media (prefers-reduced-motion: reduce) { #lyrics p, #bg .layer { transition: none; } }
+
+  /* ---------- Fit to any screen ----------
+     --k is a size factor the page works out from the screen (see fitScreen() in the script): 1 on a
+     roomy screen, smaller on a short car radio, so the top bar and the whole player always fit.
+     --tpad / --bpad are the top and bottom margins for radios whose own bars cover part of the page. */
+  :root { --k: 1; }
+  html { font-size: calc(16px * var(--k)); }
+  body { padding-top: var(--tpad, 0px); }
+  #queuePanel, #jamPanel, #histPanel, #topPanel, #showPanel, #homePanel, #likedPanel { top: var(--tpad, 0px); }
+
+  /* Top bar: always one row. If the buttons don't fit across, the row scrolls sideways. */
+  #controls {
+    flex-wrap: nowrap; flex: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    gap: calc(8px * var(--k)); padding: calc(6px * var(--k)) calc(14px * var(--k));
+    -webkit-overflow-scrolling: touch;
+  }
+  #controls::-webkit-scrollbar { display: none; }
+  #controls button, #controls span { flex: none; white-space: nowrap; margin: 0; }
+  #controls button { min-height: calc(50px * var(--k)); padding: calc(8px * var(--k)) calc(16px * var(--k)); }
+  #more { flex-basis: auto; flex-wrap: nowrap; flex: none; gap: calc(8px * var(--k)); }
+
+  /* Player column: scrolls instead of spilling under the top bar or off the bottom.
+     The two spacers keep it centred when there's room and shrink to nothing when there isn't. */
+  #side { display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; flex: none;
+          padding: calc(12px * var(--k)) calc(28px * var(--k)) calc(6px * var(--k)); }
+  #side::-webkit-scrollbar { display: none; }
+  #side::before, #side::after { content: ""; flex: 1 1 0; min-height: 0; }
+  #side > * { flex: none; }
+  #searchWrap { margin-bottom: calc(14px * var(--k)); }
+  #searchInput { height: calc(50px * var(--k)); border-radius: calc(25px * var(--k)); }
+  #searchClear { top: calc(4px * var(--k)); width: calc(42px * var(--k)); height: calc(42px * var(--k)); }
+  #results { top: calc(56px * var(--k)); }
+  #volSide { margin-top: calc(12px * var(--k)); }
+  #volIcon { width: calc(26px * var(--k)); height: calc(26px * var(--k)); }
+  #volArea, #volSlider { height: calc(44px * var(--k)); }
+  #artImg { max-width: calc(38vh * var(--k)); border-radius: calc(14px * var(--k)); }
+  #prog { margin-top: calc(14px * var(--k)); max-width: calc(38vh * var(--k)); }
+  #bar { height: calc(36px * var(--k)); }
+  #actions { gap: calc(14px * var(--k)); margin-top: calc(14px * var(--k)); }
+  #actions button { width: calc(52px * var(--k)); height: calc(52px * var(--k)); }
+  #actions svg { transform: scale(var(--k)); }
+  #playBtn { width: calc(62px * var(--k)) !important; height: calc(62px * var(--k)) !important; }
+  #sideBtns { gap: calc(10px * var(--k)); margin-top: calc(12px * var(--k)); }
+  #sideBtns button { min-height: calc(44px * var(--k)); padding: calc(8px * var(--k)) calc(16px * var(--k)); border-radius: calc(22px * var(--k)); }
+  #sideBtns .brk { margin-top: calc(-10px * var(--k)); }
+  #startBtn { min-height: calc(48px * var(--k)); }
+  #lyrics { min-height: 0; }
+
+  @media (min-aspect-ratio: 5/4) {
+    body.split #side { padding: calc(10px * var(--k)) calc(10px * var(--k)) calc(10px * var(--k)) calc(36px * var(--k));
+                       justify-content: flex-start; max-height: 100%; }
+    body.split #artRow { margin-bottom: calc(18px * var(--k)); gap: calc(8px * var(--k)); }
+    body.split #artRow #artWrap { flex-basis: calc(38vh * var(--k)); }
+    body.split #volSide { width: calc(52px * var(--k)); min-height: calc(30vh * var(--k)); }
+    body.split #volArea { width: calc(44px * var(--k)); height: auto; }
+    body.split #volSlider { height: calc(44px * var(--k)); }
+  }
+  /* Centred layout (and tall, narrow screens): the player sits above the lyrics and may use at most
+     about half the height, so the lyrics always keep room. */
+  body:not(.split) #side { max-height: 60%; }
+  @media (max-aspect-ratio: 5/4) { #side { max-height: 60%; } }
 </style>
 </head>
 <body data-bg="fit">
@@ -379,6 +440,9 @@
   <button id="moreBtn" aria-expanded="false">More</button>
   <div id="more">
     <button id="fullscreen">Full screen</button>
+    <button id="tpadLess" title="Use more of the screen">Top margin −</button>
+    <span id="tpadLabel">0 px</span>
+    <button id="tpadMore" title="Move the page down from under the radio's top bar">Top margin +</button>
     <button id="padLess" title="Use more of the screen">Bottom margin −</button>
     <span id="padLabel">0 px</span>
     <button id="padMore" title="Keep content above the cut-off edge">Bottom margin +</button>
@@ -2270,7 +2334,7 @@ $("lyrics").addEventListener("click", e => {
 // Safety net: if the layout ever gets stuck, open the page with ?reset on the end of the address to clear the layout and bottom margin.
 try {
   if (/[?&]reset\b/.test(location.search)) {
-    ["layout", "bpad"].forEach(k => LS.removeItem(k));
+    ["layout", "bpad", "tpad"].forEach(k => LS.removeItem(k));
     history.replaceState(null, "", location.pathname);
   }
 } catch (e) {}
@@ -2279,15 +2343,76 @@ function applyPad() {
   document.body.style.setProperty("--bpad", bpad + "px");
   $("padLabel").textContent = bpad + " px";
   LS.setItem("bpad", String(bpad));
+  fitSoon();
 }
 $("padLess").onclick = () => { bpad = Math.max(0, bpad - 20); applyPad(); };
 $("padMore").onclick = () => { bpad = Math.min(400, bpad + 20); applyPad(); };
+// Same idea for the top edge, for radios whose status bar sits over the page.
+let tpad = parseInt(LS.getItem("tpad") || "0", 10) || 0;
+function applyTpad() {
+  document.body.style.setProperty("--tpad", tpad + "px");
+  $("tpadLabel").textContent = tpad + " px";
+  LS.setItem("tpad", String(tpad));
+  fitSoon();
+}
+$("tpadLess").onclick = () => { tpad = Math.max(0, tpad - 20); applyTpad(); };
+$("tpadMore").onclick = () => { tpad = Math.min(300, tpad + 20); applyTpad(); };
+
+/* ---------- Fit to screen ----------
+   Picks the largest size (--k, from 1 down to 0.5) at which the whole player column fits on the
+   screen without scrolling, and re-checks whenever the screen, layout or song info changes. On a big
+   screen nothing changes; on a short car radio the buttons, art and text shrink to fit. */
+var fitK = -1, fitPending = false;
+function sideNeeds() {
+  const side = $("side"), kids = Array.from(side.children).filter(el => el.offsetParent !== null);
+  if (!kids.length) return 0;
+  const cs = getComputedStyle(side);
+  const top = kids[0].getBoundingClientRect().top, bottom = kids[kids.length - 1].getBoundingClientRect().bottom;
+  return bottom - top + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+}
+function fitsAt(k) {
+  document.documentElement.style.setProperty("--k", String(k));
+  return sideNeeds() <= $("side").clientHeight + 1;
+}
+function fitScreen() {
+  fitPending = false;
+  // Most checks (the clock ticking, a status message) change nothing: keep the current size if it
+  // still fits and one step bigger wouldn't.
+  if (fitK > 0 && fitsAt(fitK) && (fitK >= 1 || !fitsAt(Math.min(1, fitK + 0.01)))) { fitsAt(fitK); return; }
+  let k = 1;
+  if (!fitsAt(1)) {
+    let lo = 0.5, hi = 1;           // find the largest size that fits, to the nearest 1%
+    if (!fitsAt(lo)) hi = lo;
+    while (hi - lo > 0.01) { const mid = (lo + hi) / 2; if (fitsAt(mid)) lo = mid; else hi = mid; }
+    k = Math.floor(lo * 100) / 100;
+    fitsAt(k);
+  }
+  if (k !== fitK) {
+    fitK = k;
+    if (typeof S !== "undefined") S.idx = -2;   // re-centre the current lyric line
+    fitVol();
+  }
+}
+function fitSoon() {
+  if (fitPending) return;
+  fitPending = true;
+  requestAnimationFrame(fitScreen);
+}
+window.addEventListener("resize", fitSoon);
+window.addEventListener("orientationchange", fitSoon);
+if (window.visualViewport) visualViewport.addEventListener("resize", fitSoon);
+if (window.ResizeObserver) new ResizeObserver(fitSoon).observe($("main"));
+if (window.MutationObserver) new MutationObserver(fitSoon).observe($("side"),
+  { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "class", "src"] });
+$("artImg").addEventListener("load", fitSoon);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
 let layoutSplit = LS.getItem("layout") !== "centered";
 function applyLayout() {
   document.body.classList.toggle("split", layoutSplit);
   $("layoutBtn").textContent = "Layout: " + (layoutSplit ? "split" : "centered");
   LS.setItem("layout", layoutSplit ? "split" : "centered");
   S.idx = -2;   // force the current line to re-centre in its new position
+  fitSoon();
 }
 $("layoutBtn").onclick = () => { layoutSplit = !layoutSplit; applyLayout(); };
 $("moreBtn").onclick = () => {
@@ -2322,6 +2447,7 @@ window.addEventListener("online", resyncNow);
   applyBgMode();
   applyKaraoke();
   applyPad();
+  applyTpad();
   applyLayout();
   renderPlay();
   renderHeart();
