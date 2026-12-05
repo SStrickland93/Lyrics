@@ -15,7 +15,12 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.provider.Settings;
 import android.webkit.CookieManager;
+import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -55,6 +60,11 @@ public class MainActivity extends Activity implements Updater.Callback {
     private boolean loadFailed = false;
     private boolean resumed = false;
     private long updateReadySince = 0;
+    private LyricsOverlay overlay;
+    private GeolocationPermissions.Callback geoCallback;
+    private String geoOrigin;
+    private static final int REQ_LOCATION = 7;
+    private static final long TICK_MS = 2000;
     private String sharedText = null;   // a Jam link shared from Spotify, waiting to go to the page
     private int shareTries = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -112,6 +122,18 @@ public class MainActivity extends Activity implements Updater.Callback {
         s.setLoadWithOverviewMode(false);
         // Lets the page show which app version is installed (Settings > App version).
         s.setUserAgentString(s.getUserAgentString() + " LyricsApp/" + Updater.installedVersion(this));
+        s.setGeolocationEnabled(true);          // the page's map shows where you are
+
+        overlay = new LyricsOverlay(this, new LyricsOverlay.Actions() {
+            @Override public void control(String what) {
+                runJs("window.lyricsControl&&lyricsControl(" + JSONObject.quote(what) + ")");
+            }
+            @Override public void openApp() {
+                startActivity(new Intent(MainActivity.this, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "LyricsNative");
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
@@ -138,6 +160,20 @@ public class MainActivity extends Activity implements Updater.Callback {
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            // The map asks for your location: only our own page gets it, and only once Android allows it.
+            @Override
+            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (origin == null || !START_URL.startsWith(origin.replaceAll("/+$", ""))) {
+                    callback.invoke(origin, false, false);
+                } else if (hasLocationPermission()) {
+                    callback.invoke(origin, true, false);
+                } else {
+                    geoOrigin = origin; geoCallback = callback;
+                    if (Build.VERSION.SDK_INT >= 23) requestPermissions(new String[] {
+                            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION }, REQ_LOCATION);
+                }
+            }
+
             // Lets the page's "Full screen" button work.
             @Override
             public void onShowCustomView(View view, CustomViewCallback callback) {
@@ -162,6 +198,78 @@ public class MainActivity extends Activity implements Updater.Callback {
         web.loadUrl(START_URL);
         handler.postDelayed(periodicCheck, UPDATE_CHECK_MS);
         takeShare(getIntent());
+    }
+
+    /* ---------- Location for the map ---------- */
+
+    private boolean hasLocationPermission() {
+        return Build.VERSION.SDK_INT < 23
+                || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_LOCATION && geoCallback != null) {
+            geoCallback.invoke(geoOrigin, hasLocationPermission(), false);
+            geoCallback = null;
+        }
+    }
+
+    /* ---------- Lyrics over other apps ---------- */
+
+    private void runJs(String js) {
+        if (web != null) web.evaluateJavascript(js, null);
+    }
+
+    /** What the page can call (window.LyricsNative). Runs on a background thread, so hops to the main one. */
+    private final class Bridge {
+        @JavascriptInterface
+        public void state(final String json) {
+            handler.post(new Runnable() { @Override public void run() {
+                try { overlay.setState(new JSONObject(json)); } catch (Exception ignored) { }
+            } });
+        }
+
+        @JavascriptInterface
+        public String overlay() {
+            if (!overlay.enabled()) return "off";
+            return LyricsOverlay.permitted(MainActivity.this) ? "on" : "noperm";
+        }
+
+        @JavascriptInterface
+        public void setOverlay(final boolean on) {
+            handler.post(new Runnable() { @Override public void run() {
+                overlay.setEnabled(on);
+                if (on && !LyricsOverlay.permitted(MainActivity.this) && Build.VERSION.SDK_INT >= 23) {
+                    // Android's "Display over other apps" switch for this app.
+                    try {
+                        startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + getPackageName())));
+                    } catch (ActivityNotFoundException e) {
+                        try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); }
+                        catch (ActivityNotFoundException ignored) { }
+                    }
+                }
+            } });
+        }
+    }
+
+    /** While the strip is up, keep the page following Spotify (its own timers slow down in the background). */
+    private final Runnable overlayTick = new Runnable() {
+        @Override public void run() {
+            if (overlay == null || !overlay.isShowing()) return;
+            runJs("window.lyricsTick&&lyricsTick()");
+            handler.postDelayed(this, TICK_MS);
+        }
+    };
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        handler.removeCallbacks(overlayTick);
+        if (overlay != null) overlay.hide();
     }
 
     /* ---------- Jam link shared from Spotify ---------- */
@@ -248,6 +356,12 @@ public class MainActivity extends Activity implements Updater.Callback {
     @Override
     protected void onStop() {
         super.onStop();
+        if (overlay != null && overlay.enabled() && !isFinishing()) {
+            runJs("window.lyricsResync&&lyricsResync()");
+            overlay.show();
+            handler.removeCallbacks(overlayTick);
+            handler.postDelayed(overlayTick, TICK_MS);
+        }
         maybeInstallUpdate(true);
     }
 
@@ -345,6 +459,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (overlay != null) overlay.hide();
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
