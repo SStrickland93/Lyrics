@@ -526,6 +526,9 @@
   #mlNow { font-size: 1.35rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mlNext { font-size: .95rem; color: #8e9ba6; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mlNext:empty { display: none; }
+  /* OpenStreetMap's light map, turned dark: invert, then swing the colours back so water stays blue
+     and parks stay green. */
+  #mapView .darkTiles { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.55); }
   .meDot { width: 22px; height: 22px; border-radius: 50%; background: #4d9bff; border: 3px solid #fff; box-shadow: 0 0 0 8px rgba(77,155,255,.25); }
   .destPin { width: 20px; height: 20px; border-radius: 50%; background: #ea4335; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
   #mapView .leaflet-control-attribution { background: rgba(14,21,28,.7); color: #8e9ba6; font-size: 10px; }
@@ -1476,10 +1479,21 @@ $("mapsBtn").onclick = () => setMapOpen(!MAP.open);
 
 function initMap() {
   MAP.map = L.map("mapCanvas", { zoomControl: false, attributionControl: true }).setView([39.5, -98.35], 4);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-    maxZoom: 19, subdomains: "abcd",
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+  // OpenStreetMap's own map needs no key; CSS turns it dark (see .darkTiles). If its tiles fail to load,
+  // switch once to Esri's keyless dark grey map instead.
+  const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, className: "darkTiles",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(MAP.map);
+  let tileErrors = 0, tileOk = false;
+  osm.on("tileload", () => { tileOk = true; });
+  osm.on("tileerror", () => {
+    if (tileOk || ++tileErrors < 4) return;
+    MAP.map.removeLayer(osm);
+    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 16, attribution: "Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors"
+    }).addTo(MAP.map);
+  });
   MAP.map.on("dragstart", () => { MAP.follow = false; $("recenterBtn").hidden = false; });
   try {
     const d = JSON.parse(LS.getItem("mapDest") || "null");
