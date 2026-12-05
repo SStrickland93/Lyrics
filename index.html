@@ -1657,7 +1657,7 @@ function onPosition(p) {
   if (MAP.stops.length) {
     if (dist(MAP.me, [MAP.stops[0].lat, MAP.stops[0].lon]) < 60) { reachedStop(); return; }
     const off = MAP.route ? offRoute() : Infinity;
-    if (!MAP.route || off > 120 || Date.now() - MAP.routeAt > 120000) getRoute();
+    if (!MAP.route || off > 120 || Date.now() - MAP.routeAt > routeEvery()) getRoute();
     else showTurn();
   }
   if (MAP.follow && MAP.fitted) MAP.map.panTo(MAP.me, { animate: true });
@@ -1924,7 +1924,7 @@ function reachedStop() {
 }
 
 /* Route through every stop in order. With a TomTom key it uses live traffic (and keeps picking the
-   fastest way as conditions change, since it re-plans every 2 minutes); without one it uses OSRM. */
+   fastest way as conditions change, since it re-checks every minute); without one it uses OSRM. */
 function ttKey() { return (LS.getItem("ttKey") || "").trim(); }
 
 async function routeOSRM(from, stops) {
@@ -2249,12 +2249,21 @@ $("navBtn").onclick = () => {
 
 /* ---------- Live traffic on the map (with a TomTom key) ---------- */
 let trafficLayers = [];
+// How often a running trip is re-checked: every minute with live traffic (TomTom's free plan allows
+// 2,500 checks a day, about 40 hours of driving at this rate), every 2 minutes without it.
+function routeEvery() { return ttKey() ? 60000 : 120000; }
+// Also re-check on a timer, so it keeps happening while you're stopped in traffic (no new GPS fixes).
+setInterval(() => { if (MAP.stops.length && MAP.me && MAP.route && Date.now() - MAP.routeAt > routeEvery()) getRoute(); }, 10000);
+// The traffic colours and incident icons on the map are reloaded every 2 minutes while the map is open.
+setInterval(() => { if (MAP.open && trafficLayers.length && document.visibilityState !== "hidden") applyTrafficLayers(); }, 120000);
+
 function applyTrafficLayers() {
   if (!MAP.map) return;
-  trafficLayers.forEach(l => l.remove()); trafficLayers = [];
   const k = ttKey();
-  if (!k) return;
-  const q = "?key=" + encodeURIComponent(k);
+  if (!k) { trafficLayers.forEach(l => l.remove()); trafficLayers = []; return; }
+  const q = "?key=" + encodeURIComponent(k) + "&t=" + Math.floor(Date.now() / 120000);   // new address = fresh tiles
+  if (trafficLayers.length) { trafficLayers[0].setUrl("https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/{z}/{x}/{y}.png" + q);
+    trafficLayers[1].setUrl("https://api.tomtom.com/traffic/map/4/tile/incidents/night/{z}/{x}/{y}.png" + q); return; }
   trafficLayers.push(L.tileLayer("https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/{z}/{x}/{y}.png" + q, { maxZoom: 19, opacity: .85, zIndex: 3 }).addTo(MAP.map));
   trafficLayers.push(L.tileLayer("https://api.tomtom.com/traffic/map/4/tile/incidents/night/{z}/{x}/{y}.png" + q, { maxZoom: 19, zIndex: 4 }).addTo(MAP.map));
 }
