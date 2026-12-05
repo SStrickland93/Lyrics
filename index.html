@@ -486,6 +486,50 @@
   .setRow .val.wide { min-width: 0; text-align: right; font-size: .85rem; }
   .setRow button.danger { color: var(--err); }
   .setRow:last-child { border-bottom: 0; }
+
+  /* ---------- Map view (replaces the lyrics side while it's open) ---------- */
+  body.mapOn #lyrics { display: none; }
+  #mapView { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden;
+             margin: calc(8px * var(--k)) calc(16px * var(--k)) calc(16px * var(--k)) calc(8px * var(--k));
+             border-radius: 18px; background: #1d2733; box-shadow: 0 10px 40px rgba(0,0,0,.5); text-shadow: none; }
+  body:not(.split) #mapView { margin: 8px 16px 16px; }
+  #mapCanvas { position: absolute; inset: 0; background: #1d2733; }
+  #mapTop { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; z-index: 500; }
+  #destWrap { flex: 1; position: relative; min-width: 0; }
+  #destInput { width: 100%; height: 48px; padding: 0 48px 0 18px; font: inherit; font-size: 1.05rem; color: var(--ink);
+               background: rgba(14,21,28,.94); border: 0; border-radius: 24px; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  #destInput::placeholder { color: #aab6c0; }
+  #destInput::-webkit-search-cancel-button { display: none; }
+  #destClear { position: absolute; top: 3px; right: 3px; width: 42px; height: 42px; min-height: 0; padding: 0; border-radius: 50%; background: transparent; font-size: 1.5rem; }
+  #destResults { position: absolute; top: 54px; left: 0; right: 0; max-height: 300px; overflow-y: auto; background: rgba(14,21,28,.97);
+                 border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+  #destResults button { display: block; width: 100%; text-align: left; border-radius: 0; background: transparent; padding: 10px 16px; min-height: 56px; font-weight: 600; }
+  #destResults button small { display: block; font-weight: 400; color: #aab6c0; font-size: .85rem; margin-top: 2px; }
+  #destResults button:hover { background: rgba(255,255,255,.08); }
+  #destResults .msg { padding: 14px 16px; color: #aab6c0; }
+  #navBtn { flex: none; height: 48px; min-height: 0; padding: 0 18px; border-radius: 24px; background: #1a73e8; color: #fff; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  #navBtn:hover { background: #2b7ff0; }
+  #etaBox { position: absolute; top: 70px; left: 12px; z-index: 500; max-width: calc(100% - 24px); background: rgba(14,21,28,.94);
+            border-radius: 14px; padding: 10px 14px; line-height: 1.35; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  #etaTime { display: block; font-size: 1.4rem; color: #7ee2a8; }
+  #etaInfo { color: #c9d2d9; font-size: .95rem; }
+  #etaTurn { margin-top: 6px; font-weight: 650; }
+  #etaTurn:empty { display: none; }
+  #recenterBtn { position: absolute; right: 12px; bottom: 96px; z-index: 500; min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(14,21,28,.94); }
+  #mapNote { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 500; max-width: 80%; text-align: center;
+             background: rgba(14,21,28,.94); border-radius: 14px; padding: 14px 18px; color: #c9d2d9; line-height: 1.45; }
+  #overlayAsk { position: absolute; right: 12px; top: 70px; z-index: 501; width: 260px; background: rgba(14,21,28,.97); border-radius: 14px;
+                padding: 12px 14px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+  #overlayAsk button { min-height: 40px; padding: 0 16px; border-radius: 20px; margin: 10px 8px 0 0; }
+  #overlayYes { background: #1a73e8; color: #fff; }
+  #mapLyric { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 500; background: rgba(14,21,28,.9); border-radius: 14px; padding: 10px 16px; }
+  #mlNow { font-size: 1.35rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mlNext { font-size: .95rem; color: #8e9ba6; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mlNext:empty { display: none; }
+  .meDot { width: 22px; height: 22px; border-radius: 50%; background: #4d9bff; border: 3px solid #fff; box-shadow: 0 0 0 8px rgba(77,155,255,.25); }
+  .destPin { width: 20px; height: 20px; border-radius: 50%; background: #ea4335; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  #mapView .leaflet-control-attribution { background: rgba(14,21,28,.7); color: #8e9ba6; font-size: 10px; }
+  #mapView .leaflet-control-attribution a { color: #aab6c0; }
 </style>
 </head>
 <body data-bg="fit">
@@ -502,7 +546,7 @@
   </div>
   <span class="grow"></span>
   <button id="syncBtn" class="ibtn" title="Re-sync the lyrics to the song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.7 7.9l1.5 1.5A8 8 0 0 0 12 4zm0 14a6 6 0 0 1-5.7-7.9L4.8 8.6A8 8 0 0 0 12 20v3l4-4-4-4v3z"/></svg><span id="syncLbl">Sync</span></button>
-  <button id="mapsBtn" class="ibtn" title="Open Google Maps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Maps</span></button>
+  <button id="mapsBtn" class="ibtn" aria-expanded="false" title="Show the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Map</span></button>
   <button id="moreBtn" class="ibtn icon" aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
 </nav>
 
@@ -527,6 +571,7 @@
       <button id="padLess" class="step" title="Use more of the screen" aria-label="Smaller bottom margin">&minus;</button>
       <span id="padLabel" class="val">0 px</span>
       <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
+    <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
     <div class="setRow"><span class="lbl">App version</span><span id="appVer" class="val wide"></span></div>
     <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
@@ -570,6 +615,25 @@
     <div id="net"></div>
   </aside>
   <section id="lyrics" aria-label="Lyrics"></section>
+  <section id="mapView" aria-label="Map" hidden>
+    <div id="mapCanvas"></div>
+    <div id="mapTop">
+      <div id="destWrap">
+        <input id="destInput" type="search" enterkeyhint="search" placeholder="Where to?" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Destination">
+        <button id="destClear" aria-label="Clear destination" hidden>&times;</button>
+        <div id="destResults" hidden></div>
+      </div>
+      <button id="navBtn">Open Google Maps</button>
+    </div>
+    <div id="etaBox" hidden><b id="etaTime"></b><span id="etaInfo"></span><div id="etaTurn"></div></div>
+    <button id="recenterBtn" hidden>Re-centre</button>
+    <div id="overlayAsk" hidden>
+      <div>Show the lyrics over Google Maps while you navigate?</div>
+      <button id="overlayYes">Yes</button><button id="overlayNo">Not now</button>
+    </div>
+    <div id="mapNote" hidden></div>
+    <div id="mapLyric" hidden><div id="mlNow"></div><div id="mlNext"></div></div>
+  </section>
 </main>
 
 <aside id="queuePanel" aria-label="Up next">
@@ -1002,6 +1066,7 @@ function schedulePoll(ms) { clearTimeout(pollTimer); pollTimer = setTimeout(poll
 async function poll() {
   if (polling) return;
   polling = true;
+  S.lastPollAt = Date.now();
   let delay = POLL_MS;
   try {
     const token = await getToken();
@@ -1093,6 +1158,7 @@ function frame() {
     for (let i = 0; i < S.lines.length; i++) { if (S.lines[i].t <= pos) idx = i; else break; }
     if (idx !== S.idx) {
       S.idx = idx;
+      mapLyricUpdate();
       if (KARAOKE.on) { moodColors(idx); S.lastPct = -1; }
       const ps = $("lyrics").children;
       for (let i = 0; i < ps.length; i++) {
@@ -1344,7 +1410,344 @@ function openMaps() {
     window.open(web, "_blank");
   }
 }
-$("mapsBtn").onclick = openMaps;
+
+/* ---------- Map view ----------
+   The Map button swaps the lyrics side for a map: where you are, and the route, time and next turn to
+   wherever you're going. Google doesn't allow its own navigation inside other apps, so this uses free
+   OpenStreetMap services (CARTO map tiles, Photon address search, OSRM routes); "Navigate in Google
+   Maps" hands the trip to the Google Maps app for spoken directions. */
+
+const MAP = {
+  open: false, map: null, me: null, meMarker: null, dest: null, destMarker: null, routeLine: null,
+  route: null, routeFrom: null, routeAt: 0, follow: true, watch: null, fitted: false, searchSeq: 0
+};
+const LEAFLET = "https://unpkg.com/leaflet@1.9.4/dist/";
+let leafletLoad = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve();
+  if (leafletLoad) return leafletLoad;
+  leafletLoad = new Promise((ok, fail) => {
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = LEAFLET + "leaflet.css";
+    document.head.appendChild(css);
+    const js = document.createElement("script"); js.src = LEAFLET + "leaflet.js";
+    js.onload = ok; js.onerror = () => { leafletLoad = null; fail(new Error("map")); };
+    document.head.appendChild(js);
+  });
+  return leafletLoad;
+}
+
+function mapNote(text) { $("mapNote").textContent = text || ""; $("mapNote").hidden = !text; }
+
+function mapLyricUpdate() {
+  if (!MAP.open) return;
+  const box = $("mapLyric");
+  if (S.lines.length) {
+    const cur = S.lines[S.idx], nxt = S.lines[S.idx + 1];
+    $("mlNow").textContent = cur ? (cur.text || "♪") : "♪";
+    $("mlNext").textContent = nxt ? nxt.text : "";
+    box.hidden = false;
+  } else if (S.id) {
+    $("mlNow").textContent = $("title").textContent;
+    $("mlNext").textContent = $("artist").textContent;
+    box.hidden = false;
+  } else box.hidden = true;
+}
+
+async function setMapOpen(open) {
+  MAP.open = open;
+  document.body.classList.toggle("mapOn", open);
+  $("mapView").hidden = !open;
+  $("mapsBtn").setAttribute("aria-expanded", String(open));
+  if (!open) {
+    if (MAP.watch !== null) { navigator.geolocation.clearWatch(MAP.watch); MAP.watch = null; }
+    S.idx = -2;   // re-centre the lyrics when they come back
+    return;
+  }
+  mapLyricUpdate();
+  maybeAskOverlay();
+  try { await loadLeaflet(); }
+  catch (e) { mapNote("Couldn't load the map. Check the connection and tap Map again."); return; }
+  if (!MAP.open) return;
+  if (!MAP.map) initMap();
+  setTimeout(() => MAP.map && MAP.map.invalidateSize(), 50);
+  startLocation();
+}
+$("mapsBtn").onclick = () => setMapOpen(!MAP.open);
+
+function initMap() {
+  MAP.map = L.map("mapCanvas", { zoomControl: false, attributionControl: true }).setView([39.5, -98.35], 4);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    maxZoom: 19, subdomains: "abcd",
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+  }).addTo(MAP.map);
+  MAP.map.on("dragstart", () => { MAP.follow = false; $("recenterBtn").hidden = false; });
+  try {
+    const d = JSON.parse(LS.getItem("mapDest") || "null");
+    if (d && d.lat) setDest(d, true);
+  } catch (e) {}
+}
+
+function startLocation() {
+  if (!navigator.geolocation) { mapNote("This device can't share its location."); return; }
+  if (MAP.watch !== null) return;
+  if (!MAP.me) mapNote("Finding where you are…");
+  MAP.watch = navigator.geolocation.watchPosition(onPosition, err => {
+    if (err.code === 1) mapNote("Location is turned off for this app. Allow location access, then tap Map again.");
+    else if (!MAP.me) mapNote("Still looking for a GPS signal…");
+  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+}
+
+function onPosition(p) {
+  mapNote("");
+  MAP.me = [p.coords.latitude, p.coords.longitude];
+  if (!MAP.meMarker) {
+    MAP.meMarker = L.marker(MAP.me, { icon: L.divIcon({ className: "", html: '<div class="meDot"></div>', iconSize: [22, 22] }), interactive: false, zIndexOffset: 1000 }).addTo(MAP.map);
+    if (!MAP.dest) MAP.map.setView(MAP.me, 15);
+  } else MAP.meMarker.setLatLng(MAP.me);
+  if (MAP.dest) {
+    if (dist(MAP.me, [MAP.dest.lat, MAP.dest.lon]) < 60) { arrived(); return; }
+    const off = MAP.route ? offRoute() : Infinity;
+    if (!MAP.route || off > 120 || Date.now() - MAP.routeAt > 120000) getRoute();
+    else showTurn();
+  }
+  if (MAP.follow && MAP.fitted) MAP.map.panTo(MAP.me, { animate: true });
+}
+
+$("recenterBtn").onclick = () => {
+  MAP.follow = true; $("recenterBtn").hidden = true;
+  if (MAP.me) MAP.map.setView(MAP.me, Math.max(MAP.map.getZoom(), 15));
+};
+
+// Distance in metres between two [lat, lon] points.
+function dist(a, b) {
+  const R = 6371000, r = Math.PI / 180;
+  const dLat = (b[0] - a[0]) * r, dLon = (b[1] - a[1]) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const miles = m => m < 160 ? Math.round(m * 3.281 / 10) * 10 + " ft" : (m / 1609.34).toFixed(m < 16093 ? 1 : 0) + " mi";
+function mins(sec) {
+  const m = Math.max(1, Math.round(sec / 60));
+  return m < 60 ? m + " min" : Math.floor(m / 60) + " hr " + (m % 60 ? (m % 60) + " min" : "");
+}
+
+/* Destination search (Photon, biased to where you are) */
+let destTimer = null;
+function destShow(html) { $("destResults").innerHTML = html; $("destResults").hidden = !html; }
+function destRecent() { try { return JSON.parse(LS.getItem("mapRecent") || "[]"); } catch (e) { return []; } }
+function destRow(d, i) { return '<button data-i="' + i + '">' + esc(d.name) + (d.sub ? "<small>" + esc(d.sub) + "</small>" : "") + "</button>"; }
+let destList = [];
+function showRecent() {
+  destList = destRecent();
+  destShow(destList.length ? destList.map(destRow).join("") : "");
+}
+$("destInput").addEventListener("focus", () => { if (!$("destInput").value.trim()) showRecent(); });
+$("destInput").addEventListener("input", () => {
+  const q = $("destInput").value.trim();
+  $("destClear").hidden = !$("destInput").value;
+  clearTimeout(destTimer);
+  if (!q) { showRecent(); return; }
+  destTimer = setTimeout(() => destSearch(q), 400);
+});
+$("destInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") { clearTimeout(destTimer); const q = $("destInput").value.trim(); if (q) destSearch(q); }
+  if (e.key === "Escape") destShow("");
+});
+async function destSearch(q) {
+  const seq = ++MAP.searchSeq;
+  destShow('<div class="msg">Searching…</div>');
+  const near = MAP.me ? "&lat=" + MAP.me[0] + "&lon=" + MAP.me[1] : "";
+  try {
+    const r = await fetchT("https://photon.komoot.io/api/?limit=6&lang=en&q=" + encodeURIComponent(q) + near);
+    if (seq !== MAP.searchSeq) return;
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    destList = (j.features || []).map(f => {
+      const p = f.properties || {}, c = f.geometry.coordinates;
+      const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+      const name = p.name || street || p.city || q;
+      const sub = [p.name && street ? street : "", p.city || p.county, p.state].filter(x => x && x !== name).join(", ");
+      return { name: name, sub: sub, lat: c[1], lon: c[0] };
+    });
+    destShow(destList.length ? destList.map(destRow).join("") : '<div class="msg">No places found.</div>');
+  } catch (e) {
+    if (seq === MAP.searchSeq) destShow('<div class="msg">Couldn\'t search right now. Check the connection.</div>');
+  }
+}
+$("destResults").addEventListener("click", e => {
+  const b = e.target.closest("button[data-i]");
+  if (!b) return;
+  const d = destList[Number(b.getAttribute("data-i"))];
+  if (d) setDest(d);
+});
+$("destClear").onclick = () => { $("destInput").value = ""; $("destClear").hidden = true; clearDest(); showRecent(); $("destInput").focus(); };
+document.addEventListener("click", e => { if (!$("destWrap").contains(e.target)) destShow(""); });
+
+function setDest(d, quiet) {
+  MAP.dest = d; MAP.route = null; MAP.fitted = false;
+  LS.setItem("mapDest", JSON.stringify(d));
+  if (!quiet) {
+    const rec = [d].concat(destRecent().filter(x => x.name !== d.name || x.sub !== d.sub)).slice(0, 6);
+    LS.setItem("mapRecent", JSON.stringify(rec));
+  }
+  $("destInput").value = d.name; $("destClear").hidden = false; destShow(""); $("destInput").blur();
+  $("navBtn").textContent = "Navigate in Google Maps";
+  if (MAP.destMarker) MAP.destMarker.remove();
+  MAP.destMarker = L.marker([d.lat, d.lon], { icon: L.divIcon({ className: "", html: '<div class="destPin"></div>', iconSize: [20, 20] }) }).addTo(MAP.map);
+  MAP.follow = true; $("recenterBtn").hidden = true;
+  if (MAP.me) getRoute(); else { MAP.map.setView([d.lat, d.lon], 14); $("etaBox").hidden = true; }
+}
+
+function clearDest() {
+  MAP.dest = null; MAP.route = null; LS.removeItem("mapDest");
+  if (MAP.destMarker) { MAP.destMarker.remove(); MAP.destMarker = null; }
+  if (MAP.routeLine) { MAP.routeLine.remove(); MAP.routeLine = null; }
+  $("etaBox").hidden = true; $("navBtn").textContent = "Open Google Maps";
+  if (MAP.me) MAP.map.setView(MAP.me, 15);
+}
+
+function arrived() {
+  $("etaTime").textContent = "You've arrived"; $("etaInfo").textContent = MAP.dest.name; $("etaTurn").textContent = "";
+  $("etaBox").hidden = false;
+  if (MAP.routeLine) { MAP.routeLine.remove(); MAP.routeLine = null; }
+  MAP.dest = null; MAP.route = null; LS.removeItem("mapDest");
+  setTimeout(() => { if (!MAP.dest) { $("etaBox").hidden = true; if (MAP.destMarker) { MAP.destMarker.remove(); MAP.destMarker = null; } $("destInput").value = ""; $("destClear").hidden = true; $("navBtn").textContent = "Open Google Maps"; } }, 60000);
+}
+
+/* Route (OSRM) */
+let routeBusy = false;
+async function getRoute() {
+  if (routeBusy || !MAP.me || !MAP.dest) return;
+  routeBusy = true; MAP.routeAt = Date.now();
+  const from = MAP.me.slice(), to = MAP.dest;
+  try {
+    const r = await fetchT("https://router.project-osrm.org/route/v1/driving/" + from[1] + "," + from[0] + ";" + to.lon + "," + to.lat +
+      "?overview=full&geometries=geojson&steps=true", null, 12000);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    if (!j.routes || !j.routes.length || MAP.dest !== to) throw new Error("no route");
+    const rt = j.routes[0];
+    MAP.route = { duration: rt.duration, distance: rt.distance, coords: rt.geometry.coordinates.map(c => [c[1], c[0]]),
+                  steps: (rt.legs[0] && rt.legs[0].steps) || [] };
+    MAP.routeFrom = from;
+    if (MAP.routeLine) MAP.routeLine.remove();
+    MAP.routeLine = L.polyline(MAP.route.coords, { color: "#4d9bff", weight: 7, opacity: .95, lineJoin: "round" }).addTo(MAP.map);
+    if (!MAP.fitted) { MAP.map.fitBounds(MAP.routeLine.getBounds(), { paddingTopLeft: [20, 140], paddingBottomRight: [20, 90] }); MAP.fitted = true; }
+    showTurn();
+  } catch (e) {
+    if (MAP.dest === to && !MAP.route) {
+      $("etaTime").textContent = "No route yet"; $("etaInfo").textContent = "Couldn't get directions. Trying again shortly."; $("etaTurn").textContent = "";
+      $("etaBox").hidden = false;
+    }
+  } finally { routeBusy = false; }
+}
+
+// How far (metres) you are from the planned route, and which point of it you're nearest.
+function nearestOnRoute() {
+  let best = Infinity, bi = 0;
+  const c = MAP.route.coords;
+  for (let i = 0; i < c.length; i++) { const d = dist(MAP.me, c[i]); if (d < best) { best = d; bi = i; } }
+  return { d: best, i: bi };
+}
+function offRoute() { return nearestOnRoute().d; }
+
+function turnText(st) {
+  const m = st.maneuver || {}, mod = m.modifier || "", road = st.name || st.ref || "";
+  const onto = road ? " onto " + road : "";
+  const dir = { left: "left", right: "right", "slight left": "slightly left", "slight right": "slightly right", "sharp left": "sharp left", "sharp right": "sharp right", uturn: "a U-turn", straight: "straight" }[mod] || mod;
+  switch (m.type) {
+    case "arrive": return "Arrive at " + MAP.dest.name;
+    case "merge": return "Merge" + (mod ? " " + mod.replace("slight ", "") : "") + onto;
+    case "on ramp": return "Take the ramp" + (mod ? " on the " + mod.replace("slight ", "") : "") + onto;
+    case "off ramp": return "Take the exit" + (mod ? " on the " + mod.replace("slight ", "") : "") + onto;
+    case "fork": return "Keep " + mod.replace("slight ", "") + onto;
+    case "roundabout": case "rotary": return "At the roundabout, take exit " + (m.exit || 1) + onto;
+    case "continue": case "new name": return "Continue" + onto;
+    case "end of road": return "At the end of the road, turn " + mod + onto;
+    default: return mod === "uturn" ? "Make a U-turn" + onto : mod === "straight" ? "Continue straight" + onto : "Turn " + dir + onto;
+  }
+}
+
+function showTurn() {
+  const rt = MAP.route;
+  if (!rt) return;
+  // Time and distance left, scaled by how much of the route is still ahead.
+  const n = nearestOnRoute();
+  let left = 0;
+  for (let i = n.i; i < rt.coords.length - 1; i++) left += dist(rt.coords[i], rt.coords[i + 1]);
+  const frac = rt.distance ? Math.min(1, left / rt.distance) : 1;
+  const sec = rt.duration * frac;
+  const at = new Date(Date.now() + sec * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  $("etaTime").textContent = mins(sec);
+  $("etaInfo").textContent = miles(left) + " · arrive " + at;
+  // Next turn: the first manoeuvre further along the route than where you are.
+  let next = null, idx = 0;
+  for (const st of rt.steps) {
+    const loc = st.maneuver && st.maneuver.location;
+    if (!loc) continue;
+    let k = idx, bd = Infinity;
+    for (let i = idx; i < rt.coords.length; i++) { const d = dist([loc[1], loc[0]], rt.coords[i]); if (d < bd) { bd = d; k = i; } if (d < 2) break; }
+    idx = k;
+    if (k > n.i && st.maneuver.type !== "depart") { next = st; break; }
+  }
+  $("etaTurn").textContent = next ? "In " + miles(dist(MAP.me, [next.maneuver.location[1], next.maneuver.location[0]])) + ": " + turnText(next) : "";
+  $("etaBox").hidden = false;
+}
+
+/* Hand the trip to Google Maps */
+$("navBtn").onclick = () => {
+  const inApp = /LyricsApp\//.test(navigator.userAgent);
+  const d = MAP.dest;
+  if (d && inApp) location.href = "google.navigation:q=" + d.lat + "," + d.lon;
+  else if (d) window.open("https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + d.lat + "," + d.lon, "_blank");
+  else openMaps();
+};
+
+/* ---------- Lyrics over Google Maps (Android app only) ----------
+   The app can float a strip with the current lyric line over other apps. The page keeps it fed with
+   the song, its lyrics and the playback position; the app keeps time between updates. */
+const NATIVE = window.LyricsNative || null;
+let nativeSentKey = "";
+function pushNative() {
+  if (!NATIVE) return;
+  const key = (S.id || "") + ":" + S.lines.length;
+  const st = {
+    id: S.id || "", title: S.id ? $("title").textContent : "", artist: S.id ? $("artist").textContent : "",
+    playing: !!S.playing, pos: S.lines.length ? positionSec() : rawSec(), dur: S.duration || 0
+  };
+  if (key !== nativeSentKey) { st.lines = S.lines.map(l => [l.t, l.text]); nativeSentKey = key; }
+  try { NATIVE.state(JSON.stringify(st)); } catch (e) {}
+}
+if (NATIVE) setInterval(pushNative, 1000);
+// The app calls this every couple of seconds while the page is in the background, so the song still
+// follows Spotify even when the browser engine slows the page's own timers down.
+window.lyricsTick = () => {
+  if (!polling && LS.getItem("refresh") && Date.now() - (S.lastPollAt || 0) > 2500) { clearTimeout(pollTimer); poll(); }
+  pushNative();
+  return "ok";
+};
+window.lyricsControl = what => { if (what === "next") skipNext(); else togglePlay(); };
+window.lyricsResync = () => { nativeSentKey = ""; pushNative(); };
+
+function overlayState() { try { return NATIVE ? String(NATIVE.overlay()) : "none"; } catch (e) { return "none"; } }
+function renderOverlayRow() {
+  const st = overlayState();
+  $("overlayRow").hidden = st === "none";
+  $("overlayBtn").textContent = st === "on" ? "On" : st === "noperm" ? "Allow…" : "Off";
+}
+$("overlayBtn").onclick = () => {
+  const st = overlayState();
+  try { NATIVE.setOverlay(st !== "on"); } catch (e) {}
+  setTimeout(renderOverlayRow, 300);
+};
+function maybeAskOverlay() {
+  const st = overlayState();
+  $("overlayAsk").hidden = !(NATIVE && st !== "on" && !LS.getItem("overlayAsked"));
+}
+$("overlayYes").onclick = () => { LS.setItem("overlayAsked", "1"); $("overlayAsk").hidden = true; try { NATIVE.setOverlay(true); } catch (e) {} };
+$("overlayNo").onclick = () => { LS.setItem("overlayAsked", "1"); $("overlayAsk").hidden = true; };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") renderOverlayRow(); });
+renderOverlayRow();
 
 /* ---------- Queue ---------- */
 
