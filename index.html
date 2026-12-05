@@ -674,6 +674,7 @@
       <span id="padLabel" class="val">0 px</span>
       <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
     <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
+    <div class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
     <div class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
       <input id="ttKeyInput" type="text" placeholder="TomTom API key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="TomTom API key">
       <button id="ttKeySave">Save</button></div>
@@ -1641,6 +1642,7 @@ function onPosition(p) {
   const acc = p.coords.accuracy || 0, now = Date.now(), moving = p.coords.speed > 2;
   if (MAP.me && MAP.acc && acc > Math.max(MAP.acc * 2, 25) && now - MAP.accAt < 90000 && !moving) return;
   MAP.acc = acc; MAP.accAt = now;
+  MAP.speed = p.coords.speed > 0 ? p.coords.speed : 0;
   MAP.me = [p.coords.latitude, p.coords.longitude];
   if (!MAP.meMarker) {
     MAP.meMarker = L.marker(MAP.me, { icon: L.divIcon({ className: "", html: '<div class="meDot"></div>', iconSize: [22, 22] }), interactive: false, zIndexOffset: 1000 }).addTo(MAP.map);
@@ -1905,6 +1907,9 @@ $("endBtn").onclick = () => { MAP.stops = []; tripChanged(); };
 let arriveTimer = null;
 function reachedStop() {
   const s = MAP.stops.shift();
+  if (MAP.stops.length) say(voiceLine("stop", speakable(s.name), speakable(MAP.stops[0].name)));
+  else say(voiceLine("arrive", speakable(s.name)));
+  MAP.announced = JSON.stringify(MAP.stops);   // no "starting route" for the next leg
   if (!MAP.stops.length) {
     tripChanged();
     $("tripCard").hidden = false; $("stopList").innerHTML = "";
@@ -1961,7 +1966,7 @@ function ttRoute(rt) {
   }));
   const ins = (rt.guidance && rt.guidance.instructions) || [];
   const steps = ins.filter(i => i.point && i.message).map(i => ({
-    text: i.message, maneuver: { type: i.maneuver === "DEPART" ? "depart" : "turn", location: [i.point.longitude, i.point.latitude] }
+    text: i.message, maneuver: { type: i.maneuver === "DEPART" ? "depart" : /^ARRIVE/.test(i.maneuver || "") ? "arrive" : "turn", location: [i.point.longitude, i.point.latitude] }
   }));
   const sm = rt.summary || {};
   return { duration: sm.travelTimeInSeconds, distance: sm.lengthInMeters, coords: coords, steps: steps,
@@ -1996,6 +2001,7 @@ function offerRoute(alt, save) {
   tick();
   MAP.offer.timer = setInterval(() => { if (!MAP.offer) return; if (--MAP.offer.left <= 0) takeOffer(); else tick(); }, 1000);
   $("fasterCard").hidden = false;
+  say(voiceLine("faster", spokenMins(save)));
 }
 function takeOffer() {
   const o = MAP.offer;
@@ -2004,6 +2010,7 @@ function takeOffer() {
   if (o.key !== JSON.stringify(MAP.stops)) return;
   setRoute(o.rt, MAP.me ? MAP.me.slice() : MAP.routeFrom);
   trafficNote = "Switched to a faster route: saves " + mins(o.save) + ".";
+  say(voiceLine("took"));
   showTurn();
 }
 $("fasterTake").onclick = takeOffer;
@@ -2048,6 +2055,8 @@ async function getRoute() {
     if (recheck && rt.traffic && prevDelay !== null && rt.delay - prevDelay >= 180) trafficNote = "Traffic ahead: now +" + mins(rt.delay) + " delay" + (alt ? "." : ". No faster route right now.");
     if (recheck && before && rt.traffic && !alt && rt.duration - before >= 180 && !trafficNote) trafficNote = "Slowdown ahead: " + mins(rt.duration - before) + " added.";
     if (alt) offerRoute(alt.rt, alt.save);
+    if (MAP.announced !== key) { MAP.announced = key; const last = stops[stops.length - 1]; say(voiceLine("start", spokenMins(rt.duration), speakable(last.name))); }
+    else if (!recheck && before) say(voiceLine("reroute"));
     showTurn();
   } catch (e) {
     if (JSON.stringify(MAP.stops) === key && !MAP.route) {
@@ -2088,6 +2097,110 @@ function turnText(st) {
   }
 }
 
+/* ---------- Spoken directions ----------
+   Uses the radio's own text-to-speech through the app (Spotify is turned down while it talks), or the
+   browser's speech when the page is opened elsewhere. Styles change the voice's pitch and speed and
+   add a few lines of their own. */
+const VOICES = {
+  off: null,
+  normal: { label: "Normal", pitch: 1, rate: 1, after: [""],
+    start: (t, to) => "Starting route to " + to + ". " + t + ".",
+    arrive: to => "You have arrived at " + to + ".",
+    stop: (at, next) => "Arrived at " + at + ". Next stop, " + next + ".",
+    reroute: () => "Rerouting.",
+    faster: x => "Faster route found. It saves " + x + ".",
+    took: () => "Switched to the faster route.",
+    test: () => "Voice directions are on. In half a mile, turn left onto Main Street." },
+  // An original Norse warrior: deep, slow and proud.
+  tough: { label: "Viking", pitch: .5, rate: .82, after: ["Steady your shield.", "Onward, shield-brother.", "Ride hard.", "The road favors the bold.", ""],
+    start: (t, to) => "Hear me, traveler. " + to + " lies " + t + " ahead. We ride.",
+    arrive: to => "We have reached " + to + ". A journey worthy of song. Now, to the mead hall.",
+    stop: (at, next) => at + ", conquered. Rest your horse, for " + next + " awaits.",
+    reroute: () => "By my beard, that was the wrong path. I will find us another.",
+    faster: x => "The road ahead is choked with travelers. I know a swifter path. It saves " + x + ".",
+    took: () => "The swifter path is ours. Onward.",
+    test: () => "I am your guide on this road. In half a mile, turn left onto Main Street. Steady your shield." },
+  anime: { label: "Anime", pitch: 1.75, rate: 1.2, after: ["You can do it!", "Let's go!", "Ganbatte!", "Yosh!", ""],
+    start: (t, to) => "Yay! Adventure time! " + t + " to " + to + "! Let's go!",
+    arrive: to => "Yatta! We made it to " + to + "! You did amazing!",
+    stop: (at, next) => "Yay, " + at + "! Next up, " + next + "! Ikuzo!",
+    reroute: () => "Eh?! Wrong way! Don't worry, I'll find a new route!",
+    faster: x => "Sugoi! I found a faster route! It saves " + x + "!",
+    took: () => "Faster route, activated! Yosh!",
+    test: () => "Konnichiwa! In half a mile, turn left onto Main Street! You can do it!" }
+};
+// Times read aloud in full ("12 min" could be read as "12 minimum").
+function spokenMins(sec) {
+  const m = Math.max(1, Math.round(sec / 60)), h = Math.floor(m / 60), r = m % 60;
+  const part = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+  return h ? part(h, "hour") + (r ? " " + part(r, "minute") : "") : part(m, "minute");
+}
+const VOICE_ORDER = ["off", "normal", "tough", "anime"];
+let voiceStyle = VOICES[LS.getItem("voice")] !== undefined ? LS.getItem("voice") : "off";
+function voiceOn() { return !!VOICES[voiceStyle]; }
+function say(text) {
+  const v = VOICES[voiceStyle];
+  if (!v || !text) return;
+  const nat = window.LyricsNative;
+  if (nat && nat.speak) { try { nat.speak(text, v.pitch, v.rate); return; } catch (e) {} }
+  if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US"; u.pitch = Math.min(2, v.pitch); u.rate = v.rate;
+    speechSynthesis.speak(u);
+  }
+}
+function canSpeak() { return !!((window.LyricsNative && window.LyricsNative.speak) || window.speechSynthesis); }
+function voiceLine(name) { const v = VOICES[voiceStyle]; if (!v) return ""; const a = Array.prototype.slice.call(arguments, 1); return v[name].apply(null, a); }
+function voiceAfter() { const v = VOICES[voiceStyle]; return v ? v.after[Math.floor(Math.random() * v.after.length)] : ""; }
+function renderVoiceBtn() {
+  $("voiceBtn").textContent = voiceOn() ? VOICES[voiceStyle].label : "Off";
+  $("voiceTest").hidden = !voiceOn();
+  $("voiceNote").textContent = !canSpeak() ? "Needs the latest version of the app (it updates itself)" : "Spoken turns on the map. Tap to change the voice";
+}
+$("voiceBtn").onclick = () => {
+  voiceStyle = VOICE_ORDER[(VOICE_ORDER.indexOf(voiceStyle) + 1) % VOICE_ORDER.length];
+  LS.setItem("voice", voiceStyle);
+  renderVoiceBtn();
+  if (voiceOn()) say(voiceLine("test"));
+};
+$("voiceTest").onclick = () => say(voiceLine("test"));
+renderVoiceBtn();
+
+// Words read out better than map abbreviations ("Dr" would be "Doctor").
+const ROAD_WORDS = { Dr: "Drive", St: "Street", Rd: "Road", Ave: "Avenue", Blvd: "Boulevard", Ln: "Lane", Hwy: "Highway", Pkwy: "Parkway",
+  Ct: "Court", Cir: "Circle", Pl: "Place", Trl: "Trail", Expy: "Expressway", Fwy: "Freeway", Ter: "Terrace", Sq: "Square",
+  N: "North", S: "South", E: "East", W: "West", NE: "Northeast", NW: "Northwest", SE: "Southeast", SW: "Southwest" };
+function speakable(t) {
+  return String(t || "").replace(/\b(Dr|St|Rd|Ave|Blvd|Ln|Hwy|Pkwy|Ct|Cir|Pl|Trl|Expy|Fwy|Ter|Sq|NE|NW|SE|SW|N|S|E|W)\b\.?/g, (m, w) => ROAD_WORDS[w])
+    .replace(/\bI-(\d+)/g, "Interstate $1").replace(/\bUS-(\d+)/g, "U S $1");
+}
+function spokenDist(m) {
+  if (m < 250) { const ft = Math.round(m * 3.281 / 100) * 100; return ft <= 100 ? "100 feet" : ft + " feet"; }
+  const mi = m / 1609.34;
+  if (mi < .35) return "a quarter mile";
+  if (mi < .65) return "half a mile";
+  if (mi < .85) return "three quarters of a mile";
+  if (mi < 1.25) return "1 mile";
+  return Math.round(mi) + " miles";
+}
+// Each upcoming turn is announced up to three times: early on fast roads (about 2 miles), about
+// half a mile before, and as you reach it.
+function announceTurn(step, d) {
+  if (!voiceOn() || !step) return;
+  const loc = step.maneuver.location, key = loc[0].toFixed(5) + "," + loc[1].toFixed(5);
+  const sp = MAP.spoken && MAP.spoken.key === key ? MAP.spoken : (MAP.spoken = { key: key, first: d });
+  const words = speakable(step.text || turnText(step)).replace(/\.$/, "");
+  const nearAt = Math.max(80, (MAP.speed || 0) * 8);          // about 8 seconds ahead
+  if (d <= nearAt) {
+    if (!sp.near) { sp.near = sp.mid = sp.early = true; say((words + ". " + voiceAfter()).trim()); }
+  } else if (d <= 1200) {
+    if (!sp.mid && sp.first > nearAt + 150) { sp.mid = sp.early = true; say("In " + spokenDist(d) + ", " + words.charAt(0).toLowerCase() + words.slice(1) + "."); }
+  } else if (d <= 3600 && (MAP.speed || 0) > 20) {
+    if (!sp.early) { sp.early = true; say("In " + spokenDist(d) + ", " + words.charAt(0).toLowerCase() + words.slice(1) + "."); }
+  }
+}
+
 function showTurn() {
   const rt = MAP.route;
   if (!rt) return;
@@ -2113,7 +2226,9 @@ function showTurn() {
     idx = k;
     if (k > n.i && st.maneuver.type !== "depart") { next = st; break; }
   }
-  $("etaTurn").textContent = next ? "In " + miles(dist(MAP.me, [next.maneuver.location[1], next.maneuver.location[0]])) + ": " + (next.text || turnText(next)) : "";
+  const nextD = next ? dist(MAP.me, [next.maneuver.location[1], next.maneuver.location[0]]) : 0;
+  $("etaTurn").textContent = next ? "In " + miles(nextD) + ": " + (next.text || turnText(next)) : "";
+  if (next && next.maneuver.type !== "arrive") announceTurn(next, nextD);
   const delay = rt.delay ? Math.round(rt.delay / 60) : 0;
   $("etaSrc").textContent = trafficNote || (rt.traffic ? (delay >= 1 ? "Live traffic: +" + delay + " min delay" : "Live traffic: clear") : "");
   $("etaSrc").className = trafficNote ? (/^(Switched|Faster)/.test(trafficNote) ? "" : /^(Traffic ahead|Slowdown)/.test(trafficNote) ? "slow" : "warn") : (delay >= 5 ? "slow" : "");
