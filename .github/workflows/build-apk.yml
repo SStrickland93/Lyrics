@@ -28,12 +28,17 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
+      - name: Pick a version number
+        run: echo "VERSION_CODE=$(( ${{ github.run_number }} + 100 ))" >> "$GITHUB_ENV"
+
       - name: Build the APK
         working-directory: android
-        run: gradle --no-daemon assembleRelease
+        run: gradle --no-daemon assembleRelease -PversionCode=$VERSION_CODE
 
       - name: Name the file
-        run: cp android/app/build/outputs/apk/release/app-release.apk Lyrics.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Lyrics.apk
+          echo "$VERSION_CODE" > version.txt
 
       - name: Keep a copy on the run page
         uses: actions/upload-artifact@v4
@@ -46,5 +51,13 @@ jobs:
         with:
           tag_name: apk-latest
           name: Lyrics app (latest build)
-          body: Install Lyrics.apk on the radio. This release is replaced each time the app is rebuilt.
+          body: Install Lyrics.apk on the radio once. After that the app updates itself from this release, which is replaced each time the app is rebuilt.
+          # The APK goes up first and version.txt last, so installed apps never see the new number
+          # before the new APK is there.
           files: Lyrics.apk
+
+      - name: Tell installed apps about the new version
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          files: version.txt
