@@ -2552,7 +2552,7 @@ setInterval(applyDayNight, 60000);
 // ---------- Weather ----------
 // Open-Meteo (free, no key): conditions where you are, and the forecast at your last stop for the hour you'll arrive.
 // RainViewer (free, no key) for the optional rain radar; its free tiles stop at zoom 7, so close in they're enlarged and soft.
-// About 15 KB every 10 minutes while the map is open.
+// About 15 KB every 5 minutes while the map is open (Open-Meteo's current conditions update every 15).
 const WX = { at: 0, from: null, destKey: "", data: null, radar: null, radarOn: LS.getItem("wxRadar") === "1", radarAt: 0, busy: false };
 const wxF = /^en-US|^en-LR|^my/i.test(navigator.language || "en-US");
 function wxDesc(code, night) {
@@ -2580,7 +2580,7 @@ function wxDest() {
 async function wxCheck(force) {
   if (!MAP.open || !MAP.me || WX.busy || document.visibilityState === "hidden") return;
   const d = wxDest(), dk = d ? d.lat.toFixed(2) + "," + d.lon.toFixed(2) : "";
-  const stale = Date.now() - WX.at > 600000, moved = !WX.from || dist(WX.from, MAP.me) > 8000;
+  const stale = Date.now() - WX.at > 300000, moved = !WX.from || dist(WX.from, MAP.me) > 8000;
   if (force || stale || moved || dk !== WX.destKey) {
     WX.busy = true;
     try {
@@ -2602,7 +2602,7 @@ function wxRender() {
   chip.querySelector(".wxIco").textContent = ico;
   chip.querySelector(".wxT").textContent = Math.round(c.temperature_2m) + "°";
   chip.querySelector(".wxC").textContent = txt;
-  chip.querySelector(".wxR").textContent = WX.radarOn ? "◉ Rain radar on" : "Tap for rain radar";
+  if (!WX.radarOn || !RADAR.frames.length) chip.querySelector(".wxR").textContent = WX.radarOn ? "◉ Rain radar loading…" : "Tap for rain radar (storm movement)";
   let line = "", warn = wxBad(c.weather_code) || c.weather_code >= 95;
   const d = wxDest(), h = WX.data[1] && WX.data[1].hourly;
   if (d && h) {
@@ -2619,25 +2619,51 @@ function wxRender() {
   chip.classList.toggle("warn", warn);
   chip.hidden = false;
 }
-async function wxRadar() {
-  if (!WX.radarOn) { if (WX.radar) { WX.radar.remove(); WX.radar = null; } return; }
-  if (WX.radar && Date.now() - WX.radarAt < 600000) return;
+// Radar: checks for a new scan every 2 minutes (RainViewer publishes one every ~10) and plays the last hour on a
+// loop so you can see which way storms are heading. Frames are loaded once each and reused, so a refresh only
+// fetches the newest scan.
+const RADAR = { layers: new Map(), frames: [], i: 0, timer: 0, host: "" };
+async function wxRadar(force) {
+  if (!WX.radarOn || !MAP.map) {
+    RADAR.layers.forEach(l => l.remove()); RADAR.layers.clear(); RADAR.frames = []; clearTimeout(RADAR.timer); RADAR.timer = 0; WX.radarAt = 0; return;
+  }
+  if (!force && RADAR.frames.length && Date.now() - WX.radarAt < 120000) return;
+  WX.radarAt = Date.now();
   try {
-    const j = await (await fetch("https://api.rainviewer.com/public/weather-maps.json")).json();
-    const fr = j.radar && j.radar.past && j.radar.past[j.radar.past.length - 1];
-    if (!fr || !WX.radarOn) return;
-    const url = j.host + fr.path + "/256/{z}/{x}/{y}/2/1_1.png";
-    if (WX.radar) WX.radar.setUrl(url);
-    else WX.radar = L.tileLayer(url, { opacity: .6, zIndex: 5, maxNativeZoom: 7, maxZoom: 19, className: "wxRadar", attribution: "Radar © RainViewer" }).addTo(MAP.map);
-    WX.radarAt = Date.now();
+    const j = await (await fetch("https://api.rainviewer.com/public/weather-maps.json", { cache: "no-store" })).json();
+    const past = (j.radar && j.radar.past || []).slice(-7);   // last hour, 10 minutes apart
+    if (!past.length || !WX.radarOn) return;
+    RADAR.host = j.host;
+    const keep = new Set(past.map(f => f.path));
+    RADAR.layers.forEach((l, k) => { if (!keep.has(k)) { l.remove(); RADAR.layers.delete(k); } });
+    past.forEach(f => { if (!RADAR.layers.has(f.path)) RADAR.layers.set(f.path, L.tileLayer(j.host + f.path + "/256/{z}/{x}/{y}/2/1_1.png",
+      { opacity: 0, zIndex: 5, maxNativeZoom: 7, maxZoom: 19, keepBuffer: 0, className: "wxRadar", attribution: "Radar © RainViewer" }).addTo(MAP.map)); });
+    RADAR.frames = past;
+    if (!RADAR.timer) radarStep();
   } catch (e) {}
+}
+function radarStep() {
+  const n = RADAR.frames.length;
+  if (!n || !WX.radarOn) { RADAR.timer = 0; return; }
+  RADAR.i = (RADAR.i + 1) % n;
+  const f = RADAR.frames[RADAR.i], last = RADAR.i === n - 1;
+  RADAR.frames.forEach((g, k) => { const l = RADAR.layers.get(g.path); if (l) l.setOpacity(k === RADAR.i ? .62 : 0); });
+  const mins = Math.round((Date.now() / 1000 - f.time) / 60);
+  const r = $("wxChip").querySelector(".wxR");
+  r.textContent = "◉ Rain radar · " + new Date(f.time * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + (last ? " (latest, " + mins + " min ago)" : "");
+  RADAR.timer = setTimeout(radarStep, last ? 2200 : 550);   // hold on the newest scan, then replay
 }
 let wxFxOn = LS.getItem("wxFx") !== "0";
 function applyWxFx() { document.body.dataset.wxfx = wxFxOn ? "on" : "off"; $("wxFxBtn").textContent = wxFxOn ? "On" : "Off"; }
 $("wxFxBtn").onclick = () => { wxFxOn = !wxFxOn; LS.setItem("wxFx", wxFxOn ? "1" : "0"); applyWxFx(); };
 applyWxFx();
 $("wxChip").onkeydown = e => { if (e.key === "Enter" || e.key === " ") $("wxChip").onclick(); };
-$("wxChip").onclick = () => { WX.radarOn = !WX.radarOn; LS.setItem("wxRadar", WX.radarOn ? "1" : "0"); wxRadar(); wxRender(); };
+$("wxChip").onclick = () => {
+  WX.radarOn = !WX.radarOn; LS.setItem("wxRadar", WX.radarOn ? "1" : "0");
+  if (WX.radarOn && MAP.map && MAP.map.getZoom() > 10) MAP.map.setZoom(10);   // pull back so whole storms are in view; Re-centre zooms back in
+  wxRender(); wxRadar(true);
+};
+setInterval(() => { if (MAP.open && WX.radarOn && document.visibilityState !== "hidden") wxRadar(); }, 30000);
 setInterval(() => wxCheck(), 60000);
 
 /* Hand the trip to Google Maps */
