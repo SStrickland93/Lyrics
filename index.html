@@ -565,6 +565,12 @@
 
   #etaSrc { margin-top: 4px; font-size: .85rem; color: #7ee2a8; }
   #etaSrc:empty { display: none; }
+  #fasterCard { margin-top: 8px; padding: 8px 10px; border-radius: 14px; background: rgba(61,220,132,.14); border: 1px solid rgba(61,220,132,.45); font-size: .92rem; }
+  #fasterCard[hidden] { display: none; }
+  #fasterCard b { color: #3ddc84; }
+  #fasterCard div { display: flex; gap: 8px; margin-top: 6px; }
+  #fasterCard button { flex: 1; min-height: 42px; border-radius: 22px; font-weight: 700; }
+  #fasterTake { background: #3ddc84; color: #06210f; }
   #etaSrc.slow { color: #ffb340; }
   #etaSrc.warn { color: #ffb4ab; }
   #alertBtn { position: absolute; top: 70px; right: 12px; z-index: 510; min-height: 42px; padding: 0 16px; border-radius: 21px;
@@ -730,6 +736,7 @@
       <b id="etaTime"></b><span id="etaInfo"></span>
       <div id="etaTurn"></div>
       <div id="etaSrc"></div>
+      <div id="fasterCard" hidden><span id="fasterTxt"></span><div><button id="fasterTake">Take it</button><button id="fasterKeep">Keep route</button></div></div>
       <div id="stopList"></div>
       <div id="tripBtns"><button id="addStopBtn">+ Add stop</button><button id="endBtn">End route</button></div>
     </div>
@@ -1799,6 +1806,7 @@ function addPlace(d) {
 
 function tripChanged(restoring) {
   saveStops();
+  clearOffer(); MAP.declined = null;
   MAP.route = null; MAP.fitted = false; MAP.stopEta = [];
   if (MAP.routeLine) { MAP.routeLine.remove(); MAP.routeLine = null; }
   drawStopMarkers();
@@ -1926,15 +1934,26 @@ async function routeOSRM(from, stops) {
            steps: steps, legDur: (rt.legs || []).map(l => l.duration), delay: null, traffic: false };
 }
 
-async function routeTomTom(from, stops, key) {
+// With `ref` (the rest of the route being driven), TomTom re-times that same route with live traffic and
+// also looks for routes that are faster than it right now (alternativeType=betterRoute). Same single request.
+async function routeTomTom(from, stops, key, ref) {
   const pts = [from[0] + "," + from[1]].concat(stops.map(s => s.lat + "," + s.lon)).join(":");
-  const r = await fetchT("https://api.tomtom.com/routing/1/calculateRoute/" + pts + "/json?key=" + encodeURIComponent(key) +
-    "&traffic=true&travelMode=car&routeType=fastest&instructionsType=text&language=en-US", null, 12000);
+  let url = "https://api.tomtom.com/routing/1/calculateRoute/" + pts + "/json?key=" + encodeURIComponent(key) +
+    "&traffic=true&travelMode=car&routeType=fastest&instructionsType=text&language=en-US", opts = null;
+  if (ref) {
+    url += "&maxAlternatives=2&alternativeType=betterRoute";
+    opts = { method: "POST", headers: { "Content-Type": "application/json" },
+             body: JSON.stringify({ supportingPoints: ref.map(c => ({ latitude: +c[0].toFixed(6), longitude: +c[1].toFixed(6) })) }) };
+  }
+  const r = await fetchT(url, opts, 12000);
   if (r.status === 401 || r.status === 403) { const e = new Error("key"); e.key = true; throw e; }
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
-  const rt = j.routes && j.routes[0];
-  if (!rt) throw new Error("no route");
+  const routes = (j.routes || []).map(ttRoute);
+  if (!routes.length) throw new Error("no route");
+  return ref ? { ref: routes[0], alts: routes.slice(1) } : routes[0];
+}
+function ttRoute(rt) {
   const coords = [];
   (rt.legs || []).forEach(leg => (leg.points || []).forEach(pt => {
     const c = [pt.latitude, pt.longitude], last = coords[coords.length - 1];
@@ -1948,30 +1967,87 @@ async function routeTomTom(from, stops, key) {
   return { duration: sm.travelTimeInSeconds, distance: sm.lengthInMeters, coords: coords, steps: steps,
            legDur: (rt.legs || []).map(l => (l.summary || {}).travelTimeInSeconds || 0), delay: sm.trafficDelayInSeconds || 0, traffic: true };
 }
+// The part of the current route still ahead, starting where you are (thinned out on long trips).
+function routeAhead() {
+  const c = MAP.route.coords.slice(nearestOnRoute().i);
+  const step = Math.ceil(c.length / 1500), out = [MAP.me.slice()];
+  for (let i = 0; i < c.length; i += step) out.push(c[i]);
+  const last = c[c.length - 1]; if (last && out[out.length - 1] !== last) out.push(last);
+  return out;
+}
+
+/* Faster route offers: shown on the trip card, taken automatically after a short countdown unless
+   you tap "Keep route" (then nothing similar is offered for 10 minutes). */
+const OFFER_SECS = 12;
+function clearOffer() {
+  if (!MAP.offer) return;
+  clearInterval(MAP.offer.timer);
+  if (MAP.offer.line) MAP.offer.line.remove();
+  MAP.offer = null;
+  $("fasterCard").hidden = true;
+}
+function offerRoute(alt, save) {
+  clearOffer();
+  const line = L.polyline(alt.coords, { color: "#3ddc84", weight: 6, opacity: .9, dashArray: "10 9", lineJoin: "round" }).addTo(MAP.map);
+  MAP.offer = { rt: alt, save: save, key: JSON.stringify(MAP.stops), left: OFFER_SECS, line: line };
+  const arrive = new Date(Date.now() + alt.duration * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  $("fasterTxt").innerHTML = "<b>Faster route</b> saves " + esc(mins(save)) + " · arrive " + esc(arrive);
+  const tick = () => { $("fasterTake").textContent = "Take it (" + MAP.offer.left + ")"; };
+  tick();
+  MAP.offer.timer = setInterval(() => { if (!MAP.offer) return; if (--MAP.offer.left <= 0) takeOffer(); else tick(); }, 1000);
+  $("fasterCard").hidden = false;
+}
+function takeOffer() {
+  const o = MAP.offer;
+  if (!o) return;
+  clearOffer();
+  if (o.key !== JSON.stringify(MAP.stops)) return;
+  setRoute(o.rt, MAP.me ? MAP.me.slice() : MAP.routeFrom);
+  trafficNote = "Switched to a faster route: saves " + mins(o.save) + ".";
+  showTurn();
+}
+$("fasterTake").onclick = takeOffer;
+$("fasterKeep").onclick = () => { if (MAP.offer) MAP.declined = { at: Date.now(), save: MAP.offer.save }; clearOffer(); };
+function setRoute(rt, from) {
+  MAP.route = rt; MAP.routeFrom = from; MAP.routeKey = JSON.stringify(MAP.stops);
+  if (MAP.routeLine) MAP.routeLine.remove();
+  MAP.routeLine = L.polyline(rt.coords, { color: "#4d9bff", weight: 7, opacity: .95, lineJoin: "round" }).addTo(MAP.map);
+}
 
 let routeBusy = false, trafficNote = "";
 async function getRoute() {
   if (routeBusy || !MAP.me || !MAP.stops.length) return;
   routeBusy = true; MAP.routeAt = Date.now();
   const from = MAP.me.slice(), stops = MAP.stops.slice(), key = JSON.stringify(stops);
-  const before = MAP.route ? remainingSec() : null;
+  const before = MAP.route ? remainingSec() : null, prevDelay = MAP.route && MAP.route.traffic ? MAP.route.delay : null;
+  // Still on the same trip and on the route: re-time it with live traffic and look for faster ones.
+  // Otherwise (new trip, or you left the route) plan a fresh one.
+  const recheck = !!(MAP.route && MAP.route.traffic && MAP.routeKey === key && offRoute() <= 120);
   try {
-    let rt = null;
+    let rt = null, alt = null;
     const k = ttKey();
     if (k) {
-      try { rt = await routeTomTom(from, stops, k); trafficNote = ""; }
-      catch (e) { trafficNote = e.key ? "Traffic key not accepted: check it in Settings." : "Live traffic unavailable right now."; }
+      try {
+        if (recheck) {
+          let res;
+          try { res = await routeTomTom(from, stops, k, routeAhead()); }
+          catch (e) { if (e.key) throw e; res = { ref: await routeTomTom(from, stops, k), alts: [] }; }   // fall back to a plain request
+          rt = res.ref;
+          const best = res.alts.filter(a => a.duration).sort((x, y) => x.duration - y.duration)[0];
+          const save = best ? rt.duration - best.duration : 0;
+          const d = MAP.declined, quiet = d && Date.now() - d.at < 600000 && save < d.save + 180;
+          if (best && save >= Math.max(120, rt.duration * 0.05) && !quiet) alt = { rt: best, save: save };
+        } else rt = await routeTomTom(from, stops, k);
+        trafficNote = "";
+      } catch (e) { trafficNote = e.key ? "Traffic key not accepted: check it in Settings." : "Live traffic unavailable right now."; }
     }
     if (!rt) rt = await routeOSRM(from, stops);
     if (JSON.stringify(MAP.stops) !== key) return;        // the trip changed while we were asking
-    const changedPath = MAP.route && MAP.routeLine && rt.coords.length && dist(rt.coords[Math.floor(rt.coords.length / 2)],
-      MAP.route.coords[Math.floor(MAP.route.coords.length / 2)]) > 300;
-    MAP.route = rt;
-    MAP.routeFrom = from;
-    if (MAP.routeLine) MAP.routeLine.remove();
-    MAP.routeLine = L.polyline(rt.coords, { color: "#4d9bff", weight: 7, opacity: .95, lineJoin: "round" }).addTo(MAP.map);
+    setRoute(rt, from);
     if (!MAP.fitted) { MAP.map.fitBounds(MAP.routeLine.getBounds(), { paddingTopLeft: [360, 80], paddingBottomRight: [30, 90] }); MAP.fitted = true; }
-    if (rt.traffic && changedPath && before && before - rt.duration > 120) trafficNote = "Faster route found: saves " + mins(before - rt.duration) + ".";
+    if (recheck && rt.traffic && prevDelay !== null && rt.delay - prevDelay >= 180) trafficNote = "Traffic ahead: now +" + mins(rt.delay) + " delay" + (alt ? "." : ". No faster route right now.");
+    if (recheck && before && rt.traffic && !alt && rt.duration - before >= 180 && !trafficNote) trafficNote = "Slowdown ahead: " + mins(rt.duration - before) + " added.";
+    if (alt) offerRoute(alt.rt, alt.save);
     showTurn();
   } catch (e) {
     if (JSON.stringify(MAP.stops) === key && !MAP.route) {
@@ -1981,9 +2057,9 @@ async function getRoute() {
 }
 function remainingSec() {
   const rt = MAP.route, n = nearestOnRoute();
-  let left = 0;
-  for (let i = n.i; i < rt.coords.length - 1; i++) left += dist(rt.coords[i], rt.coords[i + 1]);
-  return rt.duration * (rt.distance ? Math.min(1, left / rt.distance) : 1);
+  let left = 0, total = 0;
+  for (let i = 0; i < rt.coords.length - 1; i++) { const d = dist(rt.coords[i], rt.coords[i + 1]); total += d; if (i >= n.i) left += d; }
+  return rt.duration * (total ? left / total : 1);
 }
 
 // How far (metres) you are from the planned route, and which point of it you're nearest.
@@ -2040,7 +2116,7 @@ function showTurn() {
   $("etaTurn").textContent = next ? "In " + miles(dist(MAP.me, [next.maneuver.location[1], next.maneuver.location[0]])) + ": " + (next.text || turnText(next)) : "";
   const delay = rt.delay ? Math.round(rt.delay / 60) : 0;
   $("etaSrc").textContent = trafficNote || (rt.traffic ? (delay >= 1 ? "Live traffic: +" + delay + " min delay" : "Live traffic: clear") : "");
-  $("etaSrc").className = trafficNote && !/Faster/.test(trafficNote) ? "warn" : (delay >= 5 ? "slow" : "");
+  $("etaSrc").className = trafficNote ? (/^(Switched|Faster)/.test(trafficNote) ? "" : /^(Traffic ahead|Slowdown)/.test(trafficNote) ? "slow" : "warn") : (delay >= 5 ? "slow" : "");
 }
 
 /* Hand the trip to Google Maps */
