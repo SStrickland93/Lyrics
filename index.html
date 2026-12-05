@@ -299,6 +299,12 @@
   body[data-bg="sharp"] { --blur: 0px; }
   body[data-bg="off"] #bg .layer { display: none; }
   body[data-bg="off"] #bg::after { display: none; }
+  /* Your own picture: the space around it is its own edge colour, it's barely darkened, and "fit" shows it whole. */
+  body[data-src="mine"] #bg { background: var(--bgfill, var(--bg)); }
+  body[data-src="mine"] #bg .layer::before { background: var(--bgfill, var(--bg)); filter: brightness(0.9); }
+  body[data-src="mine"] #bg .layer::after { filter: blur(var(--blur, 0px)) brightness(0.9); }
+  body[data-src="mine"] #bg::after { background: linear-gradient(rgba(0,0,0,.08), rgba(0,0,0,.32)); }
+  body[data-src="mine"][data-bg="fit"] #bg .layer::after { top: 6%; bottom: 6%; left: 6%; right: 6%; }
 
 
 
@@ -660,6 +666,9 @@
   <div id="moreBody">
     <div class="setRow"><span class="lbl">Karaoke lights</span><button id="karaoke">Off</button></div>
     <div class="setRow"><span class="lbl">Background</span><button id="bgMode">Fit to screen</button></div>
+    <div class="setRow"><span class="lbl">Background picture<small id="bgSrcNote">Album art, or a picture from this device</small></span>
+      <button id="bgPick">Choose picture</button><button id="bgSrcBtn">Album art</button>
+      <input id="bgFile" type="file" accept="image/*" hidden></div>
     <div class="setRow"><span class="lbl">Layout</span><button id="layoutBtn">Split</button></div>
     <div class="setRow"><span class="lbl">Lyrics timing</span>
       <button id="earlier" class="step" title="Show lines earlier" aria-label="Show lines earlier">&minus;</button>
@@ -998,7 +1007,9 @@ function applyBgMode() {
 }
 $("bgMode").onclick = () => { bgIndex = (bgIndex + 1) % BG_MODES.length; applyBgMode(); };
 
-function setBackground(url) {
+let songArt = "";
+function setBackground(url, mine) {
+  if (!mine) { songArt = url || songArt; if (bgMine()) return; }   // your own picture stays put
   if (!url) return;
   const img = new Image();
   img.onload = () => {            // wait for the image so the crossfade doesn't flash
@@ -1011,6 +1022,48 @@ function setBackground(url) {
   };
   img.src = url;
 }
+
+// "My picture": any image from this device. It's shrunk to screen size and kept in this browser's
+// storage (on this device only), and the colour of its edges fills the space around it.
+function bgMine() { return LS.getItem("bgSrc") === "mine" && !!LS.getItem("bgPic"); }
+function applyBgSource() {
+  const mine = bgMine();
+  document.body.dataset.src = mine ? "mine" : "art";
+  $("bgSrcBtn").textContent = mine ? "My picture" : "Album art";
+  $("bgSrcBtn").hidden = !LS.getItem("bgPic");
+  if (mine) { document.body.style.setProperty("--bgfill", LS.getItem("bgPicColor") || "#101820"); setBackground(LS.getItem("bgPic"), true); }
+  else { document.body.style.removeProperty("--bgfill"); if (songArt) setBackground(songArt, true); }
+}
+$("bgSrcBtn").onclick = () => { LS.setItem("bgSrc", bgMine() ? "art" : "mine"); applyBgSource(); };
+$("bgPick").onclick = () => $("bgFile").click();
+$("bgFile").onchange = () => {
+  const f = $("bgFile").files && $("bgFile").files[0];
+  $("bgFile").value = "";
+  if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onerror = () => { URL.revokeObjectURL(url); $("bgSrcNote").textContent = "That file isn't a picture this device can open."; };
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    const g = c.getContext("2d");
+    g.drawImage(img, 0, 0, c.width, c.height);
+    // Edge colour: the average of the four corners.
+    let r = 0, gr = 0, bl = 0;
+    [[0, 0], [c.width - 1, 0], [0, c.height - 1], [c.width - 1, c.height - 1]].forEach(([x, y]) => { const d = g.getImageData(x, y, 1, 1).data; r += d[0]; gr += d[1]; bl += d[2]; });
+    const color = "rgb(" + Math.round(r / 4) + "," + Math.round(gr / 4) + "," + Math.round(bl / 4) + ")";
+    let data = c.toDataURL("image/png");
+    if (data.length > 1500000) data = c.toDataURL("image/jpeg", 0.88);   // keep it within storage limits
+    try {
+      LS.setItem("bgPic", data); LS.setItem("bgPicColor", color); LS.setItem("bgSrc", "mine");
+      $("bgSrcNote").textContent = "Showing your picture. Use the Background button for fit, fill or blur.";
+    } catch (e) { $("bgSrcNote").textContent = "That picture is too big to keep. Try a smaller one."; return; }
+    applyBgSource();
+  };
+  img.src = url;
+};
+applyBgSource();
 
 
 /* ---------- Karaoke mode ---------- */

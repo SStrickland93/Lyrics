@@ -55,6 +55,8 @@ public class MainActivity extends Activity implements Updater.Callback {
             + "Connect the radio to your hotspot or Wi-Fi. Retrying automatically.</div></div></body></html>";
 
     private WebView web;
+    private android.webkit.ValueCallback<Uri[]> fileCallback;
+    private static final int PICK_FILE = 4711;
     private Voice voice;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
@@ -161,6 +163,17 @@ public class MainActivity extends Activity implements Updater.Callback {
         });
 
         web.setWebChromeClient(new WebChromeClient() {
+            // "Choose picture" in Settings: let the driver pick an image from the radio.
+            @Override
+            public boolean onShowFileChooser(WebView view, android.webkit.ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                try { startActivityForResult(Intent.createChooser(pick, "Choose a picture"), PICK_FILE); }
+                catch (ActivityNotFoundException e) { fileCallback = null; callback.onReceiveValue(null); return false; }
+                return true;
+            }
+
             // The map asks for your location: only our own page gets it, and only once Android allows it.
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
@@ -207,6 +220,15 @@ public class MainActivity extends Activity implements Updater.Callback {
         return Build.VERSION.SDK_INT < 23
                 || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PICK_FILE || fileCallback == null) return;
+        Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
+        fileCallback.onReceiveValue(uri != null ? new Uri[] { uri } : null);
+        fileCallback = null;
     }
 
     @Override
