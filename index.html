@@ -421,6 +421,71 @@
      about half the height, so the lyrics always keep room. */
   body:not(.split) #side { max-height: 60%; }
   @media (max-aspect-ratio: 5/4) { #side { max-height: 60%; } }
+
+  /* ---------- Calm look ----------
+     One slim top bar (search, Sync, Maps, Settings), every display option in the Settings drawer,
+     and soft, borderless buttons so the song and lyrics stand out. */
+  button { border: 0; background: rgba(255,255,255,.09); }
+  button:hover { background: rgba(255,255,255,.16); }
+  button[aria-expanded="true"] { background: rgba(255,255,255,.22); }
+  #controls {
+    overflow: visible; z-index: 6; align-items: center; background: transparent;
+    padding: calc(8px * var(--k)) calc(16px * var(--k)) 0 calc(36px * var(--k));
+  }
+  #controls .grow { flex: 1 1 auto; }
+  #controls button.ibtn {
+    display: inline-flex; align-items: center; gap: calc(6px * var(--k));
+    min-height: calc(46px * var(--k)); padding: 0 calc(16px * var(--k)); border-radius: calc(23px * var(--k));
+    background: rgba(255,255,255,.08); font-weight: 600;
+  }
+  #controls button.ibtn.icon { width: calc(46px * var(--k)); padding: 0; justify-content: center; }
+  #controls svg { width: calc(22px * var(--k)); height: calc(22px * var(--k)); fill: currentColor; flex: none; }
+  #controls #searchWrap { flex: 0 1 calc(380px * var(--k)); min-width: 140px; margin: 0; }
+  #searchInput { height: calc(46px * var(--k)); border: 0; background: rgba(255,255,255,.1); border-radius: calc(23px * var(--k)); }
+  #results { top: calc(52px * var(--k)); min-width: min(420px, 90vw); }
+
+  /* Shortcuts under the player: icons with small labels, no boxes */
+  #sideBtns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+              gap: calc(4px * var(--k)); max-width: calc(460px * var(--k)); margin-top: calc(16px * var(--k)); }
+  #sideBtns button {
+    display: flex; flex-direction: column; align-items: center; gap: calc(3px * var(--k));
+    min-height: 0; padding: calc(7px * var(--k)) 2px; border-radius: calc(12px * var(--k));
+    background: transparent; font-size: 0.72rem; font-weight: 600; color: #c9d2d9; text-shadow: none;
+  }
+  #sideBtns button:hover { background: rgba(255,255,255,.08); }
+  #sideBtns button[aria-expanded="true"] { background: rgba(255,255,255,.16); color: var(--ink); }
+  #sideBtns svg { width: calc(24px * var(--k)); height: calc(24px * var(--k)); fill: currentColor; }
+  #sideBtns span { white-space: nowrap; overflow: visible; }
+  #moreBody { min-height: 0; }
+
+  #actions button { background: rgba(255,255,255,.1); }
+  #actions #playBtn { background: var(--ink); color: #0b1219; }
+  #likeBtn[aria-pressed="true"] { background: rgba(30,215,96,.15); }
+  #status:empty { display: none; }
+
+  /* Drawer headers and their small buttons */
+  #queueHead button, #jamHead button, #histHead button, #topHead button, #showHead button,
+  #homeHead button, #likedHead button, #moreHead button { border-radius: 22px; }
+
+  /* Settings drawer */
+  #more {
+    display: none; position: fixed; top: var(--tpad, 0px); right: 0; bottom: var(--bpad, 0px);
+    width: 440px; max-width: 92vw; z-index: 8; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0;
+    background: rgba(14,21,28,.97); border-left: 1px solid #2a3846; box-shadow: -14px 0 40px rgba(0,0,0,.6);
+  }
+  #more.show { display: flex; }
+  #moreHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #moreHead h2 { flex: 1; margin: 0; font-size: 1.3rem; }
+  #moreHead button { min-height: 44px; padding: 6px 14px; font-size: 1.3rem; }
+  #moreBody { flex: 1; overflow-y: auto; padding: 6px 16px 20px; }
+  .setRow { display: flex; align-items: center; gap: 8px; min-height: 60px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .setRow .lbl { flex: 1; color: #c9d2d9; }
+  .setRow button { min-height: 44px; padding: 6px 18px; border-radius: 22px; }
+  .setRow button.step { width: 44px; padding: 0; font-size: 1.3rem; }
+  .setRow .val { min-width: 4.4em; text-align: center; color: #aab6c0; font-variant-numeric: tabular-nums; }
+  .setRow .val.wide { min-width: 0; text-align: right; font-size: .85rem; }
+  .setRow button.danger { color: var(--err); }
+  .setRow:last-child { border-bottom: 0; }
 </style>
 </head>
 <body data-bg="fit">
@@ -429,35 +494,47 @@
 <div id="neon" aria-hidden="true"></div>
 
 <nav id="controls" aria-label="Display controls">
-  <button id="karaoke">Karaoke: off</button>
-  <button id="bgMode">Background: fit to screen</button>
-  <button id="layoutBtn" title="Switch between the split and centered layouts">Layout: split</button>
-  <button id="syncBtn" title="Re-sync the lyrics to the song">Sync lyrics</button>
-  <button id="earlier" title="Show lines earlier">Earlier</button>
-  <span id="offsetLabel">Sync 0.0 s</span>
-  <button id="later" title="Show lines later">Later</button>
-  <button id="mapsBtn" title="Open Google Maps">Maps</button>
-  <button id="moreBtn" aria-expanded="false">More</button>
-  <div id="more">
-    <button id="fullscreen">Full screen</button>
-    <button id="tpadLess" title="Use more of the screen">Top margin −</button>
-    <span id="tpadLabel">0 px</span>
-    <button id="tpadMore" title="Move the page down from under the radio's top bar">Top margin +</button>
-    <button id="padLess" title="Use more of the screen">Bottom margin −</button>
-    <span id="padLabel">0 px</span>
-    <button id="padMore" title="Keep content above the cut-off edge">Bottom margin +</button>
-    <button id="logout">Log out</button>
+  <div id="searchWrap">
+    <input id="searchInput" type="search" enterkeyhint="search" placeholder="Search Spotify"
+           autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search Spotify for a song">
+    <button id="searchClear" aria-label="Clear search" hidden>&times;</button>
+    <div id="results" hidden></div>
   </div>
+  <span class="grow"></span>
+  <button id="syncBtn" class="ibtn" title="Re-sync the lyrics to the song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.7 7.9l1.5 1.5A8 8 0 0 0 12 4zm0 14a6 6 0 0 1-5.7-7.9L4.8 8.6A8 8 0 0 0 12 20v3l4-4-4-4v3z"/></svg><span id="syncLbl">Sync</span></button>
+  <button id="mapsBtn" class="ibtn" title="Open Google Maps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Maps</span></button>
+  <button id="moreBtn" class="ibtn icon" aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
 </nav>
+
+<aside id="more" aria-label="Settings">
+  <div id="moreHead">
+    <h2>Settings</h2>
+    <button id="moreClose" aria-label="Close settings">&times;</button>
+  </div>
+  <div id="moreBody">
+    <div class="setRow"><span class="lbl">Karaoke lights</span><button id="karaoke">Off</button></div>
+    <div class="setRow"><span class="lbl">Background</span><button id="bgMode">Fit to screen</button></div>
+    <div class="setRow"><span class="lbl">Layout</span><button id="layoutBtn">Split</button></div>
+    <div class="setRow"><span class="lbl">Lyrics timing</span>
+      <button id="earlier" class="step" title="Show lines earlier" aria-label="Show lines earlier">&minus;</button>
+      <span id="offsetLabel" class="val">0.00 s</span>
+      <button id="later" class="step" title="Show lines later" aria-label="Show lines later">+</button></div>
+    <div class="setRow"><span class="lbl">Top margin</span>
+      <button id="tpadLess" class="step" title="Use more of the screen" aria-label="Smaller top margin">&minus;</button>
+      <span id="tpadLabel" class="val">0 px</span>
+      <button id="tpadMore" class="step" title="Move the page down from under the radio's top bar" aria-label="Bigger top margin">+</button></div>
+    <div class="setRow"><span class="lbl">Bottom margin</span>
+      <button id="padLess" class="step" title="Use more of the screen" aria-label="Smaller bottom margin">&minus;</button>
+      <span id="padLabel" class="val">0 px</span>
+      <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
+    <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
+    <div class="setRow"><span class="lbl">App version</span><span id="appVer" class="val wide"></span></div>
+    <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
+  </div>
+</aside>
 
 <main id="main">
   <aside id="side">
-    <div id="searchWrap">
-      <input id="searchInput" type="search" enterkeyhint="search" placeholder="Search Spotify for a song"
-             autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search Spotify for a song">
-      <button id="searchClear" aria-label="Clear search" hidden>&times;</button>
-      <div id="results" hidden></div>
-    </div>
     <div id="artRow">
       <div id="artWrap"><img id="artImg" alt="" hidden></div>
       <div id="volSide" class="off" title="Volume">
@@ -481,14 +558,13 @@
       <button id="nextBtn" aria-label="Next song"></button>
     </div>
     <div id="sideBtns">
-      <button id="homeBtn" aria-expanded="false">Home</button>
-      <button id="queueBtn" aria-expanded="false">Queue</button>
-      <button id="jamBtn" aria-expanded="false">Jam QR</button>
-      <button id="histBtn" aria-expanded="false">History</button>
-      <span class="brk"></span>
-      <button id="likedBtn" aria-expanded="false">My Liked</button>
-      <button id="topBtn" aria-expanded="false">Top 10</button>
-      <button id="showBtn" aria-expanded="false">Shows</button>
+      <button id="homeBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span>Home</span></button>
+      <button id="queueBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h13v2H3zm0 5h13v2H3zm0 5h9v2H3zm15-2V6h3v2h-1v8a3 3 0 1 1-2-2.8z"/></svg><span>Queue</span></button>
+      <button id="likedBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span>Liked</span></button>
+      <button id="histBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2 4.9l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.3 2.5.7-1.2-3.5-2.1V8z"/></svg><span>History</span></button>
+      <button id="topBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h3V10H5zm5.5 0h3V4h-3zM16 20h3v-7h-3z"/></svg><span>Top 10</span></button>
+      <button id="showBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4zm7 1v2h2V8zm0 3v2h2v-2zm0 3v2h2v-2z"/></svg><span>Shows</span></button>
+      <button id="jamBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h3v3h-3z"/></svg><span>Jam QR</span></button>
     </div>
     <div id="status"></div>
     <div id="net"></div>
@@ -731,7 +807,7 @@ let layerOn = 0;
 
 function applyBgMode() {
   document.body.dataset.bg = BG_MODES[bgIndex][0];
-  $("bgMode").textContent = "Background: " + BG_MODES[bgIndex][1];
+  $("bgMode").textContent = BG_MODES[bgIndex][1].charAt(0).toUpperCase() + BG_MODES[bgIndex][1].slice(1);
   LS.setItem("bgmode3", BG_MODES[bgIndex][0]);
 }
 $("bgMode").onclick = () => { bgIndex = (bgIndex + 1) % BG_MODES.length; applyBgMode(); };
@@ -759,7 +835,7 @@ function applyKaraoke() {
   document.body.classList.toggle("karaoke", KARAOKE.on);
   applyMoodMotion();
   moodColors(Math.max(S.idx, 0));
-  $("karaoke").textContent = "Karaoke: " + (KARAOKE.on ? "on" : "off");
+  $("karaoke").textContent = KARAOKE.on ? "On" : "Off";
   LS.setItem("karaoke", KARAOKE.on ? "1" : "0");
 }
 $("karaoke").onclick = () => { KARAOKE.on = !KARAOKE.on; S.lastPct = -1; applyKaraoke(); };
@@ -944,7 +1020,7 @@ async function poll() {
         S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing; renderPlay();
         S.duration = j.item.duration_ms / 1000;
         if (S.recenter) { S.recenter = false; S.idx = -2; }
-        if (j.item.id !== S.id) loadLyrics(j.item);
+        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) loadLyrics(j.item);
       }
     } else $("status").textContent = "Spotify error " + r.status;
   } catch (e) {
@@ -2299,7 +2375,7 @@ function armTap(on) {
   clearTimeout(tapTimer);
   tapUntil = on ? performance.now() + 10000 : 0;
   $("lyrics").classList.toggle("arming", on);
-  $("syncBtn").textContent = on ? "Tap a line…" : "Sync lyrics";
+  $("syncLbl").textContent = on ? "Tap a line…" : "Sync";
   if (on) tapTimer = setTimeout(() => armTap(false), 10000);
 }
 
@@ -2409,22 +2485,33 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
 let layoutSplit = LS.getItem("layout") !== "centered";
 function applyLayout() {
   document.body.classList.toggle("split", layoutSplit);
-  $("layoutBtn").textContent = "Layout: " + (layoutSplit ? "split" : "centered");
+  $("layoutBtn").textContent = layoutSplit ? "Split" : "Centered";
   LS.setItem("layout", layoutSplit ? "split" : "centered");
   S.idx = -2;   // force the current line to re-centre in its new position
   fitSoon();
 }
 $("layoutBtn").onclick = () => { layoutSplit = !layoutSplit; applyLayout(); };
-$("moreBtn").onclick = () => {
-  const on = $("more").classList.toggle("show");
-  $("moreBtn").setAttribute("aria-expanded", String(on));
-  $("moreBtn").textContent = on ? "Less" : "More";
-};
+let moreOpen = false;
+function setMore(open) {
+  moreOpen = open;
+  if (open) {   // one drawer at a time
+    if (queueOpen) setQueue(false); if (jamOpen) setJam(false); if (histOpen) setHist(false);
+    if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false);
+  }
+  $("more").classList.toggle("show", open);
+  $("moreBtn").setAttribute("aria-expanded", String(open));
+}
+$("moreBtn").onclick = () => setMore(!moreOpen);
+$("moreClose").onclick = () => setMore(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && moreOpen) setMore(false); });
+// Any other drawer opening closes Settings.
+["homeBtn", "queueBtn", "jamBtn", "histBtn", "likedBtn", "topBtn", "showBtn"].forEach(id =>
+  $(id).addEventListener("click", () => { if (moreOpen) setMore(false); }));
 
 function setOffset(v) {
   S.offset = Math.round(v * 100) / 100;
   LS.setItem("offset", String(S.offset));
-  $("offsetLabel").textContent = "Sync " + (S.offset > 0 ? "+" : "") + S.offset.toFixed(2) + " s";
+  $("offsetLabel").textContent = (S.offset > 0 ? "+" : "") + S.offset.toFixed(2) + " s";
 }
 $("earlier").onclick = () => setOffset(S.offset + 0.25);  // lines appear sooner
 $("later").onclick = () => setOffset(S.offset - 0.25);
@@ -2441,6 +2528,59 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") { keepAwake(); resyncNow(); }
 });
 window.addEventListener("online", resyncNow);
+
+/* ---------- Automatic updates ----------
+   The app on the radio loads this page from GitHub Pages, but it stays open for days, so it would
+   keep running the old copy. Every 10 minutes it looks for a newer copy of this page; when there is
+   one it reloads itself straight away if the app is in the background, otherwise at the start of the
+   next song (never in the middle of one). The Android app checks for a new APK on its own. */
+var pageUpdateReady = false;
+const PAGE_URL = location.origin + location.pathname;
+const LOADED_URL = location.href.split("#")[0];   // the copy this page actually came from
+function pageHash(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+async function fetchPageHash(fresh) {
+  const r = await fetch(fresh ? PAGE_URL + "?check=" + Date.now() : LOADED_URL, { cache: fresh ? "no-store" : "force-cache" });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return pageHash(await r.text());
+}
+let pageBase = null;
+function applyPageUpdate() {
+  // Never reload more than once every 2 minutes, whatever happens.
+  try {
+    if (Date.now() - Number(sessionStorage.getItem("updAt") || 0) < 120000) return false;
+    sessionStorage.setItem("updAt", String(Date.now()));
+  } catch (e) {}
+  // A new address skips any cached copy, so the reload really gets the new page.
+  location.replace(PAGE_URL + "?v=" + Date.now().toString(36));
+  return true;
+}
+async function checkPageUpdate() {
+  if (!/^https?:$/.test(location.protocol) || pageUpdateReady || !navigator.onLine) return;
+  try {
+    if (pageBase === null) pageBase = await fetchPageHash(false);
+    const now = await fetchPageHash(true);
+    if (now !== pageBase) {
+      pageUpdateReady = true;
+      showVersion();
+      if (document.visibilityState === "hidden" || !S.id || !S.playing) applyPageUpdate();
+    }
+  } catch (e) {}
+}
+function showVersion() {
+  const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
+  $("appVer").textContent = (pageBase ? "Page " + pageBase : "Page") + (app ? " · App " + app : "") +
+    (pageUpdateReady ? " · update ready" : "");
+}
+try {   // tidy the address after an update reload
+  if (/[?&]v=/.test(location.search) && !/[?&](code|error)=/.test(location.search)) history.replaceState(null, "", PAGE_URL);
+} catch (e) {}
+setTimeout(() => checkPageUpdate().then(showVersion), 5000);
+setInterval(checkPageUpdate, 10 * 60 * 1000);
+document.addEventListener("visibilitychange", () => {
+  if (pageUpdateReady && document.visibilityState === "hidden") applyPageUpdate();
+  else if (document.visibilityState === "visible") checkPageUpdate();
+});
+showVersion();
 
 (async function start() {
   setOffset(S.offset);

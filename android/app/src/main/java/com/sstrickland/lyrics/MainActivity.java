@@ -23,17 +23,21 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.File;
 import java.net.URISyntaxException;
 
 /**
  * Wraps the lyrics page in its own app so it gets a launcher icon and can be switched to and from
  * other apps (like Google Maps) without losing its place. The page itself is loaded from GitHub Pages,
- * so updating the page updates the app.
+ * so updating the page updates the app. The app itself updates through {@link Updater}.
  */
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements Updater.Callback {
 
     private static final String START_URL = "https://sstrickland93.github.io/Lyrics/";
     private static final long RETRY_MS = 4000;
+    private static final long UPDATE_CHECK_MS = 3L * 60 * 60 * 1000;
+    private static final long PROMPT_EVERY_MS = 60L * 60 * 1000;          // ask at most once an hour
+    private static final long FORCE_AFTER_MS = 24L * 60 * 60 * 1000;      // if never in the background
 
     private static final String OFFLINE_HTML =
             "<html><head><meta name='viewport' content='width=device-width,initial-scale=1'></head>"
@@ -47,6 +51,8 @@ public class MainActivity extends Activity {
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private boolean loadFailed = false;
+    private boolean resumed = false;
+    private long updateReadySince = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable retry = new Runnable() {
         @Override public void run() {
@@ -100,6 +106,8 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUseWideViewPort(true);
         s.setLoadWithOverviewMode(false);
+        // Lets the page show which app version is installed (Settings > App version).
+        s.setUserAgentString(s.getUserAgentString() + " LyricsApp/" + Updater.installedVersion(this));
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
@@ -148,6 +156,58 @@ public class MainActivity extends Activity {
         });
 
         web.loadUrl(START_URL);
+        handler.postDelayed(periodicCheck, UPDATE_CHECK_MS);
+    }
+
+    /* ---------- App updates ---------- */
+
+    private final Runnable periodicCheck = new Runnable() {
+        @Override public void run() {
+            Updater.check(MainActivity.this, false, MainActivity.this);
+            handler.postDelayed(this, UPDATE_CHECK_MS);
+        }
+    };
+
+    @Override
+    public void onUpdateReady() {
+        handler.post(new Runnable() { @Override public void run() { maybeInstallUpdate(false); } });
+    }
+
+    /**
+     * Installs a downloaded update at a sensible moment. A silent update closes the app, so it waits
+     * until the app is in the background (or, if the app is never left, a day). An update Android has
+     * to ask about is offered while the app is on screen, at most once an hour, so it never nags.
+     */
+    private void maybeInstallUpdate(boolean goingToBackground) {
+        File apk = Updater.readyApk(this);
+        if (apk == null) { updateReadySince = 0; return; }
+        long now = System.currentTimeMillis();
+        if (updateReadySince == 0) updateReadySince = now;
+        if (Updater.canUpdateSilently(this)) {
+            if (goingToBackground || !resumed || now - updateReadySince > FORCE_AFTER_MS) Updater.install(this, apk);
+        } else if (resumed && now - Updater.prefs(this).getLong("lastInstall", 0) > PROMPT_EVERY_MS) {
+            Updater.install(this, apk);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        maybeInstallUpdate(false);
+        Updater.check(this, false, this);
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        maybeInstallUpdate(true);
     }
 
     /** Returns true if the app handled the URL itself (the WebView should not load it). */
