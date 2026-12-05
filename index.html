@@ -533,6 +533,8 @@
   /* OpenStreetMap's light map, turned dark: invert, then swing the colours back so water stays blue
      and parks stay green. */
   #mapView .darkTiles { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.55); }
+  #gpsAcc { position: absolute; left: 12px; bottom: 12px; z-index: 500; padding: 6px 12px; border-radius: 14px; background: rgba(14,21,28,.9); color: #e8c46a; font-size: .8rem; pointer-events: none; }
+  #gpsAcc[hidden] { display: none; }
   .meDot { width: 22px; height: 22px; border-radius: 50%; background: #4d9bff; border: 3px solid #fff; box-shadow: 0 0 0 8px rgba(77,155,255,.25); }
   .destPin { width: 20px; height: 20px; border-radius: 50%; background: #ea4335; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
   #mapView .leaflet-control-attribution { background: rgba(14,21,28,.7); color: #8e9ba6; font-size: 10px; }
@@ -729,6 +731,7 @@
       <div id="tripBtns"><button id="addStopBtn">+ Add stop</button><button id="endBtn">End route</button></div>
     </div>
     <button id="recenterBtn" hidden>Re-centre</button>
+    <div id="gpsAcc" hidden></div>
     <button id="alertBtn" hidden></button>
     <div id="alertPanel" hidden>
       <div id="alertHead"><b>Warnings within 50 miles</b><button id="alertClose" aria-label="Close warnings">&times;</button></div>
@@ -1617,16 +1620,27 @@ function startLocation() {
   MAP.watch = navigator.geolocation.watchPosition(onPosition, err => {
     if (err.code === 1) mapNote("Location is turned off for this app. Allow location access, then tap Map again.");
     else if (!MAP.me) mapNote("Still looking for a GPS signal…");
-  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
 }
 
 function onPosition(p) {
   mapNote("");
+  // Indoors (or with a weak signal) Android mixes in rough Wi-Fi / cell-tower fixes that can be 50-100 m
+  // out. When a rough fix arrives soon after a much better one and we aren't moving, keep the better one.
+  const acc = p.coords.accuracy || 0, now = Date.now(), moving = p.coords.speed > 2;
+  if (MAP.me && MAP.acc && acc > Math.max(MAP.acc * 2, 25) && now - MAP.accAt < 90000 && !moving) return;
+  MAP.acc = acc; MAP.accAt = now;
   MAP.me = [p.coords.latitude, p.coords.longitude];
   if (!MAP.meMarker) {
     MAP.meMarker = L.marker(MAP.me, { icon: L.divIcon({ className: "", html: '<div class="meDot"></div>', iconSize: [22, 22] }), interactive: false, zIndexOffset: 1000 }).addTo(MAP.map);
+    MAP.accCircle = L.circle(MAP.me, { radius: 1, color: "#4d9bff", weight: 1, opacity: .5, fillOpacity: .12, interactive: false }).addTo(MAP.map);
     if (!MAP.stops.length) MAP.map.setView(MAP.me, 15);
   } else MAP.meMarker.setLatLng(MAP.me);
+  // Show how sure the location is, like other map apps: a shaded circle, and a note when it's rough.
+  MAP.accCircle.setLatLng(MAP.me).setRadius(acc);
+  MAP.accCircle.setStyle({ opacity: acc > 15 ? .5 : 0, fillOpacity: acc > 15 ? .12 : 0 });
+  $("gpsAcc").hidden = acc <= 30;
+  if (acc > 30) $("gpsAcc").textContent = "Approximate location (within " + miles(acc) + ") · weak GPS";
   if (MAP.stops.length) {
     if (dist(MAP.me, [MAP.stops[0].lat, MAP.stops[0].lon]) < 60) { reachedStop(); return; }
     const off = MAP.route ? offRoute() : Infinity;
