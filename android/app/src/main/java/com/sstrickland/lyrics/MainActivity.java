@@ -55,6 +55,7 @@ public class MainActivity extends Activity implements Updater.Callback {
             + "Connect the radio to your hotspot or Wi-Fi. Retrying automatically.</div></div></body></html>";
 
     private WebView web;
+    private Voice voice;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private boolean loadFailed = false;
@@ -230,6 +231,20 @@ public class MainActivity extends Activity implements Updater.Callback {
             handler.post(new Runnable() { @Override public void run() {
                 try { overlay.setState(new JSONObject(json)); } catch (Exception ignored) { }
             } });
+        }
+
+        /** Spoken directions: the page sends the words and how deep / fast to say them. */
+        @JavascriptInterface
+        public void speak(final String text, final float pitch, final float rate) {
+            handler.post(new Runnable() { @Override public void run() {
+                if (voice == null) voice = new Voice(MainActivity.this);
+                voice.speak(text, pitch, rate);
+            } });
+        }
+
+        @JavascriptInterface
+        public void stopSpeaking() {
+            handler.post(new Runnable() { @Override public void run() { if (voice != null) voice.stop(); } });
         }
 
         @JavascriptInterface
@@ -460,6 +475,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         if (overlay != null) overlay.hide();
+        if (voice != null) { voice.shutdown(); voice = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
