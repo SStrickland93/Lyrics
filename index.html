@@ -494,7 +494,7 @@
              border-radius: 18px; background: #1d2733; box-shadow: 0 10px 40px rgba(0,0,0,.5); text-shadow: none; }
   body:not(.split) #mapView { margin: 8px 16px 16px; }
   #mapCanvas { position: absolute; inset: 0; background: #1d2733; }
-  #mapTop { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; z-index: 500; }
+  #mapTop { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; z-index: 520; }
   #destWrap { flex: 1; position: relative; min-width: 0; }
   #destInput { width: 100%; height: 48px; padding: 0 48px 0 18px; font: inherit; font-size: 1.05rem; color: var(--ink);
                background: rgba(14,21,28,.94); border: 0; border-radius: 24px; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
@@ -509,7 +509,8 @@
   #destResults .msg { padding: 14px 16px; color: #aab6c0; }
   #navBtn { flex: none; height: 48px; min-height: 0; padding: 0 18px; border-radius: 24px; background: #1a73e8; color: #fff; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
   #navBtn:hover { background: #2b7ff0; }
-  #etaBox { position: absolute; top: 70px; left: 12px; z-index: 500; max-width: calc(100% - 24px); background: rgba(14,21,28,.94);
+  #tripCard { position: absolute; top: 70px; left: 12px; z-index: 500; width: 330px; max-width: calc(100% - 24px);
+              max-height: calc(100% - 170px); overflow-y: auto; overscroll-behavior: contain; background: rgba(14,21,28,.94);
             border-radius: 14px; padding: 10px 14px; line-height: 1.35; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
   #etaTime { display: block; font-size: 1.4rem; color: #7ee2a8; }
   #etaInfo { color: #c9d2d9; font-size: .95rem; }
@@ -533,6 +534,56 @@
   .destPin { width: 20px; height: 20px; border-radius: 50%; background: #ea4335; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
   #mapView .leaflet-control-attribution { background: rgba(14,21,28,.7); color: #8e9ba6; font-size: 10px; }
   #mapView .leaflet-control-attribution a { color: #aab6c0; }
+
+  /* Trip card: stops as tiles you can drag to reorder */
+  #stopList { margin-top: 8px; position: relative; }
+  #stopList:empty { display: none; }
+  .stopTile { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 4px 6px 8px; margin-top: 6px;
+              border-radius: 12px; background: rgba(255,255,255,.07); transition: transform .15s ease; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #stopList.many .stopTile { cursor: grab; }
+  .stopTile.dragging { transition: none; background: rgba(77,155,255,.28); box-shadow: 0 8px 24px rgba(0,0,0,.5); position: relative; z-index: 2; cursor: grabbing; }
+  .stopTile .grip { color: #6f7d89; font-size: 1.1rem; letter-spacing: -3px; width: 14px; flex: none; }
+  .stopTile .num { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #4d9bff; color: #fff; font-weight: 800; font-size: .85rem;
+                   display: flex; align-items: center; justify-content: center; }
+  .stopTile.final .num { background: #ea4335; }
+  .stopTile .t { flex: 1; min-width: 0; }
+  .stopTile b, .stopTile small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stopTile small { color: #aab6c0; font-size: .82rem; margin-top: 1px; }
+  .stopTile .rm { flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; background: transparent; font-size: 1.4rem; color: #aab6c0; }
+  #tripBtns { display: flex; gap: 8px; margin-top: 10px; }
+  #tripBtns button { flex: 1; min-height: 44px; padding: 0 10px; border-radius: 22px; }
+  #addStopBtn { background: rgba(77,155,255,.2); color: #cfe3ff; }
+  #endBtn { background: rgba(234,67,53,.18); color: #ffb4ab; }
+  .stopPin { width: 26px; height: 26px; border-radius: 50%; background: #4d9bff; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5);
+             color: #fff; font: 800 12px/20px system-ui, sans-serif; text-align: center; }
+  .stopPin.final { background: #ea4335; }
+
+  #etaSrc { margin-top: 4px; font-size: .85rem; color: #7ee2a8; }
+  #etaSrc:empty { display: none; }
+  #etaSrc.slow { color: #ffb340; }
+  #etaSrc.warn { color: #ffb4ab; }
+  #alertBtn { position: absolute; top: 70px; right: 12px; z-index: 510; min-height: 42px; padding: 0 16px; border-radius: 21px;
+              background: rgba(14,21,28,.94); color: var(--sev, #ffd60a); font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.4); border: 2px solid var(--sev, #ffd60a); }
+  #alertPanel { position: absolute; top: 120px; left: 12px; right: 12px; z-index: 515; max-width: 620px; margin-left: auto; max-height: calc(100% - 220px);
+                display: flex; flex-direction: column; background: rgba(14,21,28,.97); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+  #alertPanel[hidden] { display: none; }
+  #alertHead { display: flex; align-items: center; padding: 8px 8px 8px 14px; border-bottom: 1px solid #2a3846; }
+  #alertHead b { flex: 1; }
+  #alertHead button { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; background: transparent; font-size: 1.4rem; }
+  #alertList { overflow-y: auto; padding: 4px 0; }
+  .alertItem { padding: 10px 14px 10px 12px; border-left: 4px solid var(--sev); margin: 6px 8px; border-radius: 6px; background: rgba(255,255,255,.04); }
+  .alertItem.focus { background: rgba(255,255,255,.1); }
+  .alertItem b { display: block; color: var(--sev); }
+  .alertItem small { display: block; color: #aab6c0; margin-top: 2px; }
+  .alertItem .area { font-size: .85rem; color: #c9d2d9; margin-top: 4px; }
+  .alertItem details { margin-top: 6px; font-size: .85rem; color: #c9d2d9; }
+  .alertItem summary { cursor: pointer; color: #8fd3ff; }
+  #alertSrc { padding: 8px 14px 10px; font-size: .75rem; color: #7f8e9b; border-top: 1px solid #2a3846; }
+  .keyRow { flex-wrap: wrap; padding: 8px 0; }
+  .keyRow .lbl { flex-basis: 100%; }
+  .keyRow .lbl small { display: block; font-size: .78rem; color: #7f8e9b; margin-top: 2px; }
+  #ttKeyInput { flex: 1; min-width: 0; height: 44px; padding: 0 14px; font: inherit; font-size: .9rem; color: var(--ink);
+                background: rgba(255,255,255,.08); border: 0; border-radius: 22px; }
 </style>
 </head>
 <body data-bg="fit">
@@ -575,6 +626,9 @@
       <span id="padLabel" class="val">0 px</span>
       <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
     <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
+    <div class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed)</small></span>
+      <input id="ttKeyInput" type="text" placeholder="TomTom API key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="TomTom API key">
+      <button id="ttKeySave">Save</button></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
     <div class="setRow"><span class="lbl">App version</span><span id="appVer" class="val wide"></span></div>
     <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
@@ -628,8 +682,20 @@
       </div>
       <button id="navBtn">Open Google Maps</button>
     </div>
-    <div id="etaBox" hidden><b id="etaTime"></b><span id="etaInfo"></span><div id="etaTurn"></div></div>
+    <div id="tripCard" hidden>
+      <b id="etaTime"></b><span id="etaInfo"></span>
+      <div id="etaTurn"></div>
+      <div id="etaSrc"></div>
+      <div id="stopList"></div>
+      <div id="tripBtns"><button id="addStopBtn">+ Add stop</button><button id="endBtn">End route</button></div>
+    </div>
     <button id="recenterBtn" hidden>Re-centre</button>
+    <button id="alertBtn" hidden></button>
+    <div id="alertPanel" hidden>
+      <div id="alertHead"><b>Warnings within 50 miles</b><button id="alertClose" aria-label="Close warnings">&times;</button></div>
+      <div id="alertList"></div>
+      <div id="alertSrc">From the National Weather Service. Updates every 10 minutes and as you drive.</div>
+    </div>
     <div id="overlayAsk" hidden>
       <div>Show the lyrics over Google Maps while you navigate?</div>
       <button id="overlayYes">Yes</button><button id="overlayNo">Not now</button>
@@ -1495,10 +1561,9 @@ function initMap() {
     }).addTo(MAP.map);
   });
   MAP.map.on("dragstart", () => { MAP.follow = false; $("recenterBtn").hidden = false; });
-  try {
-    const d = JSON.parse(LS.getItem("mapDest") || "null");
-    if (d && d.lat) setDest(d, true);
-  } catch (e) {}
+  applyTrafficLayers();
+  MAP.stops = loadStops();
+  if (MAP.stops.length) tripChanged(true);
 }
 
 function startLocation() {
@@ -1516,15 +1581,16 @@ function onPosition(p) {
   MAP.me = [p.coords.latitude, p.coords.longitude];
   if (!MAP.meMarker) {
     MAP.meMarker = L.marker(MAP.me, { icon: L.divIcon({ className: "", html: '<div class="meDot"></div>', iconSize: [22, 22] }), interactive: false, zIndexOffset: 1000 }).addTo(MAP.map);
-    if (!MAP.dest) MAP.map.setView(MAP.me, 15);
+    if (!MAP.stops.length) MAP.map.setView(MAP.me, 15);
   } else MAP.meMarker.setLatLng(MAP.me);
-  if (MAP.dest) {
-    if (dist(MAP.me, [MAP.dest.lat, MAP.dest.lon]) < 60) { arrived(); return; }
+  if (MAP.stops.length) {
+    if (dist(MAP.me, [MAP.stops[0].lat, MAP.stops[0].lon]) < 60) { reachedStop(); return; }
     const off = MAP.route ? offRoute() : Infinity;
     if (!MAP.route || off > 120 || Date.now() - MAP.routeAt > 120000) getRoute();
     else showTurn();
   }
   if (MAP.follow && MAP.fitted) MAP.map.panTo(MAP.me, { animate: true });
+  checkAlerts(false);
 }
 
 $("recenterBtn").onclick = () => {
@@ -1565,7 +1631,7 @@ $("destInput").addEventListener("input", () => {
 });
 $("destInput").addEventListener("keydown", e => {
   if (e.key === "Enter") { clearTimeout(destTimer); const q = $("destInput").value.trim(); if (q) destSearch(q); }
-  if (e.key === "Escape") destShow("");
+  if (e.key === "Escape") { destShow(""); $("destInput").blur(); }
 });
 async function destSearch(q) {
   const seq = ++MAP.searchSeq;
@@ -1592,68 +1658,223 @@ $("destResults").addEventListener("click", e => {
   const b = e.target.closest("button[data-i]");
   if (!b) return;
   const d = destList[Number(b.getAttribute("data-i"))];
-  if (d) setDest(d);
+  if (d) addPlace(d);
 });
-$("destClear").onclick = () => { $("destInput").value = ""; $("destClear").hidden = true; clearDest(); showRecent(); $("destInput").focus(); };
+$("destClear").onclick = () => { $("destInput").value = ""; $("destClear").hidden = true; showRecent(); $("destInput").focus(); };
 document.addEventListener("click", e => { if (!$("destWrap").contains(e.target)) destShow(""); });
 
-function setDest(d, quiet) {
-  MAP.dest = d; MAP.route = null; MAP.fitted = false;
-  LS.setItem("mapDest", JSON.stringify(d));
-  if (!quiet) {
-    const rec = [d].concat(destRecent().filter(x => x.name !== d.name || x.sub !== d.sub)).slice(0, 6);
-    LS.setItem("mapRecent", JSON.stringify(rec));
-  }
-  $("destInput").value = d.name; $("destClear").hidden = false; destShow(""); $("destInput").blur();
-  $("navBtn").textContent = "Navigate in Google Maps";
-  if (MAP.destMarker) MAP.destMarker.remove();
-  MAP.destMarker = L.marker([d.lat, d.lon], { icon: L.divIcon({ className: "", html: '<div class="destPin"></div>', iconSize: [20, 20] }) }).addTo(MAP.map);
+/* ---------- The trip: one or more stops, in order; the last is where you're going ---------- */
+
+MAP.stops = []; MAP.stopMarkers = []; MAP.stopEta = [];
+function loadStops() {
+  try { const a = JSON.parse(LS.getItem("mapStops") || "null"); if (Array.isArray(a)) return a.filter(d => d && d.lat); } catch (e) {}
+  try { const d = JSON.parse(LS.getItem("mapDest") || "null"); if (d && d.lat) return [d]; } catch (e) {}   // older single destination
+  return [];
+}
+function saveStops() {
+  if (MAP.stops.length) LS.setItem("mapStops", JSON.stringify(MAP.stops)); else LS.removeItem("mapStops");
+  LS.removeItem("mapDest");
+}
+
+// A place picked in the search: the destination if there's no trip yet, otherwise a stop on the way
+// (just before the final destination; drag it to change the order).
+function addPlace(d) {
+  const rec = [d].concat(destRecent().filter(x => x.name !== d.name || x.sub !== d.sub)).slice(0, 6);
+  LS.setItem("mapRecent", JSON.stringify(rec));
+  const s = { name: d.name, sub: d.sub || "", lat: d.lat, lon: d.lon };
+  if (!MAP.stops.length) MAP.stops = [s];
+  else MAP.stops.splice(MAP.stops.length - 1, 0, s);
+  $("destInput").value = ""; $("destClear").hidden = true; destShow(""); $("destInput").blur();
+  tripChanged();
+}
+
+function tripChanged(restoring) {
+  saveStops();
+  MAP.route = null; MAP.fitted = false; MAP.stopEta = [];
+  if (MAP.routeLine) { MAP.routeLine.remove(); MAP.routeLine = null; }
+  drawStopMarkers();
+  renderStops();
+  const n = MAP.stops.length;
+  $("destInput").placeholder = n ? "Add a stop" : "Where to?";
+  $("navBtn").textContent = n ? "Navigate in Google Maps" : "Open Google Maps";
+  $("tripCard").hidden = !n;
   MAP.follow = true; $("recenterBtn").hidden = true;
-  if (MAP.me) getRoute(); else { MAP.map.setView([d.lat, d.lon], 14); $("etaBox").hidden = true; }
+  if (!n) { if (MAP.me && MAP.map) MAP.map.setView(MAP.me, 15); return; }
+  $("etaTime").textContent = "Finding the route…"; $("etaInfo").textContent = ""; $("etaTurn").textContent = "";
+  if (MAP.me) getRoute();
+  else if (MAP.map && !restoring) MAP.map.fitBounds(L.latLngBounds(MAP.stops.map(s => [s.lat, s.lon])).pad(0.3), { maxZoom: 14 });
 }
 
-function clearDest() {
-  MAP.dest = null; MAP.route = null; LS.removeItem("mapDest");
-  if (MAP.destMarker) { MAP.destMarker.remove(); MAP.destMarker = null; }
-  if (MAP.routeLine) { MAP.routeLine.remove(); MAP.routeLine = null; }
-  $("etaBox").hidden = true; $("navBtn").textContent = "Open Google Maps";
-  if (MAP.me) MAP.map.setView(MAP.me, 15);
+function drawStopMarkers() {
+  if (!MAP.map) return;
+  MAP.stopMarkers.forEach(m => m.remove());
+  const n = MAP.stops.length;
+  MAP.stopMarkers = MAP.stops.map((s, i) => L.marker([s.lat, s.lon], {
+    icon: L.divIcon({ className: "", iconSize: [26, 26],
+      html: '<div class="stopPin' + (i === n - 1 ? " final" : "") + '">' + (n > 1 ? i + 1 : "") + "</div>" }),
+    zIndexOffset: 500 - i
+  }).addTo(MAP.map));
 }
 
-function arrived() {
-  $("etaTime").textContent = "You've arrived"; $("etaInfo").textContent = MAP.dest.name; $("etaTurn").textContent = "";
-  $("etaBox").hidden = false;
-  if (MAP.routeLine) { MAP.routeLine.remove(); MAP.routeLine = null; }
-  MAP.dest = null; MAP.route = null; LS.removeItem("mapDest");
-  setTimeout(() => { if (!MAP.dest) { $("etaBox").hidden = true; if (MAP.destMarker) { MAP.destMarker.remove(); MAP.destMarker = null; } $("destInput").value = ""; $("destClear").hidden = true; $("navBtn").textContent = "Open Google Maps"; } }, 60000);
+function etaLabel(sec) {
+  return mins(sec) + " · " + new Date(Date.now() + sec * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+function renderStops() {
+  const n = MAP.stops.length;
+  $("stopList").innerHTML = MAP.stops.map((s, i) =>
+    '<div class="stopTile' + (i === n - 1 ? " final" : "") + '" data-i="' + i + '">' +
+    (n > 1 ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : "") +
+    '<span class="num">' + (n > 1 ? i + 1 : "") + "</span>" +
+    '<span class="t"><b>' + esc(s.name) + "</b><small>" + esc(MAP.stopEta[i] != null ? etaLabel(MAP.stopEta[i]) : (s.sub || "")) + "</small></span>" +
+    '<button class="rm" data-rm="' + i + '" aria-label="Remove ' + esc(s.name) + '">&times;</button></div>').join("");
+  $("stopList").classList.toggle("many", n > 1);
+}
+function updateStopEtas() {
+  const tiles = $("stopList").children;
+  for (let i = 0; i < tiles.length; i++) {
+    const sm = tiles[i].querySelector("small");
+    if (sm && MAP.stopEta[i] != null) sm.textContent = etaLabel(MAP.stopEta[i]);
+  }
 }
 
-/* Route (OSRM) */
-let routeBusy = false;
+$("stopList").addEventListener("click", e => {
+  const b = e.target.closest("button[data-rm]");
+  if (!b) return;
+  MAP.stops.splice(Number(b.getAttribute("data-rm")), 1);
+  tripChanged();
+});
+
+/* Drag a stop tile up or down to change the order; the route follows. */
+let drag = null;
+$("stopList").addEventListener("pointerdown", e => {
+  const tile = e.target.closest(".stopTile");
+  if (!tile || e.target.closest(".rm") || MAP.stops.length < 2) return;
+  e.preventDefault();
+  const tiles = Array.from($("stopList").children);
+  const step = tiles.length > 1 ? tiles[1].getBoundingClientRect().top - tiles[0].getBoundingClientRect().top : tile.offsetHeight;
+  const from = Number(tile.getAttribute("data-i"));
+  drag = { tile: tile, tiles: tiles, from: from, to: from, y0: e.clientY, step: step, id: e.pointerId };
+  try { tile.setPointerCapture(e.pointerId); } catch (err) {}
+  tile.classList.add("dragging");
+});
+$("stopList").addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dy = e.clientY - drag.y0, n = drag.tiles.length;
+  drag.to = Math.max(0, Math.min(n - 1, drag.from + Math.round(dy / drag.step)));
+  drag.tile.style.transform = "translateY(" + dy + "px)";
+  drag.tiles.forEach((t, j) => {
+    if (t === drag.tile) return;
+    const shift = (drag.from < j && j <= drag.to) ? -drag.step : (drag.to <= j && j < drag.from) ? drag.step : 0;
+    t.style.transform = shift ? "translateY(" + shift + "px)" : "";
+  });
+});
+function endDrag(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  const d = drag; drag = null;
+  d.tiles.forEach(t => { t.style.transform = ""; });
+  d.tile.classList.remove("dragging");
+  if (d.to !== d.from) {
+    const moved = MAP.stops.splice(d.from, 1)[0];
+    MAP.stops.splice(d.to, 0, moved);
+    tripChanged();
+  }
+}
+$("stopList").addEventListener("pointerup", endDrag);
+$("stopList").addEventListener("pointercancel", endDrag);
+
+$("addStopBtn").onclick = () => { $("destInput").value = ""; $("destInput").focus(); showRecent(); };
+$("endBtn").onclick = () => { MAP.stops = []; tripChanged(); };
+
+let arriveTimer = null;
+function reachedStop() {
+  const s = MAP.stops.shift();
+  if (!MAP.stops.length) {
+    tripChanged();
+    $("tripCard").hidden = false; $("stopList").innerHTML = "";
+    $("etaTime").textContent = "You've arrived"; $("etaInfo").textContent = s.name; $("etaTurn").textContent = "";
+    $("tripBtns").hidden = true;
+    clearTimeout(arriveTimer);
+    arriveTimer = setTimeout(() => { if (!MAP.stops.length) { $("tripCard").hidden = true; $("tripBtns").hidden = false; } }, 60000);
+    return;
+  }
+  tripChanged();
+  $("etaTurn").textContent = "Arrived at " + s.name + ". On to " + MAP.stops[0].name + ".";
+}
+
+/* Route through every stop in order. With a TomTom key it uses live traffic (and keeps picking the
+   fastest way as conditions change, since it re-plans every 2 minutes); without one it uses OSRM. */
+function ttKey() { return (LS.getItem("ttKey") || "").trim(); }
+
+async function routeOSRM(from, stops) {
+  const pts = [from[1] + "," + from[0]].concat(stops.map(s => s.lon + "," + s.lat)).join(";");
+  const r = await fetchT("https://router.project-osrm.org/route/v1/driving/" + pts + "?overview=full&geometries=geojson&steps=true", null, 12000);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  if (!j.routes || !j.routes.length) throw new Error("no route");
+  const rt = j.routes[0], steps = [];
+  (rt.legs || []).forEach((leg, li) => (leg.steps || []).forEach(st => { st.leg = li; steps.push(st); }));
+  return { duration: rt.duration, distance: rt.distance, coords: rt.geometry.coordinates.map(c => [c[1], c[0]]),
+           steps: steps, legDur: (rt.legs || []).map(l => l.duration), delay: null, traffic: false };
+}
+
+async function routeTomTom(from, stops, key) {
+  const pts = [from[0] + "," + from[1]].concat(stops.map(s => s.lat + "," + s.lon)).join(":");
+  const r = await fetchT("https://api.tomtom.com/routing/1/calculateRoute/" + pts + "/json?key=" + encodeURIComponent(key) +
+    "&traffic=true&travelMode=car&routeType=fastest&instructionsType=text&language=en-US", null, 12000);
+  if (r.status === 401 || r.status === 403) { const e = new Error("key"); e.key = true; throw e; }
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  const rt = j.routes && j.routes[0];
+  if (!rt) throw new Error("no route");
+  const coords = [];
+  (rt.legs || []).forEach(leg => (leg.points || []).forEach(pt => {
+    const c = [pt.latitude, pt.longitude], last = coords[coords.length - 1];
+    if (!last || last[0] !== c[0] || last[1] !== c[1]) coords.push(c);
+  }));
+  const ins = (rt.guidance && rt.guidance.instructions) || [];
+  const steps = ins.filter(i => i.point && i.message).map(i => ({
+    text: i.message, maneuver: { type: i.maneuver === "DEPART" ? "depart" : "turn", location: [i.point.longitude, i.point.latitude] }
+  }));
+  const sm = rt.summary || {};
+  return { duration: sm.travelTimeInSeconds, distance: sm.lengthInMeters, coords: coords, steps: steps,
+           legDur: (rt.legs || []).map(l => (l.summary || {}).travelTimeInSeconds || 0), delay: sm.trafficDelayInSeconds || 0, traffic: true };
+}
+
+let routeBusy = false, trafficNote = "";
 async function getRoute() {
-  if (routeBusy || !MAP.me || !MAP.dest) return;
+  if (routeBusy || !MAP.me || !MAP.stops.length) return;
   routeBusy = true; MAP.routeAt = Date.now();
-  const from = MAP.me.slice(), to = MAP.dest;
+  const from = MAP.me.slice(), stops = MAP.stops.slice(), key = JSON.stringify(stops);
+  const before = MAP.route ? remainingSec() : null;
   try {
-    const r = await fetchT("https://router.project-osrm.org/route/v1/driving/" + from[1] + "," + from[0] + ";" + to.lon + "," + to.lat +
-      "?overview=full&geometries=geojson&steps=true", null, 12000);
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const j = await r.json();
-    if (!j.routes || !j.routes.length || MAP.dest !== to) throw new Error("no route");
-    const rt = j.routes[0];
-    MAP.route = { duration: rt.duration, distance: rt.distance, coords: rt.geometry.coordinates.map(c => [c[1], c[0]]),
-                  steps: (rt.legs[0] && rt.legs[0].steps) || [] };
+    let rt = null;
+    const k = ttKey();
+    if (k) {
+      try { rt = await routeTomTom(from, stops, k); trafficNote = ""; }
+      catch (e) { trafficNote = e.key ? "Traffic key not accepted: check it in Settings." : "Live traffic unavailable right now."; }
+    }
+    if (!rt) rt = await routeOSRM(from, stops);
+    if (JSON.stringify(MAP.stops) !== key) return;        // the trip changed while we were asking
+    const changedPath = MAP.route && MAP.routeLine && rt.coords.length && dist(rt.coords[Math.floor(rt.coords.length / 2)],
+      MAP.route.coords[Math.floor(MAP.route.coords.length / 2)]) > 300;
+    MAP.route = rt;
     MAP.routeFrom = from;
     if (MAP.routeLine) MAP.routeLine.remove();
-    MAP.routeLine = L.polyline(MAP.route.coords, { color: "#4d9bff", weight: 7, opacity: .95, lineJoin: "round" }).addTo(MAP.map);
-    if (!MAP.fitted) { MAP.map.fitBounds(MAP.routeLine.getBounds(), { paddingTopLeft: [20, 140], paddingBottomRight: [20, 90] }); MAP.fitted = true; }
+    MAP.routeLine = L.polyline(rt.coords, { color: "#4d9bff", weight: 7, opacity: .95, lineJoin: "round" }).addTo(MAP.map);
+    if (!MAP.fitted) { MAP.map.fitBounds(MAP.routeLine.getBounds(), { paddingTopLeft: [360, 80], paddingBottomRight: [30, 90] }); MAP.fitted = true; }
+    if (rt.traffic && changedPath && before && before - rt.duration > 120) trafficNote = "Faster route found: saves " + mins(before - rt.duration) + ".";
     showTurn();
   } catch (e) {
-    if (MAP.dest === to && !MAP.route) {
+    if (JSON.stringify(MAP.stops) === key && !MAP.route) {
       $("etaTime").textContent = "No route yet"; $("etaInfo").textContent = "Couldn't get directions. Trying again shortly."; $("etaTurn").textContent = "";
-      $("etaBox").hidden = false;
     }
   } finally { routeBusy = false; }
+}
+function remainingSec() {
+  const rt = MAP.route, n = nearestOnRoute();
+  let left = 0;
+  for (let i = n.i; i < rt.coords.length - 1; i++) left += dist(rt.coords[i], rt.coords[i + 1]);
+  return rt.duration * (rt.distance ? Math.min(1, left / rt.distance) : 1);
 }
 
 // How far (metres) you are from the planned route, and which point of it you're nearest.
@@ -1670,7 +1891,7 @@ function turnText(st) {
   const onto = road ? " onto " + road : "";
   const dir = { left: "left", right: "right", "slight left": "slightly left", "slight right": "slightly right", "sharp left": "sharp left", "sharp right": "sharp right", uturn: "a U-turn", straight: "straight" }[mod] || mod;
   switch (m.type) {
-    case "arrive": return "Arrive at " + MAP.dest.name;
+    case "arrive": { const s = MAP.stops[st.leg] || MAP.stops[MAP.stops.length - 1]; return "Arrive at " + (s ? s.name : "your destination"); }
     case "merge": return "Merge" + (mod ? " " + mod.replace("slight ", "") : "") + onto;
     case "on ramp": return "Take the ramp" + (mod ? " on the " + mod.replace("slight ", "") : "") + onto;
     case "off ramp": return "Take the exit" + (mod ? " on the " + mod.replace("slight ", "") : "") + onto;
@@ -1690,10 +1911,13 @@ function showTurn() {
   let left = 0;
   for (let i = n.i; i < rt.coords.length - 1; i++) left += dist(rt.coords[i], rt.coords[i + 1]);
   const frac = rt.distance ? Math.min(1, left / rt.distance) : 1;
-  const sec = rt.duration * frac;
-  const at = new Date(Date.now() + sec * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const sec = rt.duration * frac, driven = rt.duration - sec;
   $("etaTime").textContent = mins(sec);
-  $("etaInfo").textContent = miles(left) + " · arrive " + at;
+  $("etaInfo").textContent = miles(left) + " · arrive " + new Date(Date.now() + sec * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  // Time to each stop: its share of the planned trip, less what's been driven so far.
+  let cum = 0;
+  MAP.stopEta = rt.legDur.map(d => { cum += d; return Math.max(0, cum - driven); });
+  updateStopEtas();
   // Next turn: the first manoeuvre further along the route than where you are.
   let next = null, idx = 0;
   for (const st of rt.steps) {
@@ -1704,18 +1928,164 @@ function showTurn() {
     idx = k;
     if (k > n.i && st.maneuver.type !== "depart") { next = st; break; }
   }
-  $("etaTurn").textContent = next ? "In " + miles(dist(MAP.me, [next.maneuver.location[1], next.maneuver.location[0]])) + ": " + turnText(next) : "";
-  $("etaBox").hidden = false;
+  $("etaTurn").textContent = next ? "In " + miles(dist(MAP.me, [next.maneuver.location[1], next.maneuver.location[0]])) + ": " + (next.text || turnText(next)) : "";
+  const delay = rt.delay ? Math.round(rt.delay / 60) : 0;
+  $("etaSrc").textContent = trafficNote || (rt.traffic ? (delay >= 1 ? "Live traffic: +" + delay + " min delay" : "Live traffic: clear") : "");
+  $("etaSrc").className = trafficNote && !/Faster/.test(trafficNote) ? "warn" : (delay >= 5 ? "slow" : "");
 }
 
 /* Hand the trip to Google Maps */
 $("navBtn").onclick = () => {
   const inApp = /LyricsApp\//.test(navigator.userAgent);
-  const d = MAP.dest;
-  if (d && inApp) location.href = "google.navigation:q=" + d.lat + "," + d.lon;
-  else if (d) window.open("https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + d.lat + "," + d.lon, "_blank");
-  else openMaps();
+  const st = MAP.stops, n = st.length;
+  if (!n) { openMaps(); return; }
+  const ll = s => s.lat + "," + s.lon;
+  if (n === 1 && inApp) { location.href = "google.navigation:q=" + ll(st[0]); return; }
+  // With stops, Google Maps opens the whole trip; tap Start there.
+  const url = "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(ll(st[n - 1])) +
+    (n > 1 ? "&waypoints=" + encodeURIComponent(st.slice(0, -1).map(ll).join("|")) : "");
+  if (inApp) location.href = url; else window.open(url, "_blank");
 };
+
+/* ---------- Live traffic on the map (with a TomTom key) ---------- */
+let trafficLayers = [];
+function applyTrafficLayers() {
+  if (!MAP.map) return;
+  trafficLayers.forEach(l => l.remove()); trafficLayers = [];
+  const k = ttKey();
+  if (!k) return;
+  const q = "?key=" + encodeURIComponent(k);
+  trafficLayers.push(L.tileLayer("https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/{z}/{x}/{y}.png" + q, { maxZoom: 19, opacity: .85, zIndex: 3 }).addTo(MAP.map));
+  trafficLayers.push(L.tileLayer("https://api.tomtom.com/traffic/map/4/tile/incidents/night/{z}/{x}/{y}.png" + q, { maxZoom: 19, zIndex: 4 }).addTo(MAP.map));
+}
+$("ttKeyInput").value = ttKey();
+$("ttKeySave").onclick = () => {
+  const v = $("ttKeyInput").value.trim();
+  if (v) LS.setItem("ttKey", v); else LS.removeItem("ttKey");
+  $("ttKeySave").textContent = v ? "Saved" : "Removed";
+  setTimeout(() => { $("ttKeySave").textContent = "Save"; }, 2000);
+  trafficNote = "";
+  applyTrafficLayers();
+  if (MAP.stops.length && MAP.me) { MAP.route = null; getRoute(); }
+};
+
+/* ---------- Weather and emergency warnings within 50 miles (National Weather Service) ----------
+   Finds the states within 50 miles of you, asks the NWS for their active alerts, looks up the outline
+   of every area an alert covers, and keeps the ones that reach within 50 miles. Re-checks every 10
+   minutes, and whenever you've moved 10 miles. US only. */
+const ALERT_MI = 50, ALERT_M = ALERT_MI * 1609.34;
+const ALERT = { at: 0, from: null, busy: false, list: [], layer: null, zones: {} };
+const SEV_COLOR = { Extreme: "#ff3b30", Severe: "#ff9500", Moderate: "#ffd60a", Minor: "#5ac8fa", Unknown: "#8e9ba6" };
+
+async function nws(url) {
+  const r = await fetchT(url, { headers: { Accept: "application/geo+json" } }, 15000);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+// [lat, lon] about `m` metres from p in direction `deg`.
+function offsetPt(p, m, deg) {
+  const r = deg * Math.PI / 180, dLat = m * Math.cos(r) / 111320, dLon = m * Math.sin(r) / (111320 * Math.cos(p[0] * Math.PI / 180));
+  return [p[0] + dLat, p[1] + dLon];
+}
+async function stateAt(p) {
+  try { const j = await nws("https://api.weather.gov/points/" + p[0].toFixed(4) + "," + p[1].toFixed(4));
+        return j.properties.relativeLocation.properties.state; } catch (e) { return null; }
+}
+// Every ring of a GeoJSON Polygon / MultiPolygon, as [lat, lon] lists.
+function rings(g) {
+  if (!g) return [];
+  const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+  return polys.map(poly => poly[0].map(c => [c[1], c[0]]));
+}
+function inRing(p, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i], b = ring[j];
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+  }
+  return inside;
+}
+function nearRings(p, rs) {
+  let best = Infinity;
+  for (const r of rs) {
+    if (inRing(p, r)) return 0;
+    for (let i = 0; i < r.length; i += Math.max(1, Math.floor(r.length / 400))) best = Math.min(best, dist(p, r[i]));
+  }
+  return best;
+}
+async function zoneShape(url) {
+  if (ALERT.zones[url] !== undefined) return ALERT.zones[url];
+  try { const j = await nws(url); ALERT.zones[url] = j.geometry || null; } catch (e) { return null; }
+  return ALERT.zones[url];
+}
+
+async function checkAlerts(force) {
+  if (!MAP.me || ALERT.busy) return;
+  if (!force && ALERT.from && Date.now() - ALERT.at < 600000 && dist(ALERT.from, MAP.me) < 16000) return;
+  ALERT.busy = true; ALERT.at = Date.now(); ALERT.from = MAP.me.slice();
+  const me = MAP.me.slice();
+  try {
+    const pts = [me].concat([0, 90, 180, 270].map(d => offsetPt(me, ALERT_M, d)));
+    const states = Array.from(new Set((await Promise.all(pts.map(stateAt))).filter(Boolean)));
+    if (!states.length) { ALERT.list = []; renderAlerts(); return; }    // outside the US, or no answer
+    const j = await nws("https://api.weather.gov/alerts/active?status=actual&area=" + states.join(","));
+    const out = [];
+    let zoneLookups = 0;
+    for (const f of (j.features || [])) {
+      const pr = f.properties || {};
+      let rs = rings(f.geometry);
+      if (!rs.length) {
+        for (const z of (pr.affectedZones || [])) {
+          if (ALERT.zones[z] === undefined && ++zoneLookups > 60) break;   // keep it to a sensible number of requests
+          rs = rs.concat(rings(await zoneShape(z)));
+        }
+      }
+      if (!rs.length) continue;
+      const d = nearRings(me, rs);
+      if (d <= ALERT_M) out.push({ id: f.id || pr.id, event: pr.event, headline: pr.headline, area: pr.areaDesc, severity: pr.severity || "Unknown",
+        ends: pr.ends || pr.expires, desc: pr.description || "", instruction: pr.instruction || "", d: d, rings: rs });
+    }
+    const rank = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3, Unknown: 4 };
+    out.sort((a, b) => (rank[a.severity] - rank[b.severity]) || (a.d - b.d));
+    ALERT.list = out;
+    renderAlerts();
+  } catch (e) {
+    // Leave the last list up; try again at the next check.
+  } finally { ALERT.busy = false; }
+}
+
+function renderAlerts() {
+  if (!MAP.map) return;
+  if (ALERT.layer) { ALERT.layer.remove(); ALERT.layer = null; }
+  const list = ALERT.list;
+  $("alertBtn").hidden = !list.length;
+  if (!list.length) { $("alertPanel").hidden = true; return; }
+  const worst = list[0].severity;
+  $("alertBtn").textContent = "⚠ " + list.length + (list.length === 1 ? " warning" : " warnings");
+  $("alertBtn").style.setProperty("--sev", SEV_COLOR[worst] || SEV_COLOR.Unknown);
+  ALERT.layer = L.layerGroup(list.map(a => L.polygon(a.rings, {
+    color: SEV_COLOR[a.severity] || SEV_COLOR.Unknown, weight: 2, opacity: .8, fillOpacity: .12, interactive: true
+  }).on("click", () => openAlerts(a.id)))).addTo(MAP.map);
+  if (!$("alertPanel").hidden) openAlerts();
+}
+function untilText(iso) {
+  if (!iso) return "";
+  const t = new Date(iso);
+  return isNaN(t) ? "" : "until " + t.toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+}
+function openAlerts(focusId) {
+  $("alertList").innerHTML = ALERT.list.map(a =>
+    '<div class="alertItem' + (a.id === focusId ? " focus" : "") + '" style="--sev:' + (SEV_COLOR[a.severity] || SEV_COLOR.Unknown) + '">' +
+    "<b>" + esc(a.event || "Alert") + "</b><small>" + esc([a.d < 1000 ? "Where you are" : miles(a.d) + " away", untilText(a.ends)].filter(Boolean).join(" · ")) + "</small>" +
+    '<div class="area">' + esc(a.area || "") + "</div>" +
+    "<details><summary>Details</summary><p>" + esc(a.desc).replace(/\n\n/g, "<br><br>") + (a.instruction ? "<br><br><b>What to do:</b> " + esc(a.instruction) : "") + "</p></details></div>").join("");
+  $("alertPanel").hidden = false;
+  const f = $("alertList").querySelector(".focus");
+  if (f) f.scrollIntoView({ block: "nearest" });
+}
+$("alertBtn").onclick = () => { if ($("alertPanel").hidden) openAlerts(); else $("alertPanel").hidden = true; };
+$("alertClose").onclick = () => { $("alertPanel").hidden = true; };
+setInterval(() => { if (MAP.open) checkAlerts(false); }, 60000);
 
 /* ---------- Lyrics over Google Maps (Android app only) ----------
    The app can float a strip with the current lyric line over other apps. The page keeps it fed with
