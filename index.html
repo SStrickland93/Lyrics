@@ -1529,7 +1529,7 @@ function renderJam() {
     $("jamChange").hidden = false;
   } else {
     $("jamForm").hidden = false;
-    jamMsg("Start a Jam in Spotify, tap Invite, and copy the link. Then tap Paste link here on your phone. The radio picks it up on its own.");
+    jamMsg("On your phone: start a Jam in Spotify, tap Invite, then Share link, and pick \u201cSend Jam to car\u201d (needs the Lyrics app on the phone). Or copy the link and tap Paste link. The radio picks it up on its own.");
   }
   if (!link) return;
   try { drawQR(link); $("qrBox").hidden = false; $("qrCaption").textContent = caption; }
@@ -1553,8 +1553,9 @@ function setJam(open) {
 // Take the link from whatever was pasted: just the link, or a whole share message that contains it.
 function jamExtract(text) {
   const all = String(text || "").match(/https?:\/\/[^\s<>"']+/g) || [];
-  const hit = all.map(u => u.replace(/[.,;:!?)\]]+$/, "")).find(u => /^https:\/\/[^\/\s]*spotify[^\/\s]*\//i.test(u));
-  return hit || "";
+  const links = all.map(u => u.replace(/[.,;:!?)\]]+$/, "")).filter(u => /^https:\/\/[^\/\s]*spotify[^\/\s]*\//i.test(u));
+  // A Jam link wins over any song or playlist link in the same message.
+  return links.find(u => /\/socialsession\//i.test(u)) || links[0] || "";
 }
 
 async function jamAccept(v) {
@@ -1568,7 +1569,7 @@ async function jamAccept(v) {
   try { await jamMailWrite(v, jamAt); jamSyncNote("Sent. The radio will update within a few seconds."); }
   catch (e) {
     if (e.code === "perm") jamSyncNote("Saved here, but this page needs one more Spotify permission to send it to the radio.", true);
-    else jamSyncNote("Saved here, but couldn't send it to your other devices. Check the connection and paste it again.");
+    else jamSyncNote("Saved here, but couldn't send it to your other devices. Check the connection and send it again.");
   }
 }
 
@@ -1584,6 +1585,13 @@ async function jamPasteFromClipboard() {
 }
 
 function saveJam() { jamAccept(jamExtract($("jamInput").value)); }
+
+// Called by the Android app when a link is shared to it ("Send Jam to car" in Spotify's share menu).
+window.lyricsShared = text => {
+  jamMode = "jam";
+  if (!jamOpen) setJam(true);
+  jamAccept(jamExtract(text));
+};
 
 $("jamBtn").onclick = () => setJam(!jamOpen);
 $("jamClose").onclick = () => setJam(false);

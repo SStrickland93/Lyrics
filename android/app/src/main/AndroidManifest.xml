@@ -23,6 +23,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- On the phone: Spotify > Jam > Invite > Share > "Send Jam to car" passes the invite link
+                 to the page, which sends it on to the radio. -->
+            <intent-filter android:label="@string/share_jam">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <receiver
