@@ -584,6 +584,34 @@
   .keyRow .lbl small { display: block; font-size: .78rem; color: #7f8e9b; margin-top: 2px; }
   #ttKeyInput { flex: 1; min-width: 0; height: 44px; padding: 0 14px; font: inherit; font-size: .9rem; color: var(--ink);
                 background: rgba(255,255,255,.08); border: 0; border-radius: 22px; }
+
+  /* Album and artist pages inside Home */
+  .dTop { position: sticky; top: 0; z-index: 2; padding: 8px 16px; background: linear-gradient(rgba(14,21,28,.98) 70%, rgba(14,21,28,0)); }
+  .dTop button { min-height: 42px; padding: 0 16px; border-radius: 21px; }
+  .dHero { display: flex; gap: 18px; align-items: flex-end; padding: 4px 16px 10px; }
+  .dArt { width: 150px; height: 150px; flex: none; border-radius: 8px; object-fit: cover; background: #223040; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .dArt.round { border-radius: 50%; }
+  .dInfo { min-width: 0; flex: 1; }
+  .dInfo small { color: #aab6c0; font-size: .85rem; }
+  .dInfo h2 { margin: 2px 0 6px; font-size: 1.7rem; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .dSub { color: #c9d2d9; font-size: .92rem; }
+  .dSub .dot { color: #6f7d89; }
+  .dLink { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .dLink:hover { background: none; color: var(--accent); }
+  .dBtns { display: flex; gap: 10px; margin-top: 12px; }
+  .dBtns button { min-height: 46px; padding: 0 20px; border-radius: 23px; }
+  .dBtns .dPlay { background: #1ed760; color: #08130c; font-weight: 800; }
+  .dBtns .dPlay:hover { background: #3be477; }
+  .dH { margin: 18px 16px 6px; font-size: 1.2rem; }
+  .dH .cnt { color: #7f8e9b; font-weight: 500; font-size: .95rem; }
+  .dList { padding: 0 0 4px; }
+  .drow .n { flex: none; width: 2em; text-align: right; color: #7f8e9b; font-size: .9rem; }
+  .drow.now b, .drow.now .n { color: #1ed760; }
+  .drow .ex { font-style: normal; font-size: .62rem; background: #aab6c0; color: #0b1219; border-radius: 3px; padding: 0 4px; margin-left: 4px; vertical-align: 2px; }
+  .dGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 14px; padding: 6px 16px 10px; }
+  .dGrid .hcard { width: auto; }
+  .dGrid .hcard img, .dGrid .hcard .noart { width: 100%; height: auto; aspect-ratio: 1; }
+  .dFoot { padding: 12px 16px 20px; color: #7f8e9b; font-size: .8rem; }
 </style>
 </head>
 <body data-bg="fit">
@@ -2950,7 +2978,7 @@ function homeTile(it) {
 
 function homeRender() {
   const d = homeData, body = $("homeBody"), f = homeFilter;
-  if (!d) return;
+  if (!d || homeStack.length) return;      // an album or artist page is open
   let h = "";
   if (f === "all") h += '<div class="hgrid">' + [{ kind: "liked" }].concat(d.recent || []).slice(0, 8).map(homeTile).join("") + '</div>';
   if (f === "all" || f === "playlists") {
@@ -3075,7 +3103,7 @@ function setHome(open) {
   if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setShow(false); setLiked(false); }
   $("homePanel").classList.toggle("show", open);
   $("homeBtn").setAttribute("aria-expanded", String(open));
-  if (open) refreshHome(false);
+  if (open) { homeStack = []; refreshHome(false); }
 }
 
 $("homeBtn").onclick = () => setHome(!homeOpen);
@@ -3084,17 +3112,162 @@ $("homeRefresh").onclick = () => refreshHome(true);
 $("homeChips").addEventListener("click", e => {
   const b = e.target.closest ? e.target.closest("button") : null;
   if (!b) return;
-  homeFilter = b.dataset.f;
+  homeFilter = b.dataset.f; homeStack = [];
   document.querySelectorAll("#homeChips button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
   homeRender(); $("homeBody").scrollTop = 0;
 });
+/* ---------- Album and artist pages inside Home ----------
+   Tapping an album or artist opens its page instead of playing it straight away: an album shows its
+   songs; an artist shows their popular songs and whole discography. Back steps out one page at a time. */
+let homeStack = [], homePageSeq = 0;
+const homePageCache = {};
+
+async function homeFetch(path, query) {
+  const key = path + "?" + new URLSearchParams(query || {});
+  if (homePageCache[key] && Date.now() - homePageCache[key].t < 10 * 60 * 1000) return homePageCache[key].v;
+  const v = await homeGet(path, query);
+  homePageCache[key] = { t: Date.now(), v: v };
+  return v;
+}
+const fmtDur = ms => { const t = Math.round((ms || 0) / 1000); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
+const idOf = uri => String(uri || "").split(":").pop();
+
+function homePageOpen(uri, push) {
+  if (push !== false) homeStack.push(uri);
+  $("homeBody").scrollTop = 0;
+  const kind = String(uri).split(":")[1];
+  if (kind === "album") homeAlbumPage(uri); else if (kind === "artist") homeArtistPage(uri);
+}
+function homeBack() {
+  homeStack.pop();
+  if (homeStack.length) homePageOpen(homeStack[homeStack.length - 1], false);
+  else { homeRender(); $("homeBody").scrollTop = 0; }
+}
+function homeLoadingPage() {
+  $("homeBody").innerHTML = '<div class="dTop"><button data-act="back">&larr; Back</button></div><div class="resMsg">Loading…</div>';
+}
+function homePageError(e) {
+  $("homeBody").innerHTML = '<div class="dTop"><button data-act="back">&larr; Back</button></div><div class="resMsg">' +
+    (e && e.code === "perm" ? "Spotify didn't allow this. Try logging in again." : "Couldn't load this from Spotify. Check the connection and try again.") + "</div>";
+}
+function heroHtml(o) {
+  return '<div class="dTop"><button data-act="back">&larr; Back</button></div>' +
+    '<div class="dHero">' + (o.img ? '<img class="dArt' + (o.round ? " round" : "") + '" src="' + esc(o.img) + '" alt="">' : '<div class="dArt noart' + (o.round ? " round" : "") + '"></div>') +
+    '<div class="dInfo"><small>' + esc(o.kicker) + '</small><h2>' + esc(o.title) + '</h2><div class="dSub">' + o.subHtml + '</div>' +
+    '<div class="dBtns"><button class="dPlay" data-act="play">&#9654; Play</button><button data-act="shuffle">Shuffle</button></div></div></div>';
+}
+function trackRow(t, i, opts) {
+  const playing = S.id && t.id === S.id;
+  return '<button class="hrow drow' + (playing ? " now" : "") + '" data-act="track" data-i="' + i + '">' +
+    (opts.img ? (t.img ? '<img src="' + esc(t.img) + '" alt="" loading="lazy">' : '<div class="noart"></div>') : '<span class="n">' + (playing ? "&#9835;" : (t.no || i + 1)) + "</span>") +
+    '<span class="t"><b>' + esc(t.name) + (t.explicit ? ' <i class="ex">E</i>' : "") + "</b>" + (t.sub ? "<small>" + esc(t.sub) + "</small>" : "") + "</span>" +
+    '<span class="ago">' + fmtDur(t.ms) + "</span></button>";
+}
+
+let homePage = null;   // what the open page can play: { context, tracks, uris }
+
+async function homeAlbumPage(uri) {
+  const seq = ++homePageSeq;
+  homeLoadingPage();
+  try {
+    const a = await homeFetch("/albums/" + idOf(uri), { market: "from_token" });
+    let items = (a.tracks && a.tracks.items) || [], next = a.tracks && a.tracks.next, guard = 0;
+    while (next && guard++ < 6) {              // long albums come in pages of 50
+      const r = await homeGet("/albums/" + idOf(uri) + "/tracks", { market: "from_token", limit: "50", offset: String(items.length) });
+      items = items.concat(r.items || []); next = r.next;
+    }
+    if (seq !== homePageSeq) return;
+    const main = (a.artists || []).map(x => x.name).join(", ");
+    const tracks = items.filter(t => t && t.uri).map(t => {
+      const by = (t.artists || []).map(x => x.name).join(", ");
+      return { id: t.id, uri: t.uri, name: t.name, no: t.track_number, ms: t.duration_ms, explicit: t.explicit, sub: by !== main ? by : "" };
+    });
+    homePage = { context: a.uri, tracks: tracks };
+    const year = (a.release_date || "").slice(0, 4);
+    const total = tracks.reduce((x, t) => x + (t.ms || 0), 0);
+    const kindName = { single: "Single", compilation: "Compilation" }[a.album_type] || "Album";
+    const artistLinks = (a.artists || []).map(x => '<button class="dLink" data-act="artist" data-uri="' + esc(x.uri) + '">' + esc(x.name) + "</button>").join(", ");
+    $("homeBody").innerHTML = heroHtml({ img: homeImg(a.images, 300), kicker: kindName + (year ? " · " + year : ""), title: a.name,
+      subHtml: artistLinks + ' <span class="dot">·</span> ' + tracks.length + (tracks.length === 1 ? " song" : " songs") + ", " + Math.round(total / 60000) + " min" }) +
+      '<div class="dList">' + tracks.map((t, i) => trackRow(t, i, {})).join("") + "</div>" +
+      (a.label ? '<div class="dFoot">' + esc(a.label) + "</div>" : "");
+  } catch (e) { if (seq === homePageSeq) homePageError(e); }
+}
+
+async function homeArtistPage(uri) {
+  const seq = ++homePageSeq;
+  homeLoadingPage();
+  try {
+    const id = idOf(uri);
+    const [ar, top] = await Promise.all([
+      homeFetch("/artists/" + id),
+      homeFetch("/artists/" + id + "/top-tracks", { market: "from_token" }).catch(() => null)
+    ]);
+    // Whole discography: albums, singles & EPs, compilations (up to 300 releases).
+    let rel = [], offset = 0, more = true;
+    while (more && offset < 300) {
+      const r = await homeFetch("/artists/" + id + "/albums", { include_groups: "album,single,compilation", market: "from_token", limit: "50", offset: String(offset) }).catch(() => null);
+      if (!r) break;
+      rel = rel.concat(r.items || []); offset += 50; more = !!r.next;
+    }
+    if (seq !== homePageSeq) return;
+    // The same release can be listed more than once (clean/explicit, regional versions): keep one of each name.
+    const seen = {};
+    rel = rel.filter(a => { const k = (a.album_type || "") + "|" + (a.name || "").toLowerCase(); if (!a || !a.uri || seen[k]) return false; seen[k] = 1; return true; })
+             .sort((x, y) => (y.release_date || "").localeCompare(x.release_date || ""));
+    const card = a => ({ kind: "album", uri: a.uri, name: a.name, img: homeImg(a.images, 200),
+      sub: [(a.release_date || "").slice(0, 4), a.album_type === "single" ? (a.total_tracks > 3 ? "EP" : "Single") : ""].filter(Boolean).join(" · ") });
+    const groups = [["Albums", rel.filter(a => a.album_type === "album")], ["Singles & EPs", rel.filter(a => a.album_type === "single")],
+                    ["Compilations", rel.filter(a => a.album_type === "compilation")]];
+    const tracks = ((top && top.tracks) || []).filter(t => t && t.uri).slice(0, 10).map(t => ({
+      id: t.id, uri: t.uri, name: t.name, ms: t.duration_ms, explicit: t.explicit, img: homeImg(t.album && t.album.images, 64), sub: t.album ? t.album.name : "" }));
+    homePage = { context: ar.uri, tracks: tracks, uris: tracks.map(t => t.uri) };
+    const followers = ar.followers && ar.followers.total ? ar.followers.total.toLocaleString() + " followers" : "";
+    let h = heroHtml({ img: homeImg(ar.images, 300), round: true, kicker: "Artist", title: ar.name,
+      subHtml: esc([followers, rel.length ? rel.length + " releases" : ""].filter(Boolean).join(" · ")) });
+    if (tracks.length) h += '<h3 class="dH">Popular</h3><div class="dList">' + tracks.map((t, i) => trackRow(t, i, { img: true })).join("") + "</div>";
+    groups.forEach(([title, list]) => {
+      if (list.length) h += '<h3 class="dH">' + esc(title) + ' <span class="cnt">' + list.length + '</span></h3><div class="dGrid">' + list.map(card).map(homeCard).join("") + "</div>";
+    });
+    if (!tracks.length && !rel.length) h += '<div class="resMsg">Spotify didn\'t return any music for this artist.</div>';
+    $("homeBody").innerHTML = h;
+  } catch (e) { if (seq === homePageSeq) homePageError(e); }
+}
+
+async function homePageShuffle() {
+  const pg = homePage;
+  if (!pg) return;
+  const n = pg.tracks.length;
+  const body = pg.uris && pg.uris.length && !/artist/.test(pg.context) ? { uris: pg.uris } : { context_uri: pg.context };
+  if (n && !/artist/.test(pg.context)) body.offset = { position: Math.floor(Math.random() * n) };   // start somewhere random
+  await homePlay(body);
+  try { await api("PUT", "/me/player/shuffle", { state: "true" }); } catch (e) {}
+}
+
 $("homeBody").addEventListener("click", e => {
+  const act = e.target.closest ? e.target.closest("[data-act]") : null;
+  if (act) {
+    const a = act.getAttribute("data-act");
+    if (a === "back") { homeBack(); return; }
+    if (a === "artist") { homePageOpen(act.getAttribute("data-uri")); return; }
+    if (a === "play" && homePage) { homePlay({ context_uri: homePage.context }); return; }
+    if (a === "shuffle") { homePageShuffle(); return; }
+    if (a === "track" && homePage) {
+      const i = Number(act.getAttribute("data-i")), t = homePage.tracks[i];
+      if (!t) return;
+      if (homePage.uris) homePlay({ uris: homePage.uris, offset: { position: i } });            // an artist's popular songs
+      else homePlay({ context_uri: homePage.context, offset: { uri: t.uri } });                 // carry on through the album
+      return;
+    }
+  }
   const t = e.target.closest ? e.target.closest("[data-uri], [data-kind=liked]") : null;
   if (!t) return;
   if (t.getAttribute("data-kind") === "liked") { homePlayLiked(); return; }
-  homePlay({ context_uri: t.getAttribute("data-uri") });
+  const uri = t.getAttribute("data-uri");
+  if (/^spotify:(album|artist):/.test(uri)) homePageOpen(uri);     // open its page
+  else homePlay({ context_uri: uri });                                // playlists play straight away
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && homeOpen) setHome(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && homeOpen) { if (homeStack.length) homeBack(); else setHome(false); } });
 
 /* ---------- My Liked: every song you've liked ---------- */
 
