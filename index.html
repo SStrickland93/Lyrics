@@ -642,16 +642,23 @@
   body[data-mapstyle="medieval"] .meDot::after, body[data-mapstyle="dark"] .meDot::after { content: ""; position: absolute; inset: 0;
     background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 48%27%3E%3Cpath d=%27M15 6C19 4 23 7 23 11C23 13 22 15 21 16L24 22C25 28 25 34 27 40L29 44H20L19 40L17 44H8C9 36 9 28 11 20C11 14 10 11 8 9C11 9 13 7 15 6Z%27 fill=%27%232b1d12%27 stroke=%27%23d9b77a%27 stroke-width=%271.2%27 stroke-linejoin=%27round%27/%3E%3Cellipse cx=%2720.6%27 cy=%2711.2%27 rx=%271.6%27 ry=%272.1%27 fill=%27%23f0b062%27/%3E%3Cpath d=%27M22 18L28 14%27 stroke=%27%232b1d12%27 stroke-width=%273.2%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M27.6 15.4L31.2 7.6%27 stroke=%27%235a3a1c%27 stroke-width=%272.2%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M31.5 8.6C28.4 7.6 28.6 3.8 31.2 0.8C31.7 3.3 34.7 4.3 34 7C33.7 8 32.6 8.6 31.5 8.6Z%27 fill=%27%23ff9a2e%27/%3E%3Cpath d=%27M31.6 8C30.4 7.4 30.5 5.4 31.5 4C31.9 5.4 33.1 6 32.7 7.2Z%27 fill=%27%23fff1a8%27/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 2px 2px rgba(30,15,5,.6)); }
   body[data-mapstyle="dark"] .meDot::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 48%27%3E%3Cpath d=%27M15 6C19 4 23 7 23 11C23 13 22 15 21 16L24 22C25 28 25 34 27 40L29 44H20L19 40L17 44H8C9 36 9 28 11 20C11 14 10 11 8 9C11 9 13 7 15 6Z%27 fill=%27%230f0b09%27 stroke=%27%23ff8a3a%27 stroke-width=%271.2%27 stroke-linejoin=%27round%27/%3E%3Cellipse cx=%2720.6%27 cy=%2711.2%27 rx=%271.6%27 ry=%272.1%27 fill=%27%23f0b062%27/%3E%3Cpath d=%27M22 18L28 14%27 stroke=%27%230f0b09%27 stroke-width=%273.2%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M27.6 15.4L31.2 7.6%27 stroke=%27%235a3a1c%27 stroke-width=%272.2%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M31.5 8.6C28.4 7.6 28.6 3.8 31.2 0.8C31.7 3.3 34.7 4.3 34 7C33.7 8 32.6 8.6 31.5 8.6Z%27 fill=%27%23ff9a2e%27/%3E%3Cpath d=%27M31.6 8C30.4 7.4 30.5 5.4 31.5 4C31.9 5.4 33.1 6 32.7 7.2Z%27 fill=%27%23fff1a8%27/%3E%3C/svg%3E"); filter: drop-shadow(0 0 3px rgba(255,120,40,.7)); }
-  /* The torch lights the ground around the traveller (and flickers a little). */
-  body[data-mapstyle="medieval"] .meDot::before, body[data-mapstyle="dark"] .meDot::before { content: ""; position: absolute; left: -100px; top: -110px; width: 250px; height: 250px;
+  /* After dark (Day / night filter at "night"), the torch lights the ground around the traveller and flickers a little.
+     By day it's just a small flame in his hand. */
+  body[data-mapstyle="medieval"] .meDot::before, body[data-mapstyle="dark"] .meDot::before { display: none; }
+  body[data-daylight="night"][data-mapstyle="medieval"] .meDot::before, body[data-daylight="night"][data-mapstyle="dark"] .meDot::before { display: block; content: ""; position: absolute; left: -100px; top: -110px; width: 250px; height: 250px;
     border-radius: 50%; pointer-events: none; animation: torch 2.6s infinite ease-in-out; }
-  body[data-mapstyle="medieval"] .meDot::before { background: radial-gradient(circle, rgba(255,226,150,.85) 0, rgba(255,205,110,.5) 26%, rgba(250,180,70,.18) 50%, transparent 70%); mix-blend-mode: screen; }
-  body[data-mapstyle="dark"] .meDot::before { background: radial-gradient(circle, rgba(255,190,110,.6) 0, rgba(255,130,50,.35) 28%, rgba(220,80,20,.12) 52%, transparent 70%); mix-blend-mode: screen; }
+  /* A warm pool of light, and beyond it the night closes in a little more (a soft dark shadow all around the circle). */
+  body[data-mapstyle="medieval"] .meDot::before { background: radial-gradient(circle closest-side, rgba(255,214,130,.55) 0, rgba(255,190,90,.32) 40%, rgba(240,160,60,.12) 75%, transparent 100%);
+    box-shadow: 0 0 80px 2600px rgba(14,8,3,.42); }
+  body[data-mapstyle="dark"] .meDot::before { background: radial-gradient(circle closest-side, rgba(255,170,90,.45) 0, rgba(255,120,40,.26) 40%, rgba(220,80,20,.1) 75%, transparent 100%);
+    box-shadow: 0 0 80px 2600px rgba(4,2,1,.5); }
   @keyframes torch { 0%, 100% { opacity: .9; transform: scale(1); } 18% { opacity: 1; transform: scale(1.04); } 36% { opacity: .82; transform: scale(.98); }
     55% { opacity: .97; transform: scale(1.03); } 72% { opacity: .86; transform: scale(.99); } }
   @media (prefers-reduced-motion: reduce) { .meDot::before { animation: none !important; } }
-  body[data-mapstyle="medieval"] .accCircle { stroke: #8a5a1a; fill: #f3b552; stroke-dasharray: 5 6; }
-  body[data-mapstyle="dark"] .accCircle { stroke: #ff9a40; fill: #ff7a20; stroke-dasharray: 5 6; }
+  body[data-mapstyle="medieval"] .accCircle { stroke: #6b4a2b; fill: #6b4a2b; stroke-dasharray: 5 6; }
+  body[data-mapstyle="dark"] .accCircle { stroke: #a89880; fill: #a89880; stroke-dasharray: 5 6; }
+  body[data-daylight="night"][data-mapstyle="medieval"] .accCircle { stroke: #8a5a1a; fill: #f3b552; }   /* torchlight fills the circle at night */
+  body[data-daylight="night"][data-mapstyle="dark"] .accCircle { stroke: #ff9a40; fill: #ff7a20; }
   body[data-mapstyle="medieval"] .stopPin, body[data-mapstyle="medieval"] .destPin { width: 30px; height: 30px; margin: -2px; border: 0; color: #f6dccb; line-height: 30px;
     background: radial-gradient(circle at 34% 28%, rgba(255,190,170,.75), transparent 22%), radial-gradient(circle, #b32a20 0 48%, #7d140e 60%, #a3221a 66%, #6a100b 100%);
     border-radius: 47% 53% 44% 56% / 52% 46% 54% 48%; box-shadow: inset 0 0 0 4px rgba(90,10,6,.5), inset 0 -3px 5px rgba(60,5,2,.6), 0 0 0 2px rgba(163,34,26,.45), 0 4px 7px rgba(40,10,5,.65);
