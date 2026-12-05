@@ -519,9 +519,37 @@
   #etaInfo { color: #c9d2d9; font-size: .95rem; }
   #etaTurn { margin-top: 6px; font-weight: 650; }
   #etaTurn:empty { display: none; }
-  #styleBtn { position: absolute; right: 12px; bottom: 96px; z-index: 500; min-height: 44px; padding: 0 14px 0 12px; border-radius: 22px;
-              display: flex; align-items: center; gap: 6px; background: rgba(14,21,28,.94); font-size: .9rem; }
-  #recenterBtn { position: absolute; right: 150px; bottom: 96px; z-index: 500; min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(14,21,28,.94); }
+  /* Map controls: one stack in the bottom-right corner, within easy reach of the driver. The style button stays put
+     (big round target); Re-centre pops up directly above it only when the map has been dragged away. */
+  #mapCtrls { position: absolute; right: 12px; bottom: 96px; z-index: 500; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; pointer-events: none; }
+  #mapCtrls > * { pointer-events: auto; }
+  #mapCtrls button { box-shadow: 0 3px 10px rgba(0,0,0,.45); }
+  #recenterBtn { min-height: 52px; padding: 0 18px 0 14px; border-radius: 26px; background: #1a73e8; color: #fff; font-weight: 650;
+                 display: flex; align-items: center; gap: 8px; }
+  #recenterBtn[hidden] { display: none; }
+  #styleBtn { width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(14,21,28,.94); }
+  #styleBtn:active, #recenterBtn:active { transform: scale(.94); }
+  #styleLbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #styleToast { position: absolute; right: 80px; bottom: 104px; z-index: 501; padding: 8px 16px; border-radius: 20px; background: rgba(14,21,28,.94);
+                color: #fff; font-weight: 650; pointer-events: none; opacity: 0; transform: translateX(8px); transition: opacity .25s, transform .25s; }
+  #styleToast.show { opacity: 1; transform: none; }
+  body[data-mapstyle="medieval"] #styleToast { background: rgba(243,230,200,.96); color: #3b2716; border: 2px solid #6b4a2b; font-family: Cinzel, Georgia, serif; }
+  body[data-mapstyle="dark"] #styleToast { background: rgba(20,15,12,.95); color: #e8dcc4; border: 1px solid #8a6a50; font-family: Cinzel, Georgia, serif; }
+
+  /* Day / night: follows the sun where you are (Settings → Day / night). Brighter and crisper in daylight for glare,
+     dimmer and softer after dark so the screen doesn't dazzle; only the map is dimmed, markers and the route stay bright. */
+  #mapCanvas .leaflet-tile-pane { transition: filter 3s; }
+  body[data-daylight="day"] #mapCanvas .leaflet-tile-pane { filter: brightness(1.06) contrast(1.08); }
+  body[data-daylight="dusk"] #mapCanvas .leaflet-tile-pane { filter: brightness(.86) contrast(1.02); }
+  body[data-daylight="night"] #mapCanvas .leaflet-tile-pane { filter: brightness(.68) contrast(1.06) saturate(.8); }
+  body[data-daylight="night"][data-mapstyle="medieval"] #mapCanvas .leaflet-tile-pane { filter: brightness(.58) sepia(.25) contrast(1.08); }
+  body[data-daylight="dusk"][data-mapstyle="medieval"] #mapCanvas .leaflet-tile-pane { filter: brightness(.8) sepia(.12); }
+  body[data-daylight="night"][data-mapstyle="dark"] #mapCanvas .leaflet-tile-pane { filter: brightness(.72) contrast(1.1); }
+  body[data-daylight="night"] .meDot::before { opacity: 1; }
+  #mapCanvas::after { transition: filter 3s; }   /* the paper texture darkens with the map */
+  body[data-daylight="dusk"] #mapCanvas::after { filter: brightness(.85); }
+  body[data-daylight="night"] #mapCanvas::after { filter: brightness(.62) saturate(.85); }
+  body[data-daylight="night"] #mapView .routeLine { filter: drop-shadow(0 0 4px rgba(255,255,255,.25)); }
   #mapNote { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 500; max-width: 80%; text-align: center;
              background: rgba(14,21,28,.94); border-radius: 14px; padding: 14px 18px; color: #c9d2d9; line-height: 1.45; }
   #overlayAsk { position: absolute; right: 12px; top: 70px; z-index: 501; width: 260px; background: rgba(14,21,28,.97); border-radius: 14px;
@@ -547,7 +575,7 @@
      the route look inked onto it); markers, route and panels are restyled. ---------- */
   .routeLine { transition: stroke .3s; }
   #mapView .leaflet-tile-container img.leaflet-tile { width: 256.5px !important; height: 256.5px !important; }   /* no hairline gaps between tiles */
-  #compass { display: none; position: absolute; right: 18px; bottom: 154px; z-index: 499; width: 92px; height: 92px; pointer-events: none; }
+  #compass { display: none; position: absolute; right: 14px; bottom: 236px; z-index: 499; width: 72px; height: 72px; opacity: .85; pointer-events: none; }
   #compass text { font: 900 15px Cinzel, Georgia, serif; }
   body[data-mapstyle="medieval"] #compass, body[data-mapstyle="dark"] #compass { display: block; }
   #mapCanvas::after { content: ""; position: absolute; inset: 0; z-index: 450; pointer-events: none; display: none; }
@@ -575,9 +603,21 @@
   body[data-mapstyle="medieval"] .routeLine { stroke: #9b1d16; stroke-dasharray: 14 8; stroke-width: 6; filter: drop-shadow(0 0 2px rgba(59,13,8,.6)); }
   body[data-mapstyle="medieval"] #compass { color: #4a3420; }
   body[data-mapstyle="medieval"] #compass .cl { fill: #e8d4a8; } body[data-mapstyle="medieval"] #compass .ca { fill: #9b1d16; opacity: .85; }
-  body[data-mapstyle="medieval"] .meDot { width: 30px; height: 34px; border: 0; border-radius: 0; box-shadow: none; margin: -6px 0 0 -4px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-16 -18 32 36'%3E%3Cpath d='M0 -15 L12 -10 C12 2 8 10 0 15 C-8 10 -12 2 -12 -10Z' fill='%23c9962f' stroke='%234a3010' stroke-width='2'/%3E%3Cpath d='M0 -10 L0 10 M-7 -2 L7 -2' stroke='%234a3010' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat;
-    filter: drop-shadow(0 2px 3px rgba(40,20,5,.6)); }
+  body[data-mapstyle="medieval"] .meDot, body[data-mapstyle="dark"] .meDot { width: 44px; height: 54px; margin: -43px 0 0 -11px; border: 0; border-radius: 0; box-shadow: none;
+    transform: none; position: relative; background: none; }
+  body[data-mapstyle="medieval"] .meDot::after, body[data-mapstyle="dark"] .meDot::after { content: ""; position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 48%27%3E%3Cpath d=%27M15 6C19 4 23 7 23 11C23 13 22 15 21 16L24 22C25 28 25 34 27 40L29 44H20L19 40L17 44H8C9 36 9 28 11 20C11 14 10 11 8 9C11 9 13 7 15 6Z%27 fill=%27%232b1d12%27 stroke=%27%23d9b77a%27 stroke-width=%271.2%27 stroke-linejoin=%27round%27/%3E%3Cellipse cx=%2720.6%27 cy=%2711.2%27 rx=%271.6%27 ry=%272.1%27 fill=%27%23f0b062%27/%3E%3Cpath d=%27M22 18L28 14%27 stroke=%27%232b1d12%27 stroke-width=%273.2%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M27.6 15.4L31.2 7.6%27 stroke=%27%235a3a1c%27 stroke-width=%272.2%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M31.5 8.6C28.4 7.6 28.6 3.8 31.2 0.8C31.7 3.3 34.7 4.3 34 7C33.7 8 32.6 8.6 31.5 8.6Z%27 fill=%27%23ff9a2e%27/%3E%3Cpath d=%27M31.6 8C30.4 7.4 30.5 5.4 31.5 4C31.9 5.4 33.1 6 32.7 7.2Z%27 fill=%27%23fff1a8%27/%3E%3C/svg%3E") center/contain no-repeat; filter: drop-shadow(0 2px 2px rgba(30,15,5,.6)); }
+  body[data-mapstyle="dark"] .meDot::after { background-image: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 48%27%3E%3Cpath d=%27M15 6C19 4 23 7 23 11C23 13 22 15 21 16L24 22C25 28 25 34 27 40L29 44H20L19 40L17 44H8C9 36 9 28 11 20C11 14 10 11 8 9C11 9 13 7 15 6Z%27 fill=%27%230f0b09%27 stroke=%27%23ff8a3a%27 stroke-width=%271.2%27 stroke-linejoin=%27round%27/%3E%3Cellipse cx=%2720.6%27 cy=%2711.2%27 rx=%271.6%27 ry=%272.1%27 fill=%27%23f0b062%27/%3E%3Cpath d=%27M22 18L28 14%27 stroke=%27%230f0b09%27 stroke-width=%273.2%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M27.6 15.4L31.2 7.6%27 stroke=%27%235a3a1c%27 stroke-width=%272.2%27 stroke-linecap=%27round%27/%3E%3Cpath d=%27M31.5 8.6C28.4 7.6 28.6 3.8 31.2 0.8C31.7 3.3 34.7 4.3 34 7C33.7 8 32.6 8.6 31.5 8.6Z%27 fill=%27%23ff9a2e%27/%3E%3Cpath d=%27M31.6 8C30.4 7.4 30.5 5.4 31.5 4C31.9 5.4 33.1 6 32.7 7.2Z%27 fill=%27%23fff1a8%27/%3E%3C/svg%3E"); filter: drop-shadow(0 0 3px rgba(255,120,40,.7)); }
+  /* The torch lights the ground around the traveller (and flickers a little). */
+  body[data-mapstyle="medieval"] .meDot::before, body[data-mapstyle="dark"] .meDot::before { content: ""; position: absolute; left: -100px; top: -110px; width: 250px; height: 250px;
+    border-radius: 50%; pointer-events: none; animation: torch 2.6s infinite ease-in-out; }
+  body[data-mapstyle="medieval"] .meDot::before { background: radial-gradient(circle, rgba(255,226,150,.85) 0, rgba(255,205,110,.5) 26%, rgba(250,180,70,.18) 50%, transparent 70%); mix-blend-mode: screen; }
+  body[data-mapstyle="dark"] .meDot::before { background: radial-gradient(circle, rgba(255,190,110,.6) 0, rgba(255,130,50,.35) 28%, rgba(220,80,20,.12) 52%, transparent 70%); mix-blend-mode: screen; }
+  @keyframes torch { 0%, 100% { opacity: .9; transform: scale(1); } 18% { opacity: 1; transform: scale(1.04); } 36% { opacity: .82; transform: scale(.98); }
+    55% { opacity: .97; transform: scale(1.03); } 72% { opacity: .86; transform: scale(.99); } }
+  @media (prefers-reduced-motion: reduce) { .meDot::before { animation: none !important; } }
+  body[data-mapstyle="medieval"] .accCircle { stroke: #8a5a1a; fill: #f3b552; stroke-dasharray: 5 6; }
+  body[data-mapstyle="dark"] .accCircle { stroke: #ff9a40; fill: #ff7a20; stroke-dasharray: 5 6; }
   body[data-mapstyle="medieval"] .stopPin, body[data-mapstyle="medieval"] .destPin { width: 30px; height: 30px; margin: -2px; border: 0; color: #f6dccb; line-height: 30px;
     background: radial-gradient(circle at 34% 28%, rgba(255,190,170,.75), transparent 22%), radial-gradient(circle, #b32a20 0 48%, #7d140e 60%, #a3221a 66%, #6a100b 100%);
     border-radius: 47% 53% 44% 56% / 52% 46% 54% 48%; box-shadow: inset 0 0 0 4px rgba(90,10,6,.5), inset 0 -3px 5px rgba(60,5,2,.6), 0 0 0 2px rgba(163,34,26,.45), 0 4px 7px rgba(40,10,5,.65);
@@ -603,8 +643,6 @@
   body[data-mapstyle="dark"] .routeLine { stroke: #ff5a1f; stroke-width: 5; filter: drop-shadow(0 0 4px #ff3300) drop-shadow(0 0 10px rgba(255,60,0,.6)); }
   body[data-mapstyle="dark"] #compass { color: #a89880; }
   body[data-mapstyle="dark"] #compass .cl { fill: #1a1411; } body[data-mapstyle="dark"] #compass .ca { fill: #d2401c; }
-  body[data-mapstyle="dark"] .meDot { width: 26px; height: 26px; border: 2px solid #e8dcc4; border-radius: 3px; transform: rotate(45deg); background: radial-gradient(#ffb347, #c2361a 70%);
-    box-shadow: 0 0 0 6px rgba(255,90,31,.18), 0 0 14px #ff5a1f; }
   body[data-mapstyle="dark"] .stopPin, body[data-mapstyle="dark"] .destPin { background: radial-gradient(circle, #3a2a22, #120d0b); border: 3px solid #b9a88c; color: #ffb38a;
     box-shadow: 0 0 0 2px #120d0b, 0 0 12px rgba(255,80,20,.8); font-family: Cinzel, Georgia, serif; }
 
@@ -653,6 +691,9 @@
   body[data-mapstyle="dark"] #overlayAsk button, body[data-mapstyle="dark"] #mapClose {
     background: linear-gradient(#3a2e28, #1a1411); color: #e8dcc4; border: 1px solid #8a6a50; border-radius: 4px; }
   body[data-mapstyle="dark"] #mapClose { border-radius: 50%; }
+  body[data-mapstyle] #mapCtrls #styleBtn { border-radius: 50%; }
+  body[data-mapstyle="medieval"] #mapCtrls #recenterBtn { background: linear-gradient(#9b2a22, #6e1712); border-color: #3e0d09; box-shadow: inset 0 0 0 2px #c79a52, 0 3px 10px rgba(0,0,0,.45); }
+  body[data-mapstyle="dark"] #mapCtrls #recenterBtn { background: linear-gradient(#7a1e10, #3a0c06); border-color: #ff6a2a; box-shadow: 0 0 10px rgba(255,80,20,.45); }
   body[data-mapstyle="dark"] #fasterCard { background: rgba(255,90,31,.1); border-color: #ff6a2a; } body[data-mapstyle="dark"] #fasterCard b { color: #ff8a4a; }
   body[data-mapstyle="dark"] #gpsAcc, body[data-mapstyle="dark"] .leaflet-control-attribution { background: rgba(14,10,9,.85) !important; color: #9c8c76 !important; }
 
@@ -802,6 +843,7 @@
       <span id="padLabel" class="val">0 px</span>
       <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
     <div class="setRow"><span class="lbl">Map style</span><button id="mapStyleBtn">Standard</button></div>
+    <div class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
     <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
     <div class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
     <div class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
@@ -870,8 +912,11 @@
       <div id="stopList"></div>
       <div id="tripBtns"><button id="addStopBtn">+ Add stop</button><button id="endBtn">End route</button></div>
     </div>
-    <button id="recenterBtn" hidden>Re-centre</button>
-    <button id="styleBtn" aria-label="Change map style"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2 1 7.5 12 13l11-5.5L12 2Zm0 13.3L3.2 10.9 1 12l11 5.5L23 12l-2.2-1.1L12 15.3Zm0 4.5L3.2 15.4 1 16.5 12 22l11-5.5-2.2-1.1L12 19.8Z"/></svg><span id="styleLbl">Standard</span></button>
+    <div id="mapCtrls">
+    <button id="recenterBtn" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.94 3A9 9 0 0 0 13 3.06V1h-2v2.06A9 9 0 0 0 3.06 11H1v2h2.06A9 9 0 0 0 11 20.94V23h2v-2.06A9 9 0 0 0 20.94 13H23v-2h-2.06ZM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg>Re-centre</button>
+    <button id="styleBtn" aria-label="Change map style"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 2 1 7.5 12 13l11-5.5L12 2Zm0 13.3L3.2 10.9 1 12l11 5.5L23 12l-2.2-1.1L12 15.3Zm0 4.5L3.2 15.4 1 16.5 12 22l11-5.5-2.2-1.1L12 19.8Z"/></svg><span id="styleLbl">Standard</span></button>
+    </div>
+    <div id="styleToast" aria-live="polite"></div>
     <div id="gpsAcc" hidden></div>
     <button id="alertBtn" hidden></button>
     <div id="compass" aria-hidden="true"><svg viewBox="-60 -66 120 120"><circle r="44" fill="none" stroke="currentColor" stroke-width="1.5"/><circle r="38" fill="none" stroke="currentColor" stroke-width=".8"/>
@@ -1781,7 +1826,7 @@ function onPosition(p) {
   MAP.me = [p.coords.latitude, p.coords.longitude];
   if (!MAP.meMarker) {
     MAP.meMarker = L.marker(MAP.me, { icon: L.divIcon({ className: "", html: '<div class="meDot"></div>', iconSize: [22, 22] }), interactive: false, zIndexOffset: 1000 }).addTo(MAP.map);
-    MAP.accCircle = L.circle(MAP.me, { radius: 1, color: "#4d9bff", weight: 1, opacity: .5, fillOpacity: .12, interactive: false }).addTo(MAP.map);
+    MAP.accCircle = L.circle(MAP.me, { radius: 1, color: "#4d9bff", weight: 1, opacity: .5, fillOpacity: .12, interactive: false, className: "accCircle" }).addTo(MAP.map);
     if (!MAP.stops.length) MAP.map.setView(MAP.me, 15);
   } else MAP.meMarker.setLatLng(MAP.me);
   // Show how sure the location is, like other map apps: a shaded circle, and a note when it's rough.
@@ -2392,8 +2437,48 @@ function nextMapStyle() {
   applyMapStyle();
 }
 $("mapStyleBtn").onclick = nextMapStyle;
-$("styleBtn").onclick = nextMapStyle;   // the button on the map itself
+let toastT = 0;
+$("styleBtn").onclick = () => {   // the button on the map itself: switch, and say which style it is now
+  nextMapStyle();
+  const t = $("styleToast"); t.textContent = MAP_STYLES.find(m => m[0] === mapStyle)[1]; t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 1600);
+};
 applyMapStyle();
+
+// ---------- Day / night ----------
+// The sun's height above the horizon right now, where you are (standard NOAA approximation, good to well under a degree).
+function sunAltitude(lat, lon, d = new Date()) {
+  const rad = Math.PI / 180, jd = d.getTime() / 86400000 + 2440587.5, n = jd - 2451545;
+  const L = (280.46 + .9856474 * n) % 360, g = ((357.528 + .9856003 * n) % 360) * rad;
+  const lam = (L + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * rad, eps = (23.439 - 4e-7 * n) * rad;
+  const dec = Math.asin(Math.sin(eps) * Math.sin(lam)), ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+  const gmst = (280.46061837 + 360.98564736629 * n) % 360, ha = (gmst + lon) * rad - ra;
+  return Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(ha)) / rad;
+}
+const DAYNIGHT = [["auto", "Auto (sunset)"], ["day", "Always day"], ["night", "Always night"]];
+let dayNight = DAYNIGHT.some(m => m[0] === LS.getItem("dayNight")) ? LS.getItem("dayNight") : "auto";
+function applyDayNight() {
+  $("dayNightBtn").textContent = DAYNIGHT.find(m => m[0] === dayNight)[1];
+  let phase = dayNight;
+  if (phase === "auto") {
+    const here = MAP.me || JSON.parse(LS.getItem("lastPlace") || "null");
+    if (here) {
+      LS.setItem("lastPlace", JSON.stringify([+here[0].toFixed(2), +here[1].toFixed(2)]));   // rough spot only, for the next start
+      const alt = sunAltitude(here[0], here[1]);
+      phase = alt > 6 ? "day" : alt > -6 ? "dusk" : "night";   // dusk = golden hour into civil twilight
+    } else {
+      const h = new Date().getHours() + new Date().getMinutes() / 60;   // no location yet: go by the clock
+      phase = h >= 7.5 && h < 18 ? "day" : (h >= 6.5 && h < 7.5) || (h >= 18 && h < 19.5) ? "dusk" : "night";
+    }
+  }
+  document.body.dataset.daylight = phase;
+}
+$("dayNightBtn").onclick = () => {
+  dayNight = DAYNIGHT[(DAYNIGHT.findIndex(m => m[0] === dayNight) + 1) % DAYNIGHT.length][0];
+  LS.setItem("dayNight", dayNight); applyDayNight();
+};
+applyDayNight();
+setInterval(applyDayNight, 60000);
 
 /* Hand the trip to Google Maps */
 $("navBtn").onclick = () => {
