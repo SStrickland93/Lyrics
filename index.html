@@ -587,6 +587,8 @@
   .keyRow { flex-wrap: wrap; padding: 8px 0; }
   .keyRow .lbl { flex-basis: 100%; }
   .keyRow .lbl small { display: block; font-size: .78rem; color: #7f8e9b; margin-top: 2px; }
+  .syncNote { color: #8fd6a6; font-size: .8rem; padding: 0 4px; min-height: 0; }
+  .syncNote:empty { display: none; }
   #ttKeyInput { flex: 1; min-width: 0; height: 44px; padding: 0 14px; font: inherit; font-size: .9rem; color: var(--ink);
                 background: rgba(255,255,255,.08); border: 0; border-radius: 22px; }
 
@@ -666,9 +668,10 @@
       <span id="padLabel" class="val">0 px</span>
       <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
     <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
-    <div class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed)</small></span>
+    <div class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
       <input id="ttKeyInput" type="text" placeholder="TomTom API key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="TomTom API key">
       <button id="ttKeySave">Save</button></div>
+    <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
     <div class="setRow"><span class="lbl">App version</span><span id="appVer" class="val wide"></span></div>
     <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
@@ -1569,6 +1572,7 @@ async function setMapOpen(open) {
   document.body.classList.toggle("mapOn", open);
   $("mapView").hidden = !open;
   $("mapsBtn").setAttribute("aria-expanded", String(open));
+  if (open) settingsSync(false);
   $("mapsBtn").querySelector("span").textContent = open ? "Close map" : "Map";
   if (!open) {
     if (MAP.watch !== null) { navigator.geolocation.clearWatch(MAP.watch); MAP.watch = null; }
@@ -2064,15 +2068,105 @@ function applyTrafficLayers() {
   trafficLayers.push(L.tileLayer("https://api.tomtom.com/traffic/map/4/tile/incidents/night/{z}/{x}/{y}.png" + q, { maxZoom: 19, zIndex: 4 }).addTo(MAP.map));
 }
 $("ttKeyInput").value = ttKey();
-$("ttKeySave").onclick = () => {
-  const v = $("ttKeyInput").value.trim();
+function useTtKey(v) {
   if (v) LS.setItem("ttKey", v); else LS.removeItem("ttKey");
-  $("ttKeySave").textContent = v ? "Saved" : "Removed";
-  setTimeout(() => { $("ttKeySave").textContent = "Save"; }, 2000);
+  if (document.activeElement !== $("ttKeyInput")) $("ttKeyInput").value = v;
   trafficNote = "";
   applyTrafficLayers();
   if (MAP.stops.length && MAP.me) { MAP.route = null; getRoute(); }
+}
+$("ttKeySave").onclick = async () => {
+  const v = $("ttKeyInput").value.trim();
+  useTtKey(v);
+  LS.setItem("ttKeyAt", String(Date.now()));
+  $("ttKeySave").textContent = v ? "Saved" : "Removed";
+  setTimeout(() => { $("ttKeySave").textContent = "Save"; }, 2500);
+  try { await setBoxWrite(); setSyncNote(v ? "Saved to your Spotify account: your other devices pick it up automatically." : "Removed from all your devices."); }
+  catch (e) { setSyncNote(e.code === "perm" ? "Saved on this device only (Spotify didn't allow syncing; log in again)." : "Saved on this device. It will sync to your other devices when Spotify can be reached."); LS.setItem("ttKeyDirty", "1"); }
 };
+function setSyncNote(t) { const n = $("ttSyncNote"); if (n) { n.textContent = t; clearTimeout(setSyncNote.t); setSyncNote.t = setTimeout(() => { n.textContent = ""; }, 8000); } }
+
+/* ---------- Settings shared between your devices ----------
+   There's no server behind this page, so settings that should follow you (the TomTom key) are kept in
+   the description of a private playlist in your Spotify account, the same way the Jam link is. Every
+   device signed in to the same Spotify account reads it. The newest change wins. */
+const SET_BOX_NAME = "Lyrics App Settings";
+let setBoxId = LS.getItem("setBoxId") || "";
+const b64u = v => btoa(unescape(encodeURIComponent(v))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = v => decodeURIComponent(escape(atob(v.replace(/-/g, "+").replace(/_/g, "/"))));
+async function spGet(path, query) {
+  const r = await api("GET", path, query);
+  if (!r) throw jamErr("login");
+  if (r.status === 401 || r.status === 403) throw jamErr("perm");
+  if (!r.ok) { const e = jamErr("err"); e.status = r.status; throw e; }
+  return r.json();
+}
+async function setBoxFind(create) {
+  if (setBoxId) return setBoxId;
+  let size = 50;
+  for (let off = 0; off < 500; off += size) {
+    let j;
+    try { j = await spGet("/me/playlists", { limit: String(size), offset: String(off) }); }
+    catch (e) { if (e.status === 400 && size > 10) { size = 10; off = -size; continue; } throw e; }   // newer Spotify limit: 10 at a time
+    const items = j.items || [];
+    const hit = items.find(x => x && x.name === SET_BOX_NAME);
+    if (hit) { setBoxId = hit.id; LS.setItem("setBoxId", setBoxId); return setBoxId; }
+    if (items.length < size) break;
+  }
+  if (!create) return null;
+  const body = { name: SET_BOX_NAME, description: "Used by the Lyrics app to share settings between your devices.", public: false };
+  let r = await api("POST", "/me/playlists", null, body);
+  if (r && (r.status === 404 || r.status === 405)) {
+    const me = await api("GET", "/me");
+    if (me && me.ok) { const u = await me.json(); r = await api("POST", "/users/" + encodeURIComponent(u.id) + "/playlists", null, body); }
+  }
+  if (!r) throw jamErr("login");
+  if (r.status === 401 || r.status === 403) throw jamErr("perm");
+  if (!r.ok) throw jamErr("err");
+  setBoxId = (await r.json()).id; LS.setItem("setBoxId", setBoxId);
+  return setBoxId;
+}
+async function setBoxWrite(retried) {
+  const id = await setBoxFind(true);
+  const at = Number(LS.getItem("ttKeyAt") || Date.now());
+  const r = await api("PUT", "/playlists/" + encodeURIComponent(id), null,
+    { description: "Lyrics app settings, shared between your devices. Don't delete. tt=" + (b64u(ttKey()) || "-") + " t=" + at });
+  if (!r) throw jamErr("login");
+  if (r.status === 404 && !retried) { setBoxId = ""; LS.removeItem("setBoxId"); return setBoxWrite(true); }   // it was deleted
+  if (r.status === 401 || r.status === 403) throw jamErr("perm");
+  if (!r.ok) throw jamErr("err");
+  LS.removeItem("ttKeyDirty");
+}
+async function setBoxRead() {
+  const id = await setBoxFind(false);
+  if (!id) return null;
+  let j;
+  try { j = await spGet("/playlists/" + encodeURIComponent(id), { fields: "description" }); }
+  catch (e) { if (e.status === 404) { setBoxId = ""; LS.removeItem("setBoxId"); return null; } if (e.status === 400) j = await spGet("/playlists/" + encodeURIComponent(id)); else throw e; }
+  const t = document.createElement("textarea"); t.innerHTML = j.description || "";   // Spotify stores descriptions HTML-escaped
+  const m = /tt=(\S+)\s+t=(\d{10,})/.exec(t.value);
+  if (!m) return null;
+  let key = "";
+  try { key = m[1] === "-" ? "" : unb64u(m[1]); } catch (e) { return null; }
+  return { key: key, at: Number(m[2]) };
+}
+let setSyncAt = 0;
+async function settingsSync(force) {
+  if (!LS.getItem("refresh") || (!force && Date.now() - setSyncAt < 60000)) return;
+  setSyncAt = Date.now();
+  try {
+    const localAt = Number(LS.getItem("ttKeyAt") || 0), remote = await setBoxRead();
+    if (remote && remote.at > localAt && !LS.getItem("ttKeyDirty")) {
+      LS.setItem("ttKeyAt", String(remote.at));
+      if (remote.key !== ttKey()) useTtKey(remote.key);
+    } else if (ttKey() && (!remote || localAt > remote.at || LS.getItem("ttKeyDirty"))) {
+      if (!localAt) LS.setItem("ttKeyAt", String(Date.now()));   // a key saved before syncing existed
+      await setBoxWrite();
+    }
+  } catch (e) { /* offline or not allowed: try again later */ }
+}
+setTimeout(() => settingsSync(true), 4000);
+setInterval(() => settingsSync(false), 30 * 60 * 1000);
 
 /* ---------- Weather and emergency warnings within 50 miles (National Weather Service) ----------
    Finds the states within 50 miles of you, asks the NWS for their active alerts, looks up the outline
@@ -3052,7 +3146,7 @@ async function refreshHome(force) {
   ]);
   if (seq !== homeSeq) return;
 
-  const plAll = ((pl1 && pl1.items) || []).concat((pl2 && pl2.items) || []).filter(x => x && x.uri && x.name);
+  const plAll = ((pl1 && pl1.items) || []).concat((pl2 && pl2.items) || []).filter(x => x && x.uri && x.name && x.name !== SET_BOX_NAME && x.name !== JAM_BOX_NAME);   // the app's own helper playlists
   const toPl = p => ({ kind: "playlist", uri: p.uri, name: p.name, img: homeImg(p.images, 200),
     sub: p.owner && p.owner.display_name ? "By " + p.owner.display_name : "Playlist" });
   const spotify = plAll.filter(p => p.owner && p.owner.id === "spotify").map(toPl);
@@ -3599,7 +3693,7 @@ function setMore(open) {
   $("more").classList.toggle("show", open);
   $("moreBtn").setAttribute("aria-expanded", String(open));
 }
-$("moreBtn").onclick = () => setMore(!moreOpen);
+$("moreBtn").onclick = () => { setMore(!moreOpen); if (moreOpen) settingsSync(false); };
 $("moreClose").onclick = () => setMore(false);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && moreOpen) setMore(false); });
 // Any other drawer opening closes Settings.
