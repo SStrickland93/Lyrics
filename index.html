@@ -680,7 +680,7 @@
       <button id="ttKeySave">Save</button></div>
     <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
-    <div class="setRow"><span class="lbl">App version</span><span id="appVer" class="val wide"></span></div>
+    <div class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
     <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
   </div>
 </aside>
@@ -3948,6 +3948,21 @@ async function checkPageUpdate() {
       if (document.visibilityState === "hidden" || !S.id || !S.playing) applyPageUpdate();
     }
   } catch (e) {}
+}
+// Settings → "Update now" (in the app): the app checks GitHub straight away and installs a newer
+// version at once, instead of waiting for its next check. Also picks up a newer page.
+function updNote(t) { $("updNote").textContent = t; }
+window.lyricsUpdateStatus = (status, ver) => {
+  const msg = { checking: "Checking for a new version…", busy: "Already checking, one moment…", latest: "You have the latest version (" + ver + ").",
+    installing: "Installing the new version. The app will close for a moment and should reopen; if it doesn't, open it again. If Android asks, tap Install.",
+    error: "Couldn't reach GitHub. Check the connection and try again." }[status];
+  updNote(msg || "");
+  $("updBtn").disabled = status === "checking" || status === "installing";
+  if (status === "latest" && pageUpdateReady) applyPageUpdate();
+};
+if (window.LyricsNative && window.LyricsNative.updateNow) {
+  $("updBtn").hidden = false;
+  $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];

@@ -40,6 +40,8 @@ final class Updater {
     private static volatile boolean busy = false;
 
     interface Callback { void onUpdateReady(); }
+    /** Outcome of a check someone asked for: "latest", "ready" (downloaded, newer) or "error". */
+    interface Result { void done(String status); }
 
     private Updater() { }
 
@@ -95,18 +97,21 @@ final class Updater {
     }
 
     /** Looks for a newer version in the background (at most every 3 hours unless forced). */
-    static void check(final Context ctx, boolean force, final Callback cb) {
+    static void check(final Context ctx, boolean force, final Callback cb) { check(ctx, force, cb, null); }
+
+    /** Same, telling `res` how it went. Returns false if a check was already running (or not due). */
+    static boolean check(final Context ctx, boolean force, final Callback cb, final Result res) {
         final Context c = ctx.getApplicationContext();
         final SharedPreferences p = prefs(c);
         long now = System.currentTimeMillis();
-        if (busy || (!force && now - p.getLong("lastCheck", 0) < CHECK_EVERY_MS)) return;
+        if (busy || (!force && now - p.getLong("lastCheck", 0) < CHECK_EVERY_MS)) return false;
         busy = true;
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
                     int remote = Integer.parseInt(readText(BASE + "version.txt").trim());
                     p.edit().putLong("lastCheck", System.currentTimeMillis()).apply();
-                    if (remote <= installedVersion(c)) { readyApk(c); return; }
+                    if (remote <= installedVersion(c)) { readyApk(c); if (res != null) res.done("latest"); return; }
                     File f = apkFile(c);
                     if (archiveVersion(c, f) < remote) {
                         File tmp = new File(f.getParentFile(), "update.part");
@@ -115,14 +120,18 @@ final class Updater {
                     }
                     // The APK and version.txt are uploaded one after the other, so make sure what we
                     // got really is newer before offering it.
-                    if (readyApk(c) != null && cb != null) cb.onUpdateReady();
-                } catch (Exception ignored) {
+                    boolean ready = readyApk(c) != null;
+                    if (ready && cb != null) cb.onUpdateReady();
+                    if (res != null) res.done(ready ? "ready" : "latest");
+                } catch (Exception e) {
                     // No connection, or nothing published yet: try again at the next check.
+                    if (res != null) res.done("error");
                 } finally {
                     busy = false;
                 }
             }
         }, "updater").start();
+        return true;
     }
 
     /** Hands the downloaded APK to Android's installer. Runs the file copy in the background. */
