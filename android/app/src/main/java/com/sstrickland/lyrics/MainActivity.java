@@ -224,6 +224,10 @@ public class MainActivity extends Activity implements Updater.Callback {
         if (web != null) web.evaluateJavascript(js, null);
     }
 
+    private void reportUpdate(String status) {
+        runJs("window.lyricsUpdateStatus&&lyricsUpdateStatus('" + status + "'," + Updater.installedVersion(this) + ")");
+    }
+
     /** What the page can call (window.LyricsNative). Runs on a background thread, so hops to the main one. */
     private final class Bridge {
         @JavascriptInterface
@@ -239,6 +243,27 @@ public class MainActivity extends Activity implements Updater.Callback {
             handler.post(new Runnable() { @Override public void run() {
                 if (voice == null) voice = new Voice(MainActivity.this);
                 voice.speak(text, pitch, rate);
+            } });
+        }
+
+        /** Settings → "Update now": check straight away and install a newer version right now. */
+        @JavascriptInterface
+        public void updateNow() {
+            handler.post(new Runnable() { @Override public void run() {
+                boolean started = Updater.check(MainActivity.this, true, null, new Updater.Result() {
+                    @Override public void done(final String status) {
+                        handler.post(new Runnable() { @Override public void run() {
+                            File apk = "ready".equals(status) ? Updater.readyApk(MainActivity.this) : null;
+                            reportUpdate(apk != null ? "installing" : status);
+                            if (apk != null) {                                         // asked for, so no waiting
+                                Updater.prefs(MainActivity.this).edit().putLong("relaunchAt", System.currentTimeMillis()).apply();
+                                Updater.install(MainActivity.this, apk);
+                            }
+                        } });
+                    }
+                });
+                if (started) reportUpdate("checking");
+                else reportUpdate("busy");
             } });
         }
 

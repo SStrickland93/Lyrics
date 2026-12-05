@@ -40,5 +40,13 @@
         <receiver
             android:name=".InstallReceiver"
             android:exported="false" />
+        <!-- Reopens the app after an update you asked for in Settings ("Update now"). -->
+        <receiver
+            android:name=".UpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
