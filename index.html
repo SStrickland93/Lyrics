@@ -732,6 +732,27 @@
   #etaSrc.warn { color: #ffb4ab; }
   #alertBtn { position: absolute; top: 70px; right: 12px; z-index: 510; min-height: 42px; padding: 0 16px; border-radius: 21px;
               background: rgba(14,21,28,.94); color: var(--sev, #ffd60a); font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.4); border: 2px solid var(--sev, #ffd60a); }
+  /* Weather chip (top right of the map): conditions here, and at your destination when you'll get there. Tap = rain radar. */
+  #wxChip { position: absolute; top: 70px; right: 12px; z-index: 505; max-width: 250px; cursor: pointer; user-select: none; -webkit-user-select: none; padding: 7px 14px 7px 10px; border-radius: 16px; text-align: left;
+            background: rgba(14,21,28,.94); color: #e8edf1; box-shadow: 0 4px 16px rgba(0,0,0,.4); border: 2px solid transparent; line-height: 1.25; }
+  #wxChip[hidden] { display: none; }
+  #alertBtn:not([hidden]) ~ #wxChip { top: 122px; }
+  #wxChip .wxNow { display: flex; align-items: center; gap: 8px; font-weight: 650; white-space: nowrap; }
+  #wxChip .wxIco { font-size: 1.5rem; line-height: 1; }
+  #wxChip .wxT { font-size: 1.25rem; }
+  #wxChip .wxC { overflow: hidden; text-overflow: ellipsis; }
+  #wxChip .wxD { font-size: .85rem; color: #aab6c0; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #wxChip:active { transform: scale(.97); }
+  #wxChip .wxD:empty { display: none; }
+  #wxChip .wxR { font-size: .72rem; color: #7fb4ff; margin-top: 4px; }
+  #wxChip.warn { border-color: #ffb020; }
+  #wxChip.warn .wxD { color: #ffcf70; }
+  body[data-mapstyle="medieval"] #wxChip { background: rgba(243,230,200,.95); color: #3b2716; border-color: #6b4a2b; border-radius: 6px; font-family: "IM Fell English", Georgia, serif; }
+  body[data-mapstyle="medieval"] #wxChip .wxD { color: #6b4a2b; } body[data-mapstyle="medieval"] #wxChip .wxR { color: #8a2a1e; }
+  body[data-mapstyle="medieval"] #wxChip.warn { border-color: #9b1d16; } body[data-mapstyle="medieval"] #wxChip.warn .wxD { color: #9b1d16; }
+  body[data-mapstyle="dark"] #wxChip { background: rgba(20,15,12,.94); color: #e8dcc4; border-color: #8a6a50; border-radius: 4px; font-family: "IM Fell English", Georgia, serif; }
+  body[data-mapstyle="dark"] #wxChip .wxD { color: #a89880; } body[data-mapstyle="dark"] #wxChip .wxR { color: #ff8a4a; }
+  body[data-mapstyle="dark"] #wxChip.warn { border-color: #ff6a2a; box-shadow: 0 0 12px rgba(255,90,30,.45); } body[data-mapstyle="dark"] #wxChip.warn .wxD { color: #ff9a5a; }
   #alertPanel { position: absolute; top: 120px; left: 12px; right: 12px; z-index: 515; max-width: 620px; margin-left: auto; max-height: calc(100% - 220px);
                 display: flex; flex-direction: column; background: rgba(14,21,28,.97); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
   #alertPanel[hidden] { display: none; }
@@ -919,6 +940,7 @@
     <div id="styleToast" aria-live="polite"></div>
     <div id="gpsAcc" hidden></div>
     <button id="alertBtn" hidden></button>
+    <div id="wxChip" role="button" tabindex="0" hidden aria-label="Weather. Tap to show or hide rain radar"><div class="wxNow"><span class="wxIco"></span><span class="wxT"></span><span class="wxC"></span></div><div class="wxD"></div><div class="wxR"></div></div>
     <div id="compass" aria-hidden="true"><svg viewBox="-60 -66 120 120"><circle r="44" fill="none" stroke="currentColor" stroke-width="1.5"/><circle r="38" fill="none" stroke="currentColor" stroke-width=".8"/>
       <g fill="currentColor"><path d="M0 -52 L6 -6 L0 0Z"/><path d="M0 52 L-6 6 L0 0Z"/><path d="M52 0 L6 6 L0 0Z"/><path d="M-52 0 L-6 -6 L0 0Z"/></g>
       <g class="cl" stroke="currentColor"><path d="M0 -52 L-6 -6 L0 0Z"/><path d="M0 52 L6 6 L0 0Z"/><path d="M52 0 L6 -6 L0 0Z"/><path d="M-52 0 L-6 6 L0 0Z"/></g>
@@ -1828,6 +1850,7 @@ function onPosition(p) {
     MAP.meMarker = L.marker(MAP.me, { icon: L.divIcon({ className: "", html: '<div class="meDot"></div>', iconSize: [22, 22] }), interactive: false, zIndexOffset: 1000 }).addTo(MAP.map);
     MAP.accCircle = L.circle(MAP.me, { radius: 1, color: "#4d9bff", weight: 1, opacity: .5, fillOpacity: .12, interactive: false, className: "accCircle" }).addTo(MAP.map);
     if (!MAP.stops.length) MAP.map.setView(MAP.me, 15);
+    setTimeout(() => wxCheck(), 300);
   } else MAP.meMarker.setLatLng(MAP.me);
   // Show how sure the location is, like other map apps: a shaded circle, and a note when it's rough.
   MAP.accCircle.setLatLng(MAP.me).setRadius(acc);
@@ -2199,6 +2222,7 @@ function setRoute(rt, from) {
   MAP.route = rt; MAP.routeFrom = from; MAP.routeKey = JSON.stringify(MAP.stops);
   if (MAP.routeLine) MAP.routeLine.remove();
   MAP.routeLine = L.polyline(rt.coords, { color: "#4d9bff", weight: 7, opacity: .95, lineJoin: "round", className: "routeLine" }).addTo(MAP.map);
+  setTimeout(() => wxCheck(), 500);
 }
 
 let routeBusy = false, trafficNote = "";
@@ -2479,6 +2503,90 @@ $("dayNightBtn").onclick = () => {
 };
 applyDayNight();
 setInterval(applyDayNight, 60000);
+
+// ---------- Weather ----------
+// Open-Meteo (free, no key): conditions where you are, and the forecast at your last stop for the hour you'll arrive.
+// RainViewer (free, no key) for the optional rain radar; its free tiles stop at zoom 7, so close in they're enlarged and soft.
+// About 15 KB every 10 minutes while the map is open.
+const WX = { at: 0, from: null, destKey: "", data: null, radar: null, radarOn: LS.getItem("wxRadar") === "1", radarAt: 0, busy: false };
+const wxF = /^en-US|^en-LR|^my/i.test(navigator.language || "en-US");
+function wxDesc(code, night) {
+  const fan = mapStyle !== "standard";
+  const T = (std, fantasy) => fan ? fantasy : std;
+  if (code === 0) return [night ? "🌙" : "☀️", T("Clear", night ? "Starlit sky" : "Fair skies")];
+  if (code === 1) return [night ? "🌙" : "🌤️", T("Mostly clear", "Fair skies")];
+  if (code === 2) return ["⛅", T("Partly cloudy", "Clouds gather")];
+  if (code === 3) return ["☁️", T("Overcast", "Grey heavens")];
+  if (code === 45 || code === 48) return ["🌫️", T(code === 48 ? "Freezing fog" : "Fog", "Mist rolls in")];
+  if (code >= 51 && code <= 57) return ["🌦️", T(code >= 56 ? "Freezing drizzle" : "Drizzle", "Light rain falls")];
+  if (code >= 61 && code <= 67) return ["🌧️", T(code >= 66 ? "Freezing rain" : code === 65 ? "Heavy rain" : "Rain", code === 65 ? "Heavy rain upon the road" : "Rain upon the road")];
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ["🌨️", T(code === 75 || code === 86 ? "Heavy snow" : "Snow", "Snow falls")];
+  if (code >= 80 && code <= 82) return ["🌦️", T(code === 82 ? "Violent showers" : "Showers", "Passing showers")];
+  if (code >= 95) return ["⛈️", T(code > 95 ? "Thunderstorm, hail" : "Thunderstorm", "A storm brews")];
+  return ["🌡️", ""];
+}
+const wxBad = c => c === 48 || (c >= 56 && c <= 57) || c === 65 || c >= 66 && c <= 67 || (c >= 71 && c <= 77) || c === 82 || c >= 85;
+function wxDest() {
+  const s = MAP.stops && MAP.stops[MAP.stops.length - 1];
+  if (!s || !MAP.route) return null;
+  const sec = MAP.stopEta && MAP.stopEta.length ? MAP.stopEta[MAP.stopEta.length - 1] : MAP.route.duration;
+  return { lat: s.lat, lon: s.lon, name: s.name || "Destination", when: Date.now() + sec * 1000 };
+}
+async function wxCheck(force) {
+  if (!MAP.open || !MAP.me || WX.busy || document.visibilityState === "hidden") return;
+  const d = wxDest(), dk = d ? d.lat.toFixed(2) + "," + d.lon.toFixed(2) : "";
+  const stale = Date.now() - WX.at > 600000, moved = !WX.from || dist(WX.from, MAP.me) > 8000;
+  if (force || stale || moved || dk !== WX.destKey) {
+    WX.busy = true;
+    try {
+      const lat = [MAP.me[0]].concat(d ? [d.lat] : []).map(v => v.toFixed(3)).join(","), lon = [MAP.me[1]].concat(d ? [d.lon] : []).map(v => v.toFixed(3)).join(",");
+      const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
+        "&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_days=2&timeformat=unixtime" +
+        (wxF ? "&temperature_unit=fahrenheit" : ""));
+      if (r.ok) { const j = await r.json(); WX.data = Array.isArray(j) ? j : [j]; WX.at = Date.now(); WX.from = MAP.me.slice(); WX.destKey = dk; }
+    } catch (e) {}
+    WX.busy = false;
+  }
+  wxRender();
+  if (WX.radarOn) wxRadar();
+}
+function wxRender() {
+  const chip = $("wxChip");
+  if (!WX.data) { chip.hidden = true; return; }
+  const c = WX.data[0].current, [ico, txt] = wxDesc(c.weather_code, !c.is_day);
+  chip.querySelector(".wxIco").textContent = ico;
+  chip.querySelector(".wxT").textContent = Math.round(c.temperature_2m) + "°";
+  chip.querySelector(".wxC").textContent = txt;
+  chip.querySelector(".wxR").textContent = WX.radarOn ? "◉ Rain radar on" : "Tap for rain radar";
+  let line = "", warn = wxBad(c.weather_code) || c.weather_code >= 95;
+  const d = wxDest(), h = WX.data[1] && WX.data[1].hourly;
+  if (d && h) {
+    let bi = 0; h.time.forEach((t, i) => { if (Math.abs(t * 1000 - d.when) < Math.abs(h.time[bi] * 1000 - d.when)) bi = i; });
+    const code = h.weather_code[bi], [di, dt] = wxDesc(code, !h.is_day[bi]), pp = h.precipitation_probability[bi];
+    const at = new Date(d.when).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    line = d.name.split(",")[0] + ", " + at + ": " + di + " " + Math.round(h.temperature_2m[bi]) + "° " + dt + (pp >= 20 ? " · " + pp + "% rain" : "");
+    if (wxBad(code) || code >= 95) warn = true;
+  }
+  chip.querySelector(".wxD").textContent = line;
+  chip.classList.toggle("warn", warn);
+  chip.hidden = false;
+}
+async function wxRadar() {
+  if (!WX.radarOn) { if (WX.radar) { WX.radar.remove(); WX.radar = null; } return; }
+  if (WX.radar && Date.now() - WX.radarAt < 600000) return;
+  try {
+    const j = await (await fetch("https://api.rainviewer.com/public/weather-maps.json")).json();
+    const fr = j.radar && j.radar.past && j.radar.past[j.radar.past.length - 1];
+    if (!fr || !WX.radarOn) return;
+    const url = j.host + fr.path + "/256/{z}/{x}/{y}/2/1_1.png";
+    if (WX.radar) WX.radar.setUrl(url);
+    else WX.radar = L.tileLayer(url, { opacity: .6, zIndex: 5, maxNativeZoom: 7, maxZoom: 19, className: "wxRadar", attribution: "Radar © RainViewer" }).addTo(MAP.map);
+    WX.radarAt = Date.now();
+  } catch (e) {}
+}
+$("wxChip").onkeydown = e => { if (e.key === "Enter" || e.key === " ") $("wxChip").onclick(); };
+$("wxChip").onclick = () => { WX.radarOn = !WX.radarOn; LS.setItem("wxRadar", WX.radarOn ? "1" : "0"); wxRadar(); wxRender(); };
+setInterval(() => wxCheck(), 60000);
 
 /* Hand the trip to Google Maps */
 $("navBtn").onclick = () => {
