@@ -23,6 +23,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONObject;
+
 import java.io.File;
 import java.net.URISyntaxException;
 
@@ -53,6 +55,8 @@ public class MainActivity extends Activity implements Updater.Callback {
     private boolean loadFailed = false;
     private boolean resumed = false;
     private long updateReadySince = 0;
+    private String sharedText = null;   // a Jam link shared from Spotify, waiting to go to the page
+    private int shareTries = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable retry = new Runnable() {
         @Override public void run() {
@@ -157,7 +161,44 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         web.loadUrl(START_URL);
         handler.postDelayed(periodicCheck, UPDATE_CHECK_MS);
+        takeShare(getIntent());
     }
+
+    /* ---------- Jam link shared from Spotify ---------- */
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        takeShare(intent);
+    }
+
+    private void takeShare(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
+        if (text == null || text.length() == 0) return;
+        sharedText = text.toString();
+        shareTries = 0;
+        intent.setAction(Intent.ACTION_MAIN);   // don't send it again after a screen rotation
+        handler.removeCallbacks(deliverShare);
+        handler.postDelayed(deliverShare, 500);
+    }
+
+    /** Hands the shared text to the page once its script is ready (it may still be loading). */
+    private final Runnable deliverShare = new Runnable() {
+        @Override public void run() {
+            if (sharedText == null || web == null) return;
+            if (++shareTries > 60) { sharedText = null; return; }   // give up after about a minute
+            final String js = "(function(){if(typeof window.lyricsShared!=='function')return 'wait';"
+                    + "window.lyricsShared(" + JSONObject.quote(sharedText) + ");return 'ok';})()";
+            web.evaluateJavascript(js, new android.webkit.ValueCallback<String>() {
+                @Override public void onReceiveValue(String v) {
+                    if (v != null && v.contains("ok")) sharedText = null;
+                    else handler.postDelayed(deliverShare, 1000);
+                }
+            });
+        }
+    };
 
     /* ---------- App updates ---------- */
 
