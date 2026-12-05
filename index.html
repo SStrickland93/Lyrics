@@ -1633,26 +1633,73 @@ $("destInput").addEventListener("keydown", e => {
   if (e.key === "Enter") { clearTimeout(destTimer); const q = $("destInput").value.trim(); if (q) destSearch(q); }
   if (e.key === "Escape") { destShow(""); $("destInput").blur(); }
 });
+/* Street addresses: the free place search (Photon) only knows house numbers someone has mapped, and
+   many US homes aren't, so it falls back to the bare street. When the search starts with a house number,
+   the US Census Bureau's address search is asked too: it places the house along its street from official
+   address ranges. It doesn't allow normal browser requests, so it's loaded as a script (JSONP), the way
+   its documentation describes. */
+let censusSeq = 0;
+function censusLookup(q) {
+  return new Promise(resolve => {
+    const cb = "censusCb" + (++censusSeq) + "_" + Date.now();
+    const el = document.createElement("script");
+    let done = false;
+    const finish = v => { if (done) return; done = true; delete window[cb]; el.remove(); resolve(v); };
+    window[cb] = j => {
+      const m = (j && j.result && j.result.addressMatches) || [];
+      finish(m.map(x => ({ addr: x.matchedAddress || "", lat: x.coordinates && x.coordinates.y, lon: x.coordinates && x.coordinates.x }))
+              .filter(x => typeof x.lat === "number" && typeof x.lon === "number"));
+    };
+    el.onerror = () => finish([]);
+    setTimeout(() => finish([]), 9000);
+    el.src = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=jsonp&callback=" +
+      cb + "&address=" + encodeURIComponent(q);
+    document.head.appendChild(el);
+  });
+}
+// "123 MAIN ST, ATLANTA, GA, 30303" -> name "123 Main St", sub "Atlanta, GA 30303"
+function censusPlace(m) {
+  const tc = t => t.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g, x => x.toUpperCase());
+  const parts = m.addr.split(",").map(x => x.trim()).filter(Boolean);
+  const name = tc(parts[0] || m.addr);
+  const sub = parts.length >= 4 ? tc(parts[1]) + ", " + parts[2] + " " + parts[3] : parts.slice(1).map(tc).join(", ");
+  return { name: name, sub: sub, lat: m.lat, lon: m.lon };
+}
+
+async function photonLookup(q) {
+  const near = MAP.me ? "&lat=" + MAP.me[0] + "&lon=" + MAP.me[1] : "";
+  const r = await fetchT("https://photon.komoot.io/api/?limit=6&lang=en&q=" + encodeURIComponent(q) + near);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json();
+  const wantNum = (/^\s*(\d+[a-z]?)\s/i.exec(q) || [])[1];
+  return (j.features || []).map(f => {
+    const p = f.properties || {}, c = f.geometry.coordinates;
+    const street = [p.housenumber, p.street || (p.type === "street" ? p.name : "")].filter(Boolean).join(" ");
+    const isStreet = p.type === "street" || (!p.housenumber && p.osm_key === "highway");
+    let name = p.housenumber ? street : (p.name || street || p.city || q);
+    let sub = [p.name && p.housenumber ? p.name : (!p.housenumber && p.name && p.street ? street : ""), p.city || p.county, p.state]
+      .filter(x => x && x !== name).join(", ");
+    if (wantNum && !p.housenumber && isStreet) sub = "Street only, house " + wantNum + " not found" + (sub ? " · " + sub : "");
+    return { name: name, sub: sub, lat: c[1], lon: c[0] };
+  });
+}
+
 async function destSearch(q) {
   const seq = ++MAP.searchSeq;
   destShow('<div class="msg">Searching…</div>');
-  const near = MAP.me ? "&lat=" + MAP.me[0] + "&lon=" + MAP.me[1] : "";
-  try {
-    const r = await fetchT("https://photon.komoot.io/api/?limit=6&lang=en&q=" + encodeURIComponent(q) + near);
-    if (seq !== MAP.searchSeq) return;
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const j = await r.json();
-    destList = (j.features || []).map(f => {
-      const p = f.properties || {}, c = f.geometry.coordinates;
-      const street = [p.housenumber, p.street].filter(Boolean).join(" ");
-      const name = p.name || street || p.city || q;
-      const sub = [p.name && street ? street : "", p.city || p.county, p.state].filter(x => x && x !== name).join(", ");
-      return { name: name, sub: sub, lat: c[1], lon: c[0] };
-    });
-    destShow(destList.length ? destList.map(destRow).join("") : '<div class="msg">No places found.</div>');
-  } catch (e) {
-    if (seq === MAP.searchSeq) destShow('<div class="msg">Couldn\'t search right now. Check the connection.</div>');
-  }
+  const hasNumber = /^\s*\d+[a-z]?\s+\S+\s*\S*/i.test(q) && q.trim().split(/\s+/).length >= 3;
+  const [ph, ce] = await Promise.all([
+    photonLookup(q).catch(() => null),
+    hasNumber ? censusLookup(q) : Promise.resolve([])
+  ]);
+  if (seq !== MAP.searchSeq) return;
+  if (ph === null && !ce.length) { destShow('<div class="msg">Couldn\'t search right now. Check the connection.</div>'); return; }
+  // Exact addresses first: Photon's own house-number matches, then the Census matches, then everything else.
+  const photon = ph || [];
+  const exact = photon.filter(d => /^\d/.test(d.name));
+  const census = ce.map(censusPlace).filter(c => !exact.some(d => dist([d.lat, d.lon], [c.lat, c.lon]) < 60));
+  destList = exact.concat(census, photon.filter(d => exact.indexOf(d) < 0)).slice(0, 8);
+  destShow(destList.length ? destList.map(destRow).join("") : '<div class="msg">No places found. For an address, include the city or ZIP code.</div>');
 }
 $("destResults").addEventListener("click", e => {
   const b = e.target.closest("button[data-i]");
