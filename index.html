@@ -509,6 +509,9 @@
   #destResults .msg { padding: 14px 16px; color: #aab6c0; }
   #navBtn { flex: none; height: 48px; min-height: 0; padding: 0 18px; border-radius: 24px; background: #1a73e8; color: #fff; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
   #navBtn:hover { background: #2b7ff0; }
+  #mapClose { flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.7rem; line-height: 1;
+              background: rgba(14,21,28,.94); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  #mapClose:hover { background: rgba(40,52,64,.97); }
   #tripCard { position: absolute; top: 70px; left: 12px; z-index: 500; width: 330px; max-width: calc(100% - 24px);
               max-height: calc(100% - 170px); overflow-y: auto; overscroll-behavior: contain; background: rgba(14,21,28,.94);
             border-radius: 14px; padding: 10px 14px; line-height: 1.35; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
@@ -709,6 +712,7 @@
         <div id="destResults" hidden></div>
       </div>
       <button id="navBtn">Open Google Maps</button>
+      <button id="mapClose" aria-label="Close the map" title="Close the map">&times;</button>
     </div>
     <div id="tripCard" hidden>
       <b id="etaTime"></b><span id="etaInfo"></span>
@@ -1555,6 +1559,7 @@ async function setMapOpen(open) {
   document.body.classList.toggle("mapOn", open);
   $("mapView").hidden = !open;
   $("mapsBtn").setAttribute("aria-expanded", String(open));
+  $("mapsBtn").querySelector("span").textContent = open ? "Close map" : "Map";
   if (!open) {
     if (MAP.watch !== null) { navigator.geolocation.clearWatch(MAP.watch); MAP.watch = null; }
     S.idx = -2;   // re-centre the lyrics when they come back
@@ -1570,6 +1575,10 @@ async function setMapOpen(open) {
   startLocation();
 }
 $("mapsBtn").onclick = () => setMapOpen(!MAP.open);
+$("mapClose").onclick = () => setMapOpen(false);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && MAP.open && document.activeElement !== $("destInput") && $("alertPanel").hidden) setMapOpen(false);
+});
 
 function initMap() {
   MAP.map = L.map("mapCanvas", { zoomControl: false, attributionControl: true }).setView([39.5, -98.35], 4);
