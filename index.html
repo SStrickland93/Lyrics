@@ -624,11 +624,7 @@
   body[data-mapstyle="medieval"] #mapView .darkTiles { filter: url(#fxMedieval); }
   body[data-mapstyle="medieval"] #mapCanvas::after {
     background:
-      /* fold creases: a soft shadow and highlight along each fold */
-      linear-gradient(90deg, transparent calc(50% - 6px), rgba(90,55,20,.16) calc(50% - 1px), rgba(255,245,220,.35) 50%, rgba(90,55,20,.1) calc(50% + 3px), transparent calc(50% + 8px)),
-      linear-gradient(0deg, transparent calc(48% - 6px), rgba(90,55,20,.14) calc(48% - 1px), rgba(255,245,220,.3) 48%, rgba(90,55,20,.08) calc(48% + 3px), transparent calc(48% + 8px)),
-      /* old stains: a cup ring and a couple of water marks */
-      radial-gradient(circle at 78% 22%, transparent 46px, rgba(120,70,25,.22) 48px, rgba(120,70,25,.08) 52px, transparent 56px),
+      /* old stains: a couple of faint water marks */
       radial-gradient(ellipse 160px 110px at 18% 82%, rgba(140,90,40,.18), transparent 70%),
       radial-gradient(ellipse 90px 70px at 64% 70%, rgba(130,85,35,.12), transparent 70%),
       /* worn, darkened edges */
@@ -2661,7 +2657,7 @@ function radarStep() {
   RADAR.frames.forEach((g, k) => { const l = RADAR.layers.get(g.path); if (l) l.setOpacity(k === RADAR.i ? .62 : 0); });
   const mins = Math.round((Date.now() / 1000 - f.time) / 60);
   const r = $("wxChip").querySelector(".wxR");
-  r.textContent = "◉ Rain radar · " + new Date(f.time * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + (last ? " (latest, " + mins + " min ago)" : "");
+  r.textContent = !f.time ? "◉ Rain radar" : "◉ Rain radar · " + new Date(f.time * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + (last ? " (latest, " + mins + " min ago)" : "");
   RADAR.timer = setTimeout(radarStep, last ? 2200 : 550);   // hold on the newest scan, then replay
 }
 let wxFxOn = LS.getItem("wxFx") !== "0";
