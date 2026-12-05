@@ -692,7 +692,7 @@
   body[data-mapstyle="medieval"] #tripCard { border-radius: 4px; }
   body[data-mapstyle="medieval"] #destInput { border-radius: 6px; font-style: italic; }
   body[data-mapstyle="medieval"] #destInput::placeholder { color: #7a5c3a; }
-  body[data-mapstyle="medieval"] #destResults button small, body[data-mapstyle="medieval"] #etaInfo, body[data-mapstyle="medieval"] .stopTile small,
+  body[data-mapstyle="medieval"] #etaInfo, body[data-mapstyle="medieval"] .stopTile small,
   body[data-mapstyle="medieval"] #mlNext { color: #6b5236; }
   body[data-mapstyle="medieval"] #etaTime { font: 900 1.9rem Cinzel, Georgia, serif; color: #7a1b14; }
   body[data-mapstyle="medieval"] #etaTurn, body[data-mapstyle="medieval"] .stopTile b, body[data-mapstyle="medieval"] #mlNow { font-family: Cinzel, Georgia, serif; }
@@ -708,6 +708,17 @@
   body[data-mapstyle="medieval"] #mapClose, body[data-mapstyle="medieval"] #destClear { background: radial-gradient(#f0dfb9, #cfb27a); color: #3b2716; border: 2px solid #6b4a2b; }
   body[data-mapstyle="medieval"] #destClear { border: 0; background: transparent; }
   body[data-mapstyle="medieval"] #fasterCard { background: rgba(77,90,42,.15); border-color: #4d5a2a; } body[data-mapstyle="medieval"] #fasterCard b { color: #3d4a1a; }
+  /* Search results: dark ink on parchment in a plain, sturdy serif (the old-style face is too thin to read at a glance). */
+  body[data-mapstyle="medieval"] #destResults button, body[data-mapstyle="dark"] #destResults button { font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.1rem; font-weight: 700; letter-spacing: .01em; padding: 11px 18px; }
+  body[data-mapstyle="medieval"] #destResults button { color: #2b1a0e; border-bottom: 1px solid rgba(107,74,43,.3); }
+  body[data-mapstyle="medieval"] #destResults button small { color: #5a4128; font-size: .95rem; font-weight: 400; margin-top: 3px; }
+  body[data-mapstyle="medieval"] #destResults button:hover, body[data-mapstyle="medieval"] #destResults button:active { background: rgba(107,74,43,.14); }
+  body[data-mapstyle="medieval"] #destResults .msg { color: #5a4128; font-family: Georgia, serif; }
+  body[data-mapstyle="dark"] #destResults button { color: #f2e6cf; border-bottom: 1px solid rgba(138,106,80,.3); }
+  body[data-mapstyle="dark"] #destResults button small { color: #bfae94 !important; font-size: .95rem; font-weight: 400; margin-top: 3px; }
+  body[data-mapstyle="dark"] #destResults button:hover, body[data-mapstyle="dark"] #destResults button:active { background: rgba(255,120,60,.1); }
+  body[data-mapstyle="dark"] #destResults .msg { color: #bfae94; font-family: Georgia, serif; }
   body[data-mapstyle="medieval"] #gpsAcc, body[data-mapstyle="medieval"] .leaflet-control-attribution { background: rgba(243,230,200,.9) !important; color: #5a4128 !important; }
 
   body[data-mapstyle="dark"] #tripCard, body[data-mapstyle="dark"] #destInput, body[data-mapstyle="dark"] #destResults,
