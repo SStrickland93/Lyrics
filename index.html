@@ -819,6 +819,34 @@
   .alertItem .area { font-size: .85rem; color: #c9d2d9; margin-top: 4px; }
   .alertItem details { margin-top: 6px; font-size: .85rem; color: #c9d2d9; }
   .alertItem summary { cursor: pointer; color: #8fd3ff; }
+  .alertItem details b, body[data-mapstyle] .alertItem details b { display: inline; color: inherit; font-size: inherit; }
+  /* Warnings in the fantasy styles: a sturdy serif, bigger, and colours with real contrast on parchment / charcoal. */
+  body[data-mapstyle="medieval"] #alertPanel, body[data-mapstyle="dark"] #alertPanel { font-family: Georgia, "Times New Roman", serif; }
+  body[data-mapstyle="medieval"] #alertHead b, body[data-mapstyle="dark"] #alertHead b { font: 700 1.15rem Cinzel, Georgia, serif; }
+  body[data-mapstyle="medieval"] .alertItem b, body[data-mapstyle="dark"] .alertItem b { font-size: 1.2rem; }
+  body[data-mapstyle="medieval"] .alertItem small, body[data-mapstyle="dark"] .alertItem small { font-size: .95rem; margin-top: 3px; }
+  body[data-mapstyle="medieval"] .alertItem .area, body[data-mapstyle="dark"] .alertItem .area { font-size: 1rem; line-height: 1.4; margin-top: 6px; }
+  body[data-mapstyle="medieval"] .alertItem details, body[data-mapstyle="dark"] .alertItem details { font-size: .98rem; line-height: 1.45; }
+  body[data-mapstyle="medieval"] .alertItem summary, body[data-mapstyle="dark"] .alertItem summary { font-weight: 700; padding: 4px 0; }
+  body[data-mapstyle="medieval"] #alertHead { border-bottom-color: rgba(107,74,43,.45); }
+  body[data-mapstyle="medieval"] #alertHead button { color: #3b2716; }
+  body[data-mapstyle="medieval"] .alertItem { background: rgba(255,248,230,.6); border: 1px solid rgba(107,74,43,.3); border-left-width: 6px; }
+  body[data-mapstyle="medieval"] .alertItem.focus { background: rgba(255,248,230,.9); }
+  body[data-mapstyle="medieval"] .alertItem b { color: #2b1a0e; }
+  body[data-mapstyle="medieval"] .alertItem[data-sev="Extreme"] { border-left-color: #9b1d16; } body[data-mapstyle="medieval"] .alertItem[data-sev="Extreme"] b { color: #8a1a13; }
+  body[data-mapstyle="medieval"] .alertItem[data-sev="Severe"] { border-left-color: #b35a00; } body[data-mapstyle="medieval"] .alertItem[data-sev="Severe"] b { color: #8a4300; }
+  body[data-mapstyle="medieval"] .alertItem[data-sev="Moderate"] { border-left-color: #b08400; } body[data-mapstyle="medieval"] .alertItem[data-sev="Moderate"] b { color: #6e5000; }
+  body[data-mapstyle="medieval"] .alertItem[data-sev="Minor"] { border-left-color: #2f6f8f; } body[data-mapstyle="medieval"] .alertItem[data-sev="Minor"] b { color: #1f4f68; }
+  body[data-mapstyle="medieval"] .alertItem small { color: #5a4128; }
+  body[data-mapstyle="medieval"] .alertItem .area, body[data-mapstyle="medieval"] .alertItem details { color: #3b2716; }
+  body[data-mapstyle="medieval"] .alertItem summary { color: #7a1b14; }
+  body[data-mapstyle="medieval"] #alertSrc { color: #5a4128; border-top-color: rgba(107,74,43,.45); font-size: .85rem; }
+  body[data-mapstyle="dark"] #alertHead { border-bottom-color: rgba(138,106,80,.4); }
+  body[data-mapstyle="dark"] .alertItem { background: rgba(255,235,210,.05); border-left-width: 6px; }
+  body[data-mapstyle="dark"] .alertItem small { color: #bfae94; }
+  body[data-mapstyle="dark"] .alertItem .area, body[data-mapstyle="dark"] .alertItem details { color: #e8dcc4; }
+  body[data-mapstyle="dark"] .alertItem summary { color: #ff9a5a; }
+  body[data-mapstyle="dark"] #alertSrc { color: #a89880; border-top-color: rgba(138,106,80,.4); font-size: .85rem; }
   #alertSrc { padding: 8px 14px 10px; font-size: .75rem; color: #7f8e9b; border-top: 1px solid #2a3846; }
   .keyRow { flex-wrap: wrap; padding: 8px 0; }
   .keyRow .lbl { flex-basis: 100%; }
@@ -2920,7 +2948,7 @@ function untilText(iso) {
 }
 function openAlerts(focusId) {
   $("alertList").innerHTML = ALERT.list.map(a =>
-    '<div class="alertItem' + (a.id === focusId ? " focus" : "") + '" style="--sev:' + (SEV_COLOR[a.severity] || SEV_COLOR.Unknown) + '">' +
+    '<div class="alertItem' + (a.id === focusId ? " focus" : "") + '" data-sev="' + (SEV_COLOR[a.severity] ? a.severity : "Unknown") + '" style="--sev:' + (SEV_COLOR[a.severity] || SEV_COLOR.Unknown) + '">' +
     "<b>" + esc(a.event || "Alert") + "</b><small>" + esc([a.d < 1000 ? "Where you are" : miles(a.d) + " away", untilText(a.ends)].filter(Boolean).join(" · ")) + "</small>" +
     '<div class="area">' + esc(a.area || "") + "</div>" +
     "<details><summary>Details</summary><p>" + esc(a.desc).replace(/\n\n/g, "<br><br>") + (a.instruction ? "<br><br><b>What to do:</b> " + esc(a.instruction) : "") + "</p></details></div>").join("");
