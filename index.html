@@ -944,6 +944,7 @@
   .drow .ex { font-style: normal; font-size: .62rem; background: #aab6c0; color: #0b1219; border-radius: 3px; padding: 0 4px; margin-left: 4px; vertical-align: 2px; }
   .dGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 14px; padding: 6px 16px 10px; }
   .dGrid .hcard { width: auto; }
+  .hcard.foryou .noart { background: linear-gradient(135deg, #1db954 0%, #1a7f8e 45%, #6a2bd6 100%); }
   .dGrid .hcard img, .dGrid .hcard .noart { width: 100%; height: auto; aspect-ratio: 1; }
   .dFoot { padding: 12px 16px 20px; color: #7f8e9b; font-size: .8rem; }
 </style>
@@ -4371,6 +4372,7 @@ function homeRender() {
   let h = "";
   if (f === "all") h += '<div class="hgrid">' + [{ kind: "liked" }].concat(d.recent || []).slice(0, 8).map(homeTile).join("") + '</div>';
   if (f === "all" || f === "playlists") {
+    h += fyShelf();
     h += homeShelf("Made by Spotify (saved in your library)", d.spotify);
     h += homeShelf("Your playlists", d.mine);
   }
@@ -4411,7 +4413,7 @@ async function refreshHome(force) {
   ]);
   if (seq !== homeSeq) return;
 
-  const plAll = ((pl1 && pl1.items) || []).concat((pl2 && pl2.items) || []).filter(x => x && x.uri && x.name && x.name !== SET_BOX_NAME && x.name !== JAM_BOX_NAME);   // the app's own helper playlists
+  const plAll = ((pl1 && pl1.items) || []).concat((pl2 && pl2.items) || []).filter(x => x && x.uri && x.name && x.name !== SET_BOX_NAME && x.name !== JAM_BOX_NAME && x.name !== FY_NAME);   // the app's own helper playlists
   const toPl = p => ({ kind: "playlist", uri: p.uri, name: p.name, img: homeImg(p.images, 200),
     sub: p.owner && p.owner.display_name ? "By " + p.owner.display_name : "Playlist" });
   const spotify = plAll.filter(p => p.owner && p.owner.id === "spotify").map(toPl);
@@ -4632,11 +4634,154 @@ async function homePlaylistPage(uri) {
     let h = heroHtml({ img: homeImg(pl.images, 300), kicker: "Playlist", title: pl.name || "Playlist",
       subHtml: owner + (tracks.length ? tracks.length + (tracks.length === 1 ? " song" : " songs") + ", " + Math.round(total / 60000) + " min" : "") });
     if (desc) h += '<div class="dFoot">' + esc(desc) + "</div>";
+    if (fyId && idOf(uri) === fyId) h += '<div class="dFoot"><button data-act="fyNew">New picks now</button></div>';
     h += tracks.length ? '<div class="dList">' + tracks.map((t, i) => trackRow(t, i, { img: true })).join("") + "</div>"
       : '<div class="resMsg">' + (blocked ? "Spotify doesn't let apps like this one list the songs in this playlist (it does this for most playlists Spotify makes). Tap Play to start it."
         : "This playlist is empty.") + "</div>";
     $("homeBody").innerHTML = h;
   } catch (e) { if (seq === homePageSeq) homePageError(e); }
+}
+
+/* ---------- For You: a daily mix of songs picked from your listening ----------
+   Spotify no longer gives new apps its recommendations or its own made-for-you playlists (Discover Weekly,
+   Daily Mixes), so this builds a mix itself, once a day, into a private playlist in your account called
+   "For You · Daily Mix" (so it's on your phone too). It first asks Spotify for recommendations, in case this
+   app is allowed them. Otherwise the picks come from:
+     - songs from other artists in the genres you listen to most (new to you), and
+     - songs by your favourite artists that you haven't played lately.
+   Songs you played recently, your current top songs and the last two days' picks are left out, at most two
+   songs per artist, shuffled. Each day's choice is different. */
+const FY_NAME = "For You · Daily Mix", FY_SIZE = 30;
+let fyId = LS.getItem("fyId") || "", fyBusy = false, fyFailAt = 0;
+const fyToday = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+function fyInfo() { try { return JSON.parse(LS.getItem("fyInfo") || "null"); } catch (e) { return null; } }
+function fyRand(seed) {                       // repeatable shuffle for the day
+  let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+}
+function fyShuffle(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+async function fyFind(create) {
+  if (fyId) return fyId;
+  let size = 50;
+  for (let off = 0; off < 500; off += size) {
+    let j;
+    try { j = await spGet("/me/playlists", { limit: String(size), offset: String(off) }); }
+    catch (e) { if (e.status === 400 && size > 10) { size = 10; off = -size; continue; } throw e; }
+    const items = j.items || [], hit = items.find(x => x && x.name === FY_NAME);
+    if (hit) { fyId = hit.id; LS.setItem("fyId", fyId); return fyId; }
+    if (items.length < size) break;
+  }
+  if (!create) return null;
+  const body = { name: FY_NAME, description: "Songs picked for you from your listening by the Lyrics app. New picks every day.", public: false };
+  let r = await api("POST", "/me/playlists", null, body);
+  if (r && (r.status === 404 || r.status === 405)) {
+    const me = await api("GET", "/me");
+    if (me && me.ok) { const u = await me.json(); r = await api("POST", "/users/" + encodeURIComponent(u.id) + "/playlists", null, body); }
+  }
+  if (!r) throw jamErr("login");
+  if (r.status === 401 || r.status === 403) throw jamErr("perm");
+  if (!r.ok) throw jamErr("err");
+  fyId = (await r.json()).id; LS.setItem("fyId", fyId);
+  return fyId;
+}
+
+async function fyPick(day) {
+  const rnd = fyRand(day);
+  const opt = async (path, q) => { try { return await spGet(path, q); } catch (e) { return null; } };
+  const [topS, topM, folA, recent, topT] = await Promise.all([
+    opt("/me/top/artists", { time_range: "short_term", limit: "20" }),
+    opt("/me/top/artists", { time_range: "medium_term", limit: "20" }),
+    opt("/me/following", { type: "artist", limit: "20" }),
+    opt("/me/player/recently-played", { limit: "50" }),
+    opt("/me/top/tracks", { time_range: "short_term", limit: "20" })
+  ]);
+  const skip = new Set();
+  ((recent && recent.items) || []).forEach(x => x && x.track && skip.add(x.track.id));
+  ((topT && topT.items) || []).forEach(t => t && skip.add(t.id));
+  try { (JSON.parse(LS.getItem("fyPrev") || "[]")).forEach(id => skip.add(id)); } catch (e) {}
+  // Favourite artists, best known first; recently played artists count too.
+  const fav = new Map();
+  [topS, topM].forEach(j => ((j && j.items) || []).forEach(a => a && a.id && !fav.has(a.id) && fav.set(a.id, a)));
+  ((folA && folA.artists && folA.artists.items) || []).forEach(a => a && a.id && !fav.has(a.id) && fav.set(a.id, a));
+  ((recent && recent.items) || []).forEach(x => (x && x.track && x.track.artists || []).forEach(a => a && a.id && !fav.has(a.id) && fav.set(a.id, a)));
+  const favs = [...fav.values()];
+  const favIds = new Set(favs.map(a => a.id));
+  let picks = [];
+
+  // 1. Spotify's own recommendations, if Spotify still lets this app have them.
+  const seeds = favs.slice(0, 5).map(a => a.id);
+  if (seeds.length) {
+    const rec = await opt("/recommendations", { seed_artists: seeds.join(","), limit: "60", market: "from_token" });
+    if (rec && rec.tracks && rec.tracks.length) picks = rec.tracks.map(t => ({ t: t, fresh: true }));
+  }
+  // 2. Otherwise build it: other artists in your genres (discovery) + your favourites' songs you haven't played lately.
+  if (picks.length < FY_SIZE) {
+    const gCount = {};
+    favs.forEach((a, i) => (a.genres || []).forEach(g => { gCount[g] = (gCount[g] || 0) + (favs.length - i); }));
+    const genres = fyShuffle(Object.keys(gCount).sort((x, y) => gCount[y] - gCount[x]).slice(0, 10), rnd).slice(0, 6);
+    const artists = fyShuffle(favs.slice(0, 30), rnd).slice(0, 10);
+    const searches = genres.map(g => ({ q: 'genre:"' + g + '"', fresh: true }))
+      .concat(artists.map(a => ({ q: 'artist:"' + a.name + '"', fresh: false, artist: a.id })));
+    const res = await Promise.all(searches.map(x => opt("/search", { q: x.q, type: "track", limit: "10", market: "from_token",
+      offset: String(x.fresh ? Math.floor(rnd() * 5) * 10 : Math.floor(rnd() * 2) * 10) }).then(j => ({ x: x, j: j }))));
+    res.forEach(({ x, j }) => ((j && j.tracks && j.tracks.items) || []).forEach(t => {
+      if (!t || !t.uri) return;
+      const main = t.artists && t.artists[0] && t.artists[0].id;
+      if (x.fresh && favIds.has(main)) return;                      // discovery picks: artists you don't already play
+      if (!x.fresh && main !== x.artist) return;                    // favourite picks: really by that artist
+      picks.push({ t: t, fresh: x.fresh });
+    }));
+  }
+  // Leave out what you've just heard; at most two per artist; mix new and familiar, about 60/40.
+  const seen = new Set(), per = {}, fresh = [], known = [];
+  fyShuffle(picks, rnd).forEach(({ t, fresh: f }) => {
+    const a = t.artists && t.artists[0] && t.artists[0].id || "";
+    const key = (t.name || "").toLowerCase() + "|" + a;
+    if (skip.has(t.id) || seen.has(t.id) || seen.has(key) || (per[a] || 0) >= 2) return;
+    seen.add(t.id); seen.add(key); per[a] = (per[a] || 0) + 1;
+    (f ? fresh : known).push(t);
+  });
+  const nFresh = Math.min(fresh.length, Math.max(FY_SIZE - known.length, Math.round(FY_SIZE * .6)));
+  return fyShuffle(fresh.slice(0, nFresh).concat(known.slice(0, FY_SIZE - nFresh)), rnd);
+}
+
+async function fyMake(force) {
+  if (fyBusy) return false;
+  const day = fyToday(), info = fyInfo();
+  if (!force && info && info.day === day) return false;
+  if (!force && Date.now() - fyFailAt < 30 * 60 * 1000) return false;
+  if (!LS.getItem("refresh")) return false;
+  fyBusy = true;
+  try {
+    const tracks = await fyPick(day + (force ? ":" + Date.now() : ""));
+    if (tracks.length < 5) throw jamErr("few");
+    const id = await fyFind(true), uris = tracks.map(t => t.uri);
+    let r = await api("PUT", "/playlists/" + encodeURIComponent(id) + "/items", null, { uris: uris });
+    if (r && (r.status === 404 || r.status === 405)) r = await api("PUT", "/playlists/" + encodeURIComponent(id) + "/tracks", null, { uris: uris });
+    if (r && r.status === 404) { fyId = ""; LS.removeItem("fyId"); throw jamErr("gone"); }   // deleted in Spotify: make a new one next time
+    if (!r || !r.ok) throw jamErr(r && (r.status === 401 || r.status === 403) ? "perm" : "err");
+    const when = new Date().toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+    api("PUT", "/playlists/" + encodeURIComponent(id), null,
+      { description: "Picked for you on " + when + " from your listening, by the Lyrics app. New picks every day." }).catch(() => {});
+    LS.setItem("fyInfo", JSON.stringify({ day: day, id: id, uri: "spotify:playlist:" + id, n: uris.length, at: Date.now() }));
+    LS.setItem("fyPrev", JSON.stringify(tracks.map(t => t.id).concat(info && info.day !== day ? (JSON.parse(LS.getItem("fyPrev") || "[]")).slice(0, 40) : []).slice(0, 80)));
+    delete homePageCache["pl:spotify:playlist:" + id];
+    if (homeOpen && !homeStack.length) homeRender();
+    return true;
+  } catch (e) { fyFailAt = Date.now(); return false; }
+  finally { fyBusy = false; }
+}
+// Once a day: shortly after the app starts, then checked every hour (the radio stays on for long drives).
+setTimeout(() => fyMake(false), 25000);
+setInterval(() => fyMake(false), 60 * 60 * 1000);
+
+function fyShelf() {
+  const info = fyInfo();
+  const card = info ? { kind: "playlist foryou", uri: info.uri, name: FY_NAME, img: "",
+    sub: (info.day === fyToday() ? "Updated today" : "Updating…") + " · " + info.n + " songs" } : null;
+  return '<section class="hshelf"><h3>Made for you</h3><div class="hrail">' +
+    (card ? homeCard(card) : '<div class="resMsg">Your daily mix is being made from your listening. It appears here in a minute.</div>') + '</div></section>';
 }
 
 // An artist's albums and singles. Spotify now gives apps like this one (Development Mode) at most 10 per
@@ -4747,6 +4892,11 @@ $("homeBody").addEventListener("click", e => {
     if (a === "artist") { homePageOpen(act.getAttribute("data-uri")); return; }
     if (a === "play" && homePage) { homePlay({ context_uri: homePage.context }); return; }
     if (a === "shuffle") { homePageShuffle(); return; }
+    if (a === "fyNew") {
+      act.disabled = true; act.textContent = "Picking songs…";
+      fyMake(true).then(ok => { if (ok) homePlaylistPage(fyInfo().uri); else { act.disabled = false; act.textContent = "Couldn't make a new mix. Try again"; } });
+      return;
+    }
     if (a === "bio") { act.classList.toggle("open"); const s = act.querySelector("small"); if (s) s.textContent = "From Wikipedia · tap for " + (act.classList.contains("open") ? "less" : "more"); return; }
     if (a === "track" && homePage) {
       const i = Number(act.getAttribute("data-i")), t = homePage.tracks[i];
@@ -5160,7 +5310,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · playlist songs";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · For You daily mix";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
