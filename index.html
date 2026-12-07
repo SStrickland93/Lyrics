@@ -210,6 +210,10 @@
   .qrow .t { min-width: 0; }
   .qrow b, .qrow small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .qrow b { font-weight: 650; }
+  button.qrow { width: 100%; min-height: 62px; border: 0; background: none; color: inherit; font: inherit; text-align: left;
+    cursor: pointer; border-radius: 10px; touch-action: manipulation; }
+  button.qrow:active, button.qrow.busy { background: rgba(255,255,255,.1); }
+  button.qrow:disabled { opacity: .5; }
   .qrow small { color: #aab6c0; font-size: 0.85rem; margin-top: 2px; }
   #playBtn { width: 62px; height: 62px; background: var(--ink); color: #0b1219; border-color: var(--ink); }
   #likeBtn[aria-pressed="true"] { color: #1ed760; border-color: #1ed760; }
@@ -3528,9 +3532,12 @@ function queueRow(t, n) {
   const imgs = (t.album && t.album.images) || t.images || [];
   const img = imgs.length ? imgs[imgs.length - 1].url : "";     // smallest picture
   const by = t.artists ? t.artists.map(a => a.name).join(", ") : (t.show ? t.show.name : "");
-  return '<div class="qrow">' + (n ? '<span class="n">' + n + '</span>' : '') +
+  const inner = (n ? '<span class="n">' + n + '</span>' : '') +
     (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="noart"></div>') +
-    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(by) + '</small></span></div>';
+    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(by) + '</small></span>';
+  // Songs coming up are buttons: tap one to play it now.
+  return n ? '<button type="button" class="qrow" data-n="' + n + '" data-uri="' + esc(t.uri || "") + '" data-id="' + esc(t.id || "") +
+    '" aria-label="Play ' + esc(t.name) + ' now">' + inner + '</button>' : '<div class="qrow">' + inner + '</div>';
 }
 
 async function refreshQueue() {
@@ -3553,6 +3560,50 @@ async function refreshQueue() {
     if (seq === queueSeq) box.innerHTML = '<div class="resMsg">No connection. Tap Refresh to try again.</div>';
   }
 }
+
+/* Tap a song in Next up to play it now. Skipping forward to it (rather than starting it on its own) keeps
+   the rest of your queue and the playlist or album you were playing; the songs skipped over just get passed.
+   If Spotify ends up somewhere else (shuffle can reorder things), it plays the tapped song directly. */
+let queueBusy = false;
+async function queueJump(row) {
+  if (queueBusy) return;
+  const n = Number(row.getAttribute("data-n")), uri = row.getAttribute("data-uri"), id = row.getAttribute("data-id");
+  const name = row.querySelector("b").textContent;
+  if (!n || !uri) return;
+  queueBusy = true;
+  $("queueList").querySelectorAll("button.qrow").forEach(b => { b.disabled = true; });
+  row.classList.add("busy");
+  tempStatus("Starting \u201c" + name + "\u201d…", 4000);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    let ok = true;
+    for (let i = 0; i < n && ok; i++) {
+      const r = await api("POST", "/me/player/next");
+      ok = !!(r && r.ok);
+      if (!ok && r) { await actionError(r); return; }
+      if (i < n - 1) await wait(350);                  // let Spotify move on before the next skip
+    }
+    if (!ok) return;
+    await wait(900);
+    const c = await api("GET", "/me/player/currently-playing");
+    let now = null;
+    if (c && c.ok && c.status !== 204) { try { now = ((await c.json()).item || {}).id; } catch (e) {} }
+    if (id && now && now !== id) {                       // landed on a different song: play the tapped one itself
+      const p = await api("PUT", "/me/player/play", null, { uris: [uri] });
+      if (p && !p.ok) await actionError(p);
+    }
+    schedulePoll(300);
+    setTimeout(() => { if (queueOpen) refreshQueue(); }, 1500);
+  } catch (e) { flash("No connection. Couldn't start that song."); }
+  finally {
+    queueBusy = false;
+    $("queueList").querySelectorAll("button.qrow").forEach(b => { b.disabled = false; b.classList.remove("busy"); });
+  }
+}
+$("queueList").addEventListener("click", e => {
+  const row = e.target.closest ? e.target.closest("button.qrow") : null;
+  if (row) queueJump(row);
+});
 
 function setQueue(open) {
   queueOpen = open;
@@ -5029,7 +5080,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · add your own lyrics";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · tap a queued song to play it";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
