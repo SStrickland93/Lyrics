@@ -4419,7 +4419,12 @@ async function spGet(path, q) {
   return r.json();
 }
 const spEtDay = iso => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)).replace(/-/g, "");
-const spLogo = t => t && (t.logo || (t.logos && t.logos[0] && t.logos[0].href)) || "";
+// Logos at radio size from ESPN's image resizer (about 5 KB instead of 50 KB); the app keeps them on the device (sw.js).
+const spLogo = t => {
+  const u = t && (t.logo || (t.logos && t.logos[0] && t.logos[0].href)) || "";
+  const m = u.match(/^https:\/\/a\.espncdn\.com(\/i\/teamlogos\/[^?]+\.png)$/);
+  return m ? "https://a.espncdn.com/combiner/i?img=" + m[1] + "&h=96&w=96" : u;
+};
 
 // Everything for one team: its page (record, next game), last result, headlines, and the live game if on.
 async function spLoad(t, force) {
@@ -4521,13 +4526,13 @@ function spResult(ev) {
 }
 function spCard(d) {
   const t = d.t, ev = d.ev;
-  let h = '<div class="spCard" style="--tc:' + esc(d.color || "#3a4856") + '"><div class="spTop">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="">' : "") +
+  let h = '<div class="spCard" style="--tc:' + esc(d.color || "#3a4856") + '"><div class="spTop">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="" crossorigin="anonymous">' : "") +
     "<div><b>" + esc(d.name || t.label) + (t.sport === "basketball" ? " (basketball)" : "") + "</b><small>" + esc([t.lg, d.record, d.standing].filter(Boolean).join(" · ")) + "</small></div></div>";
   if (ev) {
     const sd = (x, cls) => {
       const lose = ev.state === "post" && !x.win && (ev.home.win || ev.away.win);
       const sc = ev.state === "pre" || x.score == null ? "" : "<em>" + esc(x.score) + "</em>";
-      const logo = x.logo ? '<img src="' + esc(x.logo) + '" alt="">' : "";
+      const logo = x.logo ? '<img src="' + esc(x.logo) + '" alt="" crossorigin="anonymous">' : "";
       return '<div class="spSide ' + cls + (lose ? " lose" : "") + '">' + (cls === "home" ? sc + "<span>" + esc(x.abbr) + "</span>" + logo : logo + "<span>" + esc(x.abbr) + "</span>" + sc) + "</div>";
     };
     h += '<div class="spGame">' + sd(ev.away, "away") + '<span class="spAt">' + (ev.neutral ? "vs" : "@") + "</span>" + sd(ev.home, "home") + "</div>";
@@ -4582,7 +4587,7 @@ function spTicker() {
   box.hidden = mode === "off" || !live.length || SP.open;
   box.innerHTML = live.map(d => {
     const ev = d.ev, me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home;
-    return '<button type="button" style="--tc:' + esc(d.color) + '">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="">' : "") +
+    return '<button type="button" style="--tc:' + esc(d.color) + '">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="" crossorigin="anonymous">' : "") +
       esc(me.abbr + " " + (me.score || 0) + " · " + them.abbr + " " + (them.score || 0)) + "<small>" + esc(ev.detail) + "</small></button>";
   }).join("");
   live.forEach(d => {
@@ -5609,7 +5614,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · sports";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · team logos saved";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
