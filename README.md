@@ -51,7 +51,9 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - the score by quarter or inning;
   - the game's top players.
 - **During a game:** a score ticker shows over the lyrics and the map (tap it for the full card). Optionally, each score is read out, like "Touchdown, Falcons! Falcons 14, Lions 10."
-- Choose teams and the live updates setting (Ticker, Ticker + voice, Off) at the bottom of the panel.
+- **Your teams can be changed** at the bottom of the panel: remove any, or **Add a team**. Pick a league (NFL, MLB, NBA, WNBA, NHL, MLS, college football, men's or women's college basketball, college baseball), type a few letters and tap Add. The list is kept on the device.
+- The live updates setting (Ticker, Ticker + voice, Off) is there too.
+- Cards appear one by one as they load (three teams at a time, retrying once). A team that still can't load says why.
 - **How often it checks:** each team every 30 minutes, every 2 minutes when a game is about to start, and every 30 seconds while it's on.
 - **Logos** come from ESPN's image server at radio size (about 5 KB each). They're saved on the device, so they show instantly and still appear in dead zones.
 
