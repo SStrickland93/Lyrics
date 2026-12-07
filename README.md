@@ -31,6 +31,8 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - the rest songs by your favourite artists that you haven't played lately;
   - it leaves out recent plays, your current top songs and the last two days' picks.
   - **New picks now** rebuilds it on demand.
+  - Spotify stopped giving new apps artists' genres in 2026. Without them, the discovery songs come from searching your favourite artists' names, which brings up artists they work with or who sound like them. If Spotify returns too little, the mix is topped up with liked songs and long-term favourites you haven't played lately.
+  - The mix is made as soon as you open Home if there isn't one yet. If it can't be made, the Made for you shelf says why and has a **Try again** button.
 - **My Liked** (with a filter), **History**, **Top 10**, **Shows** (podcasts), and **Jam QR**, a QR code for your Spotify Jam link.
 
 ### Sports
