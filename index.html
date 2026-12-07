@@ -86,6 +86,54 @@
     box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none;
   }
   #queuePanel.show, #jamPanel.show, #histPanel.show, #topPanel.show, #showPanel.show, #homePanel.show, #likedPanel.show { display: flex; }
+  /* Sports: your teams' scores, games and headlines (ESPN) */
+  #sportsPanel { display: none; position: fixed; top: var(--tpad, 0px); right: 0; bottom: var(--bpad, 0px); width: 560px; max-width: 94vw; z-index: 7;
+    flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856; box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none; }
+  #sportsPanel.show { display: flex; }
+  #sportsHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #sportsHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
+  #sportsHead button { min-height: 44px; padding: 6px 14px; }
+  #sportsBody { flex: 1; overflow-y: auto; padding: 10px 14px 20px; }
+  .spCard { border-radius: 14px; background: #17232e; margin-bottom: 12px; overflow: hidden; border-left: 6px solid var(--tc, #3a4856); }
+  .spTop { display: flex; align-items: center; gap: 12px; padding: 12px 14px 6px; }
+  .spTop img { width: 44px; height: 44px; object-fit: contain; flex: none; }
+  .spTop b { display: block; font-size: 1.12rem; }
+  .spTop small { display: block; color: #aab6c0; font-size: .88rem; margin-top: 2px; }
+  .spGame { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+  .spSide { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .spSide.home { justify-content: flex-end; }
+  .spSide img { width: 34px; height: 34px; object-fit: contain; flex: none; }
+  .spSide span { font-weight: 700; font-size: 1.05rem; }
+  .spSide em { font-style: normal; font-weight: 800; font-size: 1.7rem; min-width: 1.4em; text-align: center; }
+  .spSide.lose em { opacity: .55; }
+  .spAt { color: #7f8e9b; font-size: .9rem; }
+  .spStat { padding: 0 14px 10px; font-size: .95rem; color: #d7e0e7; }
+  .spStat.live { color: #ff6b6b; font-weight: 700; }
+  .spStat.live::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ff4d4d; margin-right: 7px; animation: spBlink 1.4s infinite; }
+  @keyframes spBlink { 50% { opacity: .25; } }
+  .spLast { padding: 0 14px 10px; font-size: .88rem; color: #aab6c0; }
+  .spBox { margin: 0 14px 10px; border-collapse: collapse; font-size: .9rem; }
+  .spBox td, .spBox th { padding: 3px 7px; text-align: center; color: #c9d4dd; }
+  .spBox th { text-align: left; font-weight: 700; color: #fff; }
+  .spBox tr:first-child td { color: #7f8e9b; font-size: .78rem; }
+  .spLeaders { display: flex; flex-direction: column; gap: 4px; padding: 0 14px 12px; font-size: .9rem; color: #e2e9ee; }
+  .spLeaders i { font-style: normal; font-size: .75rem; font-weight: 700; color: #8fd3ff; display: inline-block; min-width: 3.4em; }
+  .spNews { margin: 0; padding: 4px 14px 12px; list-style: none; border-top: 1px solid #243341; }
+  .spNews li { padding: 7px 0 0; font-size: .92rem; line-height: 1.3; color: #e2e9ee; }
+  .spNews li small { color: #7f8e9b; margin-left: 6px; }
+  #sportsTeams { padding: 4px 2px 0; }
+  #sportsTeams h3 { font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent, #8fd3ff); margin: 14px 0 8px; }
+  #sportsTeams label { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 1rem; }
+  #sportsTeams input { width: 24px; height: 24px; }
+  #sportsTeams .setRow button { min-height: 48px; }
+  #sportsTicker { position: fixed; top: calc(var(--tpad, 0px) + 74px); left: 50%; transform: translateX(-50%); z-index: 2400; display: flex; gap: 8px;
+    max-width: calc(100vw - 24px); overflow: hidden; pointer-events: auto; }
+  #sportsTicker[hidden] { display: none; }
+  #sportsTicker button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px 6px 8px; border-radius: 22px; border: 0;
+    background: rgba(10,16,22,.92); color: #fff; font-weight: 700; font-size: 1rem; box-shadow: 0 4px 18px rgba(0,0,0,.5); white-space: nowrap;
+    border-left: 5px solid var(--tc, #ff4d4d); }
+  #sportsTicker img { width: 26px; height: 26px; object-fit: contain; }
+  #sportsTicker small { color: #ffb3b3; font-weight: 600; font-size: .85rem; }
   #likedHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #likedHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
   #likedHead button { min-height: 44px; padding: 6px 14px; }
@@ -1050,6 +1098,7 @@
       <button id="topBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h3V10H5zm5.5 0h3V4h-3zM16 20h3v-7h-3z"/></svg><span>Top 10</span></button>
       <button id="showBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4zm7 1v2h2V8zm0 3v2h2v-2zm0 3v2h2v-2z"/></svg><span>Shows</span></button>
       <button id="jamBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h3v3h-3z"/></svg><span>Jam QR</span></button>
+      <button id="sportsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg><span>Sports</span></button>
     </div>
     <div id="status"></div>
     <div id="net"></div>
@@ -1122,6 +1171,15 @@
   <button id="taStop">Stop</button>
 </div>
 
+<aside id="sportsPanel" aria-label="Your teams">
+  <div id="sportsHead">
+    <h2>Your teams</h2>
+    <button id="sportsRefresh" aria-label="Refresh scores">Refresh</button>
+    <button id="sportsClose" aria-label="Close sports">&times;</button>
+  </div>
+  <div id="sportsBody"></div>
+</aside>
+<div id="sportsTicker" hidden aria-live="polite"></div>
 <aside id="queuePanel" aria-label="Up next">
   <div id="queueHead">
     <h2>Up next</h2>
@@ -4337,6 +4395,247 @@ $("tmSave").onclick = () => {
 };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && showOpen) setShow(false); });
 
+/* ---------- Sports: your teams from ESPN ----------
+   Scores, the next game (with time and TV channel), the last result, the record and standing, and headlines,
+   from ESPN's public site feed (the one ESPN.com itself uses; no key needed). Each team is checked every
+   30 minutes, every 2 minutes when a game is about to start, and every 30 seconds while it's on. During a game
+   a small score ticker shows over the lyrics and the map, and (if you choose) score changes are read out. */
+const SP_TEAMS = [
+  { k: "tex-fb", sport: "football", league: "college-football", id: "251", label: "Texas Longhorns football", lg: "College football", words: ["Texas", "Longhorns", "Arch Manning", "Sarkisian"] },
+  { k: "tex-bb", sport: "basketball", league: "mens-college-basketball", id: "251", label: "Texas Longhorns basketball", lg: "Men's college basketball", words: ["Texas", "Longhorns"] },
+  { k: "gaso-fb", sport: "football", league: "college-football", id: "290", label: "Georgia Southern Eagles football", lg: "College football", words: ["Georgia Southern", "Eagles"] },
+  { k: "gaso-bb", sport: "basketball", league: "mens-college-basketball", id: "290", label: "Georgia Southern Eagles basketball", lg: "Men's college basketball", words: ["Georgia Southern"] },
+  { k: "braves", sport: "baseball", league: "mlb", id: "15", label: "Atlanta Braves", lg: "MLB", words: ["Braves", "Atlanta"] },
+  { k: "falcons", sport: "football", league: "nfl", id: "1", label: "Atlanta Falcons", lg: "NFL", words: ["Falcons", "Atlanta"] }
+];
+const SP_GROUPS = { "college-football": "80", "mens-college-basketball": "50" };   // all FBS / all Division I on the scoreboard
+const SP_API = "https://site.api.espn.com/apis/site/v2/sports/";
+const SP = { data: {}, open: false, busy: false, seen: {}, scores: {} };
+function spOn() { try { const o = JSON.parse(LS.getItem("spTeams") || "null"); if (Array.isArray(o)) return SP_TEAMS.filter(t => o.indexOf(t.k) >= 0); } catch (e) {} return SP_TEAMS; }
+function spAlerts() { return LS.getItem("spAlerts") || "ticker"; }     // off | ticker | voice
+async function spGet(path, q) {
+  const r = await fetchT(SP_API + path + (q ? "?" + new URLSearchParams(q) : ""), null, 10000);
+  if (!r.ok) throw new Error("ESPN " + r.status);
+  return r.json();
+}
+const spEtDay = iso => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)).replace(/-/g, "");
+const spLogo = t => t && (t.logo || (t.logos && t.logos[0] && t.logos[0].href)) || "";
+
+// Everything for one team: its page (record, next game), last result, headlines, and the live game if on.
+async function spLoad(t, force) {
+  const d = SP.data[t.k] || (SP.data[t.k] = { t: t });
+  const now = Date.now(), base = t.sport + "/" + t.league + "/";
+  const ev = d.ev, state = ev && ev.state, start = ev ? Date.parse(ev.date) : 0;
+  const soon = ev && state === "pre" && start - now < 30 * 60000 && now - start < 6 * 3600000;
+  const every = state === "in" ? 0 : soon ? 2 * 60000 : 30 * 60000;
+  if (!force && d.at && now - d.at < every && state !== "in") return d;
+  const team = (await spGet(base + "teams/" + t.id)).team;
+  d.at = now; d.name = team.displayName; d.abbr = team.abbreviation; d.color = "#" + (team.color || "3a4856");
+  d.logo = spLogo(team); d.record = team.record && team.record.items && team.record.items[0] && team.record.items[0].summary || "";
+  d.standing = team.standingSummary || "";
+  const e = team.nextEvent && team.nextEvent[0];
+  d.ev = e ? spEvent(e, t.id) : null;
+  // Live (and just finished): the league scoreboard has the score as it happens, the down & distance / count,
+  // the last play, the score by quarter / inning and each game's top players.
+  const recent = d.ev && d.ev.state === "post" && now - Date.parse(d.ev.date) < 2 * 864e5;
+  if (d.ev && (d.ev.state === "in" || (recent && (!d.boxAt || d.boxId !== d.ev.id)))) {
+    d.boxAt = now; d.boxId = d.ev.id;
+    try {
+      const q = { dates: spEtDay(d.ev.date) }; if (SP_GROUPS[t.league]) q.groups = SP_GROUPS[t.league];
+      const sb = await spGet(base + "scoreboard", q);
+      const hit = (sb.events || []).find(x => x.id === d.ev.id);
+      if (hit) d.ev = spEvent(hit, t.id);
+    } catch (err) {}
+  }
+  // The last result, when the next game hasn't been played yet (schedule checked hourly).
+  if (d.ev && d.ev.state !== "pre") d.last = null;
+  else if (!d.lastAt || now - d.lastAt > 3600000 || force) {
+    try {
+      const sc = await spGet(base + "teams/" + t.id + "/schedule");
+      const done = (sc.events || []).filter(x => x.competitions && x.competitions[0] && x.competitions[0].status && x.competitions[0].status.type.state === "post");
+      d.last = done.length ? spEvent(done[done.length - 1], t.id) : null; d.lastAt = now;
+    } catch (err) {}
+  }
+  // Headlines: ESPN's team news, the ones that actually mention the team first.
+  if (!d.newsAt || now - d.newsAt > 30 * 60000 || force) {
+    try {
+      const n = await spGet(base + "news", { team: t.id, limit: "30" });
+      const arts = (n.articles || []).filter(a => a && a.headline);
+      const re = new RegExp("\\b(" + t.words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b", "i");
+      const about = arts.filter(a => re.test(a.headline + " " + (a.description || "")));
+      d.news = (about.length ? about : arts).slice(0, 3).map(a => ({ h: a.headline, at: a.published }));
+      d.newsAt = now;
+    } catch (err) {}
+  }
+  return d;
+}
+// One game, from either a team page or a scoreboard, boiled down to what the card shows.
+function spEvent(e, myId) {
+  const c = e.competitions[0], st = c.status || e.status || {}, ty = st.type || {};
+  const side = x => ({ id: x.team.id, abbr: x.team.abbreviation, name: x.team.shortDisplayName || x.team.displayName, logo: spLogo(x.team),
+    score: x.score == null ? null : typeof x.score === "object" ? x.score.displayValue : String(x.score), win: x.winner, me: x.team.id === myId });
+  const home = c.competitors.find(x => x.homeAway === "home"), away = c.competitors.find(x => x.homeAway === "away");
+  const sit = c.situation || null;
+  let live = "";
+  if (sit) {
+    if (sit.downDistanceText) live = sit.downDistanceText + (sit.possession ? " · " + ((c.competitors.find(x => x.team.id === sit.possession) || {}).team || {}).abbreviation + " ball" : "");
+    else if (sit.outs != null) {
+      const on = [sit.onFirst && "1st", sit.onSecond && "2nd", sit.onThird && "3rd"].filter(Boolean);
+      live = (sit.balls != null ? sit.balls + "-" + sit.strikes + ", " : "") + sit.outs + (sit.outs === 1 ? " out" : " outs") + (on.length ? " · on " + on.join(", ") : "");
+    }
+  }
+  return { id: e.id, date: e.date || c.date, state: ty.state, detail: ty.shortDetail || ty.detail || "", live: live,
+    tv: (c.broadcasts || []).map(b => (b.media && b.media.shortName) || (b.names && b.names[0])).filter(Boolean).slice(0, 2).join(", "),
+    home: side(home), away: side(away), neutral: !!c.neutralSite,
+    last: sit && sit.lastPlay ? { text: sit.lastPlay.text || "", type: (sit.lastPlay.type && sit.lastPlay.type.text) || "" } : null,
+    lines: c.competitors.some(x => x.linescores && x.linescores.length) ? { away: spLines(away), home: spLines(home) } : null,
+    leaders: spLeaders(c) };
+}
+const spLines = x => (x.linescores || []).map(l => l.displayValue != null ? l.displayValue : String(l.value));
+// Top players: football and baseball list them for the whole game, basketball per team.
+function spLeaders(c) {
+  const out = [], one = (cat, team) => {
+    const L = cat && cat.leaders && cat.leaders[0];
+    if (L && L.athlete) out.push({ cat: cat.shortDisplayName || cat.abbreviation || cat.displayName || "", who: L.athlete.shortName || L.athlete.displayName, val: L.displayValue || "", team: team || (L.team && L.team.id) || "" });
+  };
+  (c.leaders || []).slice(0, 3).forEach(cat => one(cat));
+  if (!out.length) c.competitors.forEach(x => (x.leaders || []).slice(0, 2).forEach(cat => one(cat, x.team.id)));
+  return out.slice(0, 4);
+}
+function spWhen(iso) {
+  const d = new Date(iso), now = new Date(), day = 864e5;
+  const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const diff = Math.floor((new Date(d).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / day);
+  const dayTxt = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : diff > 1 && diff < 7 ? d.toLocaleDateString([], { weekday: "long" })
+    : d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  return dayTxt + ", " + t;
+}
+function spAgo(iso) {
+  const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+  return m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d";
+}
+function spResult(ev) {
+  const me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home;
+  const wl = me.win ? "W" : them.win ? "L" : "T";
+  return wl + " " + me.score + "-" + them.score + " " + (ev.home.me ? "vs " : "at ") + them.abbr;
+}
+function spCard(d) {
+  const t = d.t, ev = d.ev;
+  let h = '<div class="spCard" style="--tc:' + esc(d.color || "#3a4856") + '"><div class="spTop">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="">' : "") +
+    "<div><b>" + esc(d.name || t.label) + (t.sport === "basketball" ? " (basketball)" : "") + "</b><small>" + esc([t.lg, d.record, d.standing].filter(Boolean).join(" · ")) + "</small></div></div>";
+  if (ev) {
+    const sd = (x, cls) => {
+      const lose = ev.state === "post" && !x.win && (ev.home.win || ev.away.win);
+      const sc = ev.state === "pre" || x.score == null ? "" : "<em>" + esc(x.score) + "</em>";
+      const logo = x.logo ? '<img src="' + esc(x.logo) + '" alt="">' : "";
+      return '<div class="spSide ' + cls + (lose ? " lose" : "") + '">' + (cls === "home" ? sc + "<span>" + esc(x.abbr) + "</span>" + logo : logo + "<span>" + esc(x.abbr) + "</span>" + sc) + "</div>";
+    };
+    h += '<div class="spGame">' + sd(ev.away, "away") + '<span class="spAt">' + (ev.neutral ? "vs" : "@") + "</span>" + sd(ev.home, "home") + "</div>";
+    const stat = ev.state === "in" ? esc(ev.detail) + (ev.live ? " · " + esc(ev.live) : "")
+      : ev.state === "pre" ? (/TBD|TBA/.test(ev.detail) ? "Time TBD" : esc(spWhen(ev.date))) + (ev.tv ? " · " + esc(ev.tv) : "")
+      : esc(ev.detail || "Final");
+    h += '<div class="spStat' + (ev.state === "in" ? " live" : "") + '">' + stat + "</div>";
+    if (ev.state === "in" && ev.last && ev.last.text) h += '<div class="spLast">Last play: ' + esc(ev.last.text) + "</div>";
+    if (ev.state !== "pre" && ev.lines && ev.lines.away.length) {
+      const n = Math.max(ev.lines.away.length, ev.lines.home.length), per = [];
+      for (let i = 0; i < n; i++) per.push(t.sport === "baseball" ? i + 1 : t.sport === "basketball" && n <= 3 ? (i < 2 ? (i ? "2H" : "1H") : "OT") : i < 4 ? "Q" + (i + 1) : "OT");
+      const row = (x, L) => "<tr><th>" + esc(x.abbr) + "</th>" + per.map((_, i) => "<td>" + esc(L[i] == null ? "" : L[i]) + "</td>").join("") + "<td><b>" + esc(x.score || "") + "</b></td></tr>";
+      h += '<table class="spBox"><tr><th></th>' + per.map(p2 => "<td>" + p2 + "</td>").join("") + "<td>T</td></tr>" + row(ev.away, ev.lines.away) + row(ev.home, ev.lines.home) + "</table>";
+    }
+    if (ev.state !== "pre" && ev.leaders && ev.leaders.length)
+      h += '<div class="spLeaders">' + ev.leaders.map(L => "<span><i>" + esc(L.cat) + "</i> " + esc(L.who) + " · " + esc(L.val) + "</span>").join("") + "</div>";
+  } else h += '<div class="spStat">No game scheduled yet</div>';
+  if (d.last && ev && ev.state === "pre") h += '<div class="spLast">Last game: ' + esc(spResult(d.last)) + "</div>";
+  if (d.news && d.news.length) h += '<ul class="spNews">' + d.news.map(n => "<li>" + esc(n.h) + (n.at ? "<small>" + spAgo(n.at) + "</small>" : "") + "</li>").join("") + "</ul>";
+  return h + "</div>";
+}
+function spOrder(d) {                     // live games first, then the soonest next game, then off-season teams
+  const ev = d.ev; if (!ev) return 9e15;
+  if (ev.state === "in") return 0;
+  if (ev.state === "pre") return Date.parse(ev.date);
+  return 8e15 - Date.parse(ev.date);
+}
+function spRender() {
+  const list = spOn().map(t => SP.data[t.k]).filter(d => d && d.at).sort((a, b) => spOrder(a) - spOrder(b));
+  const on = spOn().map(t => t.k);
+  let h = list.map(spCard).join("") || '<div class="resMsg">' + (SP.busy ? "Loading scores…" : spOn().length ? "Couldn't reach ESPN. Tap Refresh to try again." : "Pick your teams below.") + "</div>";
+  const alerts = spAlerts();
+  h += '<div id="sportsTeams"><h3>Your teams</h3>' + SP_TEAMS.map(t => '<label><input type="checkbox" data-k="' + t.k + '"' + (on.indexOf(t.k) >= 0 ? " checked" : "") + "> " + esc(t.label) + "</label>").join("") +
+    '<h3>During a game</h3><div class="setRow"><span class="lbl">Live score updates<small style="display:block;font-size:.78rem;color:#7f8e9b">A score ticker over the lyrics and map; Voice also reads out each score</small></span>' +
+    '<button id="spAlertsBtn">' + (alerts === "off" ? "Off" : alerts === "voice" ? "Ticker + voice" : "Ticker") + "</button></div>" +
+    '<div class="spLast">Scores and headlines from ESPN.</div></div>';
+  $("sportsBody").innerHTML = h;
+}
+async function spRefresh(force) {
+  if (SP.busy) return;
+  SP.busy = true;
+  if (SP.open && force) spRender();
+  try { await Promise.all(spOn().map(t => spLoad(t, force).catch(() => null))); }
+  finally { SP.busy = false; }
+  if (SP.open) spRender();
+  spTicker();
+}
+// Score ticker while one of your teams is playing; reads out score changes if you chose Voice.
+function spTicker() {
+  const live = spOn().map(t => SP.data[t.k]).filter(d => d && d.ev && d.ev.state === "in");
+  const box = $("sportsTicker"), mode = spAlerts();
+  box.hidden = mode === "off" || !live.length || SP.open;
+  box.innerHTML = live.map(d => {
+    const ev = d.ev, me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home;
+    return '<button type="button" style="--tc:' + esc(d.color) + '">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="">' : "") +
+      esc(me.abbr + " " + (me.score || 0) + " · " + them.abbr + " " + (them.score || 0)) + "<small>" + esc(ev.detail) + "</small></button>";
+  }).join("");
+  live.forEach(d => {
+    const ev = d.ev, key = ev.id, sc = (ev.away.score || 0) + "-" + (ev.home.score || 0), prev = SP.scores[key];
+    SP.scores[key] = sc;
+    if (prev === undefined || prev === sc || mode !== "voice") return;
+    const me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home;
+    const [pa, ph] = prev.split("-").map(Number);
+    const scorer = Number(ev.home.score) > ph ? ev.home : Number(ev.away.score) > pa ? ev.away : null;
+    if (!scorer) return;
+    const play = ev.last && /touchdown|field goal|safety|home run/i.test(ev.last.type + " " + ev.last.text) ? (ev.last.type || "").replace(/\s*(Good|Pass|Rush|Run)$/i, "") : "";
+    const lead = Number(me.score) > Number(them.score) ? me : them, trail = lead === me ? them : me;
+    spSay((play ? play + ", " + scorer.name + "! " : scorer.name + " score! ") + (me.score === them.score ? "Tied at " + me.score : lead.name + " " + lead.score + ", " + trail.name + " " + trail.score) + ".");
+  });
+}
+function spSay(text) {
+  if (voiceOn()) { say(text); return; }
+  const nat = window.LyricsNative;
+  if (nat && nat.speak) { try { nat.speak(text, 1, 1); return; } catch (e) {} }
+  if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; speechSynthesis.speak(u); }
+}
+function setSports(open) {
+  SP.open = open;
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false); }
+  $("sportsPanel").classList.toggle("show", open);
+  $("sportsBtn").setAttribute("aria-expanded", String(open));
+  spTicker();
+  if (open) { spRender(); spRefresh(false); }
+}
+$("sportsBtn").onclick = () => setSports(!SP.open);
+$("sportsClose").onclick = () => setSports(false);
+$("sportsRefresh").onclick = () => spRefresh(true);
+$("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
+$("sportsTicker").addEventListener("click", () => setSports(true));
+["sportsPanel", "sportsTicker"].forEach(id => $(id).addEventListener("error", e => { if (e.target.tagName === "IMG") e.target.style.visibility = "hidden"; }, true));   // no signal: no broken logos
+$("sportsBody").addEventListener("change", e => {
+  const c = e.target.closest ? e.target.closest("input[data-k]") : null;
+  if (!c) return;
+  const ks = [...$("sportsBody").querySelectorAll("input[data-k]")].filter(x => x.checked).map(x => x.getAttribute("data-k"));
+  LS.setItem("spTeams", JSON.stringify(ks));
+  spRefresh(false); spRender();
+});
+$("sportsBody").addEventListener("click", e => {
+  if (e.target.id !== "spAlertsBtn") return;
+  const order = ["ticker", "voice", "off"], next = order[(order.indexOf(spAlerts()) + 1) % order.length];
+  LS.setItem("spAlerts", next); spRender(); spTicker();
+  if (next === "voice") spSay("Score updates on.");
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && SP.open) setSports(false); });
+// Keep checking in the background (cheap: only teams that are due are fetched).
+setTimeout(() => spRefresh(false), 8000);
+setInterval(() => { if (document.visibilityState !== "hidden" || spOn().some(t => SP.data[t.k] && SP.data[t.k].ev && SP.data[t.k].ev.state === "in")) spRefresh(false); }, 30000);
+
 /* ---------- Home: your library and recent listening, laid out like Spotify's home page ----------
    Spotify's own personalised shelves (Daily Mix, Discover Weekly, DJ, "Made for you") are not offered to apps like this one.
    What it can show: what you played recently, your playlists (including Spotify-made ones you've saved), saved albums and followed artists. */
@@ -5310,7 +5609,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · For You daily mix";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · sports";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
