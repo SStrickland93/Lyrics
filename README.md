@@ -1,0 +1,102 @@
+# Lyrics
+
+A car head-unit app that shows the words to whatever is playing on Spotify, along with navigation, live weather, your music library and your teams' scores. It is built for a GT6-NA-QCOM Android head unit (Snapdragon 665), with large tap targets and light enough to run while driving.
+
+- **Web app:** https://sstrickland93.github.io/Lyrics/ (served by GitHub Pages from `main`)
+- **Android app:** a thin wrapper that opens the web app full screen and adds features a web page can't (spoken directions, lyrics over Google Maps, sharing lyrics to LRCLIB, self-updating). The latest build is published as the [`apk-latest` release](https://github.com/SStrickland93/Lyrics/releases/tag/apk-latest).
+
+Settings → **App version** shows which page version the radio is running (`PAGE_BUILD` in `index.html`) and which app build is installed.
+
+## Features
+
+### Lyrics
+- **Synced lyrics** from [LRCLIB](https://lrclib.net). Lyrics from a different-length version of the song are stretched to fit, and broken timed lyrics (every line squeezed into a few seconds) fall back to pacing.
+- **Tap a line** to jump the song to that line. Holding or scrolling never jumps, and the lyrics glide back to the current line a few seconds after you let go.
+- **Sync:** refresh the position, then tap the line being sung to line the lyrics up. Use Earlier or Later in Settings to fine-tune.
+- **Untimed lyrics are paced to the song.** Tap the line being sung to lock it; the lines around it follow your pace, and the locks are remembered per song.
+- **Add your own lyrics** with the **Lyrics** button, or **Add lyrics** when a song has none:
+  - Paste or type the words. They're saved on the device for that song and used instead of LRCLIB. Pasted `[mm:ss]` lyrics keep their timing.
+  - **Time them (tap along):** the song restarts and you tap as each outlined line starts, with Undo and Stop.
+  - **Share to LRCLIB** (Android app only): publishes them so they work everywhere. The app solves LRCLIB's proof-of-work anti-spam puzzle natively (`LrclibPublisher.java`).
+- **Karaoke lights:** a neon glow coloured by the song's energy, with the sung part sweeping across the current line.
+- **Lyrics over Google Maps:** a floating strip with the current line, shown over other apps (Android app only).
+
+### Playback
+- Play/pause, next, restart, **replay the last song**, like/unlike, volume, and seeking on the progress bar.
+- **Search** Spotify and tap a result to play it.
+- **Queue:** see what's up next and tap a song to play it now. Inside a playlist or album it jumps straight there. Otherwise it skips forward muted, so the songs in between aren't heard.
+- **Home:** recent listening, your playlists, saved albums and artists. Albums, artists and **playlists** open a page listing their songs; tap one to play from there.
+- **For You · Daily Mix:** a private playlist in your Spotify account, rebuilt once a day from your listening. Spotify no longer gives new apps its recommendations, so the app builds the mix itself:
+  - about 60% songs from other artists in your top genres;
+  - the rest songs by your favourite artists that you haven't played lately;
+  - it leaves out recent plays, your current top songs and the last two days' picks.
+  - **New picks now** rebuilds it on demand.
+- **My Liked** (with a filter), **History**, **Top 10**, **Shows** (podcasts), and **Jam QR**, a QR code for your Spotify Jam link.
+
+### Sports
+- The **Sports** button opens **Your teams**, with data from ESPN's public site feed (`site.api.espn.com`, no key needed):
+  - Texas Longhorns football and basketball
+  - Georgia Southern Eagles football and basketball
+  - Atlanta Braves
+  - Atlanta Falcons
+- Each card shows:
+  - the record and standing;
+  - the next game, with local time and TV channel;
+  - the last result;
+  - three headlines about the team.
+- **Live games:**
+  - the score as it happens and the clock;
+  - down and distance with possession (football), or count, outs and runners (baseball);
+  - the last play;
+  - the score by quarter or inning;
+  - the game's top players.
+- **During a game:** a score ticker shows over the lyrics and the map (tap it for the full card). Optionally, each score is read out, like "Touchdown, Falcons! Falcons 14, Lions 10."
+- Choose teams and the live updates setting (Ticker, Ticker + voice, Off) at the bottom of the panel.
+- **How often it checks:** each team every 30 minutes, every 2 minutes when a game is about to start, and every 30 seconds while it's on.
+
+### Map and navigation
+- **Map:** a Leaflet map with Standard, Dark and **Medieval** styles, the last two drawn with SVG filters. The style button sits next to Re-center.
+- **Day/night:** automatic from the sun's position (or always day or always night). At night the Medieval style shows a traveller's torch glow.
+- **Routing:** TomTom with live traffic when you add your free TomTom key in Settings; otherwise OSRM.
+  - Routes start in the direction you're facing.
+  - Reroutes after two off-route GPS fixes.
+  - Offers a faster route when one saves enough time, with a 15-second Undo.
+- **Voice directions:** spoken turns in several voices (Android app only).
+- **Performance mode:** lighter map effects at highway speed (Auto, Always or Off).
+- **Weather:**
+  - Open-Meteo forecast for where you'll arrive;
+  - RainViewer radar loop, refreshed every 2 minutes;
+  - NWS alerts;
+  - on-map rain, snow, fog and lightning effects.
+- **Tile cache** (`sw.js`): map tiles you've already seen are kept on the device (up to 4,000) for dead zones and less data.
+
+## How it's built
+
+| Piece | What it is |
+|---|---|
+| `index.html` | The whole web app: HTML, CSS and JavaScript in one file, no build step. |
+| `sw.js` | Service worker that caches OpenStreetMap and Esri map tiles only. |
+| `android/` | The Android wrapper (Java, minSdk 21). `MainActivity` hosts the WebView and the `LyricsNative` JavaScript bridge. `LyricsOverlay` is the strip over other apps, `Voice` is text-to-speech, `Updater` installs new builds, and `LrclibPublisher` shares lyrics. |
+| `.github/workflows/build-apk.yml` | Builds the APK on every push that changes `android/**`. The version code is the run number + 100, and the build is published to the `apk-latest` release. |
+| `Lyrics-Android-Build/` | The original upload kit (an early copy of the page and the Android project with setup steps), kept for reference. The live files are the ones above. |
+
+**Data sources:**
+- Spotify Web API (login uses Authorization Code with PKCE; the client ID is entered once on the device)
+- LRCLIB (lyrics)
+- ESPN site API (sports)
+- OpenStreetMap and Esri (map tiles)
+- TomTom and OSRM (routing)
+- Open-Meteo (weather)
+- RainViewer (radar)
+- NWS (weather alerts)
+- Wikipedia (artist bios)
+
+**Settings sync:** your TomTom key is shared between devices through a private "Lyrics App Settings" playlist in your Spotify account. The Jam link uses "Lyrics Jam Link" the same way. These helper playlists are hidden in Home.
+
+## Updating
+
+- **Page changes** (`index.html`, `sw.js`) go live on GitHub Pages a minute or two after merging to `main`. The radio picks them up on its next check, or when the app is reopened.
+- **Android changes** build a new APK automatically. The app installs it itself, or right away with Settings → **Update now**.
+- Bump `PAGE_BUILD` in `index.html` with every page change, so the version shown in Settings tells you what the radio is running.
+
+If the layout ever gets stuck, open the page with `?reset` on the end of the address to clear the layout and margin settings.
