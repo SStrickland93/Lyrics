@@ -123,8 +123,15 @@
   .spNews li small { color: #7f8e9b; margin-left: 6px; }
   #sportsTeams { padding: 4px 2px 0; }
   #sportsTeams h3 { font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent, #8fd3ff); margin: 14px 0 8px; }
-  #sportsTeams label { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 1rem; }
-  #sportsTeams input { width: 24px; height: 24px; }
+  .spTeam { display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid #22303c; }
+  .spTeam span { flex: 1; min-width: 0; font-size: 1rem; }
+  .spTeam small { color: #7f8e9b; margin-left: 8px; font-size: .82rem; }
+  .spTeam button { min-height: 44px; padding: 6px 16px; }
+  .spLgs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .spLgs button { min-height: 48px; padding: 8px 16px; border-radius: 24px; }
+  .spAddBar { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .spAddBar button { min-height: 48px; padding: 6px 14px; flex: none; }
+  #spFind { flex: 1; min-width: 0; min-height: 48px; font-size: 1.05rem; padding: 6px 12px; border-radius: 10px; border: 1px solid #34485a; background: #0c151d; color: #fff; }
   #sportsTeams .setRow button { min-height: 48px; }
   #sportsTicker { position: fixed; top: calc(var(--tpad, 0px) + 74px); left: 50%; transform: translateX(-50%); z-index: 2400; display: flex; gap: 8px;
     max-width: calc(100vw - 24px); overflow: hidden; pointer-events: auto; }
@@ -4411,10 +4418,27 @@ const SP_TEAMS = [
 const SP_GROUPS = { "college-football": "80", "mens-college-basketball": "50" };   // all FBS / all Division I on the scoreboard
 const SP_API = "https://site.api.espn.com/apis/site/v2/sports/";
 const SP = { data: {}, open: false, busy: false, seen: {}, scores: {} };
-function spOn() { try { const o = JSON.parse(LS.getItem("spTeams") || "null"); if (Array.isArray(o)) return SP_TEAMS.filter(t => o.indexOf(t.k) >= 0); } catch (e) {} return SP_TEAMS; }
+// Your teams: the six you started with, plus any you add (stored on the device).
+function spOn() {
+  try { const l = JSON.parse(LS.getItem("spList") || "null"); if (Array.isArray(l)) return l; } catch (e) {}
+  try { const o = JSON.parse(LS.getItem("spTeams") || "null"); if (Array.isArray(o)) return SP_TEAMS.filter(t => o.indexOf(t.k) >= 0); } catch (e) {}
+  return SP_TEAMS;
+}
+function spSave(list) { LS.setItem("spList", JSON.stringify(list)); LS.removeItem("spTeams"); }
+// Leagues you can add teams from (ESPN lists every team in each).
+const SP_LEAGUES = [
+  { sport: "football", league: "nfl", lg: "NFL" }, { sport: "baseball", league: "mlb", lg: "MLB" },
+  { sport: "basketball", league: "nba", lg: "NBA" }, { sport: "basketball", league: "wnba", lg: "WNBA" },
+  { sport: "hockey", league: "nhl", lg: "NHL" }, { sport: "soccer", league: "usa.1", lg: "MLS" },
+  { sport: "football", league: "college-football", lg: "College football" },
+  { sport: "basketball", league: "mens-college-basketball", lg: "Men's college basketball" },
+  { sport: "basketball", league: "womens-college-basketball", lg: "Women's college basketball" },
+  { sport: "baseball", league: "college-baseball", lg: "College baseball" }
+];
+const SP_ADD = { lg: null, teams: null, q: "" };
 function spAlerts() { return LS.getItem("spAlerts") || "ticker"; }     // off | ticker | voice
-async function spGet(path, q) {
-  const r = await fetchT(SP_API + path + (q ? "?" + new URLSearchParams(q) : ""), null, 10000);
+async function espnGet(path, q) {
+  const r = await fetchT(SP_API + path + (q ? "?" + new URLSearchParams(q) : ""), null, 15000);
   if (!r.ok) throw new Error("ESPN " + r.status);
   return r.json();
 }
@@ -4434,44 +4458,54 @@ async function spLoad(t, force) {
   const soon = ev && state === "pre" && start - now < 30 * 60000 && now - start < 6 * 3600000;
   const every = state === "in" ? 0 : soon ? 2 * 60000 : 30 * 60000;
   if (!force && d.at && now - d.at < every && state !== "in") return d;
-  const team = (await spGet(base + "teams/" + t.id)).team;
+  let team;
+  try { team = (await espnGet(base + "teams/" + t.id)).team; }
+  catch (e) {                                   // one more try: the radio's connection can drop for a moment
+    await new Promise(r => setTimeout(r, 1500));
+    try { team = (await espnGet(base + "teams/" + t.id)).team; }
+    catch (e2) { d.err = e2.name === "AbortError" ? "timed out" : (e2.message || "no connection"); d.errAt = now; throw e2; }
+  }
+  d.err = "";
   d.at = now; d.name = team.displayName; d.abbr = team.abbreviation; d.color = "#" + (team.color || "3a4856");
   d.logo = spLogo(team); d.record = team.record && team.record.items && team.record.items[0] && team.record.items[0].summary || "";
   d.standing = team.standingSummary || "";
   const e = team.nextEvent && team.nextEvent[0];
   d.ev = e ? spEvent(e, t.id) : null;
+  spDraw();                                     // show the card now; the extras fill in below
+  const extras = [];
   // Live (and just finished): the league scoreboard has the score as it happens, the down & distance / count,
   // the last play, the score by quarter / inning and each game's top players.
   const recent = d.ev && d.ev.state === "post" && now - Date.parse(d.ev.date) < 2 * 864e5;
-  if (d.ev && (d.ev.state === "in" || (recent && (!d.boxAt || d.boxId !== d.ev.id)))) {
+  if (d.ev && (d.ev.state === "in" || (recent && (!d.boxAt || d.boxId !== d.ev.id)))) extras.push((async () => {
     d.boxAt = now; d.boxId = d.ev.id;
     try {
       const q = { dates: spEtDay(d.ev.date) }; if (SP_GROUPS[t.league]) q.groups = SP_GROUPS[t.league];
-      const sb = await spGet(base + "scoreboard", q);
+      const sb = await espnGet(base + "scoreboard", q);
       const hit = (sb.events || []).find(x => x.id === d.ev.id);
       if (hit) d.ev = spEvent(hit, t.id);
     } catch (err) {}
-  }
+  })());
   // The last result, when the next game hasn't been played yet (schedule checked hourly).
   if (d.ev && d.ev.state !== "pre") d.last = null;
-  else if (!d.lastAt || now - d.lastAt > 3600000 || force) {
+  else if (!d.lastAt || now - d.lastAt > 3600000 || force) extras.push((async () => {
     try {
-      const sc = await spGet(base + "teams/" + t.id + "/schedule");
+      const sc = await espnGet(base + "teams/" + t.id + "/schedule");
       const done = (sc.events || []).filter(x => x.competitions && x.competitions[0] && x.competitions[0].status && x.competitions[0].status.type.state === "post");
       d.last = done.length ? spEvent(done[done.length - 1], t.id) : null; d.lastAt = now;
     } catch (err) {}
-  }
+  })());
   // Headlines: ESPN's team news, the ones that actually mention the team first.
-  if (!d.newsAt || now - d.newsAt > 30 * 60000 || force) {
+  if (!d.newsAt || now - d.newsAt > 30 * 60000 || force) extras.push((async () => {
     try {
-      const n = await spGet(base + "news", { team: t.id, limit: "30" });
+      const n = await espnGet(base + "news", { team: t.id, limit: "30" });
       const arts = (n.articles || []).filter(a => a && a.headline);
-      const re = new RegExp("\\b(" + t.words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b", "i");
+      const re = new RegExp("\\b(" + (t.words && t.words.length ? t.words : [d.name || t.label]).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")\\b", "i");
       const about = arts.filter(a => re.test(a.headline + " " + (a.description || "")));
       d.news = (about.length ? about : arts).slice(0, 3).map(a => ({ h: a.headline, at: a.published }));
       d.newsAt = now;
     } catch (err) {}
-  }
+  })());
+  d.pending = Promise.all(extras).then(spDraw);   // finish in the background: the next team's card needn't wait
   return d;
 }
 // One game, from either a team page or a scoreboard, boiled down to what the card shows.
@@ -4527,7 +4561,7 @@ function spResult(ev) {
 function spCard(d) {
   const t = d.t, ev = d.ev;
   let h = '<div class="spCard" style="--tc:' + esc(d.color || "#3a4856") + '"><div class="spTop">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="" crossorigin="anonymous">' : "") +
-    "<div><b>" + esc(d.name || t.label) + (t.sport === "basketball" ? " (basketball)" : "") + "</b><small>" + esc([t.lg, d.record, d.standing].filter(Boolean).join(" · ")) + "</small></div></div>";
+    "<div><b>" + esc(d.name || t.label) + (spOn().filter(x => x.id === t.id && x.league.indexOf("college") >= 0 && t.league.indexOf("college") >= 0).length > 1 && t.league !== "college-football" ? " (" + (t.sport === "basketball" ? "basketball" : t.sport) + ")" : "") + "</b><small>" + esc([t.lg, d.record, d.standing].filter(Boolean).join(" · ")) + "</small></div></div>";
   if (ev) {
     const sd = (x, cls) => {
       const lose = ev.state === "post" && !x.win && (ev.home.win || ev.away.win);
@@ -4560,24 +4594,80 @@ function spOrder(d) {                     // live games first, then the soonest 
   if (ev.state === "pre") return Date.parse(ev.date);
   return 8e15 - Date.parse(ev.date);
 }
-function spRender() {
-  const list = spOn().map(t => SP.data[t.k]).filter(d => d && d.at).sort((a, b) => spOrder(a) - spOrder(b));
-  const on = spOn().map(t => t.k);
-  let h = list.map(spCard).join("") || '<div class="resMsg">' + (SP.busy ? "Loading scores…" : spOn().length ? "Couldn't reach ESPN. Tap Refresh to try again." : "Pick your teams below.") + "</div>";
-  const alerts = spAlerts();
-  h += '<div id="sportsTeams"><h3>Your teams</h3>' + SP_TEAMS.map(t => '<label><input type="checkbox" data-k="' + t.k + '"' + (on.indexOf(t.k) >= 0 ? " checked" : "") + "> " + esc(t.label) + "</label>").join("") +
-    '<h3>During a game</h3><div class="setRow"><span class="lbl">Live score updates<small style="display:block;font-size:.78rem;color:#7f8e9b">A score ticker over the lyrics and map; Voice also reads out each score</small></span>' +
+let spDrawPending = false;
+function spDraw() {                              // redraw the cards at most once a frame
+  if (!SP.open || spDrawPending) return;
+  spDrawPending = true;
+  requestAnimationFrame(() => { spDrawPending = false; spRenderCards(); });
+}
+function spRenderCards() {
+  const box = $("spCards"); if (!box) return;
+  const teams = spOn();
+  const list = teams.map(t => SP.data[t.k]).filter(d => d && d.at).sort((a, b) => spOrder(a) - spOrder(b));
+  const failed = teams.map(t => SP.data[t.k]).filter(d => d && !d.at && d.err);
+  let h = list.map(spCard).join("");
+  h += failed.map(d => '<div class="spCard"><div class="spTop"><div><b>' + esc(d.t.label) + "</b><small>" + esc(d.t.lg) +
+    "</small></div></div><div class=\"spStat\">Couldn't load from ESPN (" + esc(d.err) + "). Tap Refresh to try again.</div></div>").join("");
+  if (!h) h = '<div class="resMsg">' + (!teams.length ? "Add a team below." : "Loading scores…") + "</div>";
+  else if (SP.busy && list.length + failed.length < teams.length) h += '<div class="resMsg">Loading more…</div>';
+  box.innerHTML = h;
+}
+function spRenderTeams() {
+  const box = $("sportsTeams"); if (!box) return;
+  const alerts = spAlerts(), teams = spOn();
+  let h = "<h3>Your teams</h3>" + (teams.length ? teams.map((t, i) => '<div class="spTeam"><span>' + esc(t.label) + "<small>" + esc(t.lg) + '</small></span><button data-rm="' + i + '" aria-label="Remove ' + esc(t.label) + '">Remove</button></div>').join("")
+    : '<div class="spLast">No teams yet.</div>');
+  h += "<h3>Add a team</h3>";
+  if (!SP_ADD.lg) h += '<div class="spLgs">' + SP_LEAGUES.map((l, i) => '<button data-lg="' + i + '">' + esc(l.lg) + "</button>").join("") + "</div>";
+  else {
+    const L = SP_LEAGUES[SP_ADD.lg - 1];
+    h += '<div class="spAddBar"><button data-act="lgBack">&larr; ' + esc(L.lg) + '</button><input id="spFind" type="search" placeholder="Type a team or city" autocomplete="off" value="' + esc(SP_ADD.q) + '"></div><div id="spFound"></div>';
+  }
+  h += '<h3>During a game</h3><div class="setRow"><span class="lbl">Live score updates<small style="display:block;font-size:.78rem;color:#7f8e9b">A score ticker over the lyrics and map; Voice also reads out each score</small></span>' +
     '<button id="spAlertsBtn">' + (alerts === "off" ? "Off" : alerts === "voice" ? "Ticker + voice" : "Ticker") + "</button></div>" +
-    '<div class="spLast">Scores and headlines from ESPN.</div></div>';
-  $("sportsBody").innerHTML = h;
+    '<div class="spLast">Scores, teams and headlines from ESPN.</div>';
+  box.innerHTML = h;
+  if (SP_ADD.lg) spFound();
+}
+function spRender() {
+  if (!$("spCards")) $("sportsBody").innerHTML = '<div id="spCards"></div><div id="sportsTeams"></div>';
+  spRenderCards(); spRenderTeams();
+}
+// The teams in the chosen league that match what you've typed.
+async function spFound() {
+  const box = $("spFound"); if (!box) return;
+  const L = SP_LEAGUES[SP_ADD.lg - 1];
+  if (!SP_ADD.teams) {
+    box.innerHTML = '<div class="spLast">Loading teams…</div>';
+    try {
+      const j = await espnGet(L.sport + "/" + L.league + "/teams", { limit: "1000" });
+      SP_ADD.teams = ((((j.sports || [])[0] || {}).leagues || [])[0] || {}).teams.map(x => x.team).filter(t => t && t.id)
+        .map(t => ({ id: t.id, name: t.displayName, loc: t.location || "", nick: t.name || "", abbr: t.abbreviation || "" }));
+    } catch (e) { if ($("spFound")) $("spFound").innerHTML = '<div class="spLast">Couldn\'t load the teams from ESPN. Tap the league again to retry.</div>'; return; }
+  }
+  const q = SP_ADD.q.trim().toLowerCase(), have = spOn();
+  const hits = SP_ADD.teams.filter(t => !q || (t.name + " " + t.abbr).toLowerCase().indexOf(q) >= 0).slice(0, q ? 30 : 40);
+  const el = $("spFound"); if (!el) return;
+  el.innerHTML = hits.length ? hits.map(t => {
+    const got = have.some(x => x.id === t.id && x.league === L.league);
+    return '<div class="spTeam"><span>' + esc(t.name) + "<small>" + esc(t.abbr) + "</small></span>" +
+      (got ? "<button disabled>Added</button>" : '<button data-add="' + esc(t.id) + '">Add</button>') + "</div>";
+  }).join("") + (!q && SP_ADD.teams.length > 40 ? '<div class="spLast">Type to find the rest of the ' + SP_ADD.teams.length + " teams.</div>" : "")
+    : '<div class="spLast">No team matches that.</div>';
 }
 async function spRefresh(force) {
   if (SP.busy) return;
   SP.busy = true;
-  if (SP.open && force) spRender();
-  try { await Promise.all(spOn().map(t => spLoad(t, force).catch(() => null))); }
-  finally { SP.busy = false; }
-  if (SP.open) spRender();
+  if (force) spOn().forEach(t => { const d = SP.data[t.k]; if (d) d.err = ""; });
+  spDraw();
+  // Three teams at a time: kinder to the radio's connection than everything at once.
+  const queue = spOn().slice();
+  const worker = async () => { while (queue.length) { const t = queue.shift(); await spLoad(t, force).catch(() => null); } };
+  try {
+    await Promise.all([worker(), worker(), worker()]);
+    await Promise.all(spOn().map(t => SP.data[t.k] && SP.data[t.k].pending).filter(Boolean));
+  } finally { SP.busy = false; }
+  spDraw();
   spTicker();
 }
 // Score ticker while one of your teams is playing; reads out score changes if you chose Voice.
@@ -4615,7 +4705,7 @@ function setSports(open) {
   $("sportsPanel").classList.toggle("show", open);
   $("sportsBtn").setAttribute("aria-expanded", String(open));
   spTicker();
-  if (open) { spRender(); spRefresh(false); }
+  if (open) { SP_ADD.lg = null; SP_ADD.teams = null; SP_ADD.q = ""; spRender(); spRefresh(false); }
 }
 $("sportsBtn").onclick = () => setSports(!SP.open);
 $("sportsClose").onclick = () => setSports(false);
@@ -4623,18 +4713,37 @@ $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
 ["sportsPanel", "sportsTicker"].forEach(id => $(id).addEventListener("error", e => { if (e.target.tagName === "IMG") e.target.style.visibility = "hidden"; }, true));   // no signal: no broken logos
-$("sportsBody").addEventListener("change", e => {
-  const c = e.target.closest ? e.target.closest("input[data-k]") : null;
-  if (!c) return;
-  const ks = [...$("sportsBody").querySelectorAll("input[data-k]")].filter(x => x.checked).map(x => x.getAttribute("data-k"));
-  LS.setItem("spTeams", JSON.stringify(ks));
-  spRefresh(false); spRender();
+$("sportsBody").addEventListener("input", e => {
+  if (e.target.id !== "spFind") return;
+  SP_ADD.q = e.target.value; spFound();
 });
 $("sportsBody").addEventListener("click", e => {
-  if (e.target.id !== "spAlertsBtn") return;
-  const order = ["ticker", "voice", "off"], next = order[(order.indexOf(spAlerts()) + 1) % order.length];
-  LS.setItem("spAlerts", next); spRender(); spTicker();
-  if (next === "voice") spSay("Score updates on.");
+  const b = e.target.closest ? e.target.closest("button") : null;
+  if (!b) return;
+  if (b.id === "spAlertsBtn") {
+    const order = ["ticker", "voice", "off"], next = order[(order.indexOf(spAlerts()) + 1) % order.length];
+    LS.setItem("spAlerts", next); spRenderTeams(); spTicker();
+    if (next === "voice") spSay("Score updates on.");
+  } else if (b.hasAttribute("data-rm")) {
+    const list = spOn().slice(), t = list.splice(Number(b.getAttribute("data-rm")), 1)[0];
+    spSave(list); if (t) delete SP.data[t.k];
+    spRenderCards(); spRenderTeams(); spTicker();
+  } else if (b.hasAttribute("data-lg")) {
+    SP_ADD.lg = Number(b.getAttribute("data-lg")) + 1; SP_ADD.teams = null; SP_ADD.q = "";
+    spRenderTeams(); const f = $("spFind"); if (f) f.focus();
+  } else if (b.getAttribute("data-act") === "lgBack") {
+    SP_ADD.lg = null; SP_ADD.teams = null; SP_ADD.q = ""; spRenderTeams();
+  } else if (b.hasAttribute("data-add")) {
+    const L = SP_LEAGUES[SP_ADD.lg - 1], tm = (SP_ADD.teams || []).find(x => x.id === b.getAttribute("data-add"));
+    if (!tm) return;
+    const t = { k: L.league + ":" + tm.id, sport: L.sport, league: L.league, id: tm.id, lg: L.lg,
+      label: tm.name + (L.league.indexOf("college") >= 0 ? " " + L.lg.replace(/^(Men's|Women's) college /, "").replace(/^College /, "") : ""),
+      words: [tm.name, tm.nick, tm.loc].filter(Boolean) };
+    spSave(spOn().concat([t]));
+    b.disabled = true; b.textContent = "Added";
+    spRenderTeams();
+    spLoad(t, true).catch(() => null).then(() => { spDraw(); spTicker(); });
+  }
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && SP.open) setSports(false); });
 // Keep checking in the background (cheap: only teams that are due are fetched).
@@ -5614,7 +5723,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · team logos saved";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · sports fix + add teams";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
