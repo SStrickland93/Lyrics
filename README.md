@@ -51,9 +51,10 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - the score by quarter or inning;
   - the game's top players.
 - **During a game:** a score ticker shows over the lyrics and the map (tap it for the full card). Optionally, each score is read out, like "Touchdown, Falcons! Falcons 14, Lions 10."
-- **Your teams can be changed** at the bottom of the panel: remove any, or **Add a team**. Pick a league (NFL, MLB, NBA, WNBA, NHL, MLS, college football, men's or women's college basketball, college baseball), type a few letters and tap Add. The list is kept on the device.
+- **Your teams can be changed** at the bottom of the panel: remove any, or **Add a team**. Pick a league (NFL, MLB, NBA, WNBA, NHL, MLS, college football, men's or women's college basketball), type a few letters and tap Add. The team list comes from each league's standings. The list is kept on the device.
 - The live updates setting (Ticker, Ticker + voice, Off) is there too.
 - Cards appear one by one as they load (three teams at a time, retrying once). A team that still can't load says why.
+- **Works in any browser:** the app only reads ESPN feeds that allow web pages to read them (team schedules, standings, scoreboards, game summaries and news). ESPN's team-info pages block browsers, so the record, standing and games come from the team's schedule, including the postseason.
 - **If the radio's browser can't reach ESPN** ("Failed to fetch"), the Android app fetches the data instead (`WebFetch.java`, allowed for `site.api.espn.com` only) for the rest of the session.
 - **How often it checks:** each team every 30 minutes, every 2 minutes when a game is about to start, and every 30 seconds while it's on.
 - **Logos** come from ESPN's image server at radio size (about 5 KB each). They're saved on the device, so they show instantly and still appear in dead zones.
