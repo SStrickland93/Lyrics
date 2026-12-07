@@ -1407,7 +1407,7 @@ function setArt(url) {
 async function loadLyrics(item) {
   setArt(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
   setBackground(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
-  S.id = item.id; S.lines = []; S.plain = ""; S.idx = -1; S.mood = null; applyMoodMotion();
+  S.id = item.id; S.lines = []; S.plain = ""; S.est = null; S.idx = -1; S.mood = null; applyMoodMotion();
   S.adj = 0; statusToken++; statusSaved = null; armTap(false);
   histRecord(item);
   $("startBtn").hidden = true;
@@ -1442,13 +1442,94 @@ async function loadLyrics(item) {
     renderLines();
   } else if (data && data.plainLyrics) {
     S.plain = data.plainLyrics;
-    $("status").textContent = "Only unsynced lyrics found";
-    $("lyrics").className = "plain";
-    $("lyrics").innerHTML = S.plain.split("\n").map(l => "<p>" + esc(l) + "</p>").join("");
-    $("lyrics").scrollTop = 0;
+    if (S.duration > 30 && paceStart(item.id)) {
+      S.mood = analyzeMood(S.lines);
+      applyMoodMotion();
+      $("status").textContent = paceStatus();
+      renderLines();
+    } else {
+      $("status").textContent = "Only unsynced lyrics found";
+      $("lyrics").className = "plain";
+      $("lyrics").innerHTML = S.plain.split("\n").map(l => "<p>" + esc(l) + "</p>").join("");
+      $("lyrics").scrollTop = 0;
+    }
   } else {
     $("status").textContent = "No lyrics found for this song";
   }
+}
+
+/* ---------- Pacing for unsynced lyrics ----------
+   When a song only has plain lyrics, give each line an estimated time so they still scroll with the song:
+   the words are spread over the song's length (skipping a short intro and outro), longer lines getting more
+   time and blank lines (verse breaks) a short pause. Tap the line being sung and it's locked to that moment;
+   the lines between locked ones are re-spread, and the lines after follow the pace you've set. Locked lines
+   are remembered per song, so it's right the next time it plays. */
+function paceWeight(text) {
+  const syl = (text.toLowerCase().match(/[aeiouy]+/g) || []).length;
+  return Math.max(2, syl) + 1;
+}
+function paceStart(id) {
+  const raw = S.plain.split("\n").map(l => l.trim());
+  const lines = [], w = [];
+  let pause = 0;
+  raw.forEach(t => { if (!t) { pause += 3; return; } lines.push(t); w.push(paceWeight(t) + pause); pause = 0; });
+  if (lines.length < 2) return false;
+  let anchors = [];
+  try { anchors = JSON.parse(LS.getItem("pace:" + id) || "[]").filter(a => a[0] < lines.length); } catch (e) {}
+  S.est = { id: id, w: w, anchors: anchors };
+  S.lines = lines.map(t => ({ t: 0, text: t }));
+  paceTimes();
+  return true;
+}
+// Lay out the times from the weights and the locked lines.
+function paceTimes() {
+  const e = S.est, n = e.w.length, dur = S.duration;
+  const cum = [0]; for (let i = 0; i < n; i++) cum.push(cum[i] + e.w[i]);   // cum[i] = weight before line i starts
+  const intro = Math.max(6, Math.min(25, dur * .08)), outro = Math.max(5, Math.min(20, dur * .07));
+  const a = e.anchors.slice().sort((x, y) => x[0] - y[0]);
+  // Fixed points in (weight, seconds); with no locks, the song's start and end of singing.
+  const pts = [];
+  if (!a.length) { pts.push([cum[0], intro], [cum[n], dur - outro]); }
+  else {
+    a.forEach(x => pts.push([cum[x[0]], x[1]]));
+    if (a.length === 1) {   // one lock: keep the overall pace that fits the rest of the song around it
+      const before = a[0][1] - intro, after = dur - outro - a[0][1];
+      const rateA = cum[a[0][0]] > 0 ? Math.max(.05, before / cum[a[0][0]]) : null;
+      const rateB = cum[n] - cum[a[0][0]] > 0 ? Math.max(.05, after / (cum[n] - cum[a[0][0]])) : null;
+      const rate = rateB || rateA || .4;
+      pts.unshift([cum[0], a[0][1] - cum[a[0][0]] * (rateA || rate)]);
+      pts.push([cum[n], a[0][1] + (cum[n] - cum[a[0][0]]) * rate]);
+    } else {   // two or more: before the first and after the last, carry on at the pace between the nearest locks
+      const r0 = (pts[1][1] - pts[0][1]) / Math.max(1, pts[1][0] - pts[0][0]);
+      const k = pts.length, r1 = (pts[k - 1][1] - pts[k - 2][1]) / Math.max(1, pts[k - 1][0] - pts[k - 2][0]);
+      // Before the first lock: spread from the end of the intro (or, if the lock is earlier than that, keep its pace).
+      if (pts[0][0] > 0) pts.unshift([0, pts[0][1] > intro + 1 ? intro : pts[0][1] - pts[0][0] * Math.max(.05, r0)]);
+      // After the last lock: carry on at your pace, but never past the end of the song.
+      const last = pts[pts.length - 1];
+      if (last[0] < cum[n]) pts.push([cum[n], Math.min(dur - 2, last[1] + (cum[n] - last[0]) * Math.max(.05, r1))]);
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const x = cum[i];
+    let j = 0; while (j < pts.length - 2 && x > pts[j + 1][0]) j++;
+    const p = pts[j], q = pts[j + 1], f = q[0] > p[0] ? (x - p[0]) / (q[0] - p[0]) : 0;
+    S.lines[i].t = Math.max(0, p[1] + (q[1] - p[1]) * f);
+  }
+}
+function paceStatus() {
+  const k = S.est.anchors.length;
+  return k ? "Unsynced lyrics, paced by you (" + k + (k === 1 ? " line" : " lines") + " locked). Tap the line being sung to fine-tune."
+           : "Unsynced lyrics: timing estimated. Tap the line being sung to lock in the pace.";
+}
+// Tie line i to right now in the song.
+function paceAnchor(i) {
+  const e = S.est, t = positionSec();
+  e.anchors = e.anchors.filter(a => a[0] !== i && (a[0] < i ? a[1] < t - .3 : a[1] > t + .3));   // drop locks that now contradict
+  e.anchors.push([i, +t.toFixed(2)]);
+  LS.setItem("pace:" + e.id, JSON.stringify(e.anchors));
+  paceTimes(); S.idx = -2;
+  $("status").textContent = paceStatus();
+  tempStatus("Locked that line to " + fmtTime(t) + ". The lines around it follow the new pace.", 4000);
 }
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -4267,6 +4348,7 @@ $("lyrics").addEventListener("click", e => {
   if (!row) return;
   const line = S.lines[Number(row.getAttribute("data-i"))];
   if (!line) return;
+  if (S.est) { paceAnchor(Number(row.getAttribute("data-i"))); armTap(false); return; }
   S.adj = line.t - (rawSec() + S.offset);    // make the tapped line the current one
   S.idx = -2;
   armTap(false);
@@ -4302,6 +4384,10 @@ function lyrRelease(e, cancelled) {
   const row = e.target.closest ? e.target.closest("p[data-i]") : null;
   const line = row && S.lines[Number(row.getAttribute("data-i"))];
   if (!line || !S.duration || !S.id) return;
+  if (S.est) {   // estimated timing: a tap means "this line is being sung now", not "jump here"
+    row.classList.remove("jump"); void row.offsetWidth; row.classList.add("jump");
+    paceAnchor(Number(row.getAttribute("data-i"))); return;
+  }
   const raw = Math.max(0, line.t - S.offset - (S.adj || 0) + .03);   // song time where this line starts
   row.classList.remove("jump"); void row.offsetWidth; row.classList.add("jump");
   seekTo(Math.min(1, raw / S.duration));
