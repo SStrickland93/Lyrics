@@ -53,6 +53,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **During a game:** a score ticker shows over the lyrics and the map (tap it for the full card). Optionally, each score is read out, like "Touchdown, Falcons! Falcons 14, Lions 10."
 - Choose teams and the live updates setting (Ticker, Ticker + voice, Off) at the bottom of the panel.
 - **How often it checks:** each team every 30 minutes, every 2 minutes when a game is about to start, and every 30 seconds while it's on.
+- **Logos** come from ESPN's image server at radio size (about 5 KB each). They're saved on the device, so they show instantly and still appear in dead zones.
 
 ### Map and navigation
 - **Map:** a Leaflet map with Standard, Dark and **Medieval** styles, the last two drawn with SVG filters. The style button sits next to Re-center.
@@ -68,14 +69,14 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - RainViewer radar loop, refreshed every 2 minutes;
   - NWS alerts;
   - on-map rain, snow, fog and lightning effects.
-- **Tile cache** (`sw.js`): map tiles you've already seen are kept on the device (up to 4,000) for dead zones and less data.
+- **Tile cache** (`sw.js`): map tiles you've already seen are kept on the device (up to 4,000) for dead zones and less data. Sports team logos are kept the same way, in their own small cache (up to 300, re-checked monthly).
 
 ## How it's built
 
 | Piece | What it is |
 |---|---|
 | `index.html` | The whole web app: HTML, CSS and JavaScript in one file, no build step. |
-| `sw.js` | Service worker that caches OpenStreetMap and Esri map tiles only. |
+| `sw.js` | Service worker that caches OpenStreetMap and Esri map tiles and ESPN team logos only; everything else goes straight to the network. |
 | `android/` | The Android wrapper (Java, minSdk 21). `MainActivity` hosts the WebView and the `LyricsNative` JavaScript bridge. `LyricsOverlay` is the strip over other apps, `Voice` is text-to-speech, `Updater` installs new builds, and `LrclibPublisher` shares lyrics. |
 | `.github/workflows/build-apk.yml` | Builds the APK on every push that changes `android/**`. The version code is the run number + 100, and the build is published to the `apk-latest` release. |
 | `Lyrics-Android-Build/` | The original upload kit (an early copy of the page and the Android project with setup steps), kept for reference. The live files are the ones above. |
