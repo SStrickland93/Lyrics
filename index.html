@@ -368,13 +368,15 @@
   @property --hue { syntax: "<number>"; inherits: true; initial-value: 300; }
   @property --gi  { syntax: "<number>"; inherits: true; initial-value: 0.5; }
   #neon { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: -1; pointer-events: none; display: none; overflow: hidden; }
-  body.karaoke { transition: --hue 1.2s ease, --gi 1.2s ease; }
-  body.karaoke #neon { display: block; }
+  /* The colour fade runs on the glow layer only (fading it on <body> restyled the whole page every frame), and in
+     six steps rather than every frame: each step repaints the full-screen glow, which is heavy for a car radio. */
+  body.karaoke #neon { display: block; transition: --hue 1.2s steps(6), --gi 1.2s steps(6); }
   #neon::before {
     content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
     box-shadow: inset 0 0 90px 10px hsl(var(--hue) 100% 55% / calc(.5 + var(--gi) * .4)),
                 inset 0 0 220px 40px hsl(calc(var(--hue) + 60) 100% 50% / calc(.3 + var(--gi) * .3));
     animation: neonPulse var(--pulse, 3.2s) ease-in-out infinite alternate;
+    will-change: opacity;   /* its own GPU layer: the pulse runs on the graphics chip, not the CPU */
   }
   #neon::after {
     content: ""; position: absolute; top: -10%; right: -10%; bottom: -10%; left: -10%;
@@ -383,6 +385,7 @@
       radial-gradient(ellipse at 80% 20%, hsl(calc(var(--hue) + 140) 100% 55% / .32), transparent 55%);
     mix-blend-mode: screen;
     animation: neonDrift var(--drift, 9s) ease-in-out infinite alternate;
+    will-change: transform;
   }
   @keyframes neonPulse { from { opacity: .55; } to { opacity: 1; } }
   @keyframes neonDrift { from { transform: translate(-3%, 2%) scale(1.05); } to { transform: translate(3%, -2%) scale(1.15); } }
@@ -1435,7 +1438,7 @@ function sweepPct(pos) {
   const next = S.lines[S.idx + 1];
   const gap = next ? next.t - a : 5;
   const dur = Math.max(0.6, Math.min(gap * 0.9, 8));
-  return Math.max(0, Math.min(100, Math.round((pos - a) / dur * 100)));
+  return Math.max(0, Math.min(100, Math.round((pos - a) / dur * 50) * 2));   // 2% steps: half the repaints, looks the same
 }
 
 /* ---------- Lyrics ---------- */
@@ -3483,9 +3486,11 @@ setInterval(() => { if (MAP.open) checkAlerts(false); }, 60000);
    the song, its lyrics and the playback position; the app keeps time between updates. */
 const NATIVE = window.LyricsNative || null;
 let nativeSentKey = "";
+// Cheap fingerprint of the line times, so the strip over Google Maps gets new times after a lock or tap-along.
+function linesKey() { let k = 0; for (const l of S.lines) k += l.t < 1e8 ? l.t : 0; return k.toFixed(1); }
 function pushNative() {
   if (!NATIVE) return;
-  const key = (S.id || "") + ":" + S.lines.length;
+  const key = (S.id || "") + ":" + S.lines.length + ":" + linesKey();
   const st = {
     id: S.id || "", title: S.id ? $("title").textContent : "", artist: S.id ? $("artist").textContent : "",
     playing: !!S.playing, pos: S.lines.length ? positionSec() : rawSec(), dur: S.duration || 0
@@ -5101,7 +5106,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · queue jump without blips";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · optimized";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
