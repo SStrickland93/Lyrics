@@ -33,6 +33,11 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - **New picks now** rebuilds it on demand.
   - Spotify stopped giving new apps artists' genres in 2026. Without them, the discovery songs come from searching your favourite artists' names, which brings up artists they work with or who sound like them. If Spotify returns too little, the mix is topped up with liked songs and long-term favourites you haven't played lately.
   - The mix is made as soon as you open Home if there isn't one yet. If it can't be made, the Made for you shelf says why and has a **Try again** button.
+- **Genre mixes:** up to five more daily playlists next to For You, one for each kind of music you play most (for example Country Mix, Hip-Hop Mix, Rock Mix):
+  - Your artists are sorted into styles using their genres from Spotify or, since Spotify no longer gives new apps genres, their community tags from [MusicBrainz](https://musicbrainz.org) (one lookup a second, saved on the device for 30 days).
+  - A style needs at least two of your artists to get a mix. Each mix is about half songs by your artists in that style and half by others in it, rebuilt daily (called "Genre Mix · …" in Spotify).
+  - **New picks now** on a genre mix's page rebuilds all of them.
+- **Keep the music going** (Settings, on by default): when a playlist or album ends, Spotify's autoplay can get stuck repeating the same few songs. Each time the song changes, the app checks what's next; if it's a song you heard in the last 30 minutes, or nothing, it queues a new song you haven't heard lately, picked from artists like the one playing, so the music keeps changing for as long as you drive. If a loop starts anyway (two repeats in a row with Spotify's repeat off), it queues a new song and skips to it. Songs you start yourself in the app are never skipped.
 - **My Liked** (with a filter), **History**, **Top 10**, **Shows** (podcasts), and **Jam QR**, a QR code for your Spotify Jam link.
 
 ### Sports
@@ -97,6 +102,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - RainViewer (radar)
 - NWS (weather alerts)
 - Wikipedia (artist bios)
+- MusicBrainz (artist styles for the genre mixes)
 
 **Settings sync:** your TomTom key is shared between devices through a private "Lyrics App Settings" playlist in your Spotify account. The Jam link uses "Lyrics Jam Link" the same way. These helper playlists are hidden in Home.
 
