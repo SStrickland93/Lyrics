@@ -3561,9 +3561,10 @@ async function refreshQueue() {
   }
 }
 
-/* Tap a song in Next up to play it now. Skipping forward to it (rather than starting it on its own) keeps
-   the rest of your queue and the playlist or album you were playing; the songs skipped over just get passed.
-   If Spotify ends up somewhere else (shuffle can reorder things), it plays the tapped song directly. */
+/* Tap a song in Next up to play it now, without playing the songs before it.
+   If you're playing a playlist, album or Liked Songs, Spotify is asked to carry on from that song inside it,
+   so the rest of the playlist follows as normal. Otherwise (or if that doesn't land on the right song) the app
+   skips forward with the sound muted, and if that ends somewhere else it plays the tapped song directly. */
 let queueBusy = false;
 async function queueJump(row) {
   if (queueBusy) return;
@@ -3573,22 +3574,41 @@ async function queueJump(row) {
   queueBusy = true;
   $("queueList").querySelectorAll("button.qrow").forEach(b => { b.disabled = true; });
   row.classList.add("busy");
-  tempStatus("Starting \u201c" + name + "\u201d…", 4000);
+  tempStatus("Starting “" + name + "”…", 4000);
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  try {
-    let ok = true;
-    for (let i = 0; i < n && ok; i++) {
-      const r = await api("POST", "/me/player/next");
-      ok = !!(r && r.ok);
-      if (!ok && r) { await actionError(r); return; }
-      if (i < n - 1) await wait(350);                  // let Spotify move on before the next skip
-    }
-    if (!ok) return;
-    await wait(900);
+  const nowId = async () => {
     const c = await api("GET", "/me/player/currently-playing");
-    let now = null;
-    if (c && c.ok && c.status !== 204) { try { now = ((await c.json()).item || {}).id; } catch (e) {} }
-    if (id && now && now !== id) {                       // landed on a different song: play the tapped one itself
+    if (!c || !c.ok || c.status === 204) return null;
+    try { return ((await c.json()).item || {}).id || null; } catch (e) { return null; }
+  };
+  let restoreVol = null;
+  try {
+    let ctx = null, dev = null;
+    const st = await api("GET", "/me/player");
+    if (st && st.ok && st.status !== 204) { try { const j = await st.json(); ctx = j.context; dev = j.device; } catch (e) {} }
+    let landed = false, triedCtx = false;
+    // 1. Straight to the song inside the playlist / album you're playing: nothing in between plays.
+    if (n > 1 && ctx && ctx.uri && /^spotify:(album|playlist|user:[^:]+:collection|collection)/.test(ctx.uri)) {
+      triedCtx = true;
+      const r = await api("PUT", "/me/player/play", null, { context_uri: ctx.uri, offset: { uri: uri } });
+      if (r && r.ok) { await wait(900); landed = !id || (await nowId()) === id; }
+    }
+    // 2. Next song in line, or nothing else worked yet: skip forward (muted, so you don't hear the songs passed over).
+    if (!landed && !triedCtx) {
+      if (n > 1 && dev && dev.supports_volume !== false && typeof dev.volume_percent === "number" && dev.volume_percent > 0) {
+        const m = await api("PUT", "/me/player/volume", { volume_percent: 0 });
+        if (m && m.ok) restoreVol = dev.volume_percent;
+      }
+      for (let i = 0; i < n; i++) {
+        const r = await api("POST", "/me/player/next");
+        if (!r || !r.ok) { if (r) await actionError(r); return; }
+        if (i < n - 1) await wait(300);                  // let Spotify move on before the next skip
+      }
+      await wait(800);
+      landed = !id || (await nowId()) === id;
+    }
+    // 3. Somewhere else (shuffle, or a song you queued by hand): play the tapped song itself.
+    if (!landed) {
       const p = await api("PUT", "/me/player/play", null, { uris: [uri] });
       if (p && !p.ok) await actionError(p);
     }
@@ -3596,6 +3616,7 @@ async function queueJump(row) {
     setTimeout(() => { if (queueOpen) refreshQueue(); }, 1500);
   } catch (e) { flash("No connection. Couldn't start that song."); }
   finally {
+    if (restoreVol !== null) { await wait(400); api("PUT", "/me/player/volume", { volume_percent: restoreVol }).catch(() => {}); }
     queueBusy = false;
     $("queueList").querySelectorAll("button.qrow").forEach(b => { b.disabled = false; b.classList.remove("busy"); });
   }
@@ -5080,7 +5101,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · tap a queued song to play it";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · queue jump without blips";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
