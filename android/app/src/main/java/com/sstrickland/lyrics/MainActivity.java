@@ -267,6 +267,19 @@ public class MainActivity extends Activity implements Updater.Callback {
             } });
         }
 
+        /** "Share to LRCLIB": publishes the lyrics you added for a song. Reports back to lyricsPublishResult(state, message). */
+        @JavascriptInterface
+        public void publishLyrics(final String json) {
+            String ua = "LyricsApp/" + Updater.installedVersion(MainActivity.this) + " (https://github.com/SStrickland93/Lyrics)";
+            LrclibPublisher.publish(json, ua, new LrclibPublisher.Report() {
+                @Override public void status(final String state, final String message) {
+                    handler.post(new Runnable() { @Override public void run() {
+                        runJs("window.lyricsPublishResult&&lyricsPublishResult(" + JSONObject.quote(state) + "," + JSONObject.quote(message) + ")");
+                    } });
+                }
+            });
+        }
+
         @JavascriptInterface
         public void stopSpeaking() {
             handler.post(new Runnable() { @Override public void run() { if (voice != null) voice.stop(); } });
