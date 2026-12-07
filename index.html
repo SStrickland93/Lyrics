@@ -244,6 +244,9 @@
   #lyrics p.d2 { opacity: 0.45; filter: blur(1px); }
   #lyrics p.d3 { opacity: 0.32; filter: blur(2px); }
   #lyrics p.current { opacity: 1; }
+  #lyrics p.jump { animation: lyricJump .5s ease-out; }
+  @keyframes lyricJump { 0% { transform: scale(1); } 35% { transform: scale(1.06); text-shadow: 0 0 24px rgba(255,255,255,.55), 0 2px 20px rgba(0,0,0,.7); } 100% { transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { #lyrics p.jump { animation: none; } }
   #lyrics.arming p { cursor: pointer; outline: 1px dashed rgba(255,255,255,.3); outline-offset: 4px; border-radius: 8px; }
   #lyrics.plain p { opacity: 0.85; font-size: 1.3rem; font-weight: 500; margin-bottom: 0.4em; }
 
@@ -1571,8 +1574,9 @@ function frame() {
         ps[i].className = i === idx ? "current" : d === 1 ? "d1" : d === 2 ? "d2" : d === 3 ? "d3" : "";
       }
       const el = idx >= 0 ? ps[idx] : null;
-      if (!el) $("lyrics").scrollTop = 0;
-      if (el) {
+      if (performance.now() < LYR.holdUntil) { /* you're scrolling through the lyrics: don't pull them back yet */ }
+      else if (!el) $("lyrics").scrollTop = 0;
+      else {
         const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
         el.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
       }
@@ -4268,6 +4272,43 @@ $("lyrics").addEventListener("click", e => {
   armTap(false);
   tempStatus("Synced to that line. Use Earlier or Later to fine-tune.", 4000);
 });
+
+/* Tap a timed lyric line to jump the song to the start of that line (the first line = from the top).
+   Holding, dragging or scrolling never jumps: only a quick tap that stays put counts. While you scroll,
+   the lyrics stop following the song, and they glide back to the current line a few seconds after you let go. */
+const LYR = { down: null, scrolled: false, holdUntil: 0 };
+const lyr = $("lyrics");
+lyr.addEventListener("pointerdown", e => {
+  LYR.down = { x: e.clientX, y: e.clientY, t: performance.now(), top: lyr.scrollTop }; LYR.scrolled = false;
+  LYR.holdUntil = performance.now() + 60000;              // finger down: hold still until it's lifted
+});
+lyr.addEventListener("scroll", () => {
+  if (LYR.down) LYR.scrolled = true;
+}, { passive: true });
+function lyrResume(ms) {   // follow the song again after a pause, re-centring on the current line
+  LYR.holdUntil = performance.now() + ms;
+  clearTimeout(LYR.timer);
+  LYR.timer = setTimeout(() => { if (!LYR.down && performance.now() >= LYR.holdUntil) S.idx = -2; }, ms + 50);
+}
+lyr.addEventListener("wheel", () => lyrResume(4000), { passive: true });
+function lyrRelease(e, cancelled) {
+  const d = LYR.down; LYR.down = null;
+  if (!d) return;
+  const moved = cancelled || LYR.scrolled || Math.abs(e.clientX - d.x) > 12 || Math.abs(e.clientY - d.y) > 12 || Math.abs(lyr.scrollTop - d.top) > 4;
+  const held = performance.now() - d.t > 450;
+  if (moved || held) { lyrResume(4000); return; }   // a scroll or a hold: never jump
+  lyrResume(0);
+  if (tapUntil && performance.now() < tapUntil) return;   // "Tap a line…" sync mode handles this tap instead
+  const row = e.target.closest ? e.target.closest("p[data-i]") : null;
+  const line = row && S.lines[Number(row.getAttribute("data-i"))];
+  if (!line || !S.duration || !S.id) return;
+  const raw = Math.max(0, line.t - S.offset - (S.adj || 0) + .03);   // song time where this line starts
+  row.classList.remove("jump"); void row.offsetWidth; row.classList.add("jump");
+  seekTo(Math.min(1, raw / S.duration));
+}
+lyr.addEventListener("pointerup", e => lyrRelease(e, false));
+lyr.addEventListener("pointercancel", e => lyrRelease(e, true));   // the browser took over for scrolling
+lyr.addEventListener("contextmenu", e => { if (LYR.down) e.preventDefault(); });   // long-press: no menu, no jump
 
 /* ---------- Controls ---------- */
 
