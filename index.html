@@ -4430,17 +4430,16 @@ const SP_LEAGUES = [
   { sport: "football", league: "nfl", lg: "NFL" }, { sport: "baseball", league: "mlb", lg: "MLB" },
   { sport: "basketball", league: "nba", lg: "NBA" }, { sport: "basketball", league: "wnba", lg: "WNBA" },
   { sport: "hockey", league: "nhl", lg: "NHL" }, { sport: "soccer", league: "usa.1", lg: "MLS" },
-  { sport: "football", league: "college-football", lg: "College football" },
-  { sport: "basketball", league: "mens-college-basketball", lg: "Men's college basketball" },
-  { sport: "basketball", league: "womens-college-basketball", lg: "Women's college basketball" },
-  { sport: "baseball", league: "college-baseball", lg: "College baseball" }
+  { sport: "football", league: "college-football", lg: "College football", groups: ["80", "81"] },              // FBS and FCS
+  { sport: "basketball", league: "mens-college-basketball", lg: "Men's college basketball", groups: ["50"] },      // all of Division I
+  { sport: "basketball", league: "womens-college-basketball", lg: "Women's college basketball", groups: ["50"] }
 ];
 const SP_ADD = { lg: null, teams: null, q: "" };
 function spAlerts() { return LS.getItem("spAlerts") || "ticker"; }     // off | ticker | voice
 // ESPN data. Some head units' browsers can't reach ESPN ("Failed to fetch") while the app itself can, so if the
 // browser's request fails the Android app fetches it instead, and keeps doing so for the rest of the session.
 async function espnGet(path, q) {
-  const url = SP_API + path + (q ? "?" + new URLSearchParams(q) : "");
+  const url = (path[0] === "/" ? "https://site.api.espn.com" + path : SP_API + path) + (q ? "?" + new URLSearchParams(q) : "");
   const nat = window.LyricsNative && window.LyricsNative.fetchText ? window.LyricsNative : null;
   if (!SP.viaApp || !nat) {
     try {
@@ -4486,19 +4485,28 @@ async function spLoad(t, force) {
   const soon = ev && state === "pre" && start - now < 30 * 60000 && now - start < 6 * 3600000;
   const every = state === "in" ? 0 : soon ? 2 * 60000 : 30 * 60000;
   if (!force && d.at && now - d.at < every && state !== "in") return d;
-  let team;
-  try { team = (await espnGet(base + "teams/" + t.id)).team; }
+  // The team's schedule (regular season and postseason): ESPN lets web pages read it, unlike the team page,
+  // and it has the team's name, colours, logo, record and standing plus every game.
+  const sched = q => espnGet(base + "teams/" + t.id + "/schedule", q);
+  let reg, post;
+  try { [reg, post] = await Promise.all([sched(), sched({ seasontype: "3" }).catch(() => null)]); }
   catch (e) {                                   // one more try: the radio's connection can drop for a moment
     await new Promise(r => setTimeout(r, 1500));
-    try { team = (await espnGet(base + "teams/" + t.id)).team; }
+    try { [reg, post] = await Promise.all([sched(), sched({ seasontype: "3" }).catch(() => null)]); }
     catch (e2) { d.err = e2.name === "AbortError" ? "timed out" : (e2.message || "no connection"); d.errAt = now; throw e2; }
   }
+  const team = reg.team || (post && post.team) || {};
   d.err = "";
-  d.at = now; d.name = team.displayName; d.abbr = team.abbreviation; d.color = "#" + (team.color || "3a4856");
-  d.logo = spLogo(team); d.record = team.record && team.record.items && team.record.items[0] && team.record.items[0].summary || "";
-  d.standing = team.standingSummary || "";
-  const e = team.nextEvent && team.nextEvent[0];
-  d.ev = e ? spEvent(e, t.id) : null;
+  d.at = now; d.name = team.displayName || t.label; d.abbr = team.abbreviation || ""; d.color = "#" + (team.color || "3a4856");
+  d.logo = spLogo(team); d.record = team.recordSummary || ""; d.standing = team.standingSummary || "";
+  const seen = {}, games = (reg.events || []).concat((post && post.events) || [])
+    .filter(x => x && x.id && x.competitions && x.competitions[0] && !seen[x.id] && (seen[x.id] = 1))
+    .map(x => spEvent(x, t.id)).sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+  const live = games.find(g => g.state === "in");
+  const next = games.find(g => g.state === "pre" && Date.parse(g.date) > now - 6 * 3600000);
+  const done = games.filter(g => g.state === "post");
+  d.ev = live || next || done[done.length - 1] || null;
+  d.last = d.ev && d.ev.state === "pre" ? done[done.length - 1] || null : null;
   spDraw();                                     // show the card now; the extras fill in below
   const extras = [];
   // Live (and just finished): the league scoreboard has the score as it happens, the down & distance / count,
@@ -4511,15 +4519,6 @@ async function spLoad(t, force) {
       const sb = await espnGet(base + "scoreboard", q);
       const hit = (sb.events || []).find(x => x.id === d.ev.id);
       if (hit) d.ev = spEvent(hit, t.id);
-    } catch (err) {}
-  })());
-  // The last result, when the next game hasn't been played yet (schedule checked hourly).
-  if (d.ev && d.ev.state !== "pre") d.last = null;
-  else if (!d.lastAt || now - d.lastAt > 3600000 || force) extras.push((async () => {
-    try {
-      const sc = await espnGet(base + "teams/" + t.id + "/schedule");
-      const done = (sc.events || []).filter(x => x.competitions && x.competitions[0] && x.competitions[0].status && x.competitions[0].status.type.state === "post");
-      d.last = done.length ? spEvent(done[done.length - 1], t.id) : null; d.lastAt = now;
     } catch (err) {}
   })());
   // Headlines: ESPN's team news, the ones that actually mention the team first.
@@ -4670,9 +4669,14 @@ async function spFound() {
   if (!SP_ADD.teams) {
     box.innerHTML = '<div class="spLast">Loading teams…</div>';
     try {
-      const j = await espnGet(L.sport + "/" + L.league + "/teams", { limit: "1000" });
-      SP_ADD.teams = ((((j.sports || [])[0] || {}).leagues || [])[0] || {}).teams.map(x => x.team).filter(t => t && t.id)
-        .map(t => ({ id: t.id, name: t.displayName, loc: t.location || "", nick: t.name || "", abbr: t.abbreviation || "" }));
+      // ESPN's standings list every team and (unlike its team list) can be read by a web page.
+      const found = {};
+      const walk = x => { ((x.standings || {}).entries || []).forEach(e => { const t = e.team; if (t && t.id) found[t.id] = t; }); (x.children || []).forEach(walk); };
+      const pages = await Promise.all((L.groups || [null]).map(g => espnGet("/apis/v2/sports/" + L.sport + "/" + L.league + "/standings", g ? { group: g } : null).catch(() => null)));
+      pages.forEach(j => j && walk(j));
+      if (!Object.keys(found).length) throw new Error("no teams");
+      SP_ADD.teams = Object.values(found).map(t => ({ id: t.id, name: t.displayName, loc: t.location || "", nick: t.name || "", abbr: t.abbreviation || "" }))
+        .sort((a, b) => a.name.localeCompare(b.name));
     } catch (e) { if ($("spFound")) $("spFound").innerHTML = '<div class="spLast">Couldn\'t load the teams from ESPN. Tap the league again to retry.</div>'; return; }
   }
   const q = SP_ADD.q.trim().toLowerCase(), have = spOn();
@@ -5753,7 +5757,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · ESPN through the app";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · ESPN fixed";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
