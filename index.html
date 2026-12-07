@@ -1540,8 +1540,8 @@ function paceAnchor(i) {
   e.anchors.push([i, +t.toFixed(2)]);
   LS.setItem("pace:" + e.id, JSON.stringify(e.anchors));
   paceTimes(); S.idx = -2;
-  $("status").textContent = paceStatus();
   tempStatus("Locked that line to " + fmtTime(t) + ". The lines around it follow the new pace.", 4000);
+  statusSaved = paceStatus();   // what the status line goes back to afterwards
 }
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -1670,7 +1670,11 @@ function frame() {
       if (performance.now() < LYR.holdUntil) { /* you're scrolling through the lyrics: don't pull them back yet */ }
       else if (!el) $("lyrics").scrollTop = 0;
       else {
-        const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        // Glide to the next line; but if it's far away (after a resync, a jump or a scroll), go there at once
+        // instead of racing through the lyrics.
+        const box = $("lyrics"), br = box.getBoundingClientRect(), er = el.getBoundingClientRect();
+        const far = Math.abs(er.top + er.height / 2 - (br.top + br.height / 2)) > br.height * 1.2;
+        const calm = far || matchMedia("(prefers-reduced-motion: reduce)").matches;
         el.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
       }
     }
@@ -4472,28 +4476,38 @@ $("lyrics").addEventListener("click", e => {
    the lyrics stop following the song, and they glide back to the current line a few seconds after you let go. */
 const LYR = { down: null, scrolled: false, holdUntil: 0 };
 const lyr = $("lyrics");
-lyr.addEventListener("pointerdown", e => {
-  LYR.down = { x: e.clientX, y: e.clientY, t: performance.now(), top: lyr.scrollTop }; LYR.scrolled = false;
-  LYR.holdUntil = performance.now() + 60000;              // finger down: hold still until it's lifted
-});
-lyr.addEventListener("scroll", () => {
-  if (LYR.down) LYR.scrolled = true;
-}, { passive: true });
-function lyrResume(ms) {   // follow the song again after a pause, re-centring on the current line
+// Pause following the song for a while (re-centring on the current line when it's over).
+// Never long: some car radios don't report when a finger lifts, so nothing waits on that.
+function lyrResume(ms) {
   LYR.holdUntil = performance.now() + ms;
   clearTimeout(LYR.timer);
-  LYR.timer = setTimeout(() => { if (!LYR.down && performance.now() >= LYR.holdUntil) S.idx = -2; }, ms + 50);
+  LYR.timer = setTimeout(() => { if (performance.now() >= LYR.holdUntil) S.idx = -2; }, ms + 50);
 }
+lyr.addEventListener("pointerdown", e => {
+  LYR.down = { x: e.clientX, y: e.clientY, t: performance.now(), top: lyr.scrollTop }; LYR.scrolled = false;
+  lyrResume(800);                                        // a touch: hold briefly, in case it becomes a scroll
+});
+function lyrMoved(x, y) {
+  const d = LYR.down;
+  if (d && (Math.abs(x - d.x) > 12 || Math.abs(y - d.y) > 12)) { LYR.scrolled = true; lyrResume(4000); }
+}
+lyr.addEventListener("pointermove", e => lyrMoved(e.clientX, e.clientY), { passive: true });
+lyr.addEventListener("touchmove", e => { const t = e.touches[0]; if (t) lyrMoved(t.clientX, t.clientY); }, { passive: true });
+// Scrolling with your finger pauses following for 4 seconds (the app's own glides don't count).
+lyr.addEventListener("scroll", () => { if (LYR.down) { LYR.scrolled = true; lyrResume(4000); } }, { passive: true });
 lyr.addEventListener("wheel", () => lyrResume(4000), { passive: true });
 function lyrRelease(e, cancelled) {
   const d = LYR.down; LYR.down = null;
-  if (!d) return;
-  const moved = cancelled || LYR.scrolled || Math.abs(e.clientX - d.x) > 12 || Math.abs(e.clientY - d.y) > 12 || Math.abs(lyr.scrollTop - d.top) > 4;
+  if (!d || performance.now() - d.t > 5000) return;      // stale (a lift the radio never reported)
+  const x = e && e.clientX !== undefined ? e.clientX : (e && e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : d.x);
+  const y = e && e.clientY !== undefined ? e.clientY : (e && e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : d.y);
+  const moved = cancelled || LYR.scrolled || Math.abs(x - d.x) > 12 || Math.abs(y - d.y) > 12 || Math.abs(lyr.scrollTop - d.top) > 4;
   const held = performance.now() - d.t > 450;
   if (moved || held) { lyrResume(4000); return; }   // a scroll or a hold: never jump
   lyrResume(0);
   if (tapUntil && performance.now() < tapUntil) return;   // "Tap a line…" sync mode handles this tap instead
-  const row = e.target.closest ? e.target.closest("p[data-i]") : null;
+  const target = document.elementFromPoint(x, y) || (e && e.target);
+  const row = target && target.closest ? target.closest("#lyrics p[data-i]") : null;
   const line = row && S.lines[Number(row.getAttribute("data-i"))];
   if (!line || !S.duration || !S.id) return;
   if (S.est) {   // estimated timing: a tap means "this line is being sung now", not "jump here"
@@ -4506,6 +4520,8 @@ function lyrRelease(e, cancelled) {
 }
 lyr.addEventListener("pointerup", e => lyrRelease(e, false));
 lyr.addEventListener("pointercancel", e => lyrRelease(e, true));   // the browser took over for scrolling
+lyr.addEventListener("touchend", e => { if (LYR.down) lyrRelease(e, false); });   // backups, for radios that skip pointer events
+lyr.addEventListener("touchcancel", e => { if (LYR.down) lyrRelease(e, true); });
 lyr.addEventListener("contextmenu", e => { if (LYR.down) e.preventDefault(); });   // long-press: no menu, no jump
 
 /* ---------- Controls ---------- */
