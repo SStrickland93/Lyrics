@@ -4525,7 +4525,7 @@ function homePageOpen(uri, push) {
   if (push !== false) homeStack.push(uri);
   $("homeBody").scrollTop = 0;
   const kind = String(uri).split(":")[1];
-  if (kind === "album") homeAlbumPage(uri); else if (kind === "artist") homeArtistPage(uri);
+  if (kind === "album") homeAlbumPage(uri); else if (kind === "artist") homeArtistPage(uri); else if (kind === "playlist") homePlaylistPage(uri);
 }
 function homeBack() {
   homeStack.pop();
@@ -4582,6 +4582,60 @@ async function homeAlbumPage(uri) {
       subHtml: artistLinks + ' <span class="dot">·</span> ' + tracks.length + (tracks.length === 1 ? " song" : " songs") + ", " + Math.round(total / 60000) + " min" }) +
       '<div class="dList">' + tracks.map((t, i) => trackRow(t, i, {})).join("") + "</div>" +
       (a.label ? '<div class="dFoot">' + esc(a.label) + "</div>" : "");
+  } catch (e) { if (seq === homePageSeq) homePageError(e); }
+}
+
+// A playlist's songs: tap one to play the playlist from that song (the rest follow, in order or shuffled as you have it).
+// Spotify reads them to apps in pages, so long playlists load a page at a time (up to 1,000 songs).
+// Spotify doesn't let apps like this one list some playlists (mainly ones Spotify itself makes): those still play.
+async function homePlaylistPage(uri) {
+  const seq = ++homePageSeq;
+  homeLoadingPage();
+  try {
+    const id = encodeURIComponent(idOf(uri));
+    const pl = await homeFetch("/playlists/" + id, { fields: "name,uri,images,owner(display_name),description,tracks(total),items(total)" })
+      .catch(() => ({ uri: uri, name: "Playlist" }));
+    let items = [], blocked = false;
+    const key = "pl:" + uri;
+    const cached = homePageCache[key];
+    if (cached && Date.now() - cached.t < 10 * 60 * 1000) items = cached.v;
+    else {
+      // Newer accounts read playlist songs from /items, older ones from /tracks: try one, then the other.
+      let path = "/playlists/" + id + "/items", limit = 50;
+      const page = async off => {
+        try { return await homeGet(path, { limit: String(limit), offset: String(off), market: "from_token" }); }
+        catch (e) {
+          if (off === 0 && path.endsWith("/items")) { path = "/playlists/" + id + "/tracks"; return homeGet(path, { limit: String(limit), offset: "0", market: "from_token" }); }
+          throw e;
+        }
+      };
+      let j = null;
+      try { j = await page(0); }
+      catch (e) { try { limit = 10; j = await page(0); } catch (e2) { blocked = true; } }   // some apps may only read 10 at a time
+      while (j && seq === homePageSeq) {
+        items = items.concat(j.items || []);
+        if (!j.next || items.length >= 1000 || !(j.items || []).length) break;
+        j = await page(items.length).catch(() => null);
+      }
+      if (!blocked) homePageCache[key] = { t: Date.now(), v: items };
+    }
+    if (seq !== homePageSeq) return;
+    const tracks = items.map(x => x && (x.item || x.track)).filter(t => t && t.uri && /^spotify:(track|episode):/.test(t.uri)).map(t => ({
+      id: t.id, uri: t.uri, name: t.name, ms: t.duration_ms, explicit: t.explicit,
+      img: homeImg((t.album && t.album.images) || t.images, 60),
+      sub: t.artists ? t.artists.map(a => a.name).join(", ") : (t.show ? t.show.name : "")
+    }));
+    homePage = { context: pl.uri || uri, tracks: tracks };
+    const total = tracks.reduce((x, t) => x + (t.ms || 0), 0);
+    const owner = pl.owner && pl.owner.display_name ? "By " + esc(pl.owner.display_name) + (tracks.length ? ' <span class="dot">·</span> ' : "") : "";
+    const desc = (pl.description || "").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"');
+    let h = heroHtml({ img: homeImg(pl.images, 300), kicker: "Playlist", title: pl.name || "Playlist",
+      subHtml: owner + (tracks.length ? tracks.length + (tracks.length === 1 ? " song" : " songs") + ", " + Math.round(total / 60000) + " min" : "") });
+    if (desc) h += '<div class="dFoot">' + esc(desc) + "</div>";
+    h += tracks.length ? '<div class="dList">' + tracks.map((t, i) => trackRow(t, i, { img: true })).join("") + "</div>"
+      : '<div class="resMsg">' + (blocked ? "Spotify doesn't let apps like this one list the songs in this playlist (it does this for most playlists Spotify makes). Tap Play to start it."
+        : "This playlist is empty.") + "</div>";
+    $("homeBody").innerHTML = h;
   } catch (e) { if (seq === homePageSeq) homePageError(e); }
 }
 
@@ -4706,8 +4760,8 @@ $("homeBody").addEventListener("click", e => {
   if (!t) return;
   if (t.getAttribute("data-kind") === "liked") { homePlayLiked(); return; }
   const uri = t.getAttribute("data-uri");
-  if (/^spotify:(album|artist):/.test(uri)) homePageOpen(uri);     // open its page
-  else homePlay({ context_uri: uri });                                // playlists play straight away
+  if (/^spotify:(album|artist|playlist):/.test(uri)) homePageOpen(uri);   // open its page: its songs, Play and Shuffle
+  else homePlay({ context_uri: uri });
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && homeOpen) { if (homeStack.length) homeBack(); else setHome(false); } });
 
@@ -5106,7 +5160,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · optimized";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · playlist songs";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
