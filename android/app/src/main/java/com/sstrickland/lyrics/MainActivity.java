@@ -280,6 +280,20 @@ public class MainActivity extends Activity implements Updater.Callback {
             });
         }
 
+        /** Fetch for the page when its own request fails (allowed hosts only). Answers lyricsFetchResult(id, status, body, error). */
+        @JavascriptInterface
+        public void fetchText(final String id, final String url) {
+            String ua = "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + ") LyricsApp/" + Updater.installedVersion(MainActivity.this);
+            WebFetch.get(url, ua, new WebFetch.Done() {
+                @Override public void result(final int status, final String body, final String error) {
+                    handler.post(new Runnable() { @Override public void run() {
+                        runJs("window.lyricsFetchResult&&lyricsFetchResult(" + JSONObject.quote(id) + "," + status + "," +
+                              JSONObject.quote(body) + "," + (error == null ? "null" : JSONObject.quote(error)) + ")");
+                    } });
+                }
+            });
+        }
+
         @JavascriptInterface
         public void stopSpeaking() {
             handler.post(new Runnable() { @Override public void run() { if (voice != null) voice.stop(); } });

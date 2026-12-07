@@ -54,6 +54,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **Your teams can be changed** at the bottom of the panel: remove any, or **Add a team**. Pick a league (NFL, MLB, NBA, WNBA, NHL, MLS, college football, men's or women's college basketball, college baseball), type a few letters and tap Add. The list is kept on the device.
 - The live updates setting (Ticker, Ticker + voice, Off) is there too.
 - Cards appear one by one as they load (three teams at a time, retrying once). A team that still can't load says why.
+- **If the radio's browser can't reach ESPN** ("Failed to fetch"), the Android app fetches the data instead (`WebFetch.java`, allowed for `site.api.espn.com` only) for the rest of the session.
 - **How often it checks:** each team every 30 minutes, every 2 minutes when a game is about to start, and every 30 seconds while it's on.
 - **Logos** come from ESPN's image server at radio size (about 5 KB each). They're saved on the device, so they show instantly and still appear in dead zones.
 
@@ -79,7 +80,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 |---|---|
 | `index.html` | The whole web app: HTML, CSS and JavaScript in one file, no build step. |
 | `sw.js` | Service worker that caches OpenStreetMap and Esri map tiles and ESPN team logos only; everything else goes straight to the network. |
-| `android/` | The Android wrapper (Java, minSdk 21). `MainActivity` hosts the WebView and the `LyricsNative` JavaScript bridge. `LyricsOverlay` is the strip over other apps, `Voice` is text-to-speech, `Updater` installs new builds, and `LrclibPublisher` shares lyrics. |
+| `android/` | The Android wrapper (Java, minSdk 21). `MainActivity` hosts the WebView and the `LyricsNative` JavaScript bridge. `LyricsOverlay` is the strip over other apps, `Voice` is text-to-speech, `Updater` installs new builds, `LrclibPublisher` shares lyrics, and `WebFetch` fetches ESPN data when the browser can't. |
 | `.github/workflows/build-apk.yml` | Builds the APK on every push that changes `android/**`. The version code is the run number + 100, and the build is published to the `apk-latest` release. |
 | `Lyrics-Android-Build/` | The original upload kit (an early copy of the page and the Android project with setup steps), kept for reference. The live files are the ones above. |
 

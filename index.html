@@ -4437,11 +4437,39 @@ const SP_LEAGUES = [
 ];
 const SP_ADD = { lg: null, teams: null, q: "" };
 function spAlerts() { return LS.getItem("spAlerts") || "ticker"; }     // off | ticker | voice
+// ESPN data. Some head units' browsers can't reach ESPN ("Failed to fetch") while the app itself can, so if the
+// browser's request fails the Android app fetches it instead, and keeps doing so for the rest of the session.
 async function espnGet(path, q) {
-  const r = await fetchT(SP_API + path + (q ? "?" + new URLSearchParams(q) : ""), null, 15000);
-  if (!r.ok) throw new Error("ESPN " + r.status);
-  return r.json();
+  const url = SP_API + path + (q ? "?" + new URLSearchParams(q) : "");
+  const nat = window.LyricsNative && window.LyricsNative.fetchText ? window.LyricsNative : null;
+  if (!SP.viaApp || !nat) {
+    try {
+      const r = await fetchT(url, null, 15000);
+      if (!r.ok) throw new Error("ESPN " + r.status);
+      return await r.json();
+    } catch (e) {
+      if (!nat || /^ESPN \d/.test(e.message || "")) throw e;     // ESPN answered with an error: the app would get the same
+      SP.viaApp = true;
+    }
+  }
+  return espnViaApp(nat, url);
 }
+let espnSeq = 0;
+const espnWait = {};
+function espnViaApp(nat, url) {
+  return new Promise((resolve, reject) => {
+    const id = "e" + (++espnSeq);
+    const timer = setTimeout(() => { delete espnWait[id]; reject(new Error("timed out")); }, 30000);
+    espnWait[id] = (status, body, error) => {
+      clearTimeout(timer); delete espnWait[id];
+      if (error) return reject(new Error("app: " + error));
+      if (status < 200 || status >= 300) return reject(new Error("ESPN " + status + " (via app)"));
+      try { resolve(JSON.parse(body)); } catch (e) { reject(new Error("ESPN sent something that isn't data (via app)")); }
+    };
+    try { nat.fetchText(id, url); } catch (e) { clearTimeout(timer); delete espnWait[id]; reject(e); }
+  });
+}
+window.lyricsFetchResult = (id, status, body, error) => { const f = espnWait[id]; if (f) f(status, body, error); };
 const spEtDay = iso => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)).replace(/-/g, "");
 // Logos at radio size from ESPN's image resizer (about 5 KB instead of 50 KB); the app keeps them on the device (sw.js).
 const spLogo = t => {
@@ -4607,7 +4635,9 @@ function spRenderCards() {
   const failed = teams.map(t => SP.data[t.k]).filter(d => d && !d.at && d.err);
   let h = list.map(spCard).join("");
   h += failed.map(d => '<div class="spCard"><div class="spTop"><div><b>' + esc(d.t.label) + "</b><small>" + esc(d.t.lg) +
-    "</small></div></div><div class=\"spStat\">Couldn't load from ESPN (" + esc(d.err) + "). Tap Refresh to try again.</div></div>").join("");
+    "</small></div></div><div class=\"spStat\">Couldn't load from ESPN (" + esc(d.err) + ")." +
+    (/Failed to fetch|NetworkError|Load failed/i.test(d.err) && !(window.LyricsNative && window.LyricsNative.fetchText)
+      ? " The app's next update fetches this itself: Settings, then Update now." : " Tap Refresh to try again.") + "</div></div>").join("");
   if (!h) h = '<div class="resMsg">' + (!teams.length ? "Add a team below." : "Loading scores…") + "</div>";
   else if (SP.busy && list.length + failed.length < teams.length) h += '<div class="resMsg">Loading more…</div>';
   box.innerHTML = h;
@@ -5723,7 +5753,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · sports fix + add teams";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · ESPN through the app";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
