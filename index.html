@@ -577,6 +577,16 @@
      The street map itself is re-coloured with filters; a paper texture sits over it (multiplied, so roads and
      the route look inked onto it); markers, route and panels are restyled. ---------- */
   .routeLine { transition: stroke .3s; }
+  /* Performance mode (highway speeds, or always): drop the costly effects so the map keeps up with the car.
+     Same style, cheaper filters: no paper overlay, weather animation, torch flicker or glowing route. */
+  body.perf #wxFx, body.perf #mapCanvas::after { display: none !important; }
+  body.perf .meDot::before { animation: none !important; }
+  body.perf #mapView .routeLine { filter: none !important; }
+  body.perf[data-mapstyle="medieval"] #mapView .darkTiles { filter: sepia(.6) saturate(.85) contrast(.92) brightness(1.02) !important; }
+  body.perf[data-mapstyle="dark"] #mapView .darkTiles { filter: invert(1) sepia(.65) hue-rotate(-18deg) saturate(1.3) brightness(.5) contrast(1.15) !important; }
+  #perfBadge { position: absolute; left: 12px; bottom: 56px; z-index: 500; padding: 4px 10px; border-radius: 12px; font-size: .75rem;
+               background: rgba(14,21,28,.85); color: #8fd3ff; pointer-events: none; }
+  #perfBadge[hidden] { display: none; }
   #mapView .leaflet-tile-container img.leaflet-tile { width: 256.5px !important; height: 256.5px !important; }   /* no hairline gaps between tiles */
   #compass { display: none; position: absolute; right: 14px; bottom: 236px; z-index: 499; width: 72px; height: 72px; opacity: .85; pointer-events: none; }
   #compass text { font: 900 15px Cinzel, Georgia, serif; }
@@ -948,6 +958,7 @@
       <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
     <div class="setRow"><span class="lbl">Map style</span><button id="mapStyleBtn">Standard</button></div>
     <div class="setRow"><span class="lbl">Weather effects</span><button id="wxFxBtn">On</button></div>
+    <div class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
     <div class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
     <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
     <div class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
@@ -1023,6 +1034,7 @@
     </div>
     <div id="styleToast" aria-live="polite"></div>
     <div id="gpsAcc" hidden></div>
+    <div id="perfBadge" hidden>⚡ Highway mode</div>
     <button id="alertBtn" hidden></button>
     <div id="wxChip" role="button" tabindex="0" hidden aria-label="Weather. Tap to show or hide rain radar"><div class="wxNow"><span class="wxIco"></span><span class="wxT"></span><span class="wxC"></span></div><div class="wxD"></div><div class="wxR"></div></div>
     <div id="compass" aria-hidden="true"><svg viewBox="-60 -66 120 120"><circle r="44" fill="none" stroke="currentColor" stroke-width="1.5"/><circle r="38" fill="none" stroke="currentColor" stroke-width=".8"/>
@@ -1900,7 +1912,7 @@ function initMap() {
   // OpenStreetMap's own map needs no key; CSS turns it dark (see .darkTiles). If its tiles fail to load,
   // switch once to Esri's keyless dark grey map instead.
   const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19, className: "darkTiles",
+    maxZoom: 19, className: "darkTiles", crossOrigin: "anonymous",   // CORS so the tile cache (sw.js) can store them
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(MAP.map);
   let tileErrors = 0, tileOk = false;
@@ -1909,7 +1921,7 @@ function initMap() {
     if (tileOk || ++tileErrors < 4) return;
     MAP.map.removeLayer(osm);
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 16, attribution: "Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors"
+      maxZoom: 16, crossOrigin: "anonymous", attribution: "Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors"
     }).addTo(MAP.map);
   });
   MAP.map.on("dragstart", () => { MAP.follow = false; $("recenterBtn").hidden = false; });
@@ -1936,7 +1948,14 @@ function onPosition(p) {
   if (MAP.me && MAP.acc && acc > Math.max(MAP.acc * 2, 25) && now - MAP.accAt < 90000 && !moving) return;
   MAP.acc = acc; MAP.accAt = now;
   MAP.speed = p.coords.speed > 0 ? p.coords.speed : 0;
+  const prev = MAP.me;
   MAP.me = [p.coords.latitude, p.coords.longitude];
+  // Which way the car is pointing: from the GPS when it says, otherwise from the last fix (if we've moved enough
+  // for that to mean something). Used so new routes never start with a U-turn.
+  const h = p.coords.heading;
+  if (h !== null && h !== undefined && !isNaN(h) && MAP.speed > 2) MAP.heading = { deg: Math.round(h) % 360, at: now };
+  else if (prev && dist(prev, MAP.me) > Math.max(8, acc)) MAP.heading = { deg: Math.round(bearing(prev, MAP.me)), at: now };
+  perfCheck();
   if (!MAP.meMarker) {
     MAP.meMarker = L.marker(MAP.me, { icon: L.divIcon({ className: "", html: '<div class="meDot"></div>', iconSize: [22, 22] }), interactive: false, zIndexOffset: 1000 }).addTo(MAP.map);
     MAP.accCircle = L.circle(MAP.me, { radius: 1, color: "#4d9bff", weight: 1, opacity: .5, fillOpacity: .12, interactive: false, className: "accCircle" }).addTo(MAP.map);
@@ -1950,9 +1969,13 @@ function onPosition(p) {
   if (acc > 30) $("gpsAcc").textContent = "Approximate location (within " + miles(acc) + ") · weak GPS";
   if (MAP.stops.length) {
     if (dist(MAP.me, [MAP.stops[0].lat, MAP.stops[0].lon]) < 60) { reachedStop(); return; }
+    // Missed a turn? Two fixes in a row clearly off the line (allowing for GPS accuracy) = new route right away.
     const off = MAP.route ? offRoute() : Infinity;
-    if (!MAP.route || off > 120 || Date.now() - MAP.routeAt > routeEvery()) getRoute();
-    else showTurn();
+    MAP.offCount = off > offLimit() ? (MAP.offCount || 0) + 1 : 0;
+    if (!MAP.route || MAP.offCount >= 2 || Date.now() - MAP.routeAt > routeEvery()) {
+      if (MAP.offCount >= 2) { MAP.offCount = 0; MAP.rerouting = true; $("etaTurn").textContent = "Rerouting…"; }
+      getRoute();
+    } else showTurn();
   }
   if (MAP.follow && MAP.fitted) MAP.map.panTo(MAP.me, { animate: true });
   checkAlerts(false);
@@ -1962,6 +1985,17 @@ $("recenterBtn").onclick = () => {
   MAP.follow = true; $("recenterBtn").hidden = true;
   if (MAP.me) MAP.map.setView(MAP.me, Math.max(MAP.map.getZoom(), 15));
 };
+
+// How far from the route counts as "left it": tight when the GPS is good, looser when it's rough.
+const offLimit = () => Math.max(45, Math.min(120, (MAP.acc || 20) * 2));
+// Compass bearing (0 = north) from a to b.
+function bearing(a, b) {
+  const r = Math.PI / 180, y = Math.sin((b[1] - a[1]) * r) * Math.cos(b[0] * r);
+  const x = Math.cos(a[0] * r) * Math.sin(b[0] * r) - Math.sin(a[0] * r) * Math.cos(b[0] * r) * Math.cos((b[1] - a[1]) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+// A recent heading while actually driving (none when parked: the car could be facing anywhere).
+const headingNow = () => MAP.heading && Date.now() - MAP.heading.at < 20000 && MAP.speed > 2 ? MAP.heading.deg : null;
 
 // Distance in metres between two [lat, lon] points.
 function dist(a, b) {
@@ -2102,7 +2136,7 @@ function addPlace(d) {
 
 function tripChanged(restoring) {
   saveStops();
-  clearOffer(); MAP.declined = null;
+  clearOffer(); endUndo(); MAP.declined = null;
   MAP.route = null; MAP.fitted = false; MAP.stopEta = [];
   if (MAP.routeLine) { MAP.routeLine.remove(); MAP.routeLine = null; }
   drawStopMarkers();
@@ -2223,7 +2257,9 @@ function ttKey() { return (LS.getItem("ttKey") || "").trim(); }
 
 async function routeOSRM(from, stops) {
   const pts = [from[1] + "," + from[0]].concat(stops.map(s => s.lon + "," + s.lat)).join(";");
-  const r = await fetchT("https://router.project-osrm.org/route/v1/driving/" + pts + "?overview=full&geometries=geojson&steps=true", null, 12000);
+  const hd = headingNow();
+  const brg = hd === null ? "" : "&bearings=" + hd + ",60" + ";".repeat(stops.length);   // leave in the direction you're facing
+  const r = await fetchT("https://router.project-osrm.org/route/v1/driving/" + pts + "?overview=full&geometries=geojson&steps=true" + brg, null, 12000);
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
   if (!j.routes || !j.routes.length) throw new Error("no route");
@@ -2239,6 +2275,8 @@ async function routeTomTom(from, stops, key, ref) {
   const pts = [from[0] + "," + from[1]].concat(stops.map(s => s.lat + "," + s.lon)).join(":");
   let url = "https://api.tomtom.com/routing/1/calculateRoute/" + pts + "/json?key=" + encodeURIComponent(key) +
     "&traffic=true&travelMode=car&routeType=fastest&instructionsType=text&language=en-US", opts = null;
+  const hd = headingNow();
+  if (hd !== null) url += "&vehicleHeading=" + hd;   // start the route the way you're already driving
   if (ref) {
     url += "&maxAlternatives=2&alternativeType=betterRoute";
     opts = { method: "POST", headers: { "Content-Type": "application/json" },
@@ -2286,7 +2324,7 @@ function clearOffer() {
   $("fasterCard").hidden = true;
 }
 function offerRoute(alt, save) {
-  clearOffer();
+  clearOffer(); endUndo();
   const line = L.polyline(alt.coords, { color: "#3ddc84", weight: 6, opacity: .9, dashArray: "10 9", lineJoin: "round" }).addTo(MAP.map);
   MAP.offer = { rt: alt, save: save, key: JSON.stringify(MAP.stops), left: OFFER_SECS, line: line };
   const arrive = new Date(Date.now() + alt.duration * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -2308,7 +2346,41 @@ function takeOffer() {
   showTurn();
 }
 $("fasterTake").onclick = takeOffer;
-$("fasterKeep").onclick = () => { if (MAP.offer) MAP.declined = { at: Date.now(), save: MAP.offer.save }; clearOffer(); };
+$("fasterKeep").onclick = () => {
+  if (MAP.undo) { undoSwitch(); return; }
+  if (MAP.offer) MAP.declined = { at: Date.now(), save: MAP.offer.save }; clearOffer();
+};
+
+/* Hands-free: a route that saves 3 minutes or more is taken straight away (no tap needed while driving).
+   For 15 seconds the card offers Undo, which puts the old route back and stops similar offers for 10 minutes. */
+const AUTO_SWITCH = 180;
+function endUndo() {
+  if (!MAP.undo) return;
+  clearInterval(MAP.undo.timer); MAP.undo = null;
+  $("fasterCard").hidden = true; $("fasterTake").hidden = false; $("fasterKeep").textContent = "Keep route";
+}
+function autoSwitch(alt, save) {
+  clearOffer(); endUndo();
+  const old = MAP.route;
+  setRoute(alt, MAP.me ? MAP.me.slice() : MAP.routeFrom);
+  MAP.undo = { old: old, save: save, key: JSON.stringify(MAP.stops), left: 15 };
+  const arrive = new Date(Date.now() + alt.duration * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  $("fasterTxt").innerHTML = "<b>Switched to a faster route</b> saves " + esc(mins(save)) + " · arrive " + esc(arrive);
+  $("fasterTake").hidden = true;
+  const tick = () => { $("fasterKeep").textContent = "Undo (" + MAP.undo.left + ")"; };
+  tick(); $("fasterCard").hidden = false;
+  MAP.undo.timer = setInterval(() => { if (!MAP.undo) return; if (--MAP.undo.left <= 0) endUndo(); else tick(); }, 1000);
+  trafficNote = "Switched to a faster route: saves " + mins(save) + ".";
+  say(voiceLine("faster", spokenMins(save)) + " " + voiceLine("took"));
+}
+function undoSwitch() {
+  const u = MAP.undo; endUndo();
+  if (!u || !u.old || u.key !== JSON.stringify(MAP.stops)) return;
+  setRoute(u.old, MAP.me ? MAP.me.slice() : MAP.routeFrom);
+  MAP.declined = { at: Date.now(), save: u.save };
+  trafficNote = "Kept your original route.";
+  showTurn();
+}
 function setRoute(rt, from) {
   MAP.route = rt; MAP.routeFrom = from; MAP.routeKey = JSON.stringify(MAP.stops);
   if (MAP.routeLine) MAP.routeLine.remove();
@@ -2324,7 +2396,8 @@ async function getRoute() {
   const before = MAP.route ? remainingSec() : null, prevDelay = MAP.route && MAP.route.traffic ? MAP.route.delay : null;
   // Still on the same trip and on the route: re-time it with live traffic and look for faster ones.
   // Otherwise (new trip, or you left the route) plan a fresh one.
-  const recheck = !!(MAP.route && MAP.route.traffic && MAP.routeKey === key && offRoute() <= 120);
+  const recheck = !!(MAP.route && MAP.route.traffic && MAP.routeKey === key && !MAP.rerouting && offRoute() <= offLimit());
+  MAP.rerouting = false;
   try {
     let rt = null, alt = null;
     const k = ttKey();
@@ -2349,7 +2422,7 @@ async function getRoute() {
     if (!MAP.fitted) { MAP.map.fitBounds(MAP.routeLine.getBounds(), { paddingTopLeft: [360, 80], paddingBottomRight: [30, 90] }); MAP.fitted = true; }
     if (recheck && rt.traffic && prevDelay !== null && rt.delay - prevDelay >= 180) trafficNote = "Traffic ahead: now +" + mins(rt.delay) + " delay" + (alt ? "." : ". No faster route right now.");
     if (recheck && before && rt.traffic && !alt && rt.duration - before >= 180 && !trafficNote) trafficNote = "Slowdown ahead: " + mins(rt.duration - before) + " added.";
-    if (alt) offerRoute(alt.rt, alt.save);
+    if (alt) { if (alt.save >= AUTO_SWITCH) autoSwitch(alt.rt, alt.save); else offerRoute(alt.rt, alt.save); }
     if (MAP.announced !== key) { MAP.announced = key; const last = stops[stops.length - 1]; say(voiceLine("start", spokenMins(rt.duration), speakable(last.name))); }
     else if (!recheck && before) say(voiceLine("reroute"));
     showTurn();
@@ -2367,11 +2440,15 @@ function remainingSec() {
 }
 
 // How far (metres) you are from the planned route, and which point of it you're nearest.
+// Remembered per GPS fix, and searched near where you were last time first (a long route has thousands of points).
 function nearestOnRoute() {
-  let best = Infinity, bi = 0;
-  const c = MAP.route.coords;
-  for (let i = 0; i < c.length; i++) { const d = dist(MAP.me, c[i]); if (d < best) { best = d; bi = i; } }
-  return { d: best, i: bi };
+  const c = MAP.route.coords, memo = MAP.nearMemo;
+  if (memo && memo.me === MAP.me && memo.c === c) return memo.r;
+  const scan = (from, to) => { let best = Infinity, bi = 0; for (let i = Math.max(0, from); i < Math.min(c.length, to); i++) { const d = dist(MAP.me, c[i]); if (d < best) { best = d; bi = i; } } return { d: best, i: bi }; };
+  let r = memo && memo.c === c ? scan(memo.r.i - 40, memo.r.i + 400) : null;
+  if (!r || r.d > 150) r = scan(0, c.length);
+  MAP.nearMemo = { me: MAP.me, c: c, r: r };
+  return r;
 }
 function offRoute() { return nearestOnRoute().d; }
 
@@ -2691,6 +2768,12 @@ async function wxRadar(force) {
 function radarStep() {
   const n = RADAR.frames.length;
   if (!n || !WX.radarOn) { RADAR.timer = 0; return; }
+  if (document.body.classList.contains("perf")) {   // performance mode: no animation, just the newest scan
+    RADAR.i = n - 1;
+    RADAR.frames.forEach((g, k) => { const l = RADAR.layers.get(g.path); if (l) l.setOpacity(k === n - 1 ? .62 : 0); });
+    $("wxChip").querySelector(".wxR").textContent = "◉ Rain radar (latest)";
+    RADAR.timer = setTimeout(radarStep, 5000); return;
+  }
   RADAR.i = (RADAR.i + 1) % n;
   const f = RADAR.frames[RADAR.i], last = RADAR.i === n - 1;
   RADAR.frames.forEach((g, k) => { const l = RADAR.layers.get(g.path); if (l) l.setOpacity(k === RADAR.i ? .62 : 0); });
@@ -2699,6 +2782,35 @@ function radarStep() {
   r.textContent = !f.time ? "◉ Rain radar" : "◉ Rain radar · " + new Date(f.time * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + (last ? " (latest, " + mins + " min ago)" : "");
   RADAR.timer = setTimeout(radarStep, last ? 2200 : 550);   // hold on the newest scan, then replay
 }
+// ---------- Performance mode ----------
+// Auto: on after ~8 s above 50 mph, off after ~20 s below 35 mph (so stop-and-go doesn't flip it back and forth).
+const PERF_MODES = [["auto", "Auto (highway)"], ["on", "Always"], ["off", "Off"]];
+let perfMode = PERF_MODES.some(m => m[0] === LS.getItem("perfMode")) ? LS.getItem("perfMode") : "auto";
+const PERF = { fastSince: 0, slowSince: 0, auto: false };
+function applyPerf() {
+  const on = perfMode === "on" || (perfMode === "auto" && PERF.auto);
+  if (document.body.classList.contains("perf") !== on) {
+    document.body.classList.toggle("perf", on);
+    if (RADAR.frames.length) { clearTimeout(RADAR.timer); RADAR.timer = 0; radarStep(); }
+  }
+  $("perfBadge").hidden = !(perfMode === "auto" && PERF.auto);
+  $("perfBtn").textContent = PERF_MODES.find(m => m[0] === perfMode)[1];
+}
+function perfCheck() {
+  const now = Date.now(), v = MAP.speed || 0;
+  if (v > 22.4) { PERF.slowSince = 0; PERF.fastSince = PERF.fastSince || now; if (!PERF.auto && now - PERF.fastSince > 8000) { PERF.auto = true; applyPerf(); } }
+  else if (v < 15.6) { PERF.fastSince = 0; PERF.slowSince = PERF.slowSince || now; if (PERF.auto && now - PERF.slowSince > 20000) { PERF.auto = false; applyPerf(); } }
+  else { PERF.fastSince = 0; PERF.slowSince = 0; }
+}
+$("perfBtn").onclick = () => {
+  perfMode = PERF_MODES[(PERF_MODES.findIndex(m => m[0] === perfMode) + 1) % PERF_MODES.length][0];
+  LS.setItem("perfMode", perfMode); applyPerf();
+};
+applyPerf();
+
+// Map tile cache (see sw.js): only on the real site, where the browser allows it.
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
 let wxFxOn = LS.getItem("wxFx") !== "0";
 function applyWxFx() { document.body.dataset.wxfx = wxFxOn ? "on" : "off"; $("wxFxBtn").textContent = wxFxOn ? "On" : "Off"; }
 $("wxFxBtn").onclick = () => { wxFxOn = !wxFxOn; LS.setItem("wxFx", wxFxOn ? "1" : "0"); applyWxFx(); };
