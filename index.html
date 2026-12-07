@@ -5099,7 +5099,7 @@ async function homePlaylistPage(uri) {
    Songs you played recently, your current top songs and the last two days' picks are left out, at most two
    songs per artist, shuffled. Each day's choice is different. */
 const FY_NAME = "For You · Daily Mix", FY_SIZE = 30;
-let fyId = LS.getItem("fyId") || "", fyBusy = false, fyFailAt = 0;
+let fyId = LS.getItem("fyId") || "", fyBusy = false, fyFailAt = 0, fyErr = "";
 const fyToday = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 function fyInfo() { try { return JSON.parse(LS.getItem("fyInfo") || "null"); } catch (e) { return null; } }
 function fyRand(seed) {                       // repeatable shuffle for the day
@@ -5135,7 +5135,21 @@ async function fyFind(create) {
 
 async function fyPick(day) {
   const rnd = fyRand(day);
-  const opt = async (path, q) => { try { return await spGet(path, q); } catch (e) { return null; } };
+  // Spotify limits how fast apps in Development Mode may call it: go three at a time and wait when told to.
+  let slots = 3; const waiters = [];
+  const opt = async (path, q) => {
+    if (slots > 0) slots--; else await new Promise(r => waiters.push(r));
+    try {
+      for (let tries = 0; tries < 3; tries++) {
+        let r; try { r = await api("GET", path, q); } catch (e) { r = null; }
+        if (r && r.ok) return await r.json();
+        if (r && r.status === 429) { await new Promise(w => setTimeout(w, Math.min(8, Number(r.headers.get("Retry-After")) || 2) * 1000)); continue; }
+        if (!r) { await new Promise(w => setTimeout(w, 1000)); continue; }   // network blip or timeout
+        return null;                                                         // 403/404: not available to this app
+      }
+      return null;
+    } finally { const next = waiters.shift(); if (next) next(); else slots++; }
+  };
   const [topS, topM, folA, recent, topT] = await Promise.all([
     opt("/me/top/artists", { time_range: "short_term", limit: "20" }),
     opt("/me/top/artists", { time_range: "medium_term", limit: "20" }),
@@ -5143,6 +5157,7 @@ async function fyPick(day) {
     opt("/me/player/recently-played", { limit: "50" }),
     opt("/me/top/tracks", { time_range: "short_term", limit: "20" })
   ]);
+  if (!topS && !topM && !folA && !recent && !topT) throw jamErr("err");   // couldn't read anything: Spotify unreachable or refusing
   const skip = new Set();
   ((recent && recent.items) || []).forEach(x => x && x.track && skip.add(x.track.id));
   ((topT && topT.items) || []).forEach(t => t && skip.add(t.id));
@@ -5168,7 +5183,11 @@ async function fyPick(day) {
     favs.forEach((a, i) => (a.genres || []).forEach(g => { gCount[g] = (gCount[g] || 0) + (favs.length - i); }));
     const genres = fyShuffle(Object.keys(gCount).sort((x, y) => gCount[y] - gCount[x]).slice(0, 10), rnd).slice(0, 6);
     const artists = fyShuffle(favs.slice(0, 30), rnd).slice(0, 10);
-    const searches = genres.map(g => ({ q: 'genre:"' + g + '"', fresh: true }))
+    // Spotify stopped sending artists' genres to new apps in 2026. Without them, search each favourite's
+    // name on its own: that brings up songs by artists they work with or who sound like them.
+    const disc = genres.length ? genres.map(g => ({ q: 'genre:"' + g + '"', fresh: true }))
+      : fyShuffle(favs.slice(0, 30), rnd).slice(0, 6).map(a => ({ q: a.name, fresh: true }));
+    const searches = disc
       .concat(artists.map(a => ({ q: 'artist:"' + a.name + '"', fresh: false, artist: a.id })));
     const res = await Promise.all(searches.map(x => opt("/search", { q: x.q, type: "track", limit: "10", market: "from_token",
       offset: String(x.fresh ? Math.floor(rnd() * 5) * 10 : Math.floor(rnd() * 2) * 10) }).then(j => ({ x: x, j: j }))));
@@ -5179,6 +5198,15 @@ async function fyPick(day) {
       if (!x.fresh && main !== x.artist) return;                    // favourite picks: really by that artist
       picks.push({ t: t, fresh: x.fresh });
     }));
+  }
+  // 3. Still short (a new account, or Spotify refused the searches)? Top up with liked songs and longer-term
+  //    favourites you haven't played lately, so there's always a mix.
+  if (picks.length < FY_SIZE * 1.5) {
+    const liked = await opt("/me/tracks", { limit: "1" });
+    const total = (liked && liked.total) || 0;
+    const reads = [opt("/me/top/tracks", { time_range: "medium_term", limit: "50" }), opt("/me/top/tracks", { time_range: "long_term", limit: "50" })];
+    for (let i = 0; i < 4 && total; i++) reads.push(opt("/me/tracks", { limit: "50", offset: String(Math.floor(rnd() * Math.max(1, total - 50))), market: "from_token" }));
+    (await Promise.all(reads)).forEach(j => ((j && j.items) || []).forEach(x => { const t = x && (x.track || x); if (t && t.uri && t.id && !t.is_local) picks.push({ t: t, fresh: false }); }));
   }
   // Leave out what you've just heard; at most two per artist; mix new and familiar, about 60/40.
   const seen = new Set(), per = {}, fresh = [], known = [];
@@ -5199,7 +5227,8 @@ async function fyMake(force) {
   if (!force && info && info.day === day) return false;
   if (!force && Date.now() - fyFailAt < 30 * 60 * 1000) return false;
   if (!LS.getItem("refresh")) return false;
-  fyBusy = true;
+  fyBusy = true; fyErr = "";
+  if (homeOpen && !homeStack.length) homeRender();
   try {
     const tracks = await fyPick(day + (force ? ":" + Date.now() : ""));
     if (tracks.length < 5) throw jamErr("few");
@@ -5216,8 +5245,15 @@ async function fyMake(force) {
     delete homePageCache["pl:spotify:playlist:" + id];
     if (homeOpen && !homeStack.length) homeRender();
     return true;
-  } catch (e) { fyFailAt = Date.now(); return false; }
-  finally { fyBusy = false; }
+  } catch (e) {
+    fyFailAt = Date.now();
+    fyErr = e.code === "few" ? "Spotify didn't give enough of your listening to pick from yet."
+      : e.code === "perm" ? "Spotify didn't allow it. Log in again in Settings to give the app permission."
+      : e.code === "login" ? "Log in to Spotify first."
+      : "Couldn't reach Spotify" + (e.status ? " (error " + e.status + ")" : "") + ".";
+    return false;
+  }
+  finally { fyBusy = false; if (homeOpen && !homeStack.length) homeRender(); }
 }
 // Once a day: shortly after the app starts, then checked every hour (the radio stays on for long drives).
 setTimeout(() => fyMake(false), 25000);
@@ -5225,10 +5261,14 @@ setInterval(() => fyMake(false), 60 * 60 * 1000);
 
 function fyShelf() {
   const info = fyInfo();
+  if (!info && !fyBusy && !fyErr) setTimeout(() => fyMake(false), 0);   // none yet: make it now rather than at the next hourly check
   const card = info ? { kind: "playlist foryou", uri: info.uri, name: FY_NAME, img: "",
     sub: (info.day === fyToday() ? "Updated today" : "Updating…") + " · " + info.n + " songs" } : null;
   return '<section class="hshelf"><h3>Made for you</h3><div class="hrail">' +
-    (card ? homeCard(card) : '<div class="resMsg">Your daily mix is being made from your listening. It appears here in a minute.</div>') + '</div></section>';
+    (card ? homeCard(card)
+      : fyBusy ? '<div class="resMsg">Picking songs from your listening…</div>'
+      : fyErr ? '<div class="resMsg">Your daily mix couldn\'t be made. ' + esc(fyErr) + ' <button data-act="fyNew">Try again</button></div>'
+      : '<div class="resMsg">Your daily mix is being made from your listening. It appears here in a minute.</div>') + '</div></section>';
 }
 
 // An artist's albums and singles. Spotify now gives apps like this one (Development Mode) at most 10 per
@@ -5341,7 +5381,7 @@ $("homeBody").addEventListener("click", e => {
     if (a === "shuffle") { homePageShuffle(); return; }
     if (a === "fyNew") {
       act.disabled = true; act.textContent = "Picking songs…";
-      fyMake(true).then(ok => { if (ok) homePlaylistPage(fyInfo().uri); else { act.disabled = false; act.textContent = "Couldn't make a new mix. Try again"; } });
+      fyMake(true).then(ok => { if (ok) homePlaylistPage(fyInfo().uri); else if (act.isConnected) { act.disabled = false; act.textContent = "Couldn't make a new mix. Try again"; flash(fyErr); } });
       return;
     }
     if (a === "bio") { act.classList.toggle("open"); const s = act.querySelector("small"); if (s) s.textContent = "From Wikipedia · tap for " + (act.classList.contains("open") ? "less" : "more"); return; }
@@ -5757,7 +5797,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · ESPN fixed";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · Daily Mix fix";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
