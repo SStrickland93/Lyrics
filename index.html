@@ -5284,7 +5284,18 @@ const GM_FAMILIES = [   // tag words → mix, checked in this order ("country ro
   ["Indie & Alternative", /indie|alternative|shoegaze|lo.fi/], ["Rock", /rock|grunge/], ["Pop", /pop/]
 ];
 const gmFamily = tag => { const t = String(tag).toLowerCase(); const f = GM_FAMILIES.find(x => x[1].test(t)); return f ? f[0] : null; };
-let gmBusy = false, gmFailAt = 0;
+let gmBusy = false, gmFailAt = 0, gmErr = "", gmStep = "";
+function gmSay(t) { gmStep = t; const n = document.getElementById("gmNote"); if (n) n.textContent = t; }
+// A change to your Spotify (new playlist, new songs), retried when Spotify says to slow down.
+async function spWrite(method, path, body) {
+  for (let tries = 0; tries < 4; tries++) {
+    let r; try { r = await api(method, path, null, body); } catch (e) { r = null; }
+    if (r && r.status === 429) { await new Promise(w => setTimeout(w, Math.min(10, Number(r.headers.get("Retry-After")) || 3) * 1000)); continue; }
+    if (!r && tries < 3) { await new Promise(w => setTimeout(w, 1500)); continue; }
+    return r;
+  }
+  return null;
+}
 function gmInfo() { try { return JSON.parse(LS.getItem("gmInfo") || "null"); } catch (e) { return null; } }
 function gmIds() { try { return JSON.parse(LS.getItem("gmIds") || "{}"); } catch (e) { return {}; } }
 
@@ -5300,8 +5311,10 @@ async function artistTags(a) {
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
   let tags = [];
   try {
-    const r = await fetchT("https://musicbrainz.org/ws/2/artist/?" + new URLSearchParams({ query: 'artist:"' + a.name.replace(/"/g, "") + '"', fmt: "json", limit: "3" }));
-    if (!r.ok) return [];                                                   // busy: try again another day, don't save
+    const url = "https://musicbrainz.org/ws/2/artist/?" + new URLSearchParams({ query: 'artist:"' + a.name.replace(/"/g, "") + '"', fmt: "json", limit: "3" });
+    let r = await fetchT(url);
+    if (r.status === 503 || r.status === 429) { await new Promise(w => setTimeout(w, 2500)); mbNext = Date.now() + 1100; r = await fetchT(url); }   // MusicBrainz busy: once more
+    if (!r.ok) return [];                                                   // still busy: try again another day, don't save
     const j = await r.json();
     const m = (j.artists || []).find(x => x.name && x.name.toLowerCase() === key) || (j.artists || [])[0];
     tags = ((m && m.score >= 90 && m.tags) || []).filter(t => t && t.name && t.count > 0).sort((x, y) => y.count - x.count).slice(0, 8)
@@ -5326,10 +5339,10 @@ async function gmFind(fam) {
     if (hit) { ids[fam] = hit.id; LS.setItem("gmIds", JSON.stringify(ids)); return hit.id; }
     if (items.length < size) break;
   }
-  const r = await api("POST", "/me/playlists", null, { name: name, description: "Your daily " + fam + " mix, picked from your listening by the Lyrics app.", public: false });
-  if (!r) throw jamErr("login");
+  const r = await spWrite("POST", "/me/playlists", { name: name, description: "Your daily " + fam + " mix, picked from your listening by the Lyrics app.", public: false });
+  if (!r) throw jamErr("net");
   if (r.status === 401 || r.status === 403) throw jamErr("perm");
-  if (!r.ok) throw jamErr("err");
+  if (!r.ok) { const e = jamErr("err"); e.status = r.status; throw e; }
   ids[fam] = (await r.json()).id; LS.setItem("gmIds", JSON.stringify(ids));
   return ids[fam];
 }
@@ -5340,7 +5353,9 @@ async function gmMake(force) {
   if (!force && info && info.day === day) return false;
   if (!force && Date.now() - gmFailAt < 30 * 60 * 1000) return false;
   if (!LS.getItem("refresh")) return false;
-  gmBusy = true;
+  gmBusy = true; gmErr = ""; gmSay("Reading your listening…");
+  if (homeOpen && !homeStack.length) homeRender();
+  let lastErr = null;
   try {
     const rnd = fyRand("gm" + day + (force ? ":" + Date.now() : ""));
     const opt = spPaced;
@@ -5357,9 +5372,12 @@ async function gmMake(force) {
     const favs = [...fav.values()].slice(0, 40);
     // Sort your artists into styles; earlier (more played) artists count for more.
     const fams = {};
+    let tagged = 0;
     for (let i = 0; i < favs.length; i++) {
       const a = favs[i], score = {};
-      (await artistTags(a)).forEach(t => { const f = gmFamily(t.name); if (f) score[f] = (score[f] || 0) + t.count; });
+      gmSay("Finding your genres… " + (i + 1) + " of " + favs.length + " artists");
+      const tags = await artistTags(a); if (tags.length) tagged++;
+      tags.forEach(t => { const f = gmFamily(t.name); if (f) score[f] = (score[f] || 0) + t.count; });
       const ranked = Object.keys(score).sort((x, y) => score[y] - score[x]);
       ranked.slice(0, 2).forEach((f, k) => {
         if (k === 1 && score[f] < score[ranked[0]] / 2) return;            // a second style only if it's strong
@@ -5369,13 +5387,14 @@ async function gmMake(force) {
       });
     }
     const chosen = Object.keys(fams).filter(f => fams[f].artists.length >= 2).sort((x, y) => fams[y].w - fams[x].w).slice(0, GM_MAX);
-    if (!chosen.length) throw jamErr("few");
+    if (!chosen.length) throw jamErr(tagged ? "styles" : "tags");
     const skip = new Set();
     ((recent && recent.items) || []).forEach(x => x && x.track && skip.add(x.track.id));
     ((topT && topT.items) || []).forEach(t => t && skip.add(t.id));
     const favIds = new Set(favs.map(a => a.id)), mixes = [], used = new Set();
     for (const f of chosen) {
       const F = fams[f], picks = [];
+      gmSay("Making your " + f + " Mix…");
       const mine = fyShuffle(F.artists.slice(0, 12), rnd).slice(0, 6);
       const disc = fyShuffle(F.artists.slice(0, 12), rnd).slice(0, 4).map(a => ({ q: a.name, fresh: true }))
         .concat(Object.keys(F.tags).slice(0, 2).map(g => ({ q: 'genre:"' + g + '"', fresh: true })))
@@ -5399,24 +5418,33 @@ async function gmMake(force) {
       });
       const nFresh = Math.min(fresh.length, Math.max(GM_SIZE - known.length, Math.round(GM_SIZE / 2)));
       const tracks = fyShuffle(fresh.slice(0, nFresh).concat(known.slice(0, GM_SIZE - nFresh)), rnd);
-      if (tracks.length < 5) continue;
+      if (tracks.length < 5) { lastErr = lastErr || jamErr("few"); continue; }
       tracks.forEach(t => used.add(t.id));
-      const id = await gmFind(f), uris = tracks.map(t => t.uri);
-      let r = await api("PUT", "/playlists/" + encodeURIComponent(id) + "/items", null, { uris: uris });
-      if (r && (r.status === 404 || r.status === 405)) r = await api("PUT", "/playlists/" + encodeURIComponent(id) + "/tracks", null, { uris: uris });
+      let id; try { id = await gmFind(f); } catch (e) { lastErr = e; if (e.code === "perm") break; continue; }
+      const uris = tracks.map(t => t.uri);
+      let r = await spWrite("PUT", "/playlists/" + encodeURIComponent(id) + "/items", { uris: uris });
+      if (r && (r.status === 404 || r.status === 405)) r = await spWrite("PUT", "/playlists/" + encodeURIComponent(id) + "/tracks", { uris: uris });
       if (r && r.status === 404) { const ids = gmIds(); delete ids[f]; LS.setItem("gmIds", JSON.stringify(ids)); continue; }   // deleted in Spotify
-      if (!r || !r.ok) continue;
+      if (!r || !r.ok) { const e = jamErr(r && (r.status === 401 || r.status === 403) ? "perm" : r ? "err" : "net"); e.status = r && r.status; lastErr = e; continue; }
       delete homePageCache["pl:spotify:playlist:" + id];
       const img = (tracks.find(t => t.album && t.album.images && t.album.images.length) || {}).album;
       mixes.push({ fam: f, id: id, uri: "spotify:playlist:" + id, n: uris.length, img: img ? (img.images[1] || img.images[0]).url : "",
         who: F.artists.slice(0, 3).map(a => a.name).join(", ") });
     }
-    if (!mixes.length) throw jamErr("few");
+    if (!mixes.length) throw lastErr || jamErr("few");
     LS.setItem("gmInfo", JSON.stringify({ day: day, mixes: mixes, at: Date.now() }));
-    if (homeOpen && !homeStack.length) homeRender();
     return true;
-  } catch (e) { gmFailAt = Date.now(); return false; }
-  finally { gmBusy = false; }
+  } catch (e) {
+    gmFailAt = Date.now();
+    gmErr = e.code === "tags" ? "Couldn't look up your artists' genres on MusicBrainz."
+      : e.code === "styles" ? "Not enough of your artists share a genre yet (each mix needs two)."
+      : e.code === "few" ? "Spotify didn't return enough songs for the genres."
+      : e.code === "perm" ? "Spotify didn't allow making the playlists" + (e.status ? " (error " + e.status + ")" : "") + ". Log in again in Settings."
+      : e.code === "login" ? "Log in to Spotify first."
+      : "Couldn't reach Spotify" + (e.status ? " (error " + e.status + ")" : "") + ".";
+    return false;
+  }
+  finally { gmBusy = false; gmSay(""); if (homeOpen && !homeStack.length) homeRender(); }
 }
 
 /* ---------- Keep the music going ----------
@@ -5492,11 +5520,13 @@ async function kgPick(item, next, list) {
 function fyShelf() {
   const info = fyInfo();
   if (!info && !fyBusy && !fyErr) setTimeout(() => fyMake(false).finally(() => gmMake(false)), 0);   // none yet: make it now rather than at the next hourly check
-  else if (!gmBusy && !(gmInfo() && gmInfo().day === fyToday())) setTimeout(() => gmMake(false), 0);
+  else if (!gmBusy && !gmErr && !(gmInfo() && gmInfo().day === fyToday())) setTimeout(() => gmMake(false), 0);
   const card = info ? { kind: "playlist foryou", uri: info.uri, name: FY_NAME, img: "",
     sub: (info.day === fyToday() ? "Updated today" : "Updating…") + " · " + info.n + " songs" } : null;
   const gi = gmInfo(), gm = ((gi && gi.mixes) || []).map((m, i) => homeCard({ kind: "playlist foryou gm" + (i % 5), uri: m.uri,
-    name: m.fam + " Mix", img: m.img, sub: m.who || (m.n + " songs") })).join("");
+    name: m.fam + " Mix", img: m.img, sub: m.who || (m.n + " songs") })).join("")
+    + (gmBusy ? '<div class="resMsg" id="gmNote">' + esc(gmStep || "Making your genre mixes…") + '</div>'
+      : gmErr ? '<div class="resMsg">Genre mixes couldn\'t be made. ' + esc(gmErr) + ' <button data-act="gmNew">Try again</button></div>' : "");
   return '<section class="hshelf"><h3>Made for you</h3><div class="hrail">' +
     (card ? homeCard(card)
       : fyBusy ? '<div class="resMsg">Picking songs from your listening…</div>'
@@ -5615,7 +5645,7 @@ $("homeBody").addEventListener("click", e => {
     if (a === "gmNew") {
       act.disabled = true; act.textContent = "Picking songs…";
       const back = homePage && homePage.context;
-      gmMake(true).then(ok => { if (ok && back) homePlaylistPage(back); else if (act.isConnected) { act.disabled = false; act.textContent = "Couldn't make new mixes. Try again"; } });
+      gmMake(true).then(ok => { if (ok && back && homeStack.length) homePlaylistPage(back); else if (!ok && act.isConnected) { act.disabled = false; act.textContent = "Couldn't make new mixes. Try again"; flash(gmErr); } });
       return;
     }
     if (a === "fyNew") {
@@ -6036,7 +6066,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · Genre mixes";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · Genre mix status";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
