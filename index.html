@@ -1211,11 +1211,11 @@ function fetchT(url, opts, ms) {
 
 // Remember lyrics we've already downloaded, so replays work even when the connection is down.
 function cacheLoad() { try { return JSON.parse(LS.getItem("lyricCache") || "{}"); } catch (e) { return {}; } }
-function cacheGet(id) { return cacheLoad()[id] || null; }
+function cacheGet(id) { const c = cacheLoad()[id]; return c && c.v === 2 ? c : null; }   // v2: picked by song length
 function cachePut(id, data) {
   try {
     const c = cacheLoad();
-    c[id] = { t: Date.now(), synced: data.syncedLyrics || "", plain: data.plainLyrics || "" };
+    c[id] = { v: 2, t: Date.now(), synced: data.syncedLyrics || "", plain: data.plainLyrics || "", scale: data.scale || 0 };
     const keys = Object.keys(c).sort((a, b) => c[a].t - c[b].t);
     while (keys.length > 40) delete c[keys.shift()];
     LS.setItem("lyricCache", JSON.stringify(c));
@@ -1406,7 +1406,18 @@ async function fetchLyrics(item) {
   r = await fetchT(base + "search?" + new URLSearchParams({ track_name: clean, artist_name: artist }));
   if (!r.ok) return null;
   const list = await r.json();
-  return list.find(x => x.syncedLyrics) || list[0] || null;
+  // Pick the version whose length matches the song you're playing. Timed lyrics from a different version
+  // (sped up, slowed, radio edit, extended mix) run ahead of or behind the song, so:
+  //  - within 4 s of the song's length: use as they are;
+  //  - up to 25% longer or shorter: stretch their timing to fit this song (marked as approximate);
+  //  - further off: don't trust the timing, use the words only (they'll be paced to the song instead).
+  const dur = item.duration_ms / 1000, off = x => Math.abs((x.duration || 0) - dur);
+  const timed = list.filter(x => x.syncedLyrics && x.duration).sort((a, b) => off(a) - off(b));
+  const best = timed[0];
+  if (best && off(best) <= 4) return best;
+  if (best && dur / best.duration > .8 && dur / best.duration < 1.25) return Object.assign({}, best, { scale: dur / best.duration });
+  const words = (best && best.plainLyrics) || (list.find(x => x.plainLyrics) || {}).plainLyrics;
+  return words ? { plainLyrics: words, syncedLyrics: null } : null;
 }
 
 function setArt(url) {
@@ -1435,7 +1446,7 @@ async function loadLyrics(item) {
   let data = null;
   const cached = cacheGet(item.id);
   if (cached) {
-    data = { syncedLyrics: cached.synced, plainLyrics: cached.plain };
+    data = { syncedLyrics: cached.synced, plainLyrics: cached.plain, scale: cached.scale || 0 };
   } else {
     try { data = await fetchLyrics(item); }
     catch (e) {
@@ -1449,9 +1460,11 @@ async function loadLyrics(item) {
 
   if (data && data.syncedLyrics) {
     S.lines = parseLRC(data.syncedLyrics);
+    if (data.scale) S.lines.forEach(l => { l.t *= data.scale; });   // timed for a different-length version: stretch to fit
     S.mood = analyzeMood(S.lines);
     applyMoodMotion();
-    $("status").textContent = "Synced lyrics from LRCLIB, pace: " + moodLabel(S.mood.global);
+    $("status").textContent = data.scale ? "Synced lyrics (from a different version, timing stretched to fit). Off? Tap Sync, then the line being sung."
+      : "Synced lyrics from LRCLIB, pace: " + moodLabel(S.mood.global);
     renderLines();
   } else if (data && data.plainLyrics) {
     S.plain = data.plainLyrics;
@@ -1492,6 +1505,9 @@ function paceStart(id) {
   S.est = { id: id, w: w, anchors: anchors };
   S.lines = lines.map(t => ({ t: 0, text: t }));
   paceTimes();
+  if (anchors.length && paceBad()) {   // saved locks that make lines race (e.g. mis-taps): drop them
+    S.est.anchors = []; LS.removeItem("pace:" + id); paceTimes();
+  }
   return true;
 }
 // Lay out the times from the weights and the locked lines.
@@ -1534,13 +1550,29 @@ function paceStatus() {
   return k ? "Unsynced lyrics, paced by you (" + k + (k === 1 ? " line" : " lines") + " locked). Tap the line being sung to fine-tune."
            : "Unsynced lyrics: timing estimated. Tap the line being sung to lock in the pace.";
 }
+// True if the paced times make lines race past anywhere in the song: any run of 6 lines inside 5.4 s
+// (under 0.9 s a line). Nobody sings that fast, so it means a mis-tapped lock.
+function paceBad() {
+  const L = S.lines, k = Math.min(6, L.length - 1);
+  for (let j = 0; j + k < L.length; j++) if ((L[j + k].t - L[j].t) / k < .9) return true;
+  return false;
+}
 // Tie line i to right now in the song.
 function paceAnchor(i) {
   const e = S.est, t = positionSec();
   e.anchors = e.anchors.filter(a => a[0] !== i && (a[0] < i ? a[1] < t - .3 : a[1] > t + .3));   // drop locks that now contradict
+  const before = e.anchors.slice();
   e.anchors.push([i, +t.toFixed(2)]);
+  paceTimes();
+  // Sanity check: nobody sings ten lines in five seconds. If this lock would make lines race past
+  // (under 0.9 s a line on average between locks), it was a mis-tap: keep the old pace.
+  if (paceBad()) {
+    e.anchors = before; paceTimes(); S.idx = -2;
+    tempStatus("That line doesn't fit the song's pace. Tap the line being sung right now.", 4000);
+    return;
+  }
   LS.setItem("pace:" + e.id, JSON.stringify(e.anchors));
-  paceTimes(); S.idx = -2;
+  S.idx = -2;
   tempStatus("Locked that line to " + fmtTime(t) + ". The lines around it follow the new pace.", 4000);
   statusSaved = paceStatus();   // what the status line goes back to afterwards
 }
@@ -4476,6 +4508,11 @@ function armTap(on) {
 }
 
 function syncLyrics() {
+  if (S.est && S.est.anchors.length && tapUntil && performance.now() < tapUntil) {   // Sync tapped twice: start this song's pace over
+    S.est.anchors = []; LS.removeItem("pace:" + S.est.id); paceTimes(); S.idx = -2; armTap(false);
+    tempStatus("Pace reset for this song: back to the estimate.", 4000); statusSaved = paceStatus();
+    return;
+  }
   resyncNow();                         // fetch Spotify's position right now
   S.recenter = true; S.idx = -2;       // and re-centre the current line as soon as it arrives
   if (!S.lines.length) {
@@ -4483,7 +4520,8 @@ function syncLyrics() {
     return;
   }
   armTap(true);
-  tempStatus("Position refreshed. Still off? Tap the line being sung right now.", 10000);
+  tempStatus(S.est && S.est.anchors.length ? "Tap the line being sung right now. (Tap Sync again to reset this song's pace.)"
+    : "Position refreshed. Still off? Tap the line being sung right now.", 10000);
 }
 
 $("syncBtn").onclick = syncLyrics;
@@ -4736,7 +4774,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · scroll fix 2";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · lyric speed fix";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
