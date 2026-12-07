@@ -250,6 +250,42 @@
   #lyrics.arming p { cursor: pointer; outline: 1px dashed rgba(255,255,255,.3); outline-offset: 4px; border-radius: 8px; }
   #lyrics.plain p { opacity: 0.85; font-size: 1.3rem; font-weight: 500; margin-bottom: 0.4em; }
 
+  /* Your own lyrics: the editor, the "Add lyrics" prompt and tap-along timing */
+  .addLyr { margin: 18vh auto 0; max-width: 26em; text-align: center; font-size: 1.15rem; color: #c9d4dd; }
+  .addLyr button { margin-top: 14px; min-height: 60px; padding: 12px 28px; font-size: 1.2rem; border-radius: 30px;
+    border: 0; background: #1db954; color: #04130a; font-weight: 700; }
+  #lyrEd { position: fixed; inset: 0; z-index: 3000; background: rgba(4,10,16,.82); display: flex;
+    align-items: center; justify-content: center; padding: 16px; }
+  #lyrEd[hidden] { display: none; }
+  #lyrEd .edBox { width: min(860px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px;
+    background: #16222d; border-radius: 16px; padding: 16px 18px; box-shadow: 0 12px 50px rgba(0,0,0,.6); color: #e8eef3; }
+  #lyrEd .edHead { display: flex; align-items: center; gap: 10px; }
+  #lyrEd h2 { flex: 1; margin: 0; font-size: 1.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #edClose { min-width: 54px; min-height: 54px; font-size: 1.8rem; border-radius: 27px; border: 0; background: #2a3a48; color: #fff; }
+  #edNote { margin: 0; font-size: .92rem; color: #aab6c0; line-height: 1.35; }
+  #edText { flex: 1; min-height: 160px; height: 42vh; resize: none; font: 1.05rem/1.4 system-ui, sans-serif;
+    background: #0c151d; color: #f1f5f8; border: 1px solid #34485a; border-radius: 10px; padding: 10px 12px; }
+  #lyrEd .edBtns { display: flex; flex-wrap: wrap; gap: 10px; }
+  #lyrEd .edBtns button { min-height: 56px; padding: 10px 20px; font-size: 1.05rem; border-radius: 28px; border: 0;
+    background: #2a3a48; color: #fff; font-weight: 600; }
+  #lyrEd .edBtns button.go { background: #1db954; color: #04130a; }
+  #lyrEd .edBtns button.armed { background: #f0a030; color: #1b1000; }
+  #lyrEd .edBtns button.danger { background: #5a2229; }
+  #lyrEd .edBtns button:disabled { opacity: .45; }
+  #edMsg { min-height: 1.3em; font-size: .95rem; color: #ffd38a; }
+  #lyrics.tapalong p { filter: none !important; }
+  #lyrics.tapalong p:not(.current) { opacity: .5; }
+  #lyrics.tapalong p[data-next] { opacity: 1 !important; filter: none !important; color: #ffd166;
+    outline: 2px dashed rgba(255,209,102,.7); outline-offset: 6px; border-radius: 10px; }
+  #taBar { position: fixed; right: 16px; bottom: calc(16px + var(--bpad, 0px)); z-index: 2500; max-width: calc(100vw - 32px);
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 40px;
+    background: rgba(12,20,28,.94); box-shadow: 0 8px 30px rgba(0,0,0,.6); color: #e8eef3; }
+  #taBar[hidden] { display: none; }
+  #taBar button { min-height: 60px; padding: 10px 22px; font-size: 1.1rem; border-radius: 30px; border: 0;
+    background: #2a3a48; color: #fff; font-weight: 600; touch-action: manipulation; }
+  #taBar #taTap { min-width: 200px; background: #ffd166; color: #1b1300; font-size: 1.25rem; font-weight: 800; }
+  #taCount { font-size: .95rem; color: #aab6c0; padding: 0 6px; white-space: nowrap; }
+
   #controls {
     display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-start;
     padding: 8px 20px 10px; background: rgba(24,35,46,.85); font-size: 1.05rem; position: relative;
@@ -931,6 +967,7 @@
   </div>
   <span class="grow"></span>
   <button id="syncBtn" class="ibtn" title="Re-sync the lyrics to the song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6a6 6 0 0 1 5.7 7.9l1.5 1.5A8 8 0 0 0 12 4zm0 14a6 6 0 0 1-5.7-7.9L4.8 8.6A8 8 0 0 0 12 20v3l4-4-4-4v3z"/></svg><span id="syncLbl">Sync</span></button>
+  <button id="edBtn" class="ibtn" title="Add or edit this song's lyrics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.3V21h3.7L17.8 9.9l-3.7-3.7zM20.7 7a1 1 0 0 0 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7z"/></svg><span>Lyrics</span></button>
   <button id="mapsBtn" class="ibtn" aria-expanded="false" title="Show the map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Map</span></button>
   <button id="moreBtn" class="ibtn icon" aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
 </nav>
@@ -1056,6 +1093,26 @@
     <div id="mapLyric" hidden><div id="mlNow"></div><div id="mlNext"></div></div>
   </section>
 </main>
+<div id="lyrEd" role="dialog" aria-modal="true" aria-labelledby="edTitle" hidden>
+  <div class="edBox">
+    <div class="edHead"><h2 id="edTitle">Lyrics</h2><button id="edClose" aria-label="Close">&times;</button></div>
+    <p id="edNote">Paste or type the words, one line per sung line (a blank line between verses). Please only do this while parked.</p>
+    <textarea id="edText" spellcheck="false" autocapitalize="sentences" aria-label="Lyrics"></textarea>
+    <div class="edBtns">
+      <button id="edSave" class="go">Save</button>
+      <button id="edTime">Time them (tap along)</button>
+      <button id="edShare" hidden>Share to LRCLIB</button>
+      <button id="edRemove" class="danger" hidden>Remove mine</button>
+    </div>
+    <div id="edMsg" aria-live="polite"></div>
+  </div>
+</div>
+<div id="taBar" hidden>
+  <span id="taCount"></span>
+  <button id="taUndo">Undo</button>
+  <button id="taTap">Tap: line starts</button>
+  <button id="taStop">Stop</button>
+</div>
 
 <aside id="queuePanel" aria-label="Up next">
   <div id="queueHead">
@@ -1431,6 +1488,8 @@ function setArt(url) {
 async function loadLyrics(item) {
   setArt(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
   setBackground(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
+  if (TA.on) taStop(true);          // a new song while timing: keep what was tapped as pace locks
+  S.item = item;
   S.id = item.id; S.lines = []; S.plain = ""; S.est = null; S.idx = -1; S.mood = null; applyMoodMotion();
   S.adj = 0; statusToken++; statusSaved = null; armTap(false);
   histRecord(item);
@@ -1445,7 +1504,8 @@ async function loadLyrics(item) {
   $("lyrics").innerHTML = ""; $("lyrics").className = "";
   let data = null;
   const cached = cacheGet(item.id);
-  if (cached) {
+  if (mineGet(item.id)) { /* your own lyrics win: no lookup needed */ }
+  else if (cached) {
     data = { syncedLyrics: cached.synced, plainLyrics: cached.plain, scale: cached.scale || 0 };
   } else {
     try { data = await fetchLyrics(item); }
@@ -1457,7 +1517,16 @@ async function loadLyrics(item) {
     if (data && (data.syncedLyrics || data.plainLyrics)) cachePut(item.id, data);
   }
   if (S.id !== item.id) return; // song changed while we were fetching
+  S.found = data;
+  showLyrics(item, data);
+}
 
+// Lay out the lyrics for this song: your own (if you've added some), else what LRCLIB has.
+function showLyrics(item, data) {
+  S.lines = []; S.plain = ""; S.est = null; S.idx = -1; S.mood = null;
+  $("lyrics").className = "";
+  const mine = mineGet(item.id);
+  if (mine) data = { syncedLyrics: mine.synced || null, plainLyrics: mine.plain, mine: true };
   // Some timed lyrics on LRCLIB are broken: every line squeezed into a few seconds (seen on "Die in Paradise"
   // by Deadlands: 59 lines in 11 s). Those can't be followed, so use the words and pace them to the song.
   let broken = false;
@@ -1473,7 +1542,8 @@ async function loadLyrics(item) {
     if (data.scale) S.lines.forEach(l => { l.t *= data.scale; });   // timed for a different-length version: stretch to fit
     S.mood = analyzeMood(S.lines);
     applyMoodMotion();
-    $("status").textContent = data.scale ? "Synced lyrics (from a different version, timing stretched to fit). Off? Tap Sync, then the line being sung."
+    $("status").textContent = data.mine ? "Your timed lyrics. Tap Lyrics to edit or re-time them."
+      : data.scale ? "Synced lyrics (from a different version, timing stretched to fit). Off? Tap Sync, then the line being sung."
       : "Synced lyrics from LRCLIB, pace: " + moodLabel(S.mood.global);
     renderLines();
   } else if (data && data.plainLyrics) {
@@ -1481,7 +1551,8 @@ async function loadLyrics(item) {
     if (S.duration > 30 && paceStart(item.id)) {
       S.mood = analyzeMood(S.lines);
       applyMoodMotion();
-      $("status").textContent = broken ? "This song's timed lyrics are broken, so they're paced to the song instead. Tap the line being sung to lock it in." : paceStatus();
+      $("status").textContent = broken ? "This song's timed lyrics are broken, so they're paced to the song instead. Tap the line being sung to lock it in."
+        : data.mine && !S.est.anchors.length ? "Your lyrics, timing estimated. Tap the line being sung to lock it, or tap Lyrics, then Time them." : paceStatus();
       if (broken) statusSaved = null;
       renderLines();
     } else {
@@ -1492,6 +1563,9 @@ async function loadLyrics(item) {
     }
   } else {
     $("status").textContent = "No lyrics found for this song";
+    $("lyrics").innerHTML = '<div class="addLyr">No lyrics found for this song.<br>Know the words? Add them and they\'ll follow the song.<br>' +
+      '<button id="addLyrBtn" type="button">Add lyrics</button></div>';
+    $("addLyrBtn").onclick = () => edOpen();
   }
 }
 
@@ -1594,6 +1668,173 @@ function renderLines() {
   $("lyrics").innerHTML = S.lines.map((l, i) => `<p data-i="${i}">${esc(l.text)}</p>`).join("");
   $("lyrics").scrollTop = 0;
 }
+
+/* ---------- Your own lyrics ----------
+   For songs LRCLIB has no lyrics for (or wrong ones): paste or type the words and they're saved on this
+   device for that song. They follow the song straight away using the estimated pacing (tap a line to lock
+   it), and "Time them" lets you tap along once as each line starts, which gives them exact timing.
+   With the Android app, "Share to LRCLIB" publishes them so they work for everyone, everywhere. */
+function mineGet(id) { try { const m = JSON.parse(LS.getItem("mine:" + id) || "null"); return m && m.plain ? m : null; } catch (e) { return null; } }
+function mineSet(id, m) { LS.setItem("mine:" + id, JSON.stringify(Object.assign({ at: Date.now() }, m))); }
+const lyrLines = text => text.split("\n").map(l => l.trim()).filter(Boolean);
+const lrcStamp = t => { const m = Math.floor(t / 60), x = t - m * 60; return "[" + String(m).padStart(2, "0") + ":" + x.toFixed(2).padStart(5, "0") + "]"; };
+
+let edArmed = 0;
+function edOpen() {
+  if (!S.id || !S.item) { tempStatus("Play a song first, then add its lyrics.", 4000); return; }
+  const mine = mineGet(S.id);
+  $("edTitle").textContent = "Lyrics: " + S.item.name + " · " + S.item.artists[0].name;
+  $("edText").value = mine ? mine.plain : (S.plain || S.lines.map(l => l.text).filter(t => t !== "♪").join("\n"));
+  $("edRemove").hidden = !mine;
+  $("edShare").hidden = !(window.LyricsNative && LyricsNative.publishLyrics) || !mine;
+  $("edMsg").textContent = mine ? (mine.synced ? "These are your timed lyrics." : "Saved. Not timed yet: tap Time them while the song plays.")
+    : (S.lines.length || S.plain ? "These are LRCLIB's words. Edit and save to use your own version." : "");
+  edDisarm();
+  $("lyrEd").hidden = false;
+}
+function edClose() { $("lyrEd").hidden = true; edDisarm(); }
+function edDisarm() { edArmed = 0; const b = $("edShare"); b.classList.remove("armed"); b.textContent = "Share to LRCLIB"; }
+// Save what's in the box. Pasted lyrics that already carry [mm:ss] times are kept as timed lyrics.
+function edSave(quiet) {
+  const text = $("edText").value.replace(/\r/g, "").trim();
+  if (lyrLines(text).length < 2) { $("edMsg").textContent = "Add at least two lines of words first."; return false; }
+  const id = S.id, old = mineGet(id);
+  const rows = lyrLines(text), stamped = rows.filter(l => /^\[\d+:\d+(\.\d+)?\]/.test(l));
+  let m;
+  if (stamped.length >= rows.length * .5) {
+    const L = parseLRC(text);
+    m = { plain: L.map(l => l.text).join("\n"), synced: L.map(l => lrcStamp(l.t) + l.text).join("\n") };
+  } else {
+    m = { plain: text, synced: "" };
+    if (old && old.synced && old.plain === text) m.synced = old.synced;          // same words: keep the timing
+  }
+  const changed = !old || old.plain !== m.plain;
+  if (changed) LS.removeItem("pace:" + id);                                        // locks were for the old lines
+  mineSet(id, m);
+  if (!quiet) $("edMsg").textContent = m.synced ? "Saved with timing." : old && old.synced && changed
+    ? "Saved. The words changed, so tap Time them again." : "Saved. They'll follow the song now; tap Time them for exact timing.";
+  $("edRemove").hidden = false;
+  $("edShare").hidden = !(window.LyricsNative && LyricsNative.publishLyrics);
+  if (S.id === id && !TA.on) { showLyrics(S.item, S.found); S.idx = -2; }
+  return true;
+}
+function edRemove() {
+  const id = S.id;
+  LS.removeItem("mine:" + id); LS.removeItem("pace:" + id);
+  edClose();
+  if (S.id === id) { S.id = null; schedulePoll(200); }    // look this song up on LRCLIB again
+  setTimeout(() => tempStatus("Your lyrics for this song were removed.", 4000), 1500);
+}
+
+/* Tap-along timing: the song starts from the top and the next line to sing is outlined. Tap (the big
+   button, or anywhere on the lyrics) as each line starts. Undo steps back a line and rewinds a little.
+   When the last line is tapped, the timing is saved. Stopping early keeps the taps as pace locks. */
+const TA = { on: false, id: null, stamps: [], last: 0 };
+function taStart() {
+  if (!edSave(true)) return;
+  if (!S.duration || !S.item) { $("edMsg").textContent = "Play the song first."; return; }
+  const words = lyrLines(mineGet(S.id).plain);
+  edClose(); armTap(false);
+  Object.assign(TA, { on: true, id: S.id, stamps: [], last: 0 });
+  S.est = null; S.adj = 0; S.plain = "";
+  S.lines = words.map(t => ({ t: 1e9, text: t }));
+  renderLines(); S.idx = -2;
+  $("lyrics").className = "tapalong";
+  $("taBar").hidden = false;
+  taMark();
+  seekTo(0);
+  if (!S.playing) togglePlay();
+  $("status").textContent = "Tap as each outlined line starts. The song started over from the top.";
+}
+function taMark() {
+  const n = S.lines.length, k = TA.stamps.length;
+  $("taCount").textContent = "Line " + Math.min(k + 1, n) + " of " + n;
+  $("taUndo").disabled = !k;
+  const ps = $("lyrics").querySelectorAll("p[data-i]");
+  ps.forEach(p => p.toggleAttribute("data-next", Number(p.getAttribute("data-i")) === k));
+  if (!k && ps[0]) $("lyrics").scrollTop = 0;
+}
+function taTap() {
+  const now = performance.now();
+  if (!TA.on || now - TA.last < 250) return;           // one tap can arrive as two events on some radios
+  TA.last = now;
+  const k = TA.stamps.length, prev = k ? TA.stamps[k - 1] : -1;
+  const t = Math.max(prev + .2, rawSec() + S.offset - .2, 0);   // ~0.2 s: how long a tap takes after you hear it
+  TA.stamps.push(+t.toFixed(2));
+  S.lines[k].t = t; S.idx = -2;
+  taMark();
+  if (TA.stamps.length >= S.lines.length) taFinish();
+}
+function taUndo() {
+  if (!TA.on || !TA.stamps.length) return;
+  const t = TA.stamps.pop();
+  S.lines[TA.stamps.length].t = 1e9; S.idx = -2;
+  taMark();
+  if (S.duration) seekTo(Math.max(0, t - S.offset - 4) / S.duration);   // rewind to just before that line
+}
+function taEnd() {
+  TA.on = false; $("taBar").hidden = true; $("lyrics").classList.remove("tapalong");
+}
+function taFinish() {
+  const id = TA.id, m = mineGet(id);
+  const synced = S.lines.map((l, i) => lrcStamp(TA.stamps[i]) + l.text).join("\n");
+  mineSet(id, { plain: m.plain, synced: synced });
+  LS.removeItem("pace:" + id);
+  taEnd();
+  showLyrics(S.item, S.found); S.idx = -2;
+  const share = window.LyricsNative && LyricsNative.publishLyrics;
+  tempStatus("Timed! These lyrics now follow this song exactly." + (share ? " Tap Lyrics to share them to LRCLIB." : ""), 7000);
+}
+// Stop before the end: whatever was tapped becomes pace locks, the rest is estimated around them.
+function taStop(songChanged) {
+  if (!TA.on) return;
+  const id = TA.id;
+  if (TA.stamps.length) LS.setItem("pace:" + id, JSON.stringify(TA.stamps.map((t, i) => [i, t])));
+  taEnd();
+  if (!songChanged) {
+    showLyrics(S.item, S.found); S.idx = -2;
+    tempStatus(TA.stamps.length ? "Stopped. The " + TA.stamps.length + " tapped lines are locked; the rest follow their pace."
+      : "Stopped timing.", 6000);
+  }
+}
+
+// Sharing to LRCLIB needs the Android app (the browser isn't allowed to send LRCLIB's publish token).
+function edShare() {
+  const m = mineGet(S.id);
+  if (!m || !S.item || !(window.LyricsNative && LyricsNative.publishLyrics)) return;
+  if (!edArmed || performance.now() - edArmed > 6000) {
+    edArmed = performance.now();
+    $("edShare").classList.add("armed"); $("edShare").textContent = "Tap again to publish";
+    $("edMsg").textContent = "This publishes these lyrics publicly on lrclib.net" + (m.synced ? "" : " (words only, not timed yet)") +
+      " for “" + S.item.name + "” by " + S.item.artists[0].name + ". Anyone using LRCLIB will see them.";
+    return;
+  }
+  edDisarm();
+  $("edShare").disabled = true;
+  $("edMsg").textContent = "Sharing… LRCLIB first has the app solve a small anti-spam puzzle, which can take up to a minute.";
+  LyricsNative.publishLyrics(JSON.stringify({
+    trackName: S.item.name, artistName: S.item.artists[0].name, albumName: S.item.album.name,
+    duration: Math.round(S.item.duration_ms / 1000), plainLyrics: m.plain, syncedLyrics: m.synced || null
+  }));
+}
+window.lyricsPublishResult = (state, msg) => {
+  if (state !== "working") $("edShare").disabled = false;
+  const text = state === "done" ? "Shared! LRCLIB has these lyrics now. Thank you." : state === "working" ? msg : "Couldn't share: " + msg;
+  if (!$("lyrEd").hidden) $("edMsg").textContent = text; else if (state !== "working") tempStatus(text, 7000);
+};
+
+$("edBtn").onclick = edOpen;
+$("edClose").onclick = edClose;
+$("edSave").onclick = () => edSave(false);
+$("edTime").onclick = taStart;
+$("edShare").onclick = edShare;
+$("edRemove").onclick = edRemove;
+$("lyrEd").addEventListener("click", e => { if (e.target.id === "lyrEd") edClose(); });
+$("taUndo").onclick = taUndo;
+$("taStop").onclick = () => taStop(false);
+$("taTap").addEventListener("pointerdown", e => { e.preventDefault(); taTap(); });
+$("taTap").addEventListener("touchstart", e => { e.preventDefault(); taTap(); }, { passive: false });
+$("taTap").addEventListener("click", e => { if (!e.detail) taTap(); });   // keyboard presses (touches are handled above)
 
 /* ---------- Spotify polling ---------- */
 
@@ -4519,6 +4760,7 @@ function armTap(on) {
 }
 
 function syncLyrics() {
+  if (TA.on) { tempStatus("Timing in progress: tap as each outlined line starts, or Stop.", 4000); return; }
   if (S.est && S.est.anchors.length && tapUntil && performance.now() < tapUntil) {   // Sync tapped twice: start this song's pace over
     S.est.anchors = []; LS.removeItem("pace:" + S.est.id); paceTimes(); S.idx = -2; armTap(false);
     tempStatus("Pace reset for this song: back to the estimate.", 4000); statusSaved = paceStatus();
@@ -4562,6 +4804,7 @@ function lyrResume(ms) {
   LYR.timer = setTimeout(() => { if (performance.now() >= LYR.holdUntil) S.idx = -2; }, ms + 50);
 }
 lyr.addEventListener("pointerdown", e => {
+  if (TA.on) { LYR.down = null; taTap(); return; }     // tap-along: any tap on the lyrics marks the next line
   LYR.down = { x: e.clientX, y: e.clientY, t: performance.now(), top: lyr.scrollTop, moveAt: 0 }; LYR.scrolled = false;
   lyrResume(800);                                        // a touch: hold briefly, in case it becomes a scroll
 });
@@ -4603,6 +4846,7 @@ function lyrRelease(e, cancelled) {
 }
 lyr.addEventListener("pointerup", e => lyrRelease(e, false));
 lyr.addEventListener("pointercancel", e => lyrRelease(e, true));   // the browser took over for scrolling
+lyr.addEventListener("touchstart", () => { if (TA.on) taTap(); }, { passive: true });
 lyr.addEventListener("touchend", e => { if (LYR.down) lyrRelease(e, false); });   // backups, for radios that skip pointer events
 lyr.addEventListener("touchcancel", e => { if (LYR.down) lyrRelease(e, true); });
 lyr.addEventListener("contextmenu", e => { if (LYR.down) e.preventDefault(); });   // long-press: no menu, no jump
@@ -4785,7 +5029,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · broken timing fix";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · add your own lyrics";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
