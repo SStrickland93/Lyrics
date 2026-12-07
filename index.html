@@ -1458,6 +1458,16 @@ async function loadLyrics(item) {
   }
   if (S.id !== item.id) return; // song changed while we were fetching
 
+  // Some timed lyrics on LRCLIB are broken: every line squeezed into a few seconds (seen on "Die in Paradise"
+  // by Deadlands: 59 lines in 11 s). Those can't be followed, so use the words and pace them to the song.
+  let broken = false;
+  if (data && data.syncedLyrics) {
+    const L = parseLRC(data.syncedLyrics).filter(l => l.text.trim()), k = Math.min(6, L.length - 1);
+    for (let j = 0; k > 0 && j + k < L.length && !broken; j++) if ((L[j + k].t - L[j].t) / k < .5) broken = true;   // 6 lines in under 3 s
+    const span = L.length > 1 ? L[L.length - 1].t - L[0].t : 0;
+    if (L.length > 20 && S.duration > 60 && span < S.duration * .25) broken = true;                                 // whole song's words in a quarter of it
+    if (broken) data = { syncedLyrics: null, plainLyrics: data.plainLyrics || L.map(l => l.text).join("\n") };
+  }
   if (data && data.syncedLyrics) {
     S.lines = parseLRC(data.syncedLyrics);
     if (data.scale) S.lines.forEach(l => { l.t *= data.scale; });   // timed for a different-length version: stretch to fit
@@ -1471,7 +1481,8 @@ async function loadLyrics(item) {
     if (S.duration > 30 && paceStart(item.id)) {
       S.mood = analyzeMood(S.lines);
       applyMoodMotion();
-      $("status").textContent = paceStatus();
+      $("status").textContent = broken ? "This song's timed lyrics are broken, so they're paced to the song instead. Tap the line being sung to lock it in." : paceStatus();
+      if (broken) statusSaved = null;
       renderLines();
     } else {
       $("status").textContent = "Only unsynced lyrics found";
@@ -4774,7 +4785,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · lyric speed fix";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 7 · broken timing fix";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
