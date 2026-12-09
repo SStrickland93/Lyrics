@@ -735,6 +735,10 @@
     color: #111; line-height: 1; font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; text-shadow: none; }
   #limSign small { font-size: 12px; font-weight: 700; text-align: center; letter-spacing: .02em; }
   #limSign b { font-size: 36px; font-weight: 800; margin-top: 3px; }
+  #limSign { position: relative; }
+  #limSrc { position: absolute; top: -10px; right: -12px; font-style: normal; font-size: 10px; font-weight: 700;
+    padding: 1px 5px; border-radius: 6px; background: rgba(0,0,0,.65); color: #fff; letter-spacing: .04em; }
+  #limSrc[hidden] { display: none; }
   #spdNow { width: 70px; height: 70px; border-radius: 50%; background: #fff; color: #111; box-shadow: 0 4px 14px rgba(0,0,0,.45);
     display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; text-shadow: none;
     font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; }
@@ -1219,7 +1223,7 @@
     <div id="gpsAcc" hidden></div>
     <div id="mapStack">
       <div id="speedBox" hidden>
-        <div id="limSign" hidden><small>SPEED<br>LIMIT</small><b id="limNum"></b></div>
+        <div id="limSign" hidden><small>SPEED<br>LIMIT</small><b id="limNum"></b><em id="limSrc" hidden>OSM</em></div>
         <div id="spdNow"><b id="spdNum">–</b><small>mph</small></div>
       </div>
     <div id="perfBadge" hidden>⚡ Highway mode</div>
@@ -2584,29 +2588,70 @@ function speedShow(mps) {
   $("spdNow").classList.toggle("over", !!(mph !== null && LIM.mph && !$("limSign").hidden && mph >= LIM.mph + 5));
   limitCheck();
 }
-function limitShow(mph) {
+function limitShow(mph, src) {
   LIM.mph = mph || 0;
   $("limSign").hidden = !mph;
+  $("limSrc").hidden = !mph || src !== "osm";             // a small "OSM" tag when the limit came from OpenStreetMap
   if (mph && $("limNum").textContent !== String(mph)) $("limNum").textContent = String(mph);
 }
 async function limitCheck() {
   const k = ttKey();
-  if (!k) { limitShow(0); return; }
   if (!MAP.me || LIM.busy) return;
   const now = Date.now(), moved = LIM.from ? dist(LIM.from, MAP.me) : Infinity;
   if (LIM.mph && LIM.gotFrom && dist(LIM.gotFrom, MAP.me) > 500) limitShow(0);   // driven on with no fresh answer: don't show an old limit
   if (!(moved > 150 || (now - LIM.at > 20000 && moved > 15))) return;   // parked: no lookups
   LIM.busy = true; LIM.at = now; LIM.from = MAP.me.slice();
   try {
+    if (!k) { LIM.gotAt = Date.now(); LIM.gotFrom = LIM.from; limitShow(await osmLimit(LIM.from), "osm"); return; }   // no TomTom key: OpenStreetMap only
     const q = { key: k, returnSpeedLimit: "true", radius: "50" }, h = headingNow();
     if (h !== null) q.heading = String(h);
     const r = await fetchT("https://api.tomtom.com/search/2/reverseGeocode/" + MAP.me[0].toFixed(6) + "," + MAP.me[1].toFixed(6) + ".json?" + new URLSearchParams(q), {}, 6000);
     if (!r.ok) return;                                                  // keep what's shown; try again next time
     const j = await r.json(), a = (j.addresses || [])[0], sl = a && a.address && a.address.speedLimit;
     const m = /([\d.]+)\s*(MPH|KPH|KMH)/i.exec(sl || "");
+    const tt = m ? Math.round(/MPH/i.test(m[2]) ? Number(m[1]) : Number(m[1]) / 1.609344) : 0;
     LIM.gotAt = Date.now(); LIM.gotFrom = LIM.from;
-    limitShow(m ? Math.round(/MPH/i.test(m[2]) ? Number(m[1]) : Number(m[1]) / 1.609344) : 0);
+    if (tt) limitShow(tt, "tt");
+    else limitShow(await osmLimit(LIM.from), "osm");                     // TomTom doesn't know: ask OpenStreetMap
   } catch (e) {} finally { LIM.busy = false; }
+}
+
+// OpenStreetMap's limit (its "maxspeed" tag) for the road you're on, from the free Overpass service. Only asked
+// when TomTom has none, and at most every 30 s / 200 m; it finds the nearest road (preferring one running the way
+// you're heading) and uses its limit only if that road has one, never a neighbouring road's.
+const OSM = { at: 0, from: null, mph: 0, holdUntil: 0 };
+async function osmLimit(at) {
+  const now = Date.now();
+  if (now < OSM.holdUntil) return OSM.from && dist(OSM.from, at) < 200 ? OSM.mph : 0;
+  if (OSM.from && dist(OSM.from, at) < 200 && now - OSM.at < 30000) return OSM.mph;
+  OSM.at = now; OSM.from = at.slice();
+  const q = '[out:json][timeout:8];way(around:25,' + at[0].toFixed(6) + ',' + at[1].toFixed(6) + ')[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$"];out tags geom;';
+  try {
+    const r = await fetchT("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q), {}, 9000);
+    if (r.status === 429 || r.status === 504) { OSM.holdUntil = now + 120000; return OSM.mph = 0; }   // busy: leave it alone a while
+    if (!r.ok) return OSM.mph = 0;
+    const ways = ((await r.json()).elements || []).filter(w => w.geometry && w.geometry.length > 1);
+    const h = headingNow(), k = Math.cos(at[0] * Math.PI / 180);
+    let best = null, bestD = Infinity;
+    ways.forEach(w => {
+      for (let i = 1; i < w.geometry.length; i++) {
+        const a = w.geometry[i - 1], b = w.geometry[i];
+        // distance in metres from you to this piece of road (flat-earth is fine over a few metres)
+        const ax = (a.lon - at[1]) * k, ay = a.lat - at[0], bx = (b.lon - at[1]) * k, by = b.lat - at[0];
+        const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-12;
+        const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2));
+        let d = Math.hypot(ax + t * dx, ay + t * dy) * 111320;
+        if (h !== null) {                                                // a road crossing yours counts as further away
+          const brg = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, diff = Math.abs(((brg - h) % 180 + 180) % 180);
+          if (Math.min(diff, 180 - diff) > 35) d += 20;
+        }
+        if (d < bestD) { bestD = d; best = w; }
+      }
+    });
+    const ms = best && best.tags && best.tags.maxspeed || "";
+    const m = /^(\d+)\s*(mph)?$/i.exec(ms.trim());
+    return OSM.mph = m ? (m[2] ? Number(m[1]) : Math.round(Number(m[1]) / 1.609344)) : 0;   // no unit = km/h
+  } catch (e) { return OSM.mph = 0; }
 }
 
 $("recenterBtn").onclick = () => {
@@ -6289,7 +6334,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
   const w = Math.round(vol.right - row.left);
   if (w > 100) document.documentElement.style.setProperty("--rowW", w + "px");
 }).observe($("artRow"));
-const PAGE_BUILD = "Dec 9 · Speed limit";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 9 · OSM speed limits";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
