@@ -533,10 +533,16 @@
     body.split #prog { max-width: none; }                       /* the song bar spans the whole player column */
   }
   /* Slider knobs and tracks follow the screen size too. */
-  #volSlider::-webkit-slider-runnable-track { height: calc(8px * var(--k)); border-radius: calc(4px * var(--k)); }
-  #volSlider::-webkit-slider-thumb { width: calc(30px * var(--k)); height: calc(30px * var(--k)); margin-top: calc(-11px * var(--k)); }
-  #volSlider::-moz-range-track { height: calc(8px * var(--k)); }
-  #volSlider::-moz-range-thumb { width: calc(30px * var(--k)); height: calc(30px * var(--k)); }
+  /* Volume and the song bar look alike: the same thin track, the same filled part and the same knob. */
+  #volSlider::-webkit-slider-runnable-track { height: calc(6px * var(--k)); border-radius: calc(3px * var(--k));
+    background: linear-gradient(to right, var(--ink) var(--vp, 50%), rgba(255,255,255,.22) var(--vp, 50%)); }
+  #volSlider::-webkit-slider-thumb { width: calc(18px * var(--k)); height: calc(18px * var(--k)); margin-top: calc(-6px * var(--k));
+    box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
+  #volSlider:active::-webkit-slider-thumb { width: calc(24px * var(--k)); height: calc(24px * var(--k)); margin-top: calc(-9px * var(--k)); }
+  #volSlider::-moz-range-track { height: calc(6px * var(--k)); border-radius: calc(3px * var(--k)); background: rgba(255,255,255,.22); }
+  #volSlider::-moz-range-progress { height: calc(6px * var(--k)); border-radius: calc(3px * var(--k)); background: var(--ink); }
+  #volSlider::-moz-range-thumb { width: calc(18px * var(--k)); height: calc(18px * var(--k)); box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
+  body.karaoke #volSlider::-webkit-slider-runnable-track { background: linear-gradient(to right, hsl(var(--hue) 100% 68%) var(--vp, 50%), rgba(255,255,255,.22) var(--vp, 50%)); }
   #volSide { max-width: calc(460px * var(--k)); }
   #bar::before, #barFill { height: calc(6px * var(--k)); margin-top: calc(-3px * var(--k)); }
   #barFill::after { width: calc(18px * var(--k)); height: calc(18px * var(--k)); margin-top: calc(-9px * var(--k)); right: calc(-9px * var(--k)); }
@@ -4023,6 +4029,7 @@ function volMsg(text) { if (text) tempStatus(text, 6000); }
 function volSet(v) {
   v = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
   $("volSlider").value = v; $("volLabel").textContent = v + "%";
+  $("volSlider").style.setProperty("--vp", v + "%");                // the filled part of the track
   return v;
 }
 function volEnable(on, why) {
@@ -6191,7 +6198,7 @@ if (window.ResizeObserver) new ResizeObserver(es => {
   const h = Math.round(es[0].contentRect.height);
   if (h > 40) document.documentElement.style.setProperty("--volLen", (h - 8) + "px");
 }).observe($("volArea"));
-const PAGE_BUILD = "Dec 9 · Settings beside lyrics";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 9 · Matching sliders";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
