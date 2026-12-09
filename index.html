@@ -530,7 +530,7 @@
     body.split #volSide { width: calc(52px * var(--k)); min-height: calc(30vh * var(--k)); }
     body.split #volArea { width: calc(44px * var(--k)); height: auto; }
     body.split #volSlider { height: calc(44px * var(--k)); width: var(--volLen, 200px); }
-    body.split #prog { max-width: none; }                       /* the song bar spans the whole player column */
+    body.split #prog { max-width: var(--rowW, none); }          /* the song bar is exactly as wide as the artwork + volume above it */
   }
   /* Slider knobs and tracks follow the screen size too. */
   /* Volume and the song bar look alike: the same thin track, the same filled part and the same knob. */
@@ -6198,7 +6198,13 @@ if (window.ResizeObserver) new ResizeObserver(es => {
   const h = Math.round(es[0].contentRect.height);
   if (h > 40) document.documentElement.style.setProperty("--volLen", (h - 8) + "px");
 }).observe($("volArea"));
-const PAGE_BUILD = "Dec 9 · Matching sliders";   // bump on each change, so you can tell which page the radio has
+// The song bar lines up with the artwork and volume slider above it (same left and right edges).
+if (window.ResizeObserver) new ResizeObserver(() => {
+  const row = $("artRow").getBoundingClientRect(), vol = $("volSide").getBoundingClientRect();
+  const w = Math.round(vol.right - row.left);
+  if (w > 100) document.documentElement.style.setProperty("--rowW", w + "px");
+}).observe($("artRow"));
+const PAGE_BUILD = "Dec 9 · Song bar lines up";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
