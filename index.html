@@ -426,7 +426,7 @@
        tab instead of running underneath it. On smaller screens the tab narrows (never below 360 px) so the
        lyrics keep at least about 300 px. */
     body.split.panelOpen #queuePanel, body.split.panelOpen #jamPanel, body.split.panelOpen #histPanel, body.split.panelOpen #topPanel,
-    body.split.panelOpen #showPanel, body.split.panelOpen #homePanel, body.split.panelOpen #likedPanel, body.split.panelOpen #sportsPanel {
+    body.split.panelOpen #showPanel, body.split.panelOpen #homePanel, body.split.panelOpen #likedPanel, body.split.panelOpen #sportsPanel, body.split.panelOpen #more {
       max-width: max(360px, calc(64vw - 300px)); }
     body.split.panelOpen #lyrics { margin-right: var(--panelW, 0px); padding-right: 20px; }
     body.split.panelOpen #lyrics p { font-size: clamp(1.3rem, 2.4vw, 2.4rem); }
@@ -6168,13 +6168,13 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
 }
 // Keep the lyrics beside whichever tab is open on the right (see body.panelOpen in the CSS).
 (function () {
-  const ids = ["queuePanel", "jamPanel", "histPanel", "topPanel", "showPanel", "homePanel", "likedPanel", "sportsPanel"];
+  const ids = ["queuePanel", "jamPanel", "histPanel", "topPanel", "showPanel", "homePanel", "likedPanel", "sportsPanel", "more"];
   let last = -1, raf = 0;
   const update = () => {
     raf = 0;
-    const open = ids.map(id => document.getElementById(id)).find(el => el && el.classList.contains("show"));
-    document.body.classList.toggle("panelOpen", !!open);
-    const w = open ? Math.round(open.getBoundingClientRect().width) : 0;
+    const open = ids.map(id => document.getElementById(id)).filter(el => el && el.classList.contains("show"));
+    document.body.classList.toggle("panelOpen", open.length > 0);
+    const w = open.reduce((m, el) => Math.max(m, Math.round(el.getBoundingClientRect().width)), 0);   // Settings can sit over another tab
     if (w === last) return;
     last = w;
     document.body.style.setProperty("--panelW", w + "px");
@@ -6191,7 +6191,7 @@ if (window.ResizeObserver) new ResizeObserver(es => {
   const h = Math.round(es[0].contentRect.height);
   if (h > 40) document.documentElement.style.setProperty("--volLen", (h - 8) + "px");
 }).observe($("volArea"));
-const PAGE_BUILD = "Dec 9 · Scaled sliders";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 9 · Settings beside lyrics";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
