@@ -4,4 +4,4 @@
 - Bump `PAGE_BUILD` in `index.html` on every page change; it is shown in Settings → App version.
 - Changes under `android/` trigger an APK build (`.github/workflows/build-apk.yml`); keep the Java compatible with minSdk 21.
 - The app runs on a slow car head unit (Snapdragon 665): avoid per-frame work, full-screen repaints and large layout changes.
-- Ask the user before merging a pull request.
+- **Merge every pull request as soon as the request it answers is done and tested** (squash merge), without asking first. This is the user's standing instruction. Still say in the reply what was merged.
