@@ -141,6 +141,11 @@
     border-left: 5px solid var(--tc, #ff4d4d); }
   #sportsTicker img { width: 26px; height: 26px; object-fit: contain; }
   #sportsTicker small { color: #ffb3b3; font-weight: 600; font-size: .85rem; }
+  /* Two-column layout: the live score sits in the left column under the buttons, clear of the lyrics and the map. */
+  @media (min-aspect-ratio: 5/4) {
+    body.split #sportsTicker { position: static; transform: none; margin-top: 12px; max-width: 100%; flex-wrap: wrap; z-index: auto; }
+    body.split #sportsTicker button { box-shadow: none; background: rgba(10,16,22,.75); }
+  }
   #likedHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #likedHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
   #likedHead button { min-height: 44px; padding: 6px 14px; }
@@ -417,6 +422,14 @@
     body.split #lyrics p { margin-left: 0; margin-right: 0; max-width: none; font-size: 2.1rem; font-size: clamp(1.5rem, 3vw, 2.7rem); }
     body.karaoke.split #artImg { box-shadow: 0 0 38px hsl(var(--hue) 100% 58% / .55); }
     body.karaoke.split #barFill { background: hsl(var(--hue) 100% 68%); }
+    /* A tab open on the right (Queue, Home, Sports, ...): the lyrics move over to sit between the song and the
+       tab instead of running underneath it. On smaller screens the tab narrows (never below 360 px) so the
+       lyrics keep at least about 300 px. */
+    body.split.panelOpen #queuePanel, body.split.panelOpen #jamPanel, body.split.panelOpen #histPanel, body.split.panelOpen #topPanel,
+    body.split.panelOpen #showPanel, body.split.panelOpen #homePanel, body.split.panelOpen #likedPanel, body.split.panelOpen #sportsPanel {
+      max-width: max(360px, calc(64vw - 300px)); }
+    body.split.panelOpen #lyrics { margin-right: var(--panelW, 0px); padding-right: 20px; }
+    body.split.panelOpen #lyrics p { font-size: clamp(1.3rem, 2.4vw, 2.4rem); }
   }
 
   /* ---------- Karaoke mode ---------- */
@@ -1113,6 +1126,7 @@
     </div>
     <div id="status"></div>
     <div id="net"></div>
+    <div id="sportsTicker" hidden aria-live="polite"></div>
   </aside>
   <section id="lyrics" aria-label="Lyrics"></section>
   <section id="mapView" aria-label="Map" hidden>
@@ -1190,7 +1204,6 @@
   </div>
   <div id="sportsBody"></div>
 </aside>
-<div id="sportsTicker" hidden aria-live="polite"></div>
 <aside id="queuePanel" aria-label="Up next">
   <div id="queueHead">
     <h2>Up next</h2>
@@ -6143,7 +6156,26 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 9 · Rate limit + fixes";   // bump on each change, so you can tell which page the radio has
+// Keep the lyrics beside whichever tab is open on the right (see body.panelOpen in the CSS).
+(function () {
+  const ids = ["queuePanel", "jamPanel", "histPanel", "topPanel", "showPanel", "homePanel", "likedPanel", "sportsPanel"];
+  let last = -1, raf = 0;
+  const update = () => {
+    raf = 0;
+    const open = ids.map(id => document.getElementById(id)).find(el => el && el.classList.contains("show"));
+    document.body.classList.toggle("panelOpen", !!open);
+    const w = open ? Math.round(open.getBoundingClientRect().width) : 0;
+    if (w === last) return;
+    last = w;
+    document.body.style.setProperty("--panelW", w + "px");
+    S.idx = -2;                                                     // re-centre the current line in the new width
+  };
+  const later = () => { if (!raf) raf = requestAnimationFrame(update); };
+  const mo = new MutationObserver(later);
+  ids.forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
+  window.addEventListener("resize", () => { last = -1; later(); });
+})();
+const PAGE_BUILD = "Dec 9 · Lyrics beside tabs";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
