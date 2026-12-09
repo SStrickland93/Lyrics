@@ -722,6 +722,27 @@
   #perfBadge { position: absolute; left: 12px; bottom: 56px; z-index: 500; padding: 4px 10px; border-radius: 12px; font-size: .75rem;
                background: rgba(14,21,28,.85); color: #8fd3ff; pointer-events: none; }
   #perfBadge[hidden] { display: none; }
+  /* Traffic key: a slim strip above the lyrics strip; tap it for the full key. Only while live traffic is on. */
+  #trafficKey { position: absolute; left: 12px; bottom: calc(var(--mlH, 0px) + 22px); z-index: 500; display: block; text-align: left;
+    padding: 6px 12px; min-height: 0; border-radius: 16px; border: 1px solid #3a4856; background: rgba(14,21,28,.88); color: #e8eef3;
+    font-size: .9rem; font-weight: 500; line-height: 1.3; box-shadow: 0 3px 12px rgba(0,0,0,.35); }
+  #trafficKey[hidden] { display: none; }
+  #perfBadge:not([hidden]) ~ #trafficKey { bottom: calc(var(--mlH, 0px) + 52px); }
+  #trafficKey .tkLine { display: flex; align-items: center; gap: 8px; }
+  #trafficKey b { font-weight: 700; }
+  #trafficKey .tkDots { display: flex; gap: 3px; }
+  #trafficKey i { display: block; width: 14px; height: 6px; border-radius: 3px; flex: none; }
+  #trafficKey .c1 { background: #2e9e45; } #trafficKey .c2 { background: #f2b01e; } #trafficKey .c3 { background: #e03a2f; } #trafficKey .c4 { background: #7a0f12; }
+  #trafficKey .tkFull { display: none; }
+  #trafficKey.open .tkLine { display: none; }
+  #trafficKey.open .tkFull { display: flex; flex-direction: column; gap: 2px; }
+  #trafficKey.open .tkFull::before { content: "Traffic"; font-weight: 700; margin-bottom: 2px; }
+  #trafficKey .tkRow { display: flex; align-items: center; gap: 10px; }
+  #trafficKey .tkRow i { width: 30px; }
+  #trafficKey small { opacity: .7; font-size: .78rem; margin-top: 3px; }
+  body[data-mapstyle="medieval"] #trafficKey { background: rgba(245,230,196,.94); border: 2px solid #7a5a2e; color: #3b2410;
+    font-family: "IM Fell English", Georgia, serif; box-shadow: 0 4px 14px rgba(60,35,10,.35); }
+  body[data-mapstyle="medieval"] #trafficKey b, body[data-mapstyle="medieval"] #trafficKey.open .tkFull::before { font-variant: small-caps; letter-spacing: .04em; }
   #mapView .leaflet-tile-container img.leaflet-tile { width: 256.5px !important; height: 256.5px !important; }   /* no hairline gaps between tiles */
   #compass { display: none; position: absolute; right: 14px; bottom: 236px; z-index: 499; width: 72px; height: 72px; opacity: .85; pointer-events: none; }
   #compass text { font: 900 15px Cinzel, Georgia, serif; }
@@ -1179,6 +1200,14 @@
     <div id="styleToast" aria-live="polite"></div>
     <div id="gpsAcc" hidden></div>
     <div id="perfBadge" hidden>⚡ Highway mode</div>
+    <button id="trafficKey" type="button" hidden aria-expanded="false" aria-label="Traffic colours">
+      <span class="tkLine"><b>Traffic</b><span>clear</span><span class="tkDots"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></span><span>stopped</span></span>
+      <span class="tkFull">
+        <span class="tkRow"><i class="c1"></i>Clear roads</span><span class="tkRow"><i class="c2"></i>Slow going</span>
+        <span class="tkRow"><i class="c3"></i>Heavy traffic</span><span class="tkRow"><i class="c4"></i>Standstill</span>
+        <small>Live from TomTom · every 2 min</small>
+      </span>
+    </button>
     <button id="alertBtn" hidden></button>
     <div id="wxChip" role="button" tabindex="0" hidden aria-label="Weather. Tap to show or hide rain radar"><div class="wxNow"><span class="wxIco"></span><span class="wxT"></span><span class="wxC"></span></div><div class="wxD"></div><div class="wxR"></div></div>
     <div id="compass" aria-hidden="true"><svg viewBox="-60 -66 120 120"><circle r="44" fill="none" stroke="currentColor" stroke-width="1.5"/><circle r="38" fill="none" stroke="currentColor" stroke-width=".8"/>
@@ -3386,13 +3415,20 @@ setInterval(() => { if (MAP.open && trafficLayers.length && document.visibilityS
 function applyTrafficLayers() {
   if (!MAP.map) return;
   const k = ttKey();
-  if (!k) { trafficLayers.forEach(l => l.remove()); trafficLayers = []; return; }
+  if (!k) { trafficLayers.forEach(l => l.remove()); trafficLayers = []; $("trafficKey").hidden = true; return; }
   const q = "?key=" + encodeURIComponent(k) + "&t=" + Math.floor(Date.now() / 120000);   // new address = fresh tiles
+  $("trafficKey").hidden = false;
   if (trafficLayers.length) { trafficLayers[0].setUrl("https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/{z}/{x}/{y}.png" + q);
     trafficLayers[1].setUrl("https://api.tomtom.com/traffic/map/4/tile/incidents/night/{z}/{x}/{y}.png" + q); return; }
   trafficLayers.push(L.tileLayer("https://api.tomtom.com/traffic/map/4/tile/flow/relative0-dark/{z}/{x}/{y}.png" + q, { maxZoom: 19, opacity: .85, zIndex: 3 }).addTo(MAP.map));
   trafficLayers.push(L.tileLayer("https://api.tomtom.com/traffic/map/4/tile/incidents/night/{z}/{x}/{y}.png" + q, { maxZoom: 19, zIndex: 4 }).addTo(MAP.map));
+  $("trafficKey").hidden = false;
 }
+$("trafficKey").onclick = () => { const k = $("trafficKey"), open = !k.classList.contains("open"); k.classList.toggle("open", open); k.setAttribute("aria-expanded", String(open)); };
+// The key sits just above the lyrics strip, however tall that is (or at the bottom when it's hidden).
+if (window.ResizeObserver) new ResizeObserver(() => {
+  const m = $("mapLyric"); $("mapView").style.setProperty("--mlH", (m.hidden ? 0 : m.offsetHeight) + "px");
+}).observe($("mapLyric"));
 $("ttKeyInput").value = ttKey();
 function useTtKey(v) {
   if (v) LS.setItem("ttKey", v); else LS.removeItem("ttKey");
@@ -6190,7 +6226,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
   const w = Math.round(vol.right - row.left);
   if (w > 100) document.documentElement.style.setProperty("--rowW", w + "px");
 }).observe($("artRow"));
-const PAGE_BUILD = "Dec 9 · Queue jumps directly";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 9 · Traffic key";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

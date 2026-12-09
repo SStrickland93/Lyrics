@@ -73,6 +73,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **Map:** a Leaflet map with Standard, Dark and **Medieval** styles, the last two drawn with SVG filters. The style button sits next to Re-center.
 - **Day/night:** automatic from the sun's position (or always day or always night). At night the Medieval style shows a traveller's torch glow.
 - **Routing:** TomTom with live traffic when you add your free TomTom key in Settings; otherwise OSRM.
+- **Traffic key:** with live traffic on, a slim strip above the lyrics strip shows the road colours (green clear → yellow slow → red heavy → dark red standstill). Tap it for the full key; it matches the map style.
   - Routes start in the direction you're facing.
   - Reroutes after two off-route GPS fixes.
   - Offers a faster route when one saves enough time, with a 15-second Undo.
