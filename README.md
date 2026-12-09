@@ -40,6 +40,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - While they're being made, the Made for you shelf shows progress ("Finding your genres… 12 of 40 artists", then each mix). If they can't be made it says why, with a **Try again** button. The first run takes about a second per artist; after that the genres are saved.
 - **Keep the music going** (Settings, on by default): when a playlist or album ends, Spotify's autoplay can get stuck repeating the same few songs. Each time the song changes, the app checks what's next. If the upcoming list repeats itself (the sign of a stuck autoplay loop; a playlist never lists a song twice) or is empty, it queues a new song you haven't heard lately, picked from artists like the one playing, so the music keeps changing for as long as you drive. Replaying a playlist you just heard is left alone. If a loop starts anyway (two repeats in a row with Spotify's repeat off), it queues a new song and skips to it. Songs you start yourself in the app are never skipped.
 - **History:** Spotify's own list (only songs played at least 30 seconds, last 50) merged with every song the app saw playing, newest first, up to 300.
+- **Tabs on the right** (Home, Queue, Liked, History, Top 10, Shows, Jam, Sports) sit beside the lyrics instead of over them: the lyrics move to the space between the song and the tab, in a slightly smaller size. On smaller screens the tab narrows (to no less than 360 px) so the lyrics keep about 300 px.
 - **My Liked** (with a filter), **History**, **Top 10**, **Shows** (podcasts), and **Jam QR**, a QR code for your Spotify Jam link.
 
 ### Sports
@@ -59,7 +60,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - the last play;
   - the score by quarter or inning;
   - the game's top players.
-- **During a game:** a score ticker shows over the lyrics and the map (tap it for the full card). Optionally, each score is read out, like "Touchdown, Falcons! Falcons 14, Lions 10."
+- **During a game:** a score ticker shows in the left column under the buttons, clear of the lyrics and the map (tap it for the full card). On a narrow screen without the two-column layout it shows at the top. Optionally, each score is read out, like "Touchdown, Falcons! Falcons 14, Lions 10."
 - **Your teams can be changed** at the bottom of the panel: remove any, or **Add a team**. Pick a league (NFL, MLB, NBA, WNBA, NHL, MLS, college football, men's or women's college basketball), type a few letters and tap Add. The team list comes from each league's standings. The list is kept on the device.
 - The live updates setting (Ticker, Ticker + voice, Off) is there too.
 - Cards appear one by one as they load (three teams at a time, retrying once). A team that still can't load says why.
