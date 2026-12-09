@@ -70,7 +70,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **Logos** come from ESPN's image server at radio size (about 5 KB each). They're saved on the device, so they show instantly and still appear in dead zones.
 
 ### Map and navigation
-- **Map:** a Leaflet map with Standard, Dark and **Medieval** styles, the last two drawn with SVG filters. The style button sits next to Re-center.
+- **Map:** a Leaflet map with Standard, Dark and **Medieval** styles, the last two drawn with SVG filters. The style button sits next to Re-center. **+ and −** buttons just above the layers button zoom in and out (pinching still works too).
 - **Day/night:** automatic from the sun's position (or always day or always night). At night the Medieval style shows a traveller's torch glow.
 - **Routing:** TomTom with live traffic when you add your free TomTom key in Settings; otherwise OSRM.
 - **Speed limit and your speed:** bottom-left of the map, above the traffic key. Your speed comes from the GPS; it turns red when you're 5 mph or more over the limit. The limit is TomTom's map data for the road you're on (with your TomTom key), checked after about 150 m or 20 s of driving and never while parked, so a couple of hundred lookups an hour at most. When TomTom has no limit for the road (or there's no TomTom key), the app asks OpenStreetMap instead, through the free Overpass service, at most every 30 s or 200 m; those limits carry a small "OSM" tag on the sign. It uses only the road you're on (the nearest one running your way), never a neighbouring road's limit. With no limit from either, just your speed shows.
