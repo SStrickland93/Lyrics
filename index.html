@@ -667,6 +667,20 @@
   #recenterBtn[hidden] { display: none; }
   #styleBtn { width: 56px; height: 56px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(14,21,28,.94); }
   #styleBtn:active, #recenterBtn:active { transform: scale(.94); }
+  /* Zoom in / out: one rounded column the same width as the layers button, just above it. */
+  #zoomBox { display: flex; flex-direction: column; width: 56px; border-radius: 28px; overflow: hidden; pointer-events: auto;
+    background: rgba(14,21,28,.94); box-shadow: 0 3px 10px rgba(0,0,0,.45); }
+  #zoomBox button { width: 56px; height: 54px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: #fff;
+    font-size: 30px; font-weight: 500; line-height: 1; box-shadow: none; display: grid; place-items: center; }
+  #zoomBox button + button { border-top: 1px solid rgba(255,255,255,.18); }
+  #zoomBox button:active { background: rgba(255,255,255,.14); }
+  #zoomBox button:disabled { opacity: .35; }
+  body[data-mapstyle="medieval"] #zoomBox { background: linear-gradient(#7a5a36, #4f3820); border: 2px solid #3e2a17; border-radius: 10px; }
+  body[data-mapstyle="medieval"] #zoomBox button { color: #f4e6c6; font-family: "IM Fell English", Georgia, serif; }
+  body[data-mapstyle="medieval"] #zoomBox button + button { border-top: 1px solid #3e2a17; }
+  body[data-mapstyle="dark"] #zoomBox { background: linear-gradient(#3a2e28, #1a1411); border: 1px solid #8a6a50; border-radius: 8px; }
+  body[data-mapstyle="dark"] #zoomBox button { color: #e8dcc4; }
+  body[data-mapstyle="dark"] #zoomBox button + button { border-top: 1px solid #8a6a50; }
   #styleLbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   #styleToast { position: absolute; right: 80px; bottom: 104px; z-index: 501; padding: 8px 16px; border-radius: 20px; background: rgba(14,21,28,.94);
                 color: #fff; font-weight: 650; pointer-events: none; opacity: 0; transform: translateX(8px); transition: opacity .25s, transform .25s; }
@@ -1217,6 +1231,7 @@
     </div>
     <div id="mapCtrls">
     <button id="recenterBtn" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm8.94 3A9 9 0 0 0 13 3.06V1h-2v2.06A9 9 0 0 0 3.06 11H1v2h2.06A9 9 0 0 0 11 20.94V23h2v-2.06A9 9 0 0 0 20.94 13H23v-2h-2.06ZM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg>Re-centre</button>
+    <div id="zoomBox"><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button></div>
     <button id="styleBtn" aria-label="Change map style"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 2 1 7.5 12 13l11-5.5L12 2Zm0 13.3L3.2 10.9 1 12l11 5.5L23 12l-2.2-1.1L12 15.3Zm0 4.5L3.2 15.4 1 16.5 12 22l11-5.5-2.2-1.1L12 19.8Z"/></svg><span id="styleLbl">Standard</span></button>
     </div>
     <div id="styleToast" aria-live="polite"></div>
@@ -2496,6 +2511,7 @@ document.addEventListener("keydown", e => {
 
 function initMap() {
   MAP.map = L.map("mapCanvas", { zoomControl: false, attributionControl: true }).setView([39.5, -98.35], 4);
+  MAP.map.on("zoomend", zoomLimits);
   const fx = document.createElement("div"); fx.id = "wxFx"; fx.appendChild(document.createElement("i"));
   const bolt = fx.appendChild(document.createElement("b"));   // lightning strikes somewhere new each flash
   const moveBolt = () => { bolt.style.left = (10 + Math.random() * 70) + "%"; bolt.style.top = (Math.random() * 30 - 5) + "%";
@@ -2652,6 +2668,24 @@ async function osmLimit(at) {
     const m = /^(\d+)\s*(mph)?$/i.exec(ms.trim());
     return OSM.mph = m ? (m[2] ? Number(m[1]) : Math.round(Number(m[1]) / 1.609344)) : 0;   // no unit = km/h
   } catch (e) { return OSM.mph = 0; }
+}
+
+// Zoom buttons. While the map follows you, Leaflet zooms around the middle, which is where you are.
+// Quick taps add up: each one goes a step further from where the last tap was heading, even mid-animation.
+let zoomTo = null;
+function zoomStep(d) {
+  if (!MAP.map) return;
+  const m = MAP.map, z = Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), (zoomTo !== null ? zoomTo : m.getZoom()) + d));
+  zoomTo = z; m.setZoom(z);
+}
+$("zoomIn").onclick = () => zoomStep(1);
+$("zoomOut").onclick = () => zoomStep(-1);
+function zoomLimits() {
+  if (!MAP.map) return;
+  const z = MAP.map.getZoom();
+  if (zoomTo === z) zoomTo = null;
+  else if (zoomTo !== null) { MAP.map.setZoom(zoomTo); return; }   // a tap came in mid-animation: carry on to it
+  $("zoomIn").disabled = z >= MAP.map.getMaxZoom(); $("zoomOut").disabled = z <= MAP.map.getMinZoom();
 }
 
 $("recenterBtn").onclick = () => {
@@ -6334,7 +6368,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
   const w = Math.round(vol.right - row.left);
   if (w > 100) document.documentElement.style.setProperty("--rowW", w + "px");
 }).observe($("artRow"));
-const PAGE_BUILD = "Dec 9 · OSM speed limits";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 9 · Zoom buttons";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
