@@ -22,7 +22,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **Lyrics over Google Maps:** a floating strip with the current line, shown over other apps (Android app only).
 
 ### Playback
-- Play/pause, next, restart, **replay the last song**, like/unlike, volume, and seeking on the progress bar.
+- Play/pause, next, restart, **replay the last song**, like/unlike, volume, and seeking on the progress bar. The upright volume slider runs the full height of the album art and the song bar spans the player column; both, with their knobs, scale with the screen.
 - **Search** Spotify and tap a result to play it.
 - **Queue:** see what's up next and tap a song to play it now. Inside a playlist or album it jumps straight there. Otherwise it skips forward muted, so the songs in between aren't heard.
 - **Home:** recent listening, your playlists, saved albums and artists. Albums, artists and **playlists** open a page listing their songs; tap one to play from there. The rest of the album or playlist follows in order (shuffle is turned off), so Next up shows what comes after it. If Spotify can't send part of Home, the last copy of that part stays on screen instead of going blank.

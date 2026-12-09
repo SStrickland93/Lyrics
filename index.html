@@ -529,8 +529,18 @@
     body.split #artRow #artWrap { flex-basis: calc(38vh * var(--k)); }
     body.split #volSide { width: calc(52px * var(--k)); min-height: calc(30vh * var(--k)); }
     body.split #volArea { width: calc(44px * var(--k)); height: auto; }
-    body.split #volSlider { height: calc(44px * var(--k)); }
+    body.split #volSlider { height: calc(44px * var(--k)); width: var(--volLen, 200px); }
+    body.split #prog { max-width: none; }                       /* the song bar spans the whole player column */
   }
+  /* Slider knobs and tracks follow the screen size too. */
+  #volSlider::-webkit-slider-runnable-track { height: calc(8px * var(--k)); border-radius: calc(4px * var(--k)); }
+  #volSlider::-webkit-slider-thumb { width: calc(30px * var(--k)); height: calc(30px * var(--k)); margin-top: calc(-11px * var(--k)); }
+  #volSlider::-moz-range-track { height: calc(8px * var(--k)); }
+  #volSlider::-moz-range-thumb { width: calc(30px * var(--k)); height: calc(30px * var(--k)); }
+  #volSide { max-width: calc(460px * var(--k)); }
+  #bar::before, #barFill { height: calc(6px * var(--k)); margin-top: calc(-3px * var(--k)); }
+  #barFill::after { width: calc(18px * var(--k)); height: calc(18px * var(--k)); margin-top: calc(-9px * var(--k)); right: calc(-9px * var(--k)); }
+  #bar.drag #barFill::after { width: calc(24px * var(--k)); height: calc(24px * var(--k)); margin-top: calc(-12px * var(--k)); right: calc(-12px * var(--k)); }
   /* Centred layout (and tall, narrow screens): the player sits above the lyrics and may use at most
      about half the height, so the lyrics always keep room. */
   body:not(.split) #side { max-height: 60%; }
@@ -6175,7 +6185,13 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   ids.forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { attributes: true, attributeFilter: ["class"] }); });
   window.addEventListener("resize", () => { last = -1; later(); });
 })();
-const PAGE_BUILD = "Dec 9 · Lyrics beside tabs";   // bump on each change, so you can tell which page the radio has
+// The upright volume slider is a turned-on-its-side range input, so its length has to be set to the height of
+// the space beside the album art; follow that space as the screen or the artwork changes.
+if (window.ResizeObserver) new ResizeObserver(es => {
+  const h = Math.round(es[0].contentRect.height);
+  if (h > 40) document.documentElement.style.setProperty("--volLen", (h - 8) + "px");
+}).observe($("volArea"));
+const PAGE_BUILD = "Dec 9 · Scaled sliders";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
