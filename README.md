@@ -25,7 +25,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - Play/pause, next, restart, **replay the last song**, like/unlike, volume, and seeking on the progress bar.
 - **Search** Spotify and tap a result to play it.
 - **Queue:** see what's up next and tap a song to play it now. Inside a playlist or album it jumps straight there. Otherwise it skips forward muted, so the songs in between aren't heard.
-- **Home:** recent listening, your playlists, saved albums and artists. Albums, artists and **playlists** open a page listing their songs; tap one to play from there.
+- **Home:** recent listening, your playlists, saved albums and artists. Albums, artists and **playlists** open a page listing their songs; tap one to play from there. The rest of the album or playlist follows in order (shuffle is turned off), so Next up shows what comes after it. If Spotify can't send part of Home, the last copy of that part stays on screen instead of going blank.
 - **For You · Daily Mix:** a private playlist in your Spotify account, rebuilt once a day from your listening. Spotify no longer gives new apps its recommendations, so the app builds the mix itself:
   - about 60% songs from other artists in your top genres;
   - the rest songs by your favourite artists that you haven't played lately;
@@ -35,10 +35,11 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - The mix is made as soon as you open Home if there isn't one yet. If it can't be made, the Made for you shelf says why and has a **Try again** button.
 - **Genre mixes:** up to five more daily playlists next to For You, one for each kind of music you play most (for example Country Mix, Hip-Hop Mix, Rock Mix):
   - Your artists are sorted into styles using their genres from Spotify or, since Spotify no longer gives new apps genres, their community tags from [MusicBrainz](https://musicbrainz.org) (one lookup a second, saved on the device for 30 days).
-  - A style needs at least two of your artists to get a mix. Each mix is about half songs by your artists in that style and half by others in it, rebuilt daily (called "Genre Mix · …" in Spotify).
+  - A style needs at least two of your artists to get a mix. Each mix is about half songs by your artists in that style and half by others in it, rebuilt daily (called "Genre Mix · …" in Spotify). Searches are sent the same plain way as the Search button. When they come back thin, the mix is filled from your liked songs and long-term favourites by that style's artists, allowing more songs per artist for a style with only a few.
   - **New picks now** on a genre mix's page rebuilds all of them.
   - While they're being made, the Made for you shelf shows progress ("Finding your genres… 12 of 40 artists", then each mix). If they can't be made it says why, with a **Try again** button. The first run takes about a second per artist; after that the genres are saved.
-- **Keep the music going** (Settings, on by default): when a playlist or album ends, Spotify's autoplay can get stuck repeating the same few songs. Each time the song changes, the app checks what's next; if it's a song you heard in the last 30 minutes, or nothing, it queues a new song you haven't heard lately, picked from artists like the one playing, so the music keeps changing for as long as you drive. If a loop starts anyway (two repeats in a row with Spotify's repeat off), it queues a new song and skips to it. Songs you start yourself in the app are never skipped.
+- **Keep the music going** (Settings, on by default): when a playlist or album ends, Spotify's autoplay can get stuck repeating the same few songs. Each time the song changes, the app checks what's next. If the upcoming list repeats itself (the sign of a stuck autoplay loop; a playlist never lists a song twice) or is empty, it queues a new song you haven't heard lately, picked from artists like the one playing, so the music keeps changing for as long as you drive. Replaying a playlist you just heard is left alone. If a loop starts anyway (two repeats in a row with Spotify's repeat off), it queues a new song and skips to it. Songs you start yourself in the app are never skipped.
+- **History:** Spotify's own list (only songs played at least 30 seconds, last 50) merged with every song the app saw playing, newest first, up to 300.
 - **My Liked** (with a filter), **History**, **Top 10**, **Shows** (podcasts), and **Jam QR**, a QR code for your Spotify Jam link.
 
 ### Sports
@@ -104,6 +105,12 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - NWS (weather alerts)
 - Wikipedia (artist bios)
 - MusicBrainz (artist styles for the genre mixes)
+
+**Spotify's rate limit:** apps in Spotify's Development Mode get a small request allowance. When Spotify answers "slow down" (429), the app pauses every background request until the wait is over (30 seconds when Spotify doesn't say, doubling each time it still refuses, up to an hour), and says so in Home, History and the mixes; your own button presses still go through, and the lyrics keep running. To stay under the limit:
+- the mixes make one or two requests at a time, spaced out;
+- your top artists, follows and searches are reused for hours;
+- Spotify's blocked recommendations are asked for only once;
+- the second page of playlists is only read when there is one.
 
 **Settings sync:** your TomTom key is shared between devices through a private "Lyrics App Settings" playlist in your Spotify account. The Jam link uses "Lyrics Jam Link" the same way. These helper playlists are hidden in Home.
 

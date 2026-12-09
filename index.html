@@ -1934,13 +1934,14 @@ async function poll() {
   try {
     const token = await getToken();
     if (!token) { polling = false; showSetup(); return; }
+    if (spHeld()) { polling = false; schedulePoll(Math.min(60000, spHoldUntil - Date.now() + 500)); return; }
     const r = await fetchT("https://api.spotify.com/v1/me/player/currently-playing", {
       headers: { Authorization: "Bearer " + token }
     });
     S.lastOk = performance.now();
     if (r.status === 204) idle("Nothing playing");
     else if (r.status === 401) LS.removeItem("access");
-    else if (r.status === 429) delay = (Number(r.headers.get("Retry-After")) || 10) * 1000;
+    else if (r.status === 429) { spHold(r); delay = Math.min(60000, spHoldUntil - Date.now() + 500); flash(spHoldText()); }
     else if (r.ok) {
       const j = await r.json();
       if (!j.item || j.currently_playing_type !== "track") idle("Not a song");
@@ -2078,15 +2079,37 @@ function renderHeart() {
 // Show a short message in the red line (the poll loop leaves it alone for a few seconds).
 function flash(msg) { $("net").textContent = msg; S.flashUntil = performance.now() + 6000; }
 
+/* Spotify's rate limit. Apps in Development Mode get a small allowance; when it's used up Spotify answers 429
+   with a Retry-After of seconds to minutes. Retrying sooner only extends the wait, so once Spotify says
+   "slow down" the app holds every background request until the time is up (your own button presses still go
+   through), and the song display keeps running from the last known position. */
+let spHoldUntil = 0, spHoldNext = 30;
+function spHold(r) {
+  if (!r || r.status !== 429) return;
+  if (Date.now() < spHoldUntil) return;                            // already waiting (a request that was in flight)
+  // Browsers often can't read Spotify's Retry-After; without it, wait 30 s, then twice as long each time
+  // Spotify still says no (up to an hour). A quiet spell resets that.
+  if (Date.now() - spHoldUntil > 10 * 60000) spHoldNext = 30;
+  const told = Number(r.headers.get("Retry-After"));
+  const sec = told > 0 ? Math.max(told, 5) : spHoldNext;
+  spHoldNext = Math.min(3600, Math.max(spHoldNext, sec) * 2);
+  spHoldUntil = Date.now() + Math.min(sec, 3 * 3600) * 1000;
+}
+const spHeld = () => Date.now() < spHoldUntil;
+const spHoldText = () => { const m = Math.ceil((spHoldUntil - Date.now()) / 60000); return "Spotify asked the app to slow down. Trying again in " + (m <= 1 ? "a minute" : m + " minutes") + "."; };
 async function api(method, path, query, body) {
   const token = await getToken();
   if (!token) { showSetup(); return null; }
+  const userAction = method !== "GET" && /^\/me\/(player|tracks)/.test(path);
+  if (spHeld() && !userAction) return new Response(null, { status: 429, headers: { "Retry-After": String(Math.ceil((spHoldUntil - Date.now()) / 1000)) } });
   const url = "https://api.spotify.com/v1" + path + (query ? "?" + new URLSearchParams(query) : "");
   const headers = { Authorization: "Bearer " + token };
   if (method !== "GET" && /^\/me\/player\/(play|next|previous)/.test(path)) KG.appAt = Date.now();   // you chose this song in the app
   const opts = { method: method, headers: headers };
   if (body) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
-  return fetchT(url, opts);
+  const r = await fetchT(url, opts);
+  spHold(r);
+  return r;
 }
 
 async function actionError(r) {
@@ -4043,7 +4066,7 @@ $("volSide").addEventListener("click", () => { if (!volOK && volWhy) volMsg(volW
 // that were playing while this page was open).
 let histOpen = false, histSeq = 0;
 var topOpen = false, showOpen = false, homeOpen = false, likedOpen = false;
-const HIST_MAX = 100;
+const HIST_MAX = 300;
 
 function histLoadLocal() { try { return JSON.parse(LS.getItem("history") || "[]"); } catch (e) { return []; } }
 function histRecord(item) {
@@ -4105,6 +4128,13 @@ async function refreshHistory() {
   } catch (e) { why = "net"; }
   if (seq !== histSeq) return;
 
+  // Spotify's list only has songs played for at least 30 seconds, and only the last 50, so it misses a lot.
+  // Merge in the app's own list (every song it saw playing), newest first, without doubles.
+  if (items !== null) {
+    const all = items.concat(histLoadLocal()).sort((a, b) => b.t - a.t), out = [];
+    all.forEach(x => { if (!out.some(y => y.id === x.id && Math.abs(y.t - x.t) < 10 * 60000)) out.push(x); });
+    items = out.slice(0, HIST_MAX);
+  }
   if (items === null) {                                   // fall back to this page's own list
     items = histLoadLocal();
     if (why === "perm") {
@@ -4113,7 +4143,7 @@ async function refreshHistory() {
       b.onclick = () => showSetup("Log in again to let this page read your Spotify listening history.");
       note.appendChild(b);
     } else if (why === "net") note.textContent = "No connection. Showing songs played while this page was open.";
-    else note.textContent = "Spotify's list isn't available right now. Showing songs played while this page was open.";
+    else note.textContent = spHeld() ? spHoldText() + " Showing songs played while this page was open." : "Spotify's list isn't available right now. Showing songs played while this page was open.";
   }
   list.innerHTML = items.length ? histRows(items) : '<div class="resMsg">Nothing played yet.</div>';
 }
@@ -4857,15 +4887,17 @@ async function refreshHome(force) {
   const safe = async fn => { try { return await fn(); } catch (e) { if (e.code === "perm") perm = true; else failed++; return null; } };
   const [pl1, pl2, alb, fol, topA, rec] = await Promise.all([
     safe(() => homeGet("/me/playlists", { limit: "50" })),
-    safe(() => homeGet("/me/playlists", { limit: "50", offset: "50" })),
+    null,
     safe(() => homeGet("/me/albums", { limit: "20" })),
     safe(() => homeGet("/me/following", { type: "artist", limit: "20" })),
     safe(() => homeGet("/me/top/artists", { time_range: "medium_term", limit: "12" })),
     safe(() => homeGet("/me/player/recently-played", { limit: "50" }))
   ]);
   if (seq !== homeSeq) return;
-
-  const plAll = ((pl1 && pl1.items) || []).concat((pl2 && pl2.items) || []).filter(x => x && x.uri && x.name && x.name !== SET_BOX_NAME && x.name !== JAM_BOX_NAME && x.name !== FY_NAME && x.name.indexOf(GM_PREFIX) !== 0);   // the app's own helper playlists
+  const pl2Real = pl1 && pl1.next ? await safe(() => homeGet("/me/playlists", { limit: "50", offset: "50" })) : null;
+  if (seq !== homeSeq) return;
+  const old = homeData || {};
+  const plAll = ((pl1 && pl1.items) || []).concat((pl2Real && pl2Real.items) || []).filter(x => x && x.uri && x.name && x.name !== SET_BOX_NAME && x.name !== JAM_BOX_NAME && x.name !== FY_NAME && x.name.indexOf(GM_PREFIX) !== 0);   // the app's own helper playlists
   const toPl = p => ({ kind: "playlist", uri: p.uri, name: p.name, img: homeImg(p.images, 200),
     sub: p.owner && p.owner.display_name ? "By " + p.owner.display_name : "Playlist" });
   const spotify = plAll.filter(p => p.owner && p.owner.id === "spotify").map(toPl);
@@ -4895,18 +4927,20 @@ async function refreshHome(force) {
       const b = document.createElement("button"); b.textContent = "Log in again";
       b.onclick = () => showSetup("Log in again to let this page read your playlists, albums and followed artists.");
       note.appendChild(b);
-    } else note.textContent = "Couldn't reach Spotify. Try Refresh in a moment.";
+    } else note.textContent = spHeld() ? spHoldText() : "Couldn't reach Spotify. Try Refresh in a moment.";
     if (!homeData) $("homeBody").innerHTML = "";
     return;
   }
-  homeData = { spotify: spotify, mine: mine, albums: albums, following: following, top: top, recent: recent };
+  // A part Spotify didn't send (busy, or a blip) keeps what was shown before, rather than going blank.
+  homeData = { spotify: pl1 ? spotify : old.spotify || [], mine: pl1 ? mine : old.mine || [], albums: alb ? albums : old.albums || [],
+    following: fol ? following : old.following || [], top: topA ? top : old.top || [], recent: rec ? recent : old.recent || [] };
   try { LS.setItem("homeCache", JSON.stringify({ t: Date.now(), data: homeData })); } catch (e) {}
   if (perm) {
     note.textContent = "Some parts need one more Spotify permission. ";
     const b = document.createElement("button"); b.textContent = "Log in again";
     b.onclick = () => showSetup("Log in again to let this page read your playlists, albums and followed artists.");
     note.appendChild(b);
-  } else if (failed) note.textContent = "Some parts didn't load. Try Refresh.";
+  } else if (failed) note.textContent = spHeld() ? spHoldText() : "Some parts didn't load. Try Refresh.";
   homeRender();
 }
 
@@ -5106,19 +5140,41 @@ async function homePlaylistPage(uri) {
    songs per artist, shuffled. Each day's choice is different. */
 // Spotify limits how fast apps in Development Mode may call it: the mixes go three at a time and wait when told to.
 // Returns the JSON, or null if Spotify won't give it.
-let spSlots = 3; const spWaiters = [];
-async function spPaced(path, q) {
+let spSlots = 2, spLastAt = 0; const spWaiters = [];
+const spCacheMem = {};
+async function spPaced(path, q, keepMin) {
+  const key = path + "?" + new URLSearchParams(q || {});
+  if (keepMin) {                                               // your top artists etc. change slowly: reuse for a while
+    let c = spCacheMem[key];
+    if (!c) { try { c = JSON.parse(LS.getItem("spc:" + key) || "null"); } catch (e) {} }
+    if (c && Date.now() - c.t < keepMin * 60000) return c.j;
+  }
+  if (spHeld()) return null;
   if (spSlots > 0) spSlots--; else await new Promise(r => spWaiters.push(r));
   try {
-    for (let tries = 0; tries < 3; tries++) {
+    for (let tries = 0; tries < 2; tries++) {
+      const gap = spLastAt + 350 - Date.now(); spLastAt = Math.max(Date.now(), spLastAt + 350);
+      if (gap > 0) await new Promise(w => setTimeout(w, gap));
+      if (spHeld()) return null;
       let r; try { r = await api("GET", path, q); } catch (e) { r = null; }
-      if (r && r.ok) return await r.json();
-      if (r && r.status === 429) { await new Promise(w => setTimeout(w, Math.min(8, Number(r.headers.get("Retry-After")) || 2) * 1000)); continue; }
-      if (!r) { await new Promise(w => setTimeout(w, 1000)); continue; }   // network blip or timeout
+      if (r && r.ok) {
+        const j = await r.json();
+        if (keepMin) { const c = { t: Date.now(), j: j }; spCacheMem[key] = c; try { LS.setItem("spc:" + key, JSON.stringify(c)); } catch (e) {} }
+        return j;
+      }
+      if (r && r.status === 429) return null;                      // held now (see spHold): give up, try another time
+      if (!r) { await new Promise(w => setTimeout(w, 1500)); continue; }   // network blip or timeout
       return null;                                                         // 403/404: not available to this app
     }
     return null;
   } finally { const next = spWaiters.shift(); if (next) next(); else spSlots++; }
+}
+// Track search for the mixes, sent the same plain way as the Search button (Spotify refuses some extras for
+// apps in Development Mode); a later page that Spotify won't give falls back to the first.
+async function spFind(q, offset) {
+  let j = await spPaced("/search", offset ? { q: q, type: "track", limit: "10", offset: String(offset) } : { q: q, type: "track", limit: "10" }, 720);
+  if ((!j || !j.tracks || !(j.tracks.items || []).length) && offset) j = await spPaced("/search", { q: q, type: "track", limit: "10" }, 720);
+  return j;
 }
 const FY_NAME = "For You · Daily Mix", FY_SIZE = 30;
 let fyId = LS.getItem("fyId") || "", fyBusy = false, fyFailAt = 0, fyErr = "";
@@ -5159,11 +5215,11 @@ async function fyPick(day) {
   const rnd = fyRand(day);
   const opt = spPaced;
   const [topS, topM, folA, recent, topT] = await Promise.all([
-    opt("/me/top/artists", { time_range: "short_term", limit: "20" }),
-    opt("/me/top/artists", { time_range: "medium_term", limit: "20" }),
-    opt("/me/following", { type: "artist", limit: "20" }),
-    opt("/me/player/recently-played", { limit: "50" }),
-    opt("/me/top/tracks", { time_range: "short_term", limit: "20" })
+    opt("/me/top/artists", { time_range: "short_term", limit: "30" }, 360),
+    opt("/me/top/artists", { time_range: "medium_term", limit: "30" }, 360),
+    opt("/me/following", { type: "artist", limit: "30" }, 360),
+    opt("/me/player/recently-played", { limit: "50" }, 10),
+    opt("/me/top/tracks", { time_range: "short_term", limit: "20" }, 360)
   ]);
   if (!topS && !topM && !folA && !recent && !topT) throw jamErr("err");   // couldn't read anything: Spotify unreachable or refusing
   const skip = new Set();
@@ -5182,7 +5238,9 @@ async function fyPick(day) {
   // 1. Spotify's own recommendations, if Spotify still lets this app have them.
   const seeds = favs.slice(0, 5).map(a => a.id);
   if (seeds.length) {
-    const rec = await opt("/recommendations", { seed_artists: seeds.join(","), limit: "60", market: "from_token" });
+    // Spotify refuses this to new apps; ask only until it says no, then never again (it counts against the limit).
+    const rec = LS.getItem("noRec") ? null : await opt("/recommendations", { seed_artists: seeds.join(","), limit: "60" });
+    if (!rec) LS.setItem("noRec", "1");
     if (rec && rec.tracks && rec.tracks.length) picks = rec.tracks.map(t => ({ t: t, fresh: true }));
   }
   // 2. Otherwise build it: other artists in your genres (discovery) + your favourites' songs you haven't played lately.
@@ -5197,8 +5255,7 @@ async function fyPick(day) {
       : fyShuffle(favs.slice(0, 30), rnd).slice(0, 6).map(a => ({ q: a.name, fresh: true }));
     const searches = disc
       .concat(artists.map(a => ({ q: 'artist:"' + a.name + '"', fresh: false, artist: a.id })));
-    const res = await Promise.all(searches.map(x => opt("/search", { q: x.q, type: "track", limit: "10", market: "from_token",
-      offset: String(x.fresh ? Math.floor(rnd() * 5) * 10 : Math.floor(rnd() * 2) * 10) }).then(j => ({ x: x, j: j }))));
+    const res = await Promise.all(searches.map(x => spFind(x.q, x.fresh ? Math.floor(rnd() * 5) * 10 : Math.floor(rnd() * 2) * 10).then(j => ({ x: x, j: j }))));
     res.forEach(({ x, j }) => ((j && j.tracks && j.tracks.items) || []).forEach(t => {
       if (!t || !t.uri) return;
       const main = t.artists && t.artists[0] && t.artists[0].id;
@@ -5210,10 +5267,10 @@ async function fyPick(day) {
   // 3. Still short (a new account, or Spotify refused the searches)? Top up with liked songs and longer-term
   //    favourites you haven't played lately, so there's always a mix.
   if (picks.length < FY_SIZE * 1.5) {
-    const liked = await opt("/me/tracks", { limit: "1" });
+    const liked = await opt("/me/tracks", { limit: "1" }, 360);
     const total = (liked && liked.total) || 0;
-    const reads = [opt("/me/top/tracks", { time_range: "medium_term", limit: "50" }), opt("/me/top/tracks", { time_range: "long_term", limit: "50" })];
-    for (let i = 0; i < 4 && total; i++) reads.push(opt("/me/tracks", { limit: "50", offset: String(Math.floor(rnd() * Math.max(1, total - 50))), market: "from_token" }));
+    const reads = [opt("/me/top/tracks", { time_range: "medium_term", limit: "50" }, 720), opt("/me/top/tracks", { time_range: "long_term", limit: "50" }, 720)];
+    for (let i = 0; i < 2 && total; i++) reads.push(opt("/me/tracks", { limit: "50", offset: String(Math.floor(rnd() * Math.max(1, total - 50))) }));
     (await Promise.all(reads)).forEach(j => ((j && j.items) || []).forEach(x => { const t = x && (x.track || x); if (t && t.uri && t.id && !t.is_local) picks.push({ t: t, fresh: false }); }));
   }
   // Leave out what you've just heard; at most two per artist; mix new and familiar, about 60/40.
@@ -5230,7 +5287,7 @@ async function fyPick(day) {
 }
 
 async function fyMake(force) {
-  if (fyBusy) return false;
+  if (fyBusy || spHeld()) return false;
   const day = fyToday(), info = fyInfo();
   if (!force && info && info.day === day) return false;
   if (!force && Date.now() - fyFailAt < 30 * 60 * 1000) return false;
@@ -5254,8 +5311,9 @@ async function fyMake(force) {
     if (homeOpen && !homeStack.length) homeRender();
     return true;
   } catch (e) {
-    fyFailAt = Date.now();
-    fyErr = e.code === "few" ? "Spotify didn't give enough of your listening to pick from yet."
+    fyFailAt = spHeld() ? spHoldUntil - 30 * 60 * 1000 + 60000 : Date.now();
+    if (spHeld()) setTimeout(() => { fyErr = ""; fyMake(false).finally(() => gmMake(false)); }, spHoldUntil - Date.now() + 60000);   // try again once Spotify allows
+    fyErr = spHeld() ? spHoldText() : e.code === "few" ? "Spotify didn't give enough of your listening to pick from yet."
       : e.code === "perm" ? "Spotify didn't allow it. Log in again in Settings to give the app permission."
       : e.code === "login" ? "Log in to Spotify first."
       : "Couldn't reach Spotify" + (e.status ? " (error " + e.status + ")" : "") + ".";
@@ -5290,7 +5348,7 @@ function gmSay(t) { gmStep = t; const n = document.getElementById("gmNote"); if 
 async function spWrite(method, path, body) {
   for (let tries = 0; tries < 4; tries++) {
     let r; try { r = await api(method, path, null, body); } catch (e) { r = null; }
-    if (r && r.status === 429) { await new Promise(w => setTimeout(w, Math.min(10, Number(r.headers.get("Retry-After")) || 3) * 1000)); continue; }
+    if (r && r.status === 429) return r;                             // held: don't keep asking
     if (!r && tries < 3) { await new Promise(w => setTimeout(w, 1500)); continue; }
     return r;
   }
@@ -5348,7 +5406,7 @@ async function gmFind(fam) {
 }
 
 async function gmMake(force) {
-  if (gmBusy) return false;
+  if (gmBusy || spHeld()) return false;
   const day = fyToday(), info = gmInfo();
   if (!force && info && info.day === day) return false;
   if (!force && Date.now() - gmFailAt < 30 * 60 * 1000) return false;
@@ -5360,9 +5418,9 @@ async function gmMake(force) {
     const rnd = fyRand("gm" + day + (force ? ":" + Date.now() : ""));
     const opt = spPaced;
     const [topS, topM, topL, folA, recent, topT] = await Promise.all([
-      opt("/me/top/artists", { time_range: "short_term", limit: "30" }), opt("/me/top/artists", { time_range: "medium_term", limit: "30" }),
-      opt("/me/top/artists", { time_range: "long_term", limit: "20" }), opt("/me/following", { type: "artist", limit: "30" }),
-      opt("/me/player/recently-played", { limit: "50" }), opt("/me/top/tracks", { time_range: "short_term", limit: "20" })
+      opt("/me/top/artists", { time_range: "short_term", limit: "30" }, 360), opt("/me/top/artists", { time_range: "medium_term", limit: "30" }, 360),
+      opt("/me/top/artists", { time_range: "long_term", limit: "20" }, 720), opt("/me/following", { type: "artist", limit: "30" }, 360),
+      opt("/me/player/recently-played", { limit: "50" }, 10), opt("/me/top/tracks", { time_range: "short_term", limit: "20" }, 360)
     ]);
     if (!topS && !topM && !folA && !recent) throw jamErr("err");
     const fav = new Map();
@@ -5381,7 +5439,7 @@ async function gmMake(force) {
       const ranked = Object.keys(score).sort((x, y) => score[y] - score[x]);
       ranked.slice(0, 2).forEach((f, k) => {
         if (k === 1 && score[f] < score[ranked[0]] / 2) return;            // a second style only if it's strong
-        const tag = (((a.genres || []).length ? a.genres.map(g => ({ name: g })) : []).find(t => gmFamily(t.name) === f) || {}).name;
+        const tag = (tags.find(t => gmFamily(t.name) === f) || {}).name;
         (fams[f] = fams[f] || { w: 0, artists: [], tags: {} }).w += favs.length - i;
         fams[f].artists.push(a); if (tag) fams[f].tags[tag] = 1;
       });
@@ -5392,6 +5450,12 @@ async function gmMake(force) {
     ((recent && recent.items) || []).forEach(x => x && x.track && skip.add(x.track.id));
     ((topT && topT.items) || []).forEach(t => t && skip.add(t.id));
     const favIds = new Set(favs.map(a => a.id)), mixes = [], used = new Set();
+    // Your own songs, as a backup when Spotify's search comes back thin: liked songs and long-term favourites.
+    gmSay("Reading your liked songs…");
+    const lib = [];
+    const libReads = [opt("/me/top/tracks", { time_range: "medium_term", limit: "50" }, 720), opt("/me/top/tracks", { time_range: "long_term", limit: "50" }, 720)];
+    for (let k = 0; k < 4; k++) libReads.push(opt("/me/tracks", { limit: "50", offset: String(k * 50) }, 720));
+    (await Promise.all(libReads)).forEach(j => ((j && j.items) || []).forEach(x => { const t = x && (x.track || x); if (t && t.uri && t.id && !t.is_local) lib.push(t); }));
     for (const f of chosen) {
       const F = fams[f], picks = [];
       gmSay("Making your " + f + " Mix…");
@@ -5400,8 +5464,7 @@ async function gmMake(force) {
         .concat(Object.keys(F.tags).slice(0, 2).map(g => ({ q: 'genre:"' + g + '"', fresh: true })))
         .concat([{ q: 'genre:"' + f.split(" ")[0].toLowerCase() + '"', fresh: true }]);
       const searches = disc.concat(mine.map(a => ({ q: 'artist:"' + a.name + '"', fresh: false, artist: a.id })));
-      const res = await Promise.all(searches.map(x => opt("/search", { q: x.q, type: "track", limit: "10", market: "from_token",
-        offset: String(Math.floor(rnd() * (x.fresh ? 3 : 2)) * 10) }).then(j => ({ x: x, j: j }))));
+      const res = await Promise.all(searches.map(x => spFind(x.q, Math.floor(rnd() * (x.fresh ? 3 : 2)) * 10).then(j => ({ x: x, j: j }))));
       res.forEach(({ x, j }) => ((j && j.tracks && j.tracks.items) || []).forEach(t => {
         if (!t || !t.uri || t.is_local) return;
         const main = t.artists && t.artists[0] && t.artists[0].id;
@@ -5409,13 +5472,21 @@ async function gmMake(force) {
         if (!x.fresh && main !== x.artist) return;
         picks.push({ t: t, fresh: x.fresh && !favIds.has(main) });
       }));
-      const seen = new Set(), per = {}, fresh = [], known = [];
-      fyShuffle(picks, rnd).forEach(({ t, fresh: fr }) => {
-        const a = t.artists && t.artists[0] && t.artists[0].id || "", key = (t.name || "").toLowerCase() + "|" + a;
-        if (skip.has(t.id) || used.has(t.id) || seen.has(t.id) || seen.has(key) || (per[a] || 0) >= 2) return;
-        seen.add(t.id); seen.add(key); per[a] = (per[a] || 0) + 1;
-        (fr ? fresh : known).push(t);
-      });
+      // Your library's songs by this style's artists (any of a song's artists counts).
+      const famIds = new Set(F.artists.map(a => a.id));
+      lib.forEach(t => { if ((t.artists || []).some(a => famIds.has(a.id))) picks.push({ t: t, fresh: false }); });
+      let seen, per, fresh, known;
+      const sift = cap => {
+        seen = new Set(); per = {}; fresh = []; known = [];
+        fyShuffle(picks.slice(), rnd).forEach(({ t, fresh: fr }) => {
+          const a = t.artists && t.artists[0] && t.artists[0].id || "", key = (t.name || "").toLowerCase() + "|" + a;
+          if (skip.has(t.id) || used.has(t.id) || seen.has(t.id) || seen.has(key) || (per[a] || 0) >= cap) return;
+          seen.add(t.id); seen.add(key); per[a] = (per[a] || 0) + 1;
+          (fr ? fresh : known).push(t);
+        });
+      };
+      sift(2);
+      if (fresh.length + known.length < GM_SIZE) sift(F.artists.length <= 3 ? 8 : 4);   // few artists in this style: more songs each
       const nFresh = Math.min(fresh.length, Math.max(GM_SIZE - known.length, Math.round(GM_SIZE / 2)));
       const tracks = fyShuffle(fresh.slice(0, nFresh).concat(known.slice(0, GM_SIZE - nFresh)), rnd);
       if (tracks.length < 5) { lastErr = lastErr || jamErr("few"); continue; }
@@ -5435,8 +5506,9 @@ async function gmMake(force) {
     LS.setItem("gmInfo", JSON.stringify({ day: day, mixes: mixes, at: Date.now() }));
     return true;
   } catch (e) {
-    gmFailAt = Date.now();
-    gmErr = e.code === "tags" ? "Couldn't look up your artists' genres on MusicBrainz."
+    gmFailAt = spHeld() ? spHoldUntil - 30 * 60 * 1000 + 120000 : Date.now();
+    if (spHeld()) setTimeout(() => { gmErr = ""; if (!fyBusy) gmMake(false); }, spHoldUntil - Date.now() + 150000);
+    gmErr = spHeld() ? spHoldText() : e.code === "tags" ? "Couldn't look up your artists' genres on MusicBrainz."
       : e.code === "styles" ? "Not enough of your artists share a genre yet (each mix needs two)."
       : e.code === "few" ? "Spotify didn't return enough songs for the genres."
       : e.code === "perm" ? "Spotify didn't allow making the playlists" + (e.status ? " (error " + e.status + ")" : "") + ". Log in again in Settings."
@@ -5473,8 +5545,11 @@ async function kgTrack(item) {
   try {
     const q = await spPaced("/me/player/queue");
     const next = ((q && q.queue) || []).filter(t => t && t.id && t.id !== id);
-    const looping = !next.length || kgRecent(list, next[0].id, KG_LOOP);
-    if (KG.repeats >= 2) {                                           // stuck in a loop already: unless you've set repeat on
+    // A playlist's queue never lists a song twice; Spotify's stuck autoplay does (A B C D E A B C...).
+    // Replaying a playlist you just heard is fine, so recent plays alone don't count.
+    const ids = next.slice(0, 20).map(t => t.id);
+    const looping = !next.length || ids.some((x, i) => ids.indexOf(x) !== i) || (ids.indexOf(id) >= 0);
+    if (KG.repeats >= 2 && looping) {                                           // stuck in a loop already: unless you've set repeat on
       const st = await spPaced("/me/player");
       if (st && st.repeat_state !== "off") return;
       const t = await kgPick(item, next, list);
@@ -5500,9 +5575,8 @@ async function kgPick(item, next, list) {
     const rnd = fyRand("kg" + Date.now()), main = (item.artists || [])[0];
     const reads = [spPaced("/me/player/recently-played", { limit: "50" })];
     if (main) {
-      reads.push(spPaced("/search", { q: main.name, type: "track", limit: "10", market: "from_token", offset: String(Math.floor(rnd() * 4) * 10) }));
-      reads.push(spPaced("/search", { q: main.name, type: "track", limit: "10", market: "from_token", offset: String(40 + Math.floor(rnd() * 4) * 10) }));
-      reads.push(spPaced("/search", { q: 'artist:"' + main.name + '"', type: "track", limit: "10", market: "from_token", offset: String(Math.floor(rnd() * 3) * 10) }));
+      reads.push(spFind(main.name, Math.floor(rnd() * 4) * 10));
+      reads.push(spFind('artist:"' + main.name + '"', Math.floor(rnd() * 3) * 10));
     }
     const [rec, ...found] = await Promise.all(reads);
     ((rec && rec.items) || []).forEach(x => x && x.track && avoid.add(x.track.id));
@@ -5658,7 +5732,10 @@ $("homeBody").addEventListener("click", e => {
       const i = Number(act.getAttribute("data-i")), t = homePage.tracks[i];
       if (!t) return;
       if (homePage.uris) homePlay({ uris: homePage.uris, offset: { position: i } });            // an artist's popular songs
-      else homePlay({ context_uri: homePage.context, offset: { uri: t.uri } });                 // carry on through the album
+      else {                                                                                   // carry on through the album, in order
+        api("PUT", "/me/player/shuffle", { state: "false" }).catch(() => null)
+          .then(() => homePlay({ context_uri: homePage.context, offset: { uri: t.uri } }));
+      }
       return;
     }
   }
@@ -6066,7 +6143,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
   $("updBtn").hidden = false;
   $("updBtn").onclick = () => { updNote("Checking for a new version…"); checkPageUpdate(); try { window.LyricsNative.updateNow(); } catch (e) { updNote("Couldn't start the update."); } };
 }
-const PAGE_BUILD = "Dec 7 · Genre mix status";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 9 · Rate limit + fixes";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
