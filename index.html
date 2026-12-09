@@ -723,11 +723,29 @@
                background: rgba(14,21,28,.85); color: #8fd3ff; pointer-events: none; }
   #perfBadge[hidden] { display: none; }
   /* Traffic key: a slim strip above the lyrics strip; tap it for the full key. Only while live traffic is on. */
-  #trafficKey { position: absolute; left: 12px; bottom: calc(var(--mlH, 0px) + 22px); z-index: 500; display: block; text-align: left;
+  /* Bottom-left of the map, above the lyrics strip: speed limit + your speed, the Highway mode badge, the traffic key. */
+  #mapStack { position: absolute; left: 12px; bottom: calc(var(--mlH, 0px) + 22px); z-index: 500; display: flex; flex-direction: column;
+    align-items: flex-start; gap: 8px; pointer-events: none; }
+  #mapStack > * { pointer-events: auto; }
+  #mapStack #perfBadge { position: static; pointer-events: none; }
+  #speedBox { display: flex; align-items: flex-end; gap: 10px; pointer-events: none; }
+  #speedBox[hidden], #limSign[hidden] { display: none; }
+  #limSign { width: 66px; height: 84px; box-sizing: border-box; background: #fff; border: 3px solid #111; border-radius: 8px;
+    box-shadow: 0 0 0 3px #fff, 0 4px 14px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #111; line-height: 1; font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; text-shadow: none; }
+  #limSign small { font-size: 12px; font-weight: 700; text-align: center; letter-spacing: .02em; }
+  #limSign b { font-size: 36px; font-weight: 800; margin-top: 3px; }
+  #spdNow { width: 70px; height: 70px; border-radius: 50%; background: #fff; color: #111; box-shadow: 0 4px 14px rgba(0,0,0,.45);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; text-shadow: none;
+    font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; }
+  #spdNow b { font-size: 30px; font-weight: 800; }
+  #spdNow small { font-size: 12px; font-weight: 600; color: #555; }
+  #spdNow.over { background: #d62d20; color: #fff; }
+  #spdNow.over small { color: #ffe1de; }
+  #trafficKey { position: static; display: block; text-align: left;
     padding: 6px 12px; min-height: 0; border-radius: 16px; border: 1px solid #3a4856; background: rgba(14,21,28,.88); color: #e8eef3;
     font-size: .9rem; font-weight: 500; line-height: 1.3; box-shadow: 0 3px 12px rgba(0,0,0,.35); }
   #trafficKey[hidden] { display: none; }
-  #perfBadge:not([hidden]) ~ #trafficKey { bottom: calc(var(--mlH, 0px) + 52px); }
   #trafficKey .tkLine { display: flex; align-items: center; gap: 8px; }
   #trafficKey b { font-weight: 700; }
   #trafficKey .tkDots { display: flex; gap: 3px; }
@@ -1199,6 +1217,11 @@
     </div>
     <div id="styleToast" aria-live="polite"></div>
     <div id="gpsAcc" hidden></div>
+    <div id="mapStack">
+      <div id="speedBox" hidden>
+        <div id="limSign" hidden><small>SPEED<br>LIMIT</small><b id="limNum"></b></div>
+        <div id="spdNow"><b id="spdNum">–</b><small>mph</small></div>
+      </div>
     <div id="perfBadge" hidden>⚡ Highway mode</div>
     <button id="trafficKey" type="button" hidden aria-expanded="false" aria-label="Traffic colours">
       <span class="tkLine"><b>Traffic</b><span>clear</span><span class="tkDots"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></span><span>stopped</span></span>
@@ -1208,6 +1231,7 @@
         <small>Live from TomTom · every 2 min</small>
       </span>
     </button>
+    </div>
     <button id="alertBtn" hidden></button>
     <div id="wxChip" role="button" tabindex="0" hidden aria-label="Weather. Tap to show or hide rain radar"><div class="wxNow"><span class="wxIco"></span><span class="wxT"></span><span class="wxC"></span></div><div class="wxD"></div><div class="wxR"></div></div>
     <div id="compass" aria-hidden="true"><svg viewBox="-60 -66 120 120"><circle r="44" fill="none" stroke="currentColor" stroke-width="1.5"/><circle r="38" fill="none" stroke="currentColor" stroke-width=".8"/>
@@ -2521,6 +2545,7 @@ function onPosition(p) {
   if (h !== null && h !== undefined && !isNaN(h) && MAP.speed > 2) MAP.heading = { deg: Math.round(h) % 360, at: now };
   else if (prev && dist(prev, MAP.me) > Math.max(8, acc)) MAP.heading = { deg: Math.round(bearing(prev, MAP.me)), at: now };
   perfCheck();
+  speedShow(p.coords.speed);
   if (!MAP.meMarker) {
     MAP.meMarker = L.marker(MAP.me, { icon: L.divIcon({ className: "", html: '<div class="meDot"></div>', iconSize: [22, 22] }), interactive: false, zIndexOffset: 1000 }).addTo(MAP.map);
     MAP.accCircle = L.circle(MAP.me, { radius: 1, color: "#4d9bff", weight: 1, opacity: .5, fillOpacity: .12, interactive: false, className: "accCircle" }).addTo(MAP.map);
@@ -2544,6 +2569,44 @@ function onPosition(p) {
   }
   if (MAP.follow && MAP.fitted) MAP.map.panTo(MAP.me, { animate: true });
   checkAlerts(false);
+}
+
+/* ---------- Speed limit and your speed ----------
+   Your speed comes from the GPS (free, no internet). The posted limit comes from TomTom's map data with your
+   TomTom key (the same key as live traffic), asked again after about 150 m or 20 s of driving: a couple of
+   hundred lookups an hour, well inside the free allowance. No key, or no limit known for the road: the sign hides. */
+const LIM = { at: 0, from: null, busy: false, mph: 0, gotAt: 0 };
+function speedShow(mps) {
+  $("speedBox").hidden = false;
+  const mph = typeof mps === "number" && mps >= 0 ? Math.round(mps * 2.23694) : null;
+  const t = mph === null ? "–" : String(mph);
+  if ($("spdNum").textContent !== t) $("spdNum").textContent = t;
+  $("spdNow").classList.toggle("over", !!(mph !== null && LIM.mph && !$("limSign").hidden && mph >= LIM.mph + 5));
+  limitCheck();
+}
+function limitShow(mph) {
+  LIM.mph = mph || 0;
+  $("limSign").hidden = !mph;
+  if (mph && $("limNum").textContent !== String(mph)) $("limNum").textContent = String(mph);
+}
+async function limitCheck() {
+  const k = ttKey();
+  if (!k) { limitShow(0); return; }
+  if (!MAP.me || LIM.busy) return;
+  const now = Date.now(), moved = LIM.from ? dist(LIM.from, MAP.me) : Infinity;
+  if (LIM.mph && LIM.gotFrom && dist(LIM.gotFrom, MAP.me) > 500) limitShow(0);   // driven on with no fresh answer: don't show an old limit
+  if (!(moved > 150 || (now - LIM.at > 20000 && moved > 15))) return;   // parked: no lookups
+  LIM.busy = true; LIM.at = now; LIM.from = MAP.me.slice();
+  try {
+    const q = { key: k, returnSpeedLimit: "true", radius: "50" }, h = headingNow();
+    if (h !== null) q.heading = String(h);
+    const r = await fetchT("https://api.tomtom.com/search/2/reverseGeocode/" + MAP.me[0].toFixed(6) + "," + MAP.me[1].toFixed(6) + ".json?" + new URLSearchParams(q), {}, 6000);
+    if (!r.ok) return;                                                  // keep what's shown; try again next time
+    const j = await r.json(), a = (j.addresses || [])[0], sl = a && a.address && a.address.speedLimit;
+    const m = /([\d.]+)\s*(MPH|KPH|KMH)/i.exec(sl || "");
+    LIM.gotAt = Date.now(); LIM.gotFrom = LIM.from;
+    limitShow(m ? Math.round(/MPH/i.test(m[2]) ? Number(m[1]) : Number(m[1]) / 1.609344) : 0);
+  } catch (e) {} finally { LIM.busy = false; }
 }
 
 $("recenterBtn").onclick = () => {
@@ -6226,7 +6289,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
   const w = Math.round(vol.right - row.left);
   if (w > 100) document.documentElement.style.setProperty("--rowW", w + "px");
 }).observe($("artRow"));
-const PAGE_BUILD = "Dec 9 · Traffic key";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 9 · Speed limit";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
