@@ -269,14 +269,19 @@ final class ObdLink {
         }
     }
 
-    /** The data bytes after `head` in an answer, whether the adapter passed the CAN frames through raw (with the
-        extended address and ISO-TP bytes) or already joined them ("0: ...", "1: ..." lines). Null if it's not there. */
+    /** The data bytes after `head` in an answer, whether the adapter passed the CAN frames through raw (with or
+        without the extended address byte) or already joined them ("0: ...", "1: ..." lines). Raw frames are put back
+        together the ISO-TP way: a first frame starts a new message (the truck sometimes repeats one, or a piece of
+        an earlier answer arrives first), following frames add to it, and the padding past the stated length is
+        dropped. The last complete message that starts with `head` wins. Null if there's none. */
     static int[] isoTp(String raw, int[] head) {
-        java.util.ArrayList<Integer> all = new java.util.ArrayList<>();
-        String[] lines = raw.toUpperCase().split("[\r\n]+");
+        java.util.ArrayList<int[]> msgs = new java.util.ArrayList<>();
+        java.util.ArrayList<Boolean> whole = new java.util.ArrayList<>();          // all of its stated length arrived
+        String[] lines = raw.toUpperCase().split("[\\r\\n]+");
         boolean joined = false;
-        int len = -1;                                                       // declared message length, to drop the padding
         for (String line : lines) if (line.replaceAll("\\s", "").matches("^[0-9A-F]:.*")) joined = true;
+        java.util.ArrayList<Integer> cur = null;
+        int len = -1;
         for (String line : lines) {
             String l = line.replaceAll("\\s", "");
             if (joined) {
@@ -285,28 +290,44 @@ final class ObdLink {
             if (!l.matches("^([0-9A-F]{2})+$")) continue;
             int[] b = new int[l.length() / 2];
             for (int i = 0; i < b.length; i++) b[i] = Integer.parseInt(l.substring(i * 2, i * 2 + 2), 16);
-            int s = 0;
-            if (!joined) {
-                if (b.length > 1 && b[0] == 0x2A) s = 1;                       // the extended address
-                if (s < b.length) {
-                    int pci = b[s] >> 4;
-                    if (pci == 0) { int n = b[s] & 15; for (int i = s + 1; i < b.length && i <= s + n; i++) all.add(b[i]); continue; }
-                    if (pci == 1 && s + 1 < b.length) { len = ((b[s] & 15) << 8) | b[s + 1]; s += 2; } else if (pci == 2) s += 1;
-                }
+            if (joined) { if (cur == null) cur = new java.util.ArrayList<>(); for (int x : b) cur.add(x); continue; }
+            int s = b.length > 1 && b[0] == 0x2A ? 1 : 0;                    // the extended address
+            if (s >= b.length) continue;
+            int pci = b[s] >> 4;
+            if (pci == 0 && (b[s] & 15) > 0) {                                // single frame: a whole message
+                int n = b[s] & 15; int[] m = new int[Math.min(n, b.length - s - 1)];
+                for (int i = 0; i < m.length; i++) m[i] = b[s + 1 + i];
+                msgs.add(m); whole.add(true); cur = null; continue;
             }
-            for (int i = s; i < b.length; i++) all.add(b[i]);
+            if (pci == 1 && s + 1 < b.length) {                               // first frame: start over
+                if (cur != null) { msgs.add(toArr(cur, len)); whole.add(len < 0 || cur.size() >= len); }
+                len = ((b[s] & 15) << 8) | b[s + 1]; cur = new java.util.ArrayList<>();
+                for (int i = s + 2; i < b.length; i++) cur.add(b[i]);
+                continue;
+            }
+            if (pci == 2 && cur != null) { for (int i = s + 1; i < b.length; i++) cur.add(b[i]); continue; }
+            if (cur == null) { cur = new java.util.ArrayList<>(); len = -1; }   // already formatted by the adapter
+            for (int i = s; i < b.length; i++) cur.add(b[i]);
         }
-        while (len >= 0 && all.size() > len) all.remove(all.size() - 1);
-        for (int i = 0; i + head.length <= all.size(); i++) {
-            boolean ok = true;
-            for (int j = 0; j < head.length; j++) if (all.get(i + j) != head[j]) { ok = false; break; }
-            if (ok) {
-                int[] out = new int[all.size() - i - head.length];
-                for (int j = 0; j < out.length; j++) out[j] = all.get(i + head.length + j);
-                return out;
+        if (cur != null) { msgs.add(toArr(cur, joined ? -1 : len)); whole.add(joined || len < 0 || cur.size() >= len); }
+        for (int pass = 0; pass < 2; pass++)                                    // complete messages first, then any
+        for (int k = msgs.size() - 1; k >= 0; k--) {
+            if (pass == 0 && !whole.get(k)) continue;
+            int[] m = msgs.get(k);
+            for (int i = 0; i + head.length <= m.length; i++) {
+                boolean ok = true;
+                for (int j = 0; j < head.length; j++) if (m[i + j] != head[j]) { ok = false; break; }
+                if (ok) { int[] out = new int[m.length - i - head.length]; System.arraycopy(m, i + head.length, out, 0, out.length); return out; }
             }
         }
         return null;
+    }
+
+    private static int[] toArr(java.util.ArrayList<Integer> a, int len) {
+        int n = len >= 0 ? Math.min(len, a.size()) : a.size();
+        int[] out = new int[n];
+        for (int i = 0; i < n; i++) out[i] = a.get(i);
+        return out;
     }
 
     /** Reads one mode-01 value; a value the truck never answers is skipped after a few tries. */
