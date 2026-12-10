@@ -92,7 +92,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **Maintenance reminders:** oil change, tire rotation, engine and cabin air filters, counted from the miles the app tracks. Intervals are adjustable, Done resets one, and a spoken reminder plays once a day when one is within 300 mi.
 
 ### Map and navigation
-- **Map:** a Leaflet map with Standard, Dark and **Medieval** styles, the last two drawn with SVG filters. The style button sits next to Re-center. **+ and −** buttons just above the layers button zoom in and out (pinching still works too).
+- **Map:** a Leaflet map with Standard, **Satellite**, Medieval and Dark styles (Medieval and Dark are drawn with SVG filters). Satellite is Esri's World Imagery photos with Esri's road and place-name layers on top, no key needed, dimmed at dusk and night; the photos are cached for dead zones like other tiles, but each is bigger (about 20–40 KB), so it uses more data. The style button sits next to Re-center. **+ and −** buttons just above the layers button zoom in and out (pinching still works too).
 - **Day/night:** automatic from the sun's position (or always day or always night). At night the Medieval style shows a traveller's torch glow.
 - **Place search ("Where to?" and voice):** OpenStreetMap places through Photon, plus the US Census address search for exact house numbers. With your TomTom key, TomTom's search is asked too and its exact addresses and businesses come first (it shares the key's free daily allowance with routing; one search costs a few requests while you type). Voice "navigate to…" uses TomTom first when there's a key.
 - **Routing:** TomTom with live traffic when you add your free TomTom key in Settings; otherwise OSRM.
