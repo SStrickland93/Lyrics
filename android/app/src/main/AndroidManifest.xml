@@ -23,6 +23,15 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- YouTube: find Chrome's Custom Tabs, the YouTube app, or any browser (Android 11+ hides them otherwise). -->
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <package android:name="com.google.android.youtube" />
     </queries>
     <!-- "Open when the truck starts" (Settings). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

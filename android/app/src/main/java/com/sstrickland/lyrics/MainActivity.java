@@ -386,6 +386,20 @@ public class MainActivity extends Activity implements Updater.Callback {
         }
 
         @JavascriptInterface
+        public void youtube(final String url) {
+            handler.post(new Runnable() { @Override public void run() {
+                YouTubeLauncher.open(MainActivity.this, url, new YouTubeLauncher.Done() {
+                    @Override public void done(String how) { runJs("window.lyricsYouTube&&lyricsYouTube('" + how + "')"); }
+                });
+            } });
+        }
+
+        @JavascriptInterface
+        public void youtubeClose() {
+            handler.post(new Runnable() { @Override public void run() { try { finishActivity(YouTubeLauncher.REQ_YT); } catch (Exception e) { } } });
+        }
+
+        @JavascriptInterface
         public boolean metered() {
             try {
                 android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
@@ -465,6 +479,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     @Override
     protected void onActivityResult(final int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == YouTubeLauncher.REQ_YT) { runJs("window.lyricsYouTubeClosed&&lyricsYouTubeClosed()"); return; }
         if (requestCode != REQ_SAVE && requestCode != REQ_OPEN) return;
         final String kind = requestCode == REQ_SAVE ? "save" : "open";
         final Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
