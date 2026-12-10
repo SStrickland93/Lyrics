@@ -218,6 +218,7 @@ final class ObdLink {
                 }
                 v.put("pending", codes(cmd("07", 5000), can, "47"));    // seen once, not (yet) bad enough for the light
             }
+            if (can && cycle % 30 == 15) tires(v, cycle % 60 == 15);
             v.put("state", "connected");
             v.put("at", System.currentTimeMillis());
             send(v);
@@ -225,6 +226,85 @@ final class ObdLink {
             long wait = 1000 - (System.currentTimeMillis() - t0);
             if (wait > 0) Thread.sleep(wait);
         }
+    }
+
+    /* Tire pressures and temperatures from Toyota's tire pressure computer (CAN id 750, extended address 2A,
+       answers on 758). Two request styles: 21 30 / 21 16 (Tacoma 2016-2023) and 22 1005 / 22 1004 (2005-2015 and
+       2024+). Request bytes and scaling from the OBDb Toyota-Tacoma signal set (CC BY-SA 4.0). Read-only requests;
+       the adapter is set back to normal OBD afterwards. A truck that answers neither is left alone after 3 tries. */
+    private int tireMode = 0, tireFails = 0;
+
+    private void tires(JSONObject v, boolean temps) throws Exception {
+        if (tireMode < 0) return;
+        try {
+            cmd("ATSH750", 1000); cmd("ATCEA2A", 1000); cmd("ATCRA758", 1000); cmd("ATST96", 1000);
+            cmd("ATFCSH750", 1000); cmd("ATFCSD2A300000", 1000); cmd("ATFCSM1", 1000);
+            int[] p = null;
+            int mode = tireMode;
+            if (mode != 2) { p = isoTp(cmd("2130", 3000), new int[] { 0x61, 0x30 }); if (p != null && p.length >= 4) mode = 1; else p = null; }
+            if (p == null && mode != 1) { p = isoTp(cmd("221005", 3000), new int[] { 0x62, 0x10, 0x05 }); if (p != null && p.length >= 8) mode = 2; else p = null; }
+            if (p == null) { if (++tireFails >= 3 && tireMode == 0) tireMode = -1; return; }
+            tireMode = mode; tireFails = 0;
+            // Order on the page: front left, front right, rear left, rear right, spare.
+            JSONArray psi = new JSONArray(), tc = new JSONArray();
+            int[] at = mode == 1 ? new int[] { 0, 1, 2, 3, 4 } : new int[] { 5, 1, 7, 3, 9 };      // 22 1005: FR, RR, FL, RL, spare at odd bytes
+            for (int k = 0; k < 5; k++) {
+                int i = at[k];
+                if (i >= p.length) { psi.put(JSONObject.NULL); continue; }
+                double x = mode == 1 ? (p[i] / 58.0 - 0.5) * 14.5038 : p[i] / 4.125 - 5.6969697;
+                if (p[i] == 0 || x <= 0.5 || x > 57) psi.put(JSONObject.NULL); else psi.put(Math.round(x * 10) / 10.0);
+            }
+            v.put("tirePsi", psi);
+            if (temps) {
+                int[] t = mode == 1 ? isoTp(cmd("2116", 3000), new int[] { 0x61, 0x16 }) : isoTp(cmd("221004", 3000), new int[] { 0x62, 0x10, 0x04 });
+                int[] ot = mode == 1 ? new int[] { 0, 1, 2, 3, 4 } : new int[] { 2, 0, 3, 1, 4 };   // 22 1004: FR, RR, FL, RL, spare
+                if (t != null) {
+                    for (int k = 0; k < 5; k++) { int i = ot[k]; if (i >= t.length || t[i] == 0 || t[i] == 255) tc.put(JSONObject.NULL); else tc.put(t[i] - 40); }
+                    v.put("tireC", tc);
+                }
+            }
+            v.put("tireAt", System.currentTimeMillis());
+        } finally {
+            cmd("ATFCSM0", 1000); cmd("ATCEA", 1000); cmd("ATCRA", 1000); cmd("ATST32", 1000); cmd("ATSH7DF", 1000);
+        }
+    }
+
+    /** The data bytes after `head` in an answer, whether the adapter passed the CAN frames through raw (with the
+        extended address and ISO-TP bytes) or already joined them ("0: ...", "1: ..." lines). Null if it's not there. */
+    static int[] isoTp(String raw, int[] head) {
+        java.util.ArrayList<Integer> all = new java.util.ArrayList<>();
+        String[] lines = raw.toUpperCase().split("[\r\n]+");
+        boolean joined = false;
+        for (String line : lines) if (line.replaceAll("\\s", "").matches("^[0-9A-F]:.*")) joined = true;
+        for (String line : lines) {
+            String l = line.replaceAll("\\s", "");
+            if (joined) {
+                if (l.matches("^[0-9A-F]:.*")) l = l.substring(2); else if (l.matches("^[0-9A-F]{3}$")) continue;
+            }
+            if (!l.matches("^([0-9A-F]{2})+$")) continue;
+            int[] b = new int[l.length() / 2];
+            for (int i = 0; i < b.length; i++) b[i] = Integer.parseInt(l.substring(i * 2, i * 2 + 2), 16);
+            int s = 0;
+            if (!joined) {
+                if (b.length > 1 && b[0] == 0x2A) s = 1;                       // the extended address
+                if (s < b.length) {
+                    int pci = b[s] >> 4;
+                    if (pci == 0) { int n = b[s] & 15; for (int i = s + 1; i < b.length && i <= s + n; i++) all.add(b[i]); continue; }
+                    if (pci == 1) s += 2; else if (pci == 2) s += 1;
+                }
+            }
+            for (int i = s; i < b.length; i++) all.add(b[i]);
+        }
+        for (int i = 0; i + head.length <= all.size(); i++) {
+            boolean ok = true;
+            for (int j = 0; j < head.length; j++) if (all.get(i + j) != head[j]) { ok = false; break; }
+            if (ok) {
+                int[] out = new int[all.size() - i - head.length];
+                for (int j = 0; j < out.length; j++) out[j] = all.get(i + head.length + j);
+                return out;
+            }
+        }
+        return null;
     }
 
     /** Reads one mode-01 value; a value the truck never answers is skipped after a few tries. */
