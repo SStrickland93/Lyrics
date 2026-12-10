@@ -106,6 +106,11 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
   #actions svg { display: block; }
+  #sleepBtn { position: relative; color: #8a97a3; }
+  #sleepBtn.on { color: #ffd77a; }
+  #sleepLeft { position: absolute; right: -4px; bottom: -4px; min-width: 22px; padding: 1px 4px; border-radius: 10px; background: #ffd77a; color: #111;
+    font: 800 11px/16px system-ui, sans-serif; font-style: normal; text-align: center; }
+  #sleepLeft[hidden] { display: none; }
   #sideBtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   #sideBtns button { min-height: 44px; padding: 8px 16px; border-radius: 22px; }
   #sideBtns .brk { flex-basis: 100%; height: 0; margin: -10px 0 0; }
@@ -1326,6 +1331,7 @@
       <button id="restartBtn" aria-label="Restart song"></button>
       <button id="playBtn" aria-label="Play"></button>
       <button id="nextBtn" aria-label="Next song"></button>
+      <button id="sleepBtn" aria-label="Sleep timer: off"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg><em id="sleepLeft" hidden></em></button>
     </div>
     <div id="sideBtns">
       <button id="homeBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span>Home</span></button>
@@ -2372,7 +2378,7 @@ async function poll() {
         S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing; S.ctx = j.context || null; renderPlay();
         S.duration = j.item.duration_ms / 1000;
         if (S.recenter) { S.recenter = false; S.idx = -2; }
-        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) { loadLyrics(j.item); kgTrack(j.item); tripSong(j.item); }
+        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) { loadLyrics(j.item); kgTrack(j.item); tripSong(j.item); sleepSongChanged(j.item); }
       }
     } else $("status").textContent = "Spotify error " + r.status;
   } catch (e) {
@@ -2997,6 +3003,25 @@ async function limitCheck() {
 // when TomTom has none, and at most every 30 s / 200 m; it finds the nearest road (preferring one running the way
 // you're heading) and uses its limit only if that road has one, never a neighbouring road's.
 const OSM = { at: 0, from: null, mph: 0, holdUntil: 0 };
+/* Overpass (OpenStreetMap queries) runs on free, often busy servers: try the main one, and when it times out
+   or says it's busy, a second public one; whichever answered is tried first for the next 10 minutes. */
+const OVP_HOSTS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+let ovpPick = 0, ovpPickAt = 0;
+async function overpass(q, ms) {
+  const first = Date.now() - ovpPickAt < 600000 ? ovpPick : 0;
+  let last = null;
+  for (let k = 0; k < OVP_HOSTS.length; k++) {
+    const i = (first + k) % OVP_HOSTS.length;
+    try {
+      const r = await fetchT(OVP_HOSTS[i], { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) }, ms);
+      if (r.ok) { ovpPick = i; ovpPickAt = i ? Date.now() : 0; return r; }
+      last = r;
+      if (r.status !== 429 && r.status < 500) return r;              // a bad query: another server won't help
+    } catch (e) { last = null; }
+  }
+  if (last) return last;
+  throw new Error("overpass unavailable");
+}
 async function osmLimit(at) {
   const now = Date.now();
   if (now < OSM.holdUntil) return OSM.from && dist(OSM.from, at) < 200 ? OSM.mph : 0;
@@ -3004,7 +3029,7 @@ async function osmLimit(at) {
   OSM.at = now; OSM.from = at.slice();
   const q = '[out:json][timeout:8];way(around:25,' + at[0].toFixed(6) + ',' + at[1].toFixed(6) + ')[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$"];out tags geom;';
   try {
-    const r = await fetchT("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q), {}, 9000);
+    const r = await overpass(q, 7000);
     if (r.status === 429 || r.status === 504) { OSM.holdUntil = now + 120000; return OSM.mph = 0; }   // busy: leave it alone a while
     if (!r.ok) return OSM.mph = 0;
     const ways = ((await r.json()).elements || []).filter(w => w.geometry && w.geometry.length > 1);
@@ -5904,11 +5929,11 @@ async function aheadFind(kind) {
       if (since >= 1500) { pts.push(c[i]); cum.push(run); since = 0; }
     }
     around.push("around:800," + pts.map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(","));
-  } else around.push("around:" + (kind === "rest" ? 40000 : 10000) + "," + me[0].toFixed(5) + "," + me[1].toFixed(5));
-  const q = "[out:json][timeout:12];" + k.q + "(" + around[0] + ");out center 60;";
+  } else around.push("around:" + (kind === "rest" ? 25000 : 10000) + "," + me[0].toFixed(5) + "," + me[1].toFixed(5));
+  const q = "[out:json][timeout:9];" + k.q + "(" + around[0] + ");out center 60;";
   let els;
   try {
-    const r = await fetchT("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) }, 14000);
+    const r = await overpass(q, 10000);
     if (!r.ok) return null;
     els = (await r.json()).elements || [];
   } catch (e) { return null; }
@@ -6008,6 +6033,61 @@ function lowFuelCheck(d) {
   })();
 }
 
+
+/* ---------- Sleep timer: pause after 15–90 minutes or at the end of this song ----------
+   Tap the moon to step through Off → 15 → 30 → 45 → 60 → 90 min → End of song → Off. Where Spotify lets the app
+   change the volume it fades out over the last 30 seconds, pauses, then puts the volume back for next time. */
+const SLEEP_STEPS = [0, 15, 30, 45, 60, 90, "eos"];
+const SLEEP = { mode: 0, until: 0, id: null, t: 0, tick: 0, fading: false };
+function sleepLabel() { return SLEEP.mode === "eos" ? "at the end of this song" : "in " + SLEEP.mode + " minutes"; }
+function sleepRender() {
+  const on = !!SLEEP.mode, b = $("sleepBtn"), l = $("sleepLeft");
+  b.classList.toggle("on", on);
+  const txt = !on ? "" : SLEEP.mode === "eos" ? "♪" : String(Math.max(1, Math.ceil((SLEEP.until - Date.now()) / 60000)));
+  if (l.textContent !== txt) l.textContent = txt;
+  l.hidden = !on;
+  b.setAttribute("aria-label", on ? "Sleep timer: pausing " + sleepLabel() : "Sleep timer: off");
+}
+function sleepClear() { clearTimeout(SLEEP.t); clearInterval(SLEEP.tick); SLEEP.mode = 0; SLEEP.t = SLEEP.tick = 0; sleepRender(); }
+function sleepSet(mode) {
+  clearTimeout(SLEEP.t); clearInterval(SLEEP.tick); SLEEP.t = SLEEP.tick = 0;
+  SLEEP.mode = mode || 0;
+  if (!SLEEP.mode) { sleepRender(); return; }
+  if (mode === "eos") {
+    SLEEP.id = S.item ? S.item.id : null;
+    const pos = S.progress + (S.playing ? performance.now() - S.fetchedAt : 0), left = S.item ? S.item.duration_ms - pos : 0;
+    if (left > 0) SLEEP.t = setTimeout(() => sleepFire(false), Math.max(0, left - 700));
+  } else {
+    SLEEP.until = Date.now() + mode * 60000;
+    SLEEP.t = setTimeout(() => sleepFire(true), Math.max(0, mode * 60000 - 30000));
+    SLEEP.tick = setInterval(sleepRender, 60000);                  // the minutes badge: once a minute
+  }
+  sleepRender();
+}
+function sleepSongChanged(item) { if (SLEEP.mode === "eos" && SLEEP.id && item && item.id !== SLEEP.id) sleepFire(false); }
+async function sleepFire(fade) {
+  if (SLEEP.fading) return;
+  clearTimeout(SLEEP.t); clearInterval(SLEEP.tick);
+  SLEEP.fading = true;
+  const start = Number($("volSlider").value);
+  if (fade && volOK && S.playing && start > 0) {
+    for (let i = 1; i <= 5 && SLEEP.mode; i++) {                    // five steps over 30 s
+      await sendVolume(Math.round(start * (1 - i / 6)));
+      await new Promise(r => setTimeout(r, 6000));
+    }
+  } else if (fade) await new Promise(r => setTimeout(r, 30000));
+  const still = !!SLEEP.mode;                                     // tapping the moon during the fade cancels it
+  if (still && S.playing) await togglePlay();
+  if (fade && volOK && start > 0) setTimeout(() => sendVolume(volSet(start)), 1500);
+  SLEEP.fading = false;
+  if (still) { SLEEP.mode = 0; sleepRender(); tempStatus("Sleep timer: music paused.", 5000); }
+}
+$("sleepBtn").onclick = () => {
+  const i = SLEEP_STEPS.indexOf(SLEEP.mode), next = SLEEP_STEPS[(i + 1) % SLEEP_STEPS.length];
+  if (next === "eos" && !S.item) { sleepSet(0); tempStatus("Sleep timer off.", 2500); return; }
+  sleepSet(next);
+  tempStatus(next ? "Sleep timer: pausing " + sleepLabel() + "." : "Sleep timer off.", 2500);
+};
 $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
@@ -7502,6 +7582,12 @@ window.lyricsVoice = (state, data) => {
 };
 const vcClean = t => t.toLowerCase().replace(/[.,!?]/g, "").replace(/\s+/g, " ").trim();
 const VC_CMDS = [
+  [/^(?:cancel|stop|turn off|clear) (?:the )?sleep timer$/, () => { sleepClear(); return "Sleep timer off."; }],
+  [/^(?:(?:set )?(?:a )?sleep timer(?: for)?|stop (?:the )?(?:music|playing|playback) in|pause (?:the )?(?:music )?in|turn (?:the )?music off in) (\d+|an?|one|half an?) ?(minutes?|mins?|hours?)$/, m => {
+    const n = /half/.test(m[1]) ? 0.5 : /^(an?|one)$/.test(m[1]) ? 1 : Number(m[1]), mins = Math.round(/hour/.test(m[2]) ? n * 60 : n);
+    if (!mins || mins > 600) return "Say a time between 1 minute and 10 hours.";
+    sleepSet(mins); return "OK, I'll pause the music in " + (mins % 60 === 0 && mins >= 60 ? mins / 60 + (mins === 60 ? " hour." : " hours.") : mins + (mins === 1 ? " minute." : " minutes.")); }],
+  [/^(?:stop|pause)(?: the music| playing)? (?:after|at the end of) (?:this|the) song$/, () => { if (!S.item) return "Nothing is playing."; sleepSet("eos"); return "OK, I'll pause after this song."; }],
   [/^(?:cancel|end|stop|clear) (?:the )?(?:route|navigation|directions|trip)$/, () => {
     if (!MAP.stops.length) return "There's no route to cancel.";
     MAP.stops = []; tripChanged(); return "Route cancelled."; }],
@@ -7628,7 +7714,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Compass";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Sleep timer";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
