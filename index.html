@@ -5741,6 +5741,8 @@ function tireWatch(d) {
 }
 function tireHtml(d) {
   const p = d.tirePsi; if (!Array.isArray(p)) return "";
+  if (!p.slice(0, 4).some(x => typeof x === "number"))
+    return '<h3 class="tireHead">Tires</h3><p class="truckHelp" style="margin-top:0">Waiting for the tire sensors. They usually report within a few minutes of driving.</p>';
   const c = Array.isArray(d.tireC) ? d.tireC : [];
   const cell = i => {
     const x = p[i], mate = p[i ^ 1], low = typeof x === "number" && (x < 24 || (i < 4 && typeof mate === "number" && mate - x >= 5));
@@ -8515,7 +8517,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Tacoma tire pressures";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Tire sensor fixes";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
