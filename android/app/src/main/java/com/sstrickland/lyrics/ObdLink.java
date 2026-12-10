@@ -151,9 +151,37 @@ final class ObdLink {
         JSONObject v = new JSONObject();
         int[] fails = new int[256];
         pid(v, "51", "fuelType", fails);                                // 1 petrol, 4 diesel, ... (for fuel economy)
+        // Battery health: while the key is on but the engine isn't running, the battery voltage is read several
+        // times a second (the adapter answers that itself), so the dip while the starter cranks is caught. When the
+        // engine starts, the lowest reading of the last 8 s goes out as crankV, and the voltage before it as restV.
+        boolean engineOff = false;
+        java.util.ArrayDeque<double[]> volts = new java.util.ArrayDeque<>();
         while (run) {
             long t0 = System.currentTimeMillis();
+            if (cycle % 10 == 0) { fails[0x0C] = 0; fails[0x0D] = 0; }    // speed and rpm can drop out while cranking: keep asking
             pid(v, "0C", "rpm", fails);
+            int rpm = v.has("rpm") ? v.optInt("rpm", -1) : -1;
+            if (rpm < 300) {
+                engineOff = true;
+                long until = t0 + 800;
+                while (run && System.currentTimeMillis() < until) {
+                    double x = atrv(600);
+                    long now = System.currentTimeMillis();
+                    if (x > 0) volts.addLast(new double[] { now, x });
+                    while (!volts.isEmpty() && now - volts.peekFirst()[0] > 30000) volts.removeFirst();
+                    Thread.sleep(60);
+                }
+            } else if (engineOff && rpm >= 400) {
+                engineOff = false;
+                long now = System.currentTimeMillis();
+                double crank = 99, rest = 0;
+                for (double[] s : volts) { if (now - s[0] <= 8000) crank = Math.min(crank, s[1]); else rest = Math.max(rest, s[1]); }
+                if (crank < 99) {
+                    v.put("crankV", crank); v.put("crankAt", now);
+                    if (rest > 0) v.put("restV", rest); else v.remove("restV");
+                }
+                volts.clear();
+            }
             pid(v, "0D", "kmh", fails);
             pid(v, "5E", "fuelLh", fails);                              // fuel used per hour, if the truck reports it
             if (fails[0x5E] >= 3) pid(v, "10", "maf", fails);            // otherwise air flow (fuel is worked out from it)
@@ -162,8 +190,8 @@ final class ObdLink {
                 pid(v, "2F", "fuel", fails);
                 pid(v, "04", "load", fails);
                 pid(v, "0F", "intakeC", fails);
-                Matcher m = Pattern.compile("(\\d+\\.\\d)").matcher(cmd("ATRV", 1500));
-                if (m.find()) v.put("volts", Double.parseDouble(m.group(1)));
+                double x = atrv(1500);
+                if (x > 0) v.put("volts", x);
             }
             if (cycle % 60 == 0) {
                 String st = clean(cmd("0101", 3000));
@@ -185,6 +213,12 @@ final class ObdLink {
     }
 
     /** Reads one mode-01 value; a value the truck never answers is skipped after a few tries. */
+    /** The battery voltage as the adapter measures it (ATRV), or 0. */
+    private double atrv(int ms) throws Exception {
+        Matcher m = Pattern.compile("(\\d+\\.\\d)").matcher(cmd("ATRV", ms));
+        return m.find() ? Double.parseDouble(m.group(1)) : 0;
+    }
+
     private void pid(JSONObject v, String pid, String key, int[] fails) throws Exception {
         int n = Integer.parseInt(pid, 16);
         if (fails[n] >= 3) return;
