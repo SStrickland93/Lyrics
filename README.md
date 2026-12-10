@@ -5,6 +5,8 @@ A car head-unit app that shows the words to whatever is playing on Spotify, alon
 - **Web app:** https://sstrickland93.github.io/Lyrics/ (served by GitHub Pages from `main`)
 - **Android app:** a thin wrapper that opens the web app full screen and adds features a web page can't (spoken directions, lyrics over Google Maps, sharing lyrics to LRCLIB, self-updating). The latest build is published as the [`apk-latest` release](https://github.com/SStrickland93/Lyrics/releases/tag/apk-latest).
 
+Settings → **Saved data** shows how much of the browser's ~5 MB storage the app is using, with a **Clear caches** button. Storage looks after itself: a tidy-up shortly after start-up drops Spotify caches older than 2 days and artist bios older than 7 days, and keeps the timings of the 1,500 most recently used songs. If a save ever finds storage full, it frees space (caches first, then the oldest song timings) and tries again instead of failing. Lyrics you typed in yourself are never removed.
+
 Settings → **App version** shows which page version the radio is running (`PAGE_BUILD` in `index.html`) and which app build is installed.
 
 ## Features
