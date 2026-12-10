@@ -5618,7 +5618,13 @@ const DTC = {
   P0841: "Transmission fluid pressure sensor range", P0868: "Transmission fluid pressure low", U0100: "Lost communication with the engine computer",
   U0101: "Lost communication with the transmission computer", U0121: "Lost communication with the ABS module", U0140: "Lost communication with the body control module",
   U0155: "Lost communication with the instrument cluster",
+  // Tire pressure monitoring (TPMS). Usually kept by the body computer, so they show only if the truck passes them on.
+  C0750: "Tire pressure sensor: left front (GM)", C0755: "Tire pressure sensor: right front (GM)", C0760: "Tire pressure sensor: left rear (GM)",
+  C0765: "Tire pressure sensor: right rear (GM)", C0775: "Tire pressure sensors not learned to their wheels (GM)",
+  B2870: "Tire pressure sensor: right rear (Ford)", B2871: "Tire pressure sensor: left rear (Ford)", C2780: "Body computer in a setup state, often after a failed tire sensor relearn (Ford)",
+  C1501: "Tire pressure sensor 1 internal fault (Chrysler / Jeep)",
 };
+const DTC_TPMS = c => /^C07[5-7]\d$|^B287\d$|^C150\d$|^C2780$/.test(c);
 function dtcText(c) {
   if (DTC[c]) return DTC[c];
   const sys = { P: "Engine / transmission", B: "Body", C: "Chassis (brakes, steering, suspension)", U: "Network / module communication" }[c[0]] || "";
@@ -5634,6 +5640,8 @@ function dtcUrg(c) {
   const n = c[0] === "P" && c[1] === "0" ? Number(c.slice(2)) : -1;
   if (["P0217", "P0218", "P0219", "P0524"].includes(c)) return [3, "Stop soon", c === "P0524" ? "Pull over safely and check the oil level; low oil pressure can wreck the engine within minutes." :
     c === "P0219" ? "Ease off: the engine went past its rev limit." : "Pull over and let it cool; driving hot can warp the engine or ruin the transmission."];
+  if (DTC_TPMS(c)) return [1, "When convenient", c === "C0775" || c === "C2780" ? "The tire pressure warning doesn't know which sensor is on which wheel. A tire shop can do the relearn (often after a rotation or new sensors)." :
+    "The tire pressure warning can't watch that tire, so check its pressure with a gauge. Usually the sensor's battery has died (they last 5 to 10 years); a tire shop can replace it. Several at once usually means the receiver, not the sensors."];
   if (n >= 300 && n <= 312) return [2, "Get it checked soon", "Drive gently. If the check-engine light flashes or the engine shakes, stop driving: a bad misfire can overheat the catalytic converter."];
   if (n >= 440 && n <= 457 || n === 496) return [1, "When convenient", "Usually the gas cap: make sure it clicks tight. The light goes off by itself after a few drives if that was it."];
   if (n === 420 || n === 430 || n === 125 || n === 128 || (n >= 30 && n <= 67) || (n >= 130 && n <= 167) || (n >= 400 && n <= 411)) return [1, "When convenient", "Safe to drive; it affects emissions and mileage. Get it fixed before an emissions test."];
@@ -5712,7 +5720,7 @@ window.lyricsObd = json => {
     tcCleared(d);
     if (d.nCodes !== undefined) tcSeen(d.codes || [], d.pending || []);
     if (typeof d.odoKm === "number" && d.odoKm > 0) mtOdo(d.odoKm * 0.621371, "obd");
-    (d.codes || []).forEach(c => trAlert("code:" + c, "Check engine light: code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".") +
+    (d.codes || []).forEach(c => trAlert("code:" + c, (DTC_TPMS(c) ? "Tire pressure system" : "Check engine light") + ": code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".") +
       " " + (u => u[0] === 3 ? u[2] : u[1] + ".")(dtcUrg(c))));
     if (d.coolC >= 110) trAlert("hot", "Warning: the engine is running hot, " + trF(d.coolC) + " degrees.");
     else if (d.coolC < 100) delete TR.warned.hot;
@@ -8459,7 +8467,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Codes and maintenance";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Tire pressure codes";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
