@@ -428,6 +428,19 @@ public class MainActivity extends Activity implements Updater.Callback {
             handler.post(new Runnable() { @Override public void run() { try { finishActivity(YouTubeLauncher.REQ_YT); } catch (Exception e) { } } });
         }
 
+        /** Screen brightness for this app's window, 0.01-1, or below 0 to follow the system setting. */
+        @JavascriptInterface
+        public void setBrightness(final float level) {
+            handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+                    lp.screenBrightness = level < 0 ? android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.max(0.01f, Math.min(1f, level));
+                    getWindow().setAttributes(lp);
+                }
+            });
+        }
+
         @JavascriptInterface
         public boolean metered() {
             try {

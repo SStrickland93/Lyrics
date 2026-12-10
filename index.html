@@ -106,6 +106,15 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
   #actions svg { display: block; }
+  #clockScr { position: fixed; inset: 0; z-index: 3000; background: #05090d; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  #clockScr[hidden] { display: none; }
+  #clkInner { text-align: center; transition: transform 2s; color: #dfe7ee; }
+  #clkTime { font-size: min(26vw, 46vh); font-weight: 200; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  #clkTime small { font-size: .22em; font-weight: 400; margin-left: .2em; color: #8a97a3; }
+  #clkDate { font-size: min(4vw, 6vh); color: #aab6c0; margin-top: 1vh; }
+  #clkWx { font-size: min(3.4vw, 5vh); margin-top: 3vh; }
+  #clkMore { font-size: min(2.4vw, 3.6vh); color: #8a97a3; margin-top: 3vh; max-width: 80vw; }
+  body[data-daylight="night"] #clkInner { color: #7d8a96; } body[data-daylight="night"] #clkDate, body[data-daylight="night"] #clkMore { color: #56626d; }
   #ytBox { margin: 0 0 12px; }
   #ytBox[hidden] { display: none; }
   #ytBar { display: flex; gap: 6px; margin-bottom: 6px; }
@@ -1321,6 +1330,9 @@
     <div class="setRow"><span class="lbl">Save data<small id="dsNote" style="display:block;font-size:.78rem;color:#7f8e9b">Checks Spotify, traffic and scores less often</small></span><button id="dsBtn">Auto</button></div>
     <div class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
     <div class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
+    <div class="setRow" id="dimRow" hidden><span class="lbl">Screen at night<small style="display:block;font-size:.78rem;color:#7f8e9b">Lowers the screen brightness from dusk</small></span><button id="dimBtn">On</button></div>
+    <div class="setRow" id="dimLvlRow" hidden><span class="lbl">Night brightness<small style="display:block;font-size:.78rem;color:#7f8e9b">Dusk is halfway between this and full</small></span><span style="display:flex;align-items:center;gap:10px"><input type="range" id="dimLvl" min="5" max="90" step="5" value="35" style="width:220px"><b id="dimLvlTxt" style="min-width:3.2em">35%</b></span></div>
+    <div class="setRow"><span class="lbl">Parked clock screen<small style="display:block;font-size:.78rem;color:#7f8e9b">After 3 minutes untouched while parked; tap to come back</small></span><button id="clockBtn">On</button></div>
     <div class="setRow" id="bootRow" hidden><span class="lbl">Open when the truck starts<small id="bootNote" style="display:block;font-size:.78rem;color:#7f8e9b">Opens the app when the radio starts up</small></span><button id="bootBtn">On</button></div>
     <div class="setRow" id="resumeRow" hidden><span class="lbl">Resume Spotify on start<small style="display:block;font-size:.78rem;color:#7f8e9b">If nothing is playing, carry on where you left off</small></span><button id="resumeBtn">On</button></div>
     <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
@@ -1476,6 +1488,7 @@
   <div id="tripsHead"><h2>Trips</h2><button id="tripsClose" aria-label="Close trips">&times;</button></div>
   <div id="tripsBody"></div>
 </aside>
+<div id="clockScr" hidden><div id="clkInner"><div id="clkTime"></div><div id="clkDate"></div><div id="clkWx"></div><div id="clkMore"></div></div></div>
 <div id="recap" role="dialog" aria-label="Drive recap" hidden></div>
 <aside id="truckPanel" aria-label="Truck gauges">
   <div id="truckHead">
@@ -3908,6 +3921,7 @@ function applyDayNight() {
     }
   }
   document.body.dataset.daylight = phase;
+  if (typeof dimApply === "function") try { dimApply(); } catch (e) {}
 }
 $("dayNightBtn").onclick = () => {
   dayNight = DAYNIGHT[(DAYNIGHT.findIndex(m => m[0] === dayNight) + 1) % DAYNIGHT.length][0];
@@ -6218,7 +6232,7 @@ function ytMoving() {
    that box's position whenever it may have moved (resize, scrolling, tabs opening): never per frame. It steps
    out of sight while something covers the player (a tab on a narrow screen, the problem log). */
 const YW = { on: false, shown: false, raf: 0, last: "", tick: 0 };
-const YW_OVER = ["plBox", "plBig", "lyrEd", "recap", "setup"];   // dialogs that can sit over the player
+const YW_OVER = ["plBox", "plBig", "lyrEd", "recap", "setup", "clockScr"];   // dialogs that can sit over the player
 function ywCovered() {
   const b = document.body.classList;
   return document.hidden || (b.contains("panelOpen") && !b.contains("split")) || YW_OVER.some(id => { const el = $(id); return el && !el.hidden && el.getClientRects().length > 0; });
@@ -6554,6 +6568,105 @@ async function whereAmI() {
   vcBar(spoken, sub, 25000);                                       // keep it up long enough to read out
   return "";
 }
+/* ---------- Night dimming (Android app) ----------
+   Lowers the app's screen brightness at dusk and night (same sunset detection as Day / night), and a bit more on
+   the parked clock screen. Off leaves the radio's own brightness alone. */
+let dimOn = LS.getItem("dimMode") !== "off";
+let dimLevel = Math.min(90, Math.max(5, +LS.getItem("dimLevel") || 35));   // night brightness, percent
+let dimLast = null;
+const CLK = { on: false, act: Date.now(), tick: 0, wxAt: 0, wx: null, wxBusy: false };
+function dimApply() {
+  if (!NATIVE || !NATIVE.setBrightness) return;
+  const ph = document.body.dataset.daylight, n = dimLevel / 100;
+  let v = !dimOn || (ph !== "night" && ph !== "dusk") ? -1 : ph === "night" ? n : Math.min(1, n + (1 - n) / 2);   // dusk: halfway
+  if (v > 0 && CLK.on) v = Math.max(.04, v * .6);                   // the clock screen can be darker still
+  if (v === dimLast) return;
+  dimLast = v;
+  try { NATIVE.setBrightness(v); } catch (e) {}
+}
+function dimUi() {
+  $("dimBtn").textContent = dimOn ? "On" : "Off";
+  $("dimLvlRow").hidden = !dimOn;
+  $("dimLvl").value = dimLevel; $("dimLvlTxt").textContent = dimLevel + "%";
+}
+if (NATIVE && NATIVE.setBrightness) {
+  $("dimRow").hidden = false; dimUi();
+  $("dimBtn").onclick = () => { dimOn = !dimOn; LS.setItem("dimMode", dimOn ? "on" : "off"); dimUi(); dimLast = null; dimApply(); };
+  let prevT = 0;
+  $("dimLvl").oninput = () => {
+    dimLevel = +$("dimLvl").value; LS.setItem("dimLevel", String(dimLevel)); $("dimLvlTxt").textContent = dimLevel + "%";
+    clearTimeout(prevT);
+    try { NATIVE.setBrightness(dimLevel / 100); } catch (e) {}       // preview while dragging
+    prevT = setTimeout(() => { dimLast = null; dimApply(); }, 2500);  // then back to what the time of day calls for
+  };
+}
+
+/* ---------- Parked clock screen ----------
+   After 3 minutes without a touch while parked (not while navigating a route or with the YouTube window open):
+   a large clock, the date, the weather where you are, what's playing and the fuel range. It drifts a little each
+   minute so nothing burns into the screen, and a tap brings the app back. Updated once a minute, never per frame. */
+function clkEnabled() { return LS.getItem("clockScr") !== "0"; }
+["pointerdown", "keydown", "wheel", "touchstart"].forEach(ev => document.addEventListener(ev, e => {
+  CLK.act = Date.now();
+  if (CLK.on) { e.preventDefault(); e.stopPropagation(); clkHide(); }
+}, { capture: true, passive: false }));
+function clkWhere() { if (MAP.me) return MAP.me; if (TRIP.last) return TRIP.last; try { return JSON.parse(LS.getItem("lastPlace") || "null"); } catch (e) { return null; } }
+async function clkWeather() {
+  const at = clkWhere();
+  if (!at || CLK.wxBusy || Date.now() - CLK.wxAt < 15 * 60e3) return;
+  CLK.wxBusy = true;
+  try {
+    const r = await fetchT("https://api.open-meteo.com/v1/forecast?latitude=" + at[0].toFixed(2) + "&longitude=" + at[1].toFixed(2) +
+      "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto" + (wxF ? "&temperature_unit=fahrenheit" : ""), null, 8000);
+    if (r.ok) { CLK.wx = await r.json(); CLK.wxAt = Date.now(); clkRender(); }
+  } catch (e) {}
+  CLK.wxBusy = false;
+}
+function clkRender() {
+  if (!CLK.on) return;
+  const now = new Date();
+  const t = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), m = /^(.*?)\s*([AaPp]\.?[Mm]\.?)$/.exec(t);
+  $("clkTime").innerHTML = m ? esc(m[1]) + "<small>" + esc(m[2]) + "</small>" : esc(t);
+  $("clkDate").textContent = now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  const w = CLK.wx && CLK.wx.current;
+  if (w) {
+    const [ico, txt] = wxDesc(w.weather_code, !w.is_day), dl = CLK.wx.daily || {};
+    $("clkWx").textContent = ico + " " + Math.round(w.temperature_2m) + "° " + txt + (dl.temperature_2m_max ? " · H " + Math.round(dl.temperature_2m_max[0]) + "° L " + Math.round(dl.temperature_2m_min[0]) + "°" : "");
+  } else $("clkWx").textContent = "";
+  const bits = [];
+  if (S.item && S.playing) bits.push("♪ " + S.item.name + " · " + (S.item.artists || []).map(a => a.name).slice(0, 2).join(", "));
+  const d = TR.st === "connected" ? TR.d : null;
+  if (d && typeof d.fuel === "number") { const r = rangeMi(d); bits.push("Fuel " + Math.round(d.fuel) + "%" + (r ? " · ~" + r + " mi" : "")); }
+  $("clkMore").textContent = bits.join("   ·   ");
+  const k = () => Math.round(Math.random() * 40 - 20);
+  $("clkInner").style.transform = "translate(" + k() + "px," + k() + "px)";
+}
+function clkShow() {
+  CLK.on = true;
+  document.body.classList.add("clockOn");
+  $("clockScr").hidden = false;
+  clkRender(); clkWeather(); dimApply();
+  clearTimeout(CLK.tick);
+  const next = () => { CLK.tick = setTimeout(() => { clkRender(); clkWeather(); next(); }, 60000 - Date.now() % 60000 + 200); };   // on the minute
+  next();
+}
+function clkHide() {
+  if (!CLK.on) return;
+  CLK.on = false; clearTimeout(CLK.tick);
+  document.body.classList.remove("clockOn");
+  $("clockScr").hidden = true;
+  CLK.act = Date.now();
+  dimApply();
+}
+setInterval(() => {
+  if (CLK.on) { if (ytMoving() || (MAP.route && MAP.stops.length)) clkHide(); return; }
+  if (!clkEnabled() || document.visibilityState !== "visible" || Date.now() - CLK.act < 3 * 60e3) return;
+  if (ytMoving() || (MAP.route && MAP.stops.length) || YW.on) return;
+  clkShow();
+}, 20000);
+dimApply();
+$("clockBtn").textContent = clkEnabled() ? "On" : "Off";
+$("clockBtn").onclick = () => { LS.setItem("clockScr", clkEnabled() ? "0" : "1"); $("clockBtn").textContent = clkEnabled() ? "On" : "Off"; };
 $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
@@ -8186,7 +8299,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Road extras";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Clock and dimming";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
