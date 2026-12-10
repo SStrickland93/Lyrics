@@ -76,11 +76,9 @@
   .plE small { color: #7f8e9b; margin-left: 6px; }
   #plQrWrap { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-bottom: 1px solid #2a3846; }
   #plQrWrap[hidden] { display: none; }
-  #plSend { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid #2a3846; flex-wrap: wrap; }
-  #plSend[hidden] { display: none; }
-  #plSend input { flex: 1 1 300px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid #3a4856; background: #17232e; color: #fff; font: inherit; }
-  #plSend button { min-height: 44px; padding: 6px 14px; }
-  #plSendNote { flex-basis: 100%; color: #aab6c0; font-size: .9rem; }
+  #plBig { position: fixed; inset: 0; z-index: 80; margin: 0; padding: 24px 32px; background: #000; color: #fff; overflow: hidden;
+           font: 600 clamp(15px, 2.1vw, 26px)/1.35 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+  #plBig[hidden] { display: none; }
   #plQrWrap p { color: #aab6c0; margin: 0; }
   #vcBar small { display: block; font-size: .8rem; color: #8fa3b3; margin-top: 2px; }
   #results {
@@ -1201,10 +1199,10 @@
 </nav>
 
 <div id="vcBar" role="status" aria-live="polite" hidden></div>
+<pre id="plBig" role="dialog" aria-label="Problem log, large text. Tap to close." hidden></pre>
 <div id="plBox" role="dialog" aria-label="Problem log" hidden>
   <div id="plCard">
-    <div id="plHead"><h2>Problem log</h2><button id="plReport">Report</button><button id="plQrBtn">Show QR</button><button id="plCopy">Copy</button><button id="plClear">Clear</button><button id="plClose" aria-label="Close">&times;</button></div>
-    <div id="plSend" hidden><input id="plWhat" type="text" placeholder="What happened? (optional)" maxlength="300"><button id="plSendGo">Send report</button><span id="plSendNote"></span></div>
+    <div id="plHead"><h2>Problem log</h2><button id="plPhoto">Photo</button><button id="plQrBtn">Show QR</button><button id="plCopy">Copy</button><button id="plClear">Clear</button><button id="plClose" aria-label="Close">&times;</button></div>
     <div id="plQrWrap" hidden><canvas id="plQr" aria-label="QR code of the problem log"></canvas><p>Scan with your phone's camera, then copy the text and send it.</p></div>
     <div id="plList"></div>
   </div>
@@ -1246,10 +1244,6 @@
     <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
     <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
-    <div class="setRow keyRow"><span class="lbl">Problem reports<small>A GitHub token that can only create issues in SStrickland93/Lyrics. Reports become public issues there (keys and locations are blanked out), and Claude looks at each one and prepares a fix for you to approve.</small></span>
-      <input id="ghTokInput" type="password" placeholder="GitHub token (github_pat_…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub token for problem reports">
-      <button id="ghTokSave">Save</button></div>
-    <div class="setRow"><span class="lbl">Send errors automatically<small id="ghNote" style="display:block;font-size:.78rem;color:#7f8e9b">When the app hits an error, report it (at most every 6 hours)</small></span><button id="ghAutoBtn">Off</button></div>
     <div class="setRow"><span class="lbl">Backup<small id="bkNote" style="display:block;font-size:.78rem;color:#7f8e9b">Settings, keys and your own lyrics, to a file</small></span><button id="bkSave">Save</button><button id="bkOpen">Restore</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
     <div class="setRow"><span class="lbl">Saved data<small style="display:block;font-size:.78rem;color:#7f8e9b">Tidies itself; your typed lyrics are kept</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
     <div class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
@@ -1568,7 +1562,6 @@ function plog(kind, msg, where) {
     else {
       l.unshift({ t: now, k: kind, m: m, w: where ? plScrub(where) : undefined });
       if (l.length > 60) l.length = 60;
-      if (kind === "crash" && typeof ghAutoMaybe === "function") ghAutoMaybe();
     }
     clearTimeout(PL.saveT);
     PL.saveT = setTimeout(() => { try { LS.setItem("errLog", JSON.stringify(l)); } catch (e) {} }, 2000);
@@ -6852,7 +6845,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
    teams, history, lyrics you typed and song timings. Not your Spotify login or anything that is just a
    cache. On the radio Android asks where to put it (a USB stick survives a factory reset); in a browser
    it downloads. Restore reads such a file back, keeps your Spotify login, and reloads the page. */
-const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|errLog|ghToken|ghLastAt|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt)$|^(spc|bio):/;
+const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt)$|^(spc|bio):/;
 function bkNote(t) { $("bkNote").textContent = t; }
 function bkSave() {
   const data = {};
@@ -7033,7 +7026,10 @@ function plNoteUpdate() {
   const l = plLoad(), crashes = l.filter(e => e.k === "crash" || e.k === "error").length;
   $("plNote").textContent = !l.length ? "Nothing has gone wrong" : l.length + " entries" + (crashes ? " · " + crashes + " errors" : "") + " · newest " + new Date(Math.max(...l.map(e => e.t))).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
-$("plView").onclick = () => { $("plQrWrap").hidden = true; $("plSend").hidden = true; plRender(); $("plBox").hidden = false; };
+$("plView").onclick = () => { $("plQrWrap").hidden = true; plRender(); $("plBox").hidden = false; };
+// Photo: the newest entries in big, plain text on the whole screen, so one phone photo is easy to read.
+$("plPhoto").onclick = () => { $("plBig").textContent = plText(1400); $("plBig").hidden = false; };
+$("plBig").onclick = () => { $("plBig").hidden = true; };
 $("plClose").onclick = () => { $("plBox").hidden = true; };
 $("plBox").onclick = e => { if (e.target === $("plBox")) $("plBox").hidden = true; };
 $("plClear").onclick = () => { PL.list = []; LS.removeItem("errLog"); plRender(); plNoteUpdate(); $("plQrWrap").hidden = true; };
@@ -7051,69 +7047,8 @@ $("plCopy").onclick = async () => {
   b.textContent = ok ? "Copied" : "Couldn't copy"; setTimeout(() => { b.textContent = "Copy"; }, 2000);
 };
 
-/* ---------- Problem reports to GitHub ----------
-   "Report" in the Problem log (or "Send errors automatically") files the log as an issue labelled
-   radio-report in SStrickland93/Lyrics, using a GitHub token kept only on this device (never in
-   backups). A GitHub workflow (.github/workflows/radio-report.yml) then has Claude look at it and
-   prepare a fix on a branch for the owner to approve; it never merges by itself. */
-const GH_REPO = "SStrickland93/Lyrics";
-let ghAuto = LS.getItem("ghAuto") === "1", ghAutoT = 0;
-const ghTok = () => LS.getItem("ghToken") || "";
-function ghRender() {
-  $("ghAutoBtn").textContent = ghAuto ? "On" : "Off";
-  $("ghTokInput").placeholder = ghTok() ? "Token saved (type a new one to replace it)" : "GitHub token (github_pat_…)";
-}
-$("ghTokSave").onclick = () => {
-  const v = $("ghTokInput").value.trim();
-  if (v) LS.setItem("ghToken", v); else LS.removeItem("ghToken");
-  $("ghTokInput").value = ""; $("ghTokSave").textContent = v ? "Saved" : "Removed";
-  setTimeout(() => { $("ghTokSave").textContent = "Save"; }, 2500); ghRender();
-};
-$("ghAutoBtn").onclick = () => { ghAuto = !ghAuto; LS.setItem("ghAuto", ghAuto ? "1" : "0"); ghRender(); };
-ghRender();
-async function ghReport(what, auto) {
-  const tok = ghTok();
-  if (!tok) return { ok: false, msg: "Add a GitHub token in Settings → Problem reports first." };
-  const last = Number(LS.getItem("ghLastAt") || 0), gap = auto ? 6 * 3600e3 : 10 * 60e3;
-  if (Date.now() - last < gap) return { ok: false, msg: "A report was sent " + Math.round((Date.now() - last) / 60000) + " min ago. Try again a bit later." };
-  const l = plLoad().slice().sort((a, b) => b.t - a.t), top = l.find(e => e.k === "crash" || e.k === "error") || l[0];
-  const title = "Radio report: " + (top ? top.m.slice(0, 80) : "problem log");
-  const body = (auto ? "Sent automatically after an error" : "Sent from Settings → Problem log → Report") + " in the Lyrics app on the car radio.\n\n" +
-    (what ? "**What happened:** " + plScrub(what) + "\n\n" : "") + "```text\n" + plText(60000) + "```\n";
-  let r;
-  try {
-    r = await fetch("https://api.github.com/repos/" + GH_REPO + "/issues", { method: "POST",
-      headers: { Authorization: "Bearer " + tok, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
-      body: JSON.stringify({ title: title, body: body, labels: ["radio-report"] }) });
-  } catch (e) { return { ok: false, msg: "No connection. Try again when the radio is online." }; }
-  if (r.status === 201) {
-    LS.setItem("ghLastAt", String(Date.now()));
-    const j = await r.json().catch(() => ({}));
-    return { ok: true, msg: "Sent as issue #" + (j.number || "?") + ". Claude will look at it and prepare a fix for you to approve on GitHub." };
-  }
-  if (r.status === 401) return { ok: false, msg: "GitHub didn't accept the token (wrong or expired)." };
-  if (r.status === 403 || r.status === 404) return { ok: false, msg: "That token can't create issues in " + GH_REPO + ". It needs Issues: read and write on that repository." };
-  return { ok: false, msg: "GitHub answered " + r.status + ". Try again later." };
-}
-function ghAutoMaybe() {
-  if (!ghAuto || !ghTok() || ghAutoT) return;
-  ghAutoT = setTimeout(() => { ghAutoT = 0; ghReport("", true).then(res => { if (res.ok) tempStatus("Problem reported to GitHub automatically.", 5000); }); }, 20000);   // gather what follows
-}
-$("plReport").onclick = () => {
-  const open = $("plSend").hidden; $("plSend").hidden = !open;
-  $("plSendNote").textContent = ghTok() ? "Sends the log above to GitHub as a public issue (keys and locations blanked out)." : "Add a GitHub token in Settings → Problem reports first.";
-  if (open && ghTok()) $("plWhat").focus();
-};
-$("plSendGo").onclick = async () => {
-  const b = $("plSendGo"); b.disabled = true; b.textContent = "Sending…";
-  const res = await ghReport($("plWhat").value.trim(), false);
-  b.disabled = false; b.textContent = "Send report";
-  $("plSendNote").textContent = res.msg;
-  if (res.ok) $("plWhat").value = "";
-};
-
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · GitHub reports";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Log photo view";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

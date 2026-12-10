@@ -5,4 +5,3 @@
 - Changes under `android/` trigger an APK build (`.github/workflows/build-apk.yml`); keep the Java compatible with minSdk 21.
 - The app runs on a slow car head unit (Snapdragon 665): avoid per-frame work, full-screen repaints and large layout changes.
 - **Merge every pull request as soon as the request it answers is done and tested** (squash merge), without asking first. This is the user's standing instruction. Still say in the reply what was merged.
-- Exception: automatic fixes for radio problem reports (`.github/workflows/radio-report.yml`, issues labelled `radio-report`) are never merged by Claude; they wait for the owner.
