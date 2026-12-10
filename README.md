@@ -11,6 +11,13 @@ Settings → **Problem log** keeps the last 60 things that went wrong on the dev
 
 Settings → **Backup**: **Save** writes your settings, TomTom / Ticketmaster keys, places, teams, history, lyrics you typed in and song timings to one `lyrics-backup-<date>.json` file. Your Spotify login and caches are left out. On the radio, Android's file picker asks where to save it; a USB stick survives a factory reset. In a browser the file downloads. **Restore** reads a backup back in, keeps your current Spotify login, and reloads.
 
+**Automatic backup** (Android app): tap **Choose folder** once and pick a folder in Android's folder picker. A USB stick left in the radio is best, because it survives a factory reset or a new radio. The same backup is then written there on its own, as `lyrics-auto-<date>-<time>.json`:
+- within the hour after something important changes (service log, fill-ups, odometer, trouble codes, trails, places, keys, your own lyrics);
+- daily if anything else changed, and at least weekly;
+- only while parked, unless the last one is over a week old.
+
+The newest 4 are kept in the folder, and the newest is also kept inside the app (**Restore the app's copy**, tap twice). Settings shows when the last backup was saved. If the folder can't be reached (stick unplugged) or nothing has saved for 2 weeks, it says so there and gives a short notice once a day. To restore after a reset, use **Restore** and pick the newest file on the stick.
+
 Settings → **Saved data** shows how much of the browser's ~5 MB storage the app is using, with a **Clear caches** button. Storage looks after itself: a tidy-up shortly after start-up drops Spotify caches older than 2 days and artist bios older than 7 days, and keeps the timings of the 1,500 most recently used songs. If a save ever finds storage full, it frees space (caches first, then the oldest song timings) and tries again instead of failing. Lyrics you typed in yourself are never removed.
 
 Settings → **App version** shows which page version the radio is running (`PAGE_BUILD` in `index.html`) and which app build is installed.
