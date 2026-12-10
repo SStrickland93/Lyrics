@@ -38,3 +38,8 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // Chrome Custom Tabs, for YouTube in a side panel (Google sign-in isn't allowed in the app's own web view).
+    implementation 'androidx.browser:browser:1.8.0'
+}

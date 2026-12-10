@@ -1346,6 +1346,7 @@
       <button id="sportsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg><span>Sports</span></button>
       <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
       <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
+      <button id="ytBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><span>YouTube</span></button>
     </div>
     <div id="status"></div>
     <div id="net"></div>
@@ -5718,6 +5719,7 @@ function tripFix(p) {
   let sp = typeof c.speed === "number" && !isNaN(c.speed) ? c.speed : null;
   if (sp === null && TRIP.last && now > TRIP.lastAt) sp = dist(TRIP.last, pt) / ((now - TRIP.lastAt) / 1000);
   sp = sp || 0;
+  TRIP.sp = sp; TRIP.spAt = now;
   const cur = TRIP.cur;
   if (!cur) {
     TRIP.moveN = sp >= 4 ? TRIP.moveN + 1 : 0;
@@ -6156,6 +6158,36 @@ $("sleepBtn").onclick = () => {
   sleepSet(next);
   tempStatus(next ? "Sleep timer: pausing " + sleepLabel() + "." : "Sleep timer off.", 2500);
 };
+
+/* ---------- YouTube: your YouTube Home in a panel beside the app (parked only) ----------
+   In the Android app it opens in Chrome's side panel, signed in with your Chrome account (Google doesn't allow
+   signing in inside the app's own web view). It only opens while parked and closes itself once the truck
+   starts moving; videos aren't something to watch while driving. On a phone or computer it opens a new tab. */
+const YT = { open: false, at: 0, watch: 0 };
+function ytMoving() {
+  const now = Date.now();
+  if (TR.st === "connected" && TR.d && TR.d.kmh > 8) return true;
+  if (MAP.me && MAP.speed > 2.2 && now - (MAP.accAt || 0) < 15000) return true;
+  return !!(TRIP.sp > 2.2 && now - TRIP.spAt < 20000);            // the trip tracker's GPS (runs with the map closed too)
+}
+$("ytBtn").onclick = () => {
+  if (!NATIVE) { window.open("https://www.youtube.com/", "_blank"); return; }
+  if (!NATIVE.youtube) { tempStatus("Update the app to open YouTube here (it updates itself).", 5000); return; }
+  if (ytMoving()) { tempStatus("YouTube opens when you're parked.", 4000); return; }
+  YT.at = Date.now();
+  NATIVE.youtube("https://m.youtube.com/");
+};
+window.lyricsYouTube = how => {
+  if (how === "none") { tempStatus("Couldn't open YouTube on this radio: it needs Chrome, the YouTube app or a browser.", 7000); return; }
+  YT.open = true;
+  if (how === "tab" && !LS.getItem("ytTabNote")) { LS.setItem("ytTabNote", "1"); tempStatus("Opened full screen: Chrome on this radio is too old for the side panel.", 6000); }
+  clearInterval(YT.watch);
+  YT.watch = setInterval(() => {                                   // close it once the truck moves
+    if (!YT.open) { clearInterval(YT.watch); return; }
+    if (ytMoving() && NATIVE.youtubeClose) { NATIVE.youtubeClose(); tempStatus("YouTube closed while driving.", 4000); }
+  }, 3000);
+};
+window.lyricsYouTubeClosed = () => { YT.open = false; clearInterval(YT.watch); };
 $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
@@ -7782,7 +7814,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Satellite";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · YouTube";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
