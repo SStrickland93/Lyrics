@@ -50,6 +50,19 @@
     border-radius: 50%; border: 0; background: transparent; font-size: 1.6rem; line-height: 1;
   }
   #searchClear[hidden] { display: none; }
+  /* Voice commands: mic at the end of the search bar, and a bar at the top while listening / answering. */
+  #micBtn { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: calc(40px * var(--k, 1)); height: calc(40px * var(--k, 1));
+            min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #cfd9e1; display: flex; align-items: center; justify-content: center; }
+  #micBtn svg { width: 60%; height: 60%; fill: currentColor; }
+  #micBtn[hidden] { display: none; }
+  #micBtn.on { background: #1db954; color: #04140a; }
+  #searchWrap.hasMic #searchInput { padding-right: calc(88px * var(--k, 1)); }
+  #searchWrap.hasMic #searchClear { right: calc(46px * var(--k, 1)); }
+  #vcBar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 60; max-width: min(720px, 90vw);
+           padding: 12px 22px; border-radius: 26px; background: rgba(14,21,28,.96); border: 2px solid #1db954;
+           box-shadow: 0 10px 30px rgba(0,0,0,.6); font-size: 1.25rem; color: #fff; pointer-events: none; }
+  #vcBar[hidden] { display: none; }
+  #vcBar small { display: block; font-size: .8rem; color: #8fa3b3; margin-top: 2px; }
   #results {
     position: absolute; top: 56px; left: 0; right: 0; z-index: 6; max-height: 52vh; overflow-y: auto;
     background: rgba(14,21,28,.97); border: 2px solid #3a4856; border-radius: 14px;
@@ -1123,6 +1136,7 @@
     <input id="searchInput" type="search" enterkeyhint="search" placeholder="Search Spotify"
            autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search Spotify for a song">
     <button id="searchClear" aria-label="Clear search" hidden>&times;</button>
+    <button id="micBtn" type="button" aria-label="Voice command" hidden><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
     <div id="results" hidden></div>
   </div>
   <span class="grow"></span>
@@ -1132,6 +1146,7 @@
   <button id="moreBtn" class="ibtn icon" aria-expanded="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg></button>
 </nav>
 
+<div id="vcBar" role="status" aria-live="polite" hidden></div>
 <aside id="more" aria-label="Settings">
   <div id="moreHead">
     <h2>Settings</h2>
@@ -6562,8 +6577,122 @@ $("bkFile").onchange = () => {
   const f = $("bkFile").files[0]; if (!f) return;
   f.text().then(bkRestore, () => bkNote("Couldn't read that file.")); $("bkFile").value = "";
 };
+/* ---------- Voice commands ----------
+   Tap the mic (or the steering-wheel voice button, if the radio passes it on) and say:
+   "play <song / artist>", "next", "previous", "pause", "play", "like this song", "what's playing",
+   "volume up / down", "navigate to <place>", "add a stop at <place>", "cancel the route",
+   "how long until I get there", "what's the speed limit", "open / close the map".
+   The radio's Android speech recognizer does the listening (LyricsNative.listen → lyricsVoice);
+   in desktop Chrome its own recognizer is used. Answers are shown at the top and spoken. */
+const VC = { on: false, hideT: 0, web: null };
+const vcWebRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+function vcCan() { try { if (NATIVE && NATIVE.canListen) return !!NATIVE.canListen(); } catch (e) { return false; } return !NATIVE && !!vcWebRec; }
+function vcBar(main, sub, ms) {
+  const b = $("vcBar"); clearTimeout(VC.hideT);
+  b.innerHTML = esc(main) + (sub ? "<small>" + esc(sub) + "</small>" : ""); b.hidden = false;
+  if (ms) VC.hideT = setTimeout(() => { b.hidden = true; }, ms);
+}
+function vcSay(text, sub) {
+  vcBar(text, sub, 5000);
+  const v = VOICES[voiceStyle] || VOICES.normal;
+  try { if (NATIVE && NATIVE.speak) { NATIVE.speak(text, v.pitch, v.rate); return; } } catch (e) {}
+  if (window.speechSynthesis && window.SpeechSynthesisUtterance) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.pitch = Math.min(2, v.pitch); u.rate = v.rate; speechSynthesis.speak(u); }
+}
+function vcListening(on) { VC.on = on; $("micBtn").classList.toggle("on", on); }
+function vcStart() {
+  if (VC.on) { vcStop(); return; }
+  vcListening(true); vcBar("Listening…", "Try \u201cplay Thunderstruck\u201d, \u201cnext\u201d or \u201cnavigate to Walmart\u201d");
+  if (NATIVE && NATIVE.listen) { try { NATIVE.listen(); } catch (e) { vcListening(false); } return; }
+  const r = VC.web = new vcWebRec(); r.lang = "en-US"; r.interimResults = true; r.maxAlternatives = 5;
+  r.onresult = e => { const res = e.results[e.results.length - 1];
+    if (res.isFinal) { const alts = []; for (let i = 0; i < res.length; i++) alts.push(res[i].transcript); lyricsVoice("result", JSON.stringify(alts)); }
+    else lyricsVoice("partial", res[0].transcript); };
+  r.onerror = e => lyricsVoice("error", e.error === "not-allowed" ? "perm" : e.error === "no-speech" ? "6" : "x");
+  r.onend = () => { if (VC.on) { vcListening(false); $("vcBar").hidden = true; } };
+  try { r.start(); } catch (e) { vcListening(false); }
+}
+function vcStop() { vcListening(false); $("vcBar").hidden = true; try { if (NATIVE && NATIVE.stopListening) NATIVE.stopListening(); else if (VC.web) VC.web.abort(); } catch (e) {} }
+window.lyricsVoice = (state, data) => {
+  if (state === "partial" && VC.on) vcBar(data + "…");
+  else if (state === "result") { vcListening(false); let alts = []; try { alts = JSON.parse(data) || []; } catch (e) {} vcRun(alts); }
+  else if (state === "error") {
+    vcListening(false);
+    // Android: 6 = heard nothing, 7 = didn't understand; "perm" = microphone not allowed.
+    if (data === "perm") vcSay("I need the microphone for voice commands.", "Allow it in Android settings for Lyrics");
+    else if (data === "6" || data === "7") vcBar("Didn't catch that.", "Tap the mic and try again", 3000);
+    else vcBar("Voice isn't working right now.", "", 3000);
+  } else if (state === "idle") vcListening(false);
+};
+const vcClean = t => t.toLowerCase().replace(/[.,!?]/g, "").replace(/\s+/g, " ").trim();
+const VC_CMDS = [
+  [/^(?:cancel|end|stop|clear) (?:the )?(?:route|navigation|directions|trip)$/, () => {
+    if (!MAP.stops.length) return "There's no route to cancel.";
+    MAP.stops = []; tripChanged(); return "Route cancelled."; }],
+  [/^(?:next|skip)(?: (?:song|track|this|this song|it))?$/, () => { skipNext(); return ""; }],
+  [/^(?:previous|back|go back|last song|previous song|play (?:the )?(?:previous|last) song)$/, () => { prevSong(); return ""; }],
+  [/^(?:pause|stop)(?: (?:the )?(?:music|song|spotify))?$/, () => { if (S.playing) togglePlay(); return ""; }],
+  [/^(?:play|resume|unpause|start)(?: (?:the )?(?:music|song|spotify))?$/, () => { if (!S.playing) (S.id ? togglePlay() : startSpotify()); return ""; }],
+  [/^(?:like|love|save|heart)(?: (?:this|the|it))?(?: song| track)?$/, () => { if (!S.item) return "Nothing is playing."; if (!S.liked) toggleLike(); return "Saved to your Liked Songs."; }],
+  [/^(?:what(?:'s| is)? (?:this|playing|the song|this song|song is this)|what song is (?:this|playing)|who (?:sings|is singing) (?:this|it)|who(?:'s| is) this)/, () =>
+    S.item ? S.item.name + ", by " + S.item.artists.map(a => a.name).join(" and ") + "." : "Nothing is playing."],
+  [/^(?:(?:turn (?:the )?)?volume (up|down)|turn it (up|down)|(louder)|(quieter|softer))$/, m => {
+    if (!volOK) return volWhy || "I can't change the volume on this device.";
+    const up = !!(m[1] === "up" || m[2] === "up" || m[3]);
+    sendVolume(volSet(Number($("volSlider").value) + (up ? 10 : -10))); return ""; }],
+  [/speed ?limit/, () => LIM.mph && Date.now() - LIM.gotAt < 120000 ? "The speed limit is " + LIM.mph + "." : "I don't know the speed limit here."],
+  [/^(?:how (?:long|far)|when (?:will|do) (?:i|we) (?:get|arrive)|what(?:'s| is) (?:my|the) (?:eta|arrival)|eta|time (?:left|to go))/, () =>
+    MAP.route ? $("etaTime").textContent + " to go. " + $("etaInfo").textContent.replace(/ · /g, ", ") + "." : "There's no route right now."],
+  [/^(?:open|show) (?:the )?map$/, () => { setMapOpen(true); return ""; }],
+  [/^(?:close|hide) (?:the )?map$/, () => { setMapOpen(false); return ""; }],
+  [/^add (?:a )?stop (?:at |to |for )?(.+)$/, m => vcPlace(m[1], true)],
+  [/^(?:navigate|directions|take me|drive|go|get directions|route me|find) (?:me )?(?:to )?(?:the )?(?:nearest )?(.+)$/, m => vcPlace(m[1], false)],
+  [/^play (.+)$/, m => vcPlay(m[1])],
+];
+async function vcRun(alts) {
+  alts = alts.map(vcClean).filter(Boolean);
+  if (!alts.length) { vcBar("Didn't catch that.", "Tap the mic and try again", 3000); return; }
+  for (const t of alts) for (const [re, fn] of VC_CMDS) {
+    const m = re.exec(t);
+    if (!m) continue;
+    vcBar("\u201c" + t + "\u201d");
+    let reply = "";
+    try { reply = await fn(m); } catch (e) { reply = "Something went wrong."; }
+    if (reply) vcSay(reply, "\u201c" + t + "\u201d"); else setTimeout(() => { if (!VC.on) $("vcBar").hidden = true; }, 1500);
+    return;
+  }
+  vcSay("Sorry, I can't do that yet.", "\u201c" + alts[0] + "\u201d · try play, next, pause, navigate to…");
+}
+async function vcPlay(q) {
+  if (!LS.getItem("refresh")) return "Log in to Spotify first.";
+  const by = /^(.+?) by (.+)$/.exec(q);
+  const query = by ? "track:" + by[1] + " artist:" + by[2] : q;
+  let r = null; try { r = await api("GET", "/search", { q: query, type: "track", limit: "1" }); } catch (e) { return "No connection."; }
+  if (!r) return "";
+  if (r.status === 429) return "Spotify is busy. Try again in a minute.";
+  if (!r.ok) return "Spotify search didn't work.";
+  let t = (((await r.json()).tracks || {}).items || [])[0];
+  if (!t && by) { const r2 = await api("GET", "/search", { q: q, type: "track", limit: "1" }); if (r2 && r2.ok) t = (((await r2.json()).tracks || {}).items || [])[0]; }
+  if (!t) return "I couldn't find " + q + ".";
+  playUri(t.uri);
+  return "Playing " + t.name + " by " + (t.artists || []).map(a => a.name).slice(0, 2).join(" and ") + ".";
+}
+async function vcPlace(q, asStop) {
+  if (!MAP.me) { setMapOpen(true); return "I need your location first. Try again in a moment."; }
+  let list = null; try { list = await photonLookup(q); } catch (e) {}
+  if (!list) return "I couldn't search for places right now.";
+  if (!list.length) return "I couldn't find " + q + ".";
+  const d = list.slice().sort((a, b) => dist(MAP.me, [a.lat, a.lon]) - dist(MAP.me, [b.lat, b.lon]))
+    .find(x => dist(MAP.me, [x.lat, x.lon]) < 160000) || list[0];      // nearest match within 100 miles
+  if (!asStop) MAP.stops = [];
+  if (!MAP.open) setMapOpen(true);
+  addPlace(d);
+  return (asStop ? "Added a stop at " : "Starting route to ") + d.name + (d.sub ? ", " + d.sub.split(",")[0] : "") + ".";
+}
+if (vcCan()) { $("micBtn").hidden = false; $("searchWrap").classList.add("hasMic"); }
+$("micBtn").onclick = vcStart;
+
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Save data";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Voice commands";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
