@@ -384,6 +384,11 @@ public class MainActivity extends Activity implements Updater.Callback {
         }
 
         @JavascriptInterface
+        public void obdClear() {
+            handler.post(new Runnable() { @Override public void run() { if (obd != null) obd.clearCodes(); } });
+        }
+
+        @JavascriptInterface
         public void obdStop() {
             handler.post(new Runnable() { @Override public void run() { if (obd != null) obd.stop(); } });
         }

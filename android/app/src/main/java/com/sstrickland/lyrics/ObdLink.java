@@ -28,6 +28,10 @@ final class ObdLink {
     private static final UUID SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private final Out out;
     private volatile boolean run;
+    private volatile boolean clearReq;
+
+    /** Asks the adapter to clear the trouble codes (mode 04) on its next cycle. */
+    void clearCodes() { clearReq = true; }
     private volatile BluetoothSocket sock;
     private Thread thread;
 
@@ -193,15 +197,26 @@ final class ObdLink {
                 double x = atrv(1500);
                 if (x > 0) v.put("volts", x);
             }
-            if (cycle % 60 == 0) {
+            boolean check = cycle % 60 == 0;
+            if (clearReq) {
+                clearReq = false;
+                String r = clean(cmd("04", 8000));
+                v.put("cleared", r.contains("44") ? System.currentTimeMillis() : -System.currentTimeMillis());   // negative: it refused
+                check = true;
+            }
+            if (check) {
+                pid(v, "21", "milKm", fails);                           // km driven with the light on
+                pid(v, "31", "clrKm", fails);                           // km since the codes were last cleared
+                pid(v, "A6", "odoKm", fails);                           // odometer (newer trucks only)
                 String st = clean(cmd("0101", 3000));
                 int i = st.indexOf("4101");
                 if (i >= 0 && st.length() >= i + 6) {
                     int A = Integer.parseInt(st.substring(i + 4, i + 6), 16);
                     v.put("mil", (A & 0x80) != 0);
                     v.put("nCodes", A & 0x7F);
-                    v.put("codes", (A & 0x7F) > 0 ? codes(cmd("03", 5000), can) : new JSONArray());
+                    v.put("codes", (A & 0x7F) > 0 ? codes(cmd("03", 5000), can, "43") : new JSONArray());
                 }
+                v.put("pending", codes(cmd("07", 5000), can, "47"));    // seen once, not (yet) bad enough for the light
             }
             v.put("state", "connected");
             v.put("at", System.currentTimeMillis());
@@ -228,6 +243,11 @@ final class ObdLink {
         fails[n] = 0;
         int A = Integer.parseInt(r.substring(i + 4, i + 6), 16);
         int B = r.length() >= i + 8 ? Integer.parseInt(r.substring(i + 6, i + 8), 16) : 0;
+        if (pid.equals("A6")) {
+            if (r.length() < i + 12) { fails[n]++; v.remove(key); return; }
+            v.put(key, Long.parseLong(r.substring(i + 4, i + 12), 16) / 10.0);
+            return;
+        }
         switch (pid) {
             case "0C": v.put(key, (A * 256 + B) / 4); break;
             case "0D": v.put(key, A); break;
@@ -236,12 +256,13 @@ final class ObdLink {
             case "10": v.put(key, (A * 256 + B) / 100.0); break;           // grams of air per second
             case "5E": v.put(key, (A * 256 + B) / 20.0); break;            // litres of fuel per hour
             case "51": v.put(key, A); break;
+            case "21": case "31": v.put(key, A * 256 + B); break;
             default: break;
         }
     }
 
-    /** Trouble codes from a mode-03 answer, e.g. "P0301". */
-    static JSONArray codes(String raw, boolean can) {
+    /** Trouble codes from a mode-03 (stored, "43") or mode-07 (pending, "47") answer, e.g. "P0301". */
+    static JSONArray codes(String raw, boolean can, String head) {
         JSONArray out = new JSONArray();
         StringBuilder hex = new StringBuilder();
         for (String line : raw.toUpperCase().split("[\\r\\n]+")) {
@@ -252,7 +273,7 @@ final class ObdLink {
             hex.append(l);
         }
         String h = hex.toString();
-        int i = h.indexOf("43");
+        int i = h.indexOf(head);
         if (i < 0) return out;
         String body = h.substring(i + 2);
         if (can && body.length() >= 2) body = body.substring(2);       // CAN: first byte is how many codes
