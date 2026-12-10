@@ -1011,7 +1011,7 @@
   body[data-mapstyle="medieval"] #navBtn, body[data-mapstyle="medieval"] #endBtn, body[data-mapstyle="medieval"] #fasterTake {
     background: linear-gradient(#9b2a22, #6e1712); color: #f4e6c6; border: 2px solid #3e0d09; border-radius: 6px; box-shadow: inset 0 0 0 2px #c79a52; }
   body[data-mapstyle="medieval"] #styleBtn, body[data-mapstyle="medieval"] #addStopBtn, body[data-mapstyle="medieval"] #recenterBtn, body[data-mapstyle="medieval"] #alertBtn, body[data-mapstyle="medieval"] #fasterKeep,
-  body[data-mapstyle="medieval"] #overlayAsk button {
+  body[data-mapstyle="medieval"] #overlayAsk button, body[data-mapstyle="medieval"] #aheadBtns button, body[data-mapstyle="medieval"] #destResults .aheadRow button {
     background: linear-gradient(#7a5a36, #4f3820); color: #f4e6c6; border: 2px solid #3e2a17; border-radius: 6px; }
   body[data-mapstyle="medieval"] #mapClose, body[data-mapstyle="medieval"] #destClear { background: radial-gradient(#f0dfb9, #cfb27a); color: #3b2716; border: 2px solid #6b4a2b; }
   body[data-mapstyle="medieval"] #destClear { border: 0; background: transparent; }
@@ -1045,7 +1045,7 @@
   body[data-mapstyle="dark"] #navBtn, body[data-mapstyle="dark"] #endBtn, body[data-mapstyle="dark"] #fasterTake {
     background: linear-gradient(#7a1e10, #3a0c06); color: #ffd9c2; border: 1px solid #ff6a2a; border-radius: 4px; box-shadow: 0 0 10px rgba(255,80,20,.45); }
   body[data-mapstyle="dark"] #styleBtn, body[data-mapstyle="dark"] #addStopBtn, body[data-mapstyle="dark"] #recenterBtn, body[data-mapstyle="dark"] #alertBtn, body[data-mapstyle="dark"] #fasterKeep,
-  body[data-mapstyle="dark"] #overlayAsk button, body[data-mapstyle="dark"] #mapClose {
+  body[data-mapstyle="dark"] #overlayAsk button, body[data-mapstyle="dark"] #mapClose, body[data-mapstyle="dark"] #aheadBtns button, body[data-mapstyle="dark"] #destResults .aheadRow button {
     background: linear-gradient(#3a2e28, #1a1411); color: #e8dcc4; border: 1px solid #8a6a50; border-radius: 4px; }
   body[data-mapstyle="dark"] #mapClose { border-radius: 50%; }
   body[data-mapstyle] #mapCtrls #styleBtn { border-radius: 50%; }
@@ -1070,6 +1070,11 @@
   .stopTile small { color: #aab6c0; font-size: .82rem; margin-top: 1px; }
   .stopTile .rm { flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; background: transparent; font-size: 1.4rem; color: #aab6c0; }
   #tripBtns { display: flex; gap: 8px; margin-top: 10px; }
+  #aheadBtns, .aheadRow { display: flex; gap: 6px; margin-top: 10px; }
+  #aheadBtns #avoidBtn { flex: 1.7; }
+  #aheadBtns button, .aheadRow button { flex: 1; white-space: nowrap; min-height: 40px; padding: 0 6px; border-radius: 20px; font-size: .88rem; background: rgba(255,255,255,.08); color: #dfe7ee; }
+  #destResults .aheadRow { margin: 0; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  #destResults .aheadRow button { display: block; width: auto; min-height: 40px; text-align: center; border-radius: 20px; padding: 0 8px; background: rgba(255,255,255,.08); }
   #tripBtns button { flex: 1; min-height: 44px; padding: 0 10px; border-radius: 22px; }
   #addStopBtn { background: rgba(77,155,255,.2); color: #cfe3ff; }
   #endBtn { background: rgba(234,67,53,.18); color: #ffb4ab; }
@@ -1345,6 +1350,7 @@
       <div id="etaSrc"></div>
       <div id="fasterCard" hidden><span id="fasterTxt"></span><div><button id="fasterTake">Take it</button><button id="fasterKeep">Keep route</button></div></div>
       <div id="stopList"></div>
+      <div id="aheadBtns"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="rest">Rest</button><button id="avoidBtn">Avoid: None</button></div>
       <div id="tripBtns"><button id="addStopBtn">+ Add stop</button><button id="endBtn">End route</button></div>
     </div>
     <div id="mapCtrls">
@@ -3040,7 +3046,7 @@ function hwRow() {
 }
 function showRecent() {
   destList = destRecent();
-  destShow(hwRow() + destList.map(destRow).join(""));
+  destShow(hwRow() + (HW.setting ? "" : '<div class="aheadRow"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="coffee">Coffee</button><button data-ahead="rest">Rest area</button></div>') + destList.map(destRow).join(""));
 }
 function hwStartSet(k) {
   HW.setting = k;
@@ -3312,7 +3318,15 @@ async function routeOSRM(from, stops) {
   const pts = [from[1] + "," + from[0]].concat(stops.map(s => s.lon + "," + s.lat)).join(";");
   const hd = headingNow();
   const brg = hd === null ? "" : "&bearings=" + hd + ",60" + ";".repeat(stops.length);   // leave in the direction you're facing
-  const r = await fetchT("https://router.project-osrm.org/route/v1/driving/" + pts + "?overview=full&geometries=geojson&steps=true" + brg, null, 12000);
+  const base = "https://router.project-osrm.org/route/v1/driving/" + pts + "?overview=full&geometries=geojson&steps=true" + brg;
+  const ex = navAvoid === "h" ? "motorway" : navAvoid === "t" ? "toll" : navAvoid === "ht" ? "motorway,toll" : "";
+  let r = await fetchT(base + (ex ? "&exclude=" + ex : ""), null, 12000);
+  if (ex && r.status === 400) {                                    // this server can't avoid that: route normally and say so
+    r = navAvoid === "ht" ? await fetchT(base + "&exclude=motorway", null, 12000) : r;
+    const got = r.status !== 400;
+    if (!got) r = await fetchT(base, null, 12000);
+    trafficNote = "Couldn't avoid " + (got ? "tolls" : navAvoid === "ht" ? "highways and tolls" : navAvoid === "h" ? "highways" : "tolls") + " on this route without a TomTom key.";
+  }
   if (!r.ok) throw new Error("HTTP " + r.status);
   const j = await r.json();
   if (!j.routes || !j.routes.length) throw new Error("no route");
@@ -3327,7 +3341,8 @@ async function routeOSRM(from, stops) {
 async function routeTomTom(from, stops, key, ref) {
   const pts = [from[0] + "," + from[1]].concat(stops.map(s => s.lat + "," + s.lon)).join(":");
   let url = "https://api.tomtom.com/routing/1/calculateRoute/" + pts + "/json?key=" + encodeURIComponent(key) +
-    "&traffic=true&travelMode=car&routeType=fastest&instructionsType=text&language=en-US", opts = null;
+    "&traffic=true&travelMode=car&routeType=fastest&instructionsType=text&language=en-US" +
+    (/h/.test(navAvoid) ? "&avoid=motorways" : "") + (/t/.test(navAvoid) ? "&avoid=tollRoads" : ""), opts = null;
   const hd = headingNow();
   if (hd !== null) url += "&vehicleHeading=" + hd;   // start the route the way you're already driving
   if (ref) {
@@ -3883,10 +3898,10 @@ $("navBtn").onclick = () => {
   const st = MAP.stops, n = st.length;
   if (!n) { openMaps(); return; }
   const ll = s => s.lat + "," + s.lon;
-  if (n === 1 && inApp) { location.href = "google.navigation:q=" + ll(st[0]); return; }
+  if (n === 1 && inApp) { location.href = "google.navigation:q=" + ll(st[0]) + (navAvoid ? "&avoid=" + navAvoid : ""); return; }
   // With stops, Google Maps opens the whole trip; tap Start there.
   const url = "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + encodeURIComponent(ll(st[n - 1])) +
-    (n > 1 ? "&waypoints=" + encodeURIComponent(st.slice(0, -1).map(ll).join("|")) : "");
+    (n > 1 ? "&waypoints=" + encodeURIComponent(st.slice(0, -1).map(ll).join("|")) : "") + (navAvoid ? "&dirflg=" + navAvoid : "");
   if (inApp) location.href = url; else window.open(url, "_blank");
 };
 
@@ -5422,6 +5437,7 @@ window.lyricsObd = json => {
     TR.d = d;
     trEconomy(d);
     trHints(d);
+    lowFuelCheck(d);
     (d.codes || []).forEach(c => trAlert("code:" + c, "Check engine light: code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".")));
     if (d.coolC >= 110) trAlert("hot", "Warning: the engine is running hot, " + trF(d.coolC) + " degrees.");
     else if (d.coolC < 100) delete TR.warned.hot;
@@ -5741,7 +5757,8 @@ function tripsRender() {
       '</small><div class="mtBar"><i style="width:' + Math.round(frac * 100) + '%"></i></div></div>' +
       '<button data-mtevery="' + d.k + '">Every ' + every.toLocaleString() + '</button><button data-mtdone="' + d.k + '">Done</button></div>';
   }).join("") + '<p class="truckHelp">Miles count only while the app is running. Tap Done after each service.</p>' +
-    '<h3>Drive soundtracks</h3><div class="mtRow"><div class="mtTxt"><b>Save each drive’s songs as a playlist</b><small>Drives of 10+ minutes with 4+ songs; the newest 10 are kept</small></div><button id="driveMixBtn">' + (LS.getItem("driveMix") === "0" ? "Off" : "On") + "</button></div>";
+    '<h3>Drive soundtracks</h3><div class="mtRow"><div class="mtTxt"><b>Save each drive’s songs as a playlist</b><small>Drives of 10+ minutes with 4+ songs; the newest 10 are kept</small></div><button id="driveMixBtn">' + (LS.getItem("driveMix") === "0" ? "Off" : "On") + "</button></div>" +
+    '<h3>Breaks</h3><div class="mtRow"><div class="mtTxt"><b>Remind me to take a break</b><small>After 2 hours of driving without a 15-minute stop, with the next rest area</small></div><button id="breakBtn">' + (LS.getItem("breakRemind") === "0" ? "Off" : "On") + "</button></div>";
   $("tripsBody").innerHTML = h;
 }
 $("tripsBody").addEventListener("click", e => {
@@ -5752,6 +5769,7 @@ $("tripsBody").addEventListener("click", e => {
   else if (b.dataset.mtevery) {
     const d = MT_DEF.find(x => x.k === b.dataset.mtevery), it = m.items[d.k] || {}, cur = it.every || d.every;
     m.items[d.k] = Object.assign({}, it, { every: d.opts[(d.opts.indexOf(cur) + 1) % d.opts.length] });
+  } else if (b.id === "breakBtn") { LS.setItem("breakRemind", LS.getItem("breakRemind") === "0" ? "1" : "0"); tripsRender(); return;
   } else if (b.id === "driveMixBtn") { LS.setItem("driveMix", LS.getItem("driveMix") === "0" ? "1" : "0"); tripsRender(); return; }
   else return;
   LS.setItem("maint", JSON.stringify(m)); tripsRender();
@@ -5772,6 +5790,145 @@ if (NATIVE && navigator.geolocation) {
   if (TRIP.cur && Date.now() - TRIP.cur.lastAt > 10 * 60e3) setTimeout(() => tripEnd(true), 8000);
   TRIP.watch = navigator.geolocation.watchPosition(tripFix, () => {}, { enableHighAccuracy: true, maximumAge: 3000, timeout: 60000 });
 }
+/* ---------- Avoid highways / tolls ---------- */
+const AVOID_MODES = [["", "None"], ["h", "Highways"], ["t", "Tolls"], ["ht", "Both"]];
+let navAvoid = AVOID_MODES.some(m => m[0] === LS.getItem("navAvoid")) ? LS.getItem("navAvoid") : "";
+function avoidLabel() { return "Avoid: " + AVOID_MODES.find(m => m[0] === navAvoid)[1]; }
+function setAvoid(v) {
+  navAvoid = v; LS.setItem("navAvoid", v);
+  $("avoidBtn").textContent = avoidLabel();
+  if (MAP.stops.length) { MAP.route = null; MAP.fitted = true; getRoute(); }
+}
+$("avoidBtn").textContent = avoidLabel();
+$("avoidBtn").onclick = () => setAvoid(AVOID_MODES[(AVOID_MODES.findIndex(m => m[0] === navAvoid) + 1) % AVOID_MODES.length][0]);
+
+/* ---------- Gas, food and rest areas ahead (OpenStreetMap, through Overpass) ----------
+   With a route: places within about half a mile of the road still ahead, nearest along the route first.
+   Without one: places around you, only those in front when you're moving. */
+const AHEAD = {
+  gas:  { q: 'nwr[amenity=fuel]', word: "gas", name: "Gas station", title: "Gas" },
+  food: { q: 'nwr[amenity~"^(fast_food|restaurant)$"]', word: "food", name: "Restaurant", title: "Food" },
+  rest: { q: 'nwr[highway~"^(rest_area|services)$"]', word: "rest area", name: "Rest area", title: "Rest areas" },
+  coffee: { q: 'nwr[amenity=cafe]', word: "coffee", name: "Coffee", title: "Coffee" }
+};
+async function aheadFind(kind) {
+  const k = AHEAD[kind];
+  if (!MAP.me) return null;
+  const me = MAP.me.slice(), around = [];
+  let pts = null, cum = null;
+  if (MAP.route && MAP.stops.length) {
+    const c = routeAhead(), reach = kind === "rest" ? 120000 : 60000;
+    pts = [c[0]]; cum = [0];
+    let run = 0, since = 0;
+    for (let i = 1; i < c.length && run < reach; i++) {
+      const d = dist(c[i - 1], c[i]); run += d; since += d;
+      if (since >= 1500) { pts.push(c[i]); cum.push(run); since = 0; }
+    }
+    around.push("around:800," + pts.map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(","));
+  } else around.push("around:" + (kind === "rest" ? 40000 : 10000) + "," + me[0].toFixed(5) + "," + me[1].toFixed(5));
+  const q = "[out:json][timeout:12];" + k.q + "(" + around[0] + ");out center 60;";
+  let els;
+  try {
+    const r = await fetchT("https://overpass-api.de/api/interpreter", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) }, 14000);
+    if (!r.ok) return null;
+    els = (await r.json()).elements || [];
+  } catch (e) { return null; }
+  const h = headingNow(), out = [];
+  els.forEach(e => {
+    const lat = e.lat !== undefined ? e.lat : e.center && e.center.lat, lon = e.lon !== undefined ? e.lon : e.center && e.center.lon;
+    if (lat === undefined) return;
+    const t = e.tags || {}, p = [lat, lon];
+    let along;
+    if (pts) {
+      let bi = 0, bd = Infinity;
+      pts.forEach((s, i) => { const d = dist(s, p); if (d < bd) { bd = d; bi = i; } });
+      if (bd > 1500) return;
+      // how far along the route it sits: projected onto the piece of road after the nearest point (negative = behind)
+      const j = Math.min(bi + 1, pts.length - 1), seg = dist(pts[bi], pts[j]);
+      along = cum[bi] + (seg > 1 ? (bd * bd - dist(pts[j], p) ** 2 + seg * seg) / (2 * seg) : 0);
+      if (along < 150) return;
+    } else {
+      along = dist(me, p);
+      if (h !== null && along > 400) {
+        const brg = (Math.atan2((lon - me[1]) * Math.cos(me[0] * Math.PI / 180), lat - me[0]) * 180 / Math.PI + 360) % 360;
+        const diff = Math.abs(((brg - h) % 360 + 540) % 360 - 180);
+        if (diff > 75) return;                                       // behind you
+      }
+    }
+    const nm = t.name || t.brand || k.name;
+    const extra = [t.brand && t.brand !== nm ? t.brand : "", t.cuisine ? t.cuisine.split(";")[0].replace(/_/g, " ") : "", t.opening_hours === "24/7" ? "open 24 hours" : ""].filter(Boolean).join(" · ");
+    out.push({ name: nm, lat: lat, lon: lon, along: along,
+               sub: (tripMi(along) < 0.95 ? (tripMi(along)).toFixed(1) : Math.round(tripMi(along))) + " mi" + (pts ? " ahead on your route" : h !== null ? " ahead" : " away") + (extra ? " · " + extra : "") });
+  });
+  out.sort((a, b) => a.along - b.along);
+  return out.filter((d, i) => !out.slice(0, i).some(x => dist([x.lat, x.lon], [d.lat, d.lon]) < 60)).slice(0, 8);
+}
+let aheadLast = null;
+async function aheadShow(kind, speak) {
+  const k = AHEAD[kind];
+  if (!MAP.open) setMapOpen(true);
+  if (!MAP.me) { const m = "I need your location first."; if (speak) return m; tempStatus(m, 3000); return ""; }
+  destShow('<div class="msg">Looking for ' + esc(k.word) + (MAP.route ? " along your route…" : " nearby…") + "</div>");
+  const list = await aheadFind(kind);
+  if (!list) { destShow('<div class="msg">Couldn\'t look that up right now.</div>'); return "I couldn't look that up right now."; }
+  if (!list.length) { destShow('<div class="msg">No ' + esc(k.word) + (MAP.route ? " found along the next part of your route." : " found nearby.") + "</div>"); return "I didn't find any " + k.word + (MAP.route ? " along your route." : " nearby."); }
+  destList = list; aheadLast = list[0];
+  destShow('<div class="msg">' + esc(k.title) + (MAP.route ? " ahead · tap one to add it as a stop" : " · tap one to go there") + "</div>" + list.map(destRow).join(""));
+  const d = list[0], mi = tripMi(d.along);
+  return "Nearest " + k.word + ": " + d.name + ", " + (mi < 0.95 ? "under a mile" : miSay(d.along)) + (MAP.route ? " ahead." : " away.") + " Say “add it” to " + (MAP.route ? "stop there." : "go there.");
+}
+$("aheadBtns").addEventListener("click", e => {
+  const b = e.target.closest("button[data-ahead]");
+  if (b) { e.stopPropagation(); aheadShow(b.dataset.ahead); }
+});
+$("destResults").addEventListener("click", e => {
+  const b = e.target.closest("button[data-ahead]");
+  if (b) { e.stopPropagation(); aheadShow(b.dataset.ahead); }
+}, true);
+const miSay = m => { const n = Math.max(1, Math.round(tripMi(m))); return n + (n === 1 ? " mile" : " miles"); };
+function aheadAdd() {
+  const d = aheadLast;
+  if (!d) return "Ask me to find gas or food first.";
+  aheadLast = null;
+  addPlace({ name: d.name, sub: d.sub.replace(/^[^·]*·?\s*/, ""), lat: d.lat, lon: d.lon });
+  return (MAP.stops.length > 1 ? "Added a stop at " : "Starting route to ") + d.name + ".";
+}
+
+/* ---------- Break reminder: after 2 hours of driving without a 15-minute stop, then every hour ---------- */
+setInterval(async () => {
+  const cur = TRIP.cur, now = Date.now();
+  if (!cur || LS.getItem("breakRemind") === "0") return;
+  if (TRIP.stillSince && now - TRIP.stillSince > 15 * 60e3) { cur.breakAt = now; cur.breakSaid = 0; tripSave(); return; }
+  const since = cur.breakAt || cur.start, hrs = (now - since) / 3600e3;
+  if (hrs < 2 || (cur.breakSaid && now - cur.breakSaid < 3600e3) || TRIP.stillSince) return;
+  cur.breakSaid = now; tripSave(true);
+  let line = "You've been driving for " + (hrs < 2.5 ? "2 hours" : "about " + Math.round(hrs) + " hours") + ". Time for a break?";
+  const list = MAP.me ? await aheadFind("rest").catch(() => null) : null;
+  if (list && list.length) { const d = list[0]; aheadLast = d; line += " There's a rest area in " + miSay(d.along) + ". Say “add it” to stop there."; }
+  vcSay(line);
+}, 60000);
+
+/* ---------- Low fuel: with the truck connected, three readings under 15 % finds gas ahead ---------- */
+const LOWF = { n: 0, said: false };
+function lowFuelCheck(d) {
+  if (typeof d.fuel !== "number") return;
+  if (d.fuel > 25) { LOWF.said = false; LOWF.n = 0; return; }
+  LOWF.n = d.fuel < 15 ? LOWF.n + 1 : 0;
+  if (LOWF.n < 3 || LOWF.said) return;
+  LOWF.said = true;
+  const pct = Math.round(d.fuel);
+  (async () => {
+    let line = "Fuel is down to " + pct + " percent.";
+    const list = MAP.me ? await aheadFind("gas").catch(() => null) : null;
+    if (list && list.length) {
+      const g = list[0]; aheadLast = g;
+      line += " Nearest gas" + (MAP.route ? " on your route" : "") + ": " + g.name + ", " + miSay(g.along) + ". Say “add it” to stop there.";
+      if (MAP.open) { destList = list; destShow('<div class="msg">Gas ahead · tap one to add it as a stop</div>' + list.map(destRow).join("")); }
+    }
+    vcSay(line);
+  })();
+}
+
 $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
@@ -7285,6 +7442,13 @@ const VC_CMDS = [
     MAP.route ? $("etaTime").textContent + " to go. " + $("etaInfo").textContent.replace(/ · /g, ", ") + "." : "There's no route right now."],
   [/^(?:open|show) (?:the )?map$/, () => { setMapOpen(true); return ""; }],
   [/^(?:close|hide) (?:the )?map$/, () => { setMapOpen(false); return ""; }],
+  [/^(?:find|show(?: me)?|where(?:'s| is| are)|look for|search for|i need|any|get)?\s*(?:a |an |some |the )?(?:nearest |closest |next )?(gas|fuel|gas station|gas stations|food|something to eat|restaurants?|fast food|coffee|rest (?:area|areas|stop|stops))(?: station)?(?: ahead| on the way| on my route| nearby| near me| around here)?$/, m =>
+    aheadShow(/gas|fuel/.test(m[1]) ? "gas" : /coffee/.test(m[1]) ? "coffee" : /rest/.test(m[1]) ? "rest" : "food", true)],
+  [/^(?:add it|add that(?: one)?|go there|take me there|stop there|yes(?: please)?|let's go there)$/, () => aheadAdd()],
+  [/^(?:avoid|no) (highways?|freeways?|interstates?|tolls?|toll roads?|highways and tolls|tolls and highways)$/, m => {
+    const v = /and/.test(m[1]) ? "ht" : /toll/.test(m[1]) ? (/h/.test(navAvoid) ? "ht" : "t") : (/t/.test(navAvoid) ? "ht" : "h");
+    setAvoid(v); return "OK, avoiding " + (v === "ht" ? "highways and tolls." : v === "h" ? "highways." : "tolls."); }],
+  [/^(?:allow|use|stop avoiding|don't avoid) (?:highways|tolls|highways and tolls|anything)$/, () => { setAvoid(""); return "OK, highways and tolls are allowed again."; }],
   [/^add (?:a )?stop (?:at |to |for )?(.+)$/, m => vcPlace(m[1], true)],
   [/^(?:navigate|directions|take me|drive|go|get directions|route me|find) (?:me )?(?:to )?(?:the )?(?:nearest )?(.+)$/, m => vcPlace(m[1], false)],
   [/^play (.+)$/, m => vcPlay(m[1])],
@@ -7383,7 +7547,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Trips";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Nav extras";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
