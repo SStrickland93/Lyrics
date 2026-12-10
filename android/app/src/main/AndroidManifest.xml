@@ -11,6 +11,11 @@
     <!-- For updating itself from the GitHub release (Android always asks before the first update). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+    <!-- Truck gauges from a Bluetooth OBD-II adapter. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <!-- Voice commands (the mic button). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- So Android 11+ lets the app see the speech recognizer. -->

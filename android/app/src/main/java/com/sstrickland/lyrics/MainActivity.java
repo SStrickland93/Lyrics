@@ -71,6 +71,8 @@ public class MainActivity extends Activity implements Updater.Callback {
     private static final int REQ_LOCATION = 7;
     private static final int REQ_SAVE = 8, REQ_OPEN = 9, REQ_MIC = 10;
     private VoiceInput voiceIn;
+    private static final int REQ_BT = 11;
+    private ObdLink obd;
     private String pendingBackup;
     private static final long TICK_MS = 2000;
     private String sharedText = null;   // a Jam link shared from Spotify, waiting to go to the page
@@ -220,6 +222,11 @@ public class MainActivity extends Activity implements Updater.Callback {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_BT) {
+            boolean ok = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+            runJs("window.lyricsObdPerm&&lyricsObdPerm(" + ok + ")");
+            return;
+        }
         if (requestCode == REQ_MIC) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startListening();
             else runJs("window.lyricsVoice&&lyricsVoice('error','perm')");
@@ -347,6 +354,35 @@ public class MainActivity extends Activity implements Updater.Callback {
         @JavascriptInterface
         public void stopListening() {
             handler.post(new Runnable() { @Override public void run() { if (voiceIn != null) voiceIn.stop(); } });
+        }
+
+        /** Truck gauges: paired Bluetooth devices as JSON, or "perm" (asks for Bluetooth), "off", "nobt". */
+        @JavascriptInterface
+        public String obdDevices() {
+            if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                handler.post(new Runnable() { @Override public void run() {
+                    requestPermissions(new String[] { Manifest.permission.BLUETOOTH_CONNECT }, REQ_BT);
+                } });
+                return "perm";
+            }
+            return ObdLink.devices();
+        }
+
+        @JavascriptInterface
+        public void obdConnect(final String addr) {
+            handler.post(new Runnable() { @Override public void run() {
+                if (obd == null) obd = new ObdLink(new ObdLink.Out() {
+                    @Override public void js(final String script) {
+                        handler.post(new Runnable() { @Override public void run() { runJs(script); } });
+                    }
+                });
+                obd.connect(addr);
+            } });
+        }
+
+        @JavascriptInterface
+        public void obdStop() {
+            handler.post(new Runnable() { @Override public void run() { if (obd != null) obd.stop(); } });
         }
 
         @JavascriptInterface
@@ -687,6 +723,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         if (overlay != null) overlay.hide();
         if (voice != null) { voice.shutdown(); voice = null; }
         if (voiceIn != null) { voiceIn.destroy(); voiceIn = null; }
+        if (obd != null) { obd.stop(); obd = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
