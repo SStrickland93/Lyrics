@@ -31,6 +31,9 @@ import android.webkit.WebViewClient;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
+import java.io.InputStream;
 import java.net.URISyntaxException;
 
 /**
@@ -65,6 +68,8 @@ public class MainActivity extends Activity implements Updater.Callback {
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private static final int REQ_LOCATION = 7;
+    private static final int REQ_SAVE = 8, REQ_OPEN = 9;
+    private String pendingBackup;
     private static final long TICK_MS = 2000;
     private String sharedText = null;   // a Jam link shared from Spotify, waiting to go to the page
     private int shareTries = 0;
@@ -301,6 +306,28 @@ public class MainActivity extends Activity implements Updater.Callback {
         }
 
         /** "on", "off", or "noperm" (on, but Android won't let it open itself without "Display over other apps"). */
+        /** Settings → Backup → Save: Android's file picker asks where (USB stick, Downloads…), then it's written there. */
+        @JavascriptInterface
+        public void saveBackup(final String json, final String name) {
+            handler.post(new Runnable() { @Override public void run() {
+                pendingBackup = json;
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json").putExtra(Intent.EXTRA_TITLE, name);
+                try { startActivityForResult(i, REQ_SAVE); }
+                catch (ActivityNotFoundException e) { pendingBackup = null; backupResult("save", "nopicker", null); }
+            } });
+        }
+
+        /** Settings → Backup → Restore: pick a backup file; its text goes back to the page. */
+        @JavascriptInterface
+        public void openBackup() {
+            handler.post(new Runnable() { @Override public void run() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try { startActivityForResult(i, REQ_OPEN); }
+                catch (ActivityNotFoundException e) { backupResult("open", "nopicker", null); }
+            } });
+        }
+
         @JavascriptInterface
         public String autoStart() {
             if (!BootReceiver.autoStart(MainActivity.this)) return "off";
@@ -340,6 +367,43 @@ public class MainActivity extends Activity implements Updater.Callback {
                 if (on && !LyricsOverlay.permitted(MainActivity.this)) askOverlayPermission();
             } });
         }
+    }
+
+    private void backupResult(String kind, String status, String body) {
+        runJs("window.lyricsBackupResult&&lyricsBackupResult(" + JSONObject.quote(kind) + "," + JSONObject.quote(status) + "," +
+              (body == null ? "null" : JSONObject.quote(body)) + ")");
+    }
+
+    @Override
+    protected void onActivityResult(final int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_SAVE && requestCode != REQ_OPEN) return;
+        final String kind = requestCode == REQ_SAVE ? "save" : "open";
+        final Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
+        final String json = pendingBackup;
+        pendingBackup = null;
+        if (uri == null || (requestCode == REQ_SAVE && json == null)) { backupResult(kind, "cancel", null); return; }
+        new Thread(new Runnable() { @Override public void run() {
+            String status = "ok", body = null;
+            try {
+                if (requestCode == REQ_SAVE) {
+                    OutputStream out = getContentResolver().openOutputStream(uri);
+                    if (out == null) throw new Exception("no stream");
+                    try { out.write(json.getBytes("UTF-8")); } finally { out.close(); }
+                } else {
+                    InputStream in = getContentResolver().openInputStream(uri);
+                    if (in == null) throw new Exception("no stream");
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    try {
+                        byte[] b = new byte[16384]; int n;
+                        while ((n = in.read(b)) > 0) { buf.write(b, 0, n); if (buf.size() > 20 * 1024 * 1024) throw new Exception("too big"); }
+                    } finally { in.close(); }
+                    body = buf.toString("UTF-8");
+                }
+            } catch (Exception e) { status = "error"; }
+            final String st = status, bd = body;
+            handler.post(new Runnable() { @Override public void run() { backupResult(kind, st, bd); } });
+        } }).start();
     }
 
     /** Android's "Display over other apps" switch for this app. */
