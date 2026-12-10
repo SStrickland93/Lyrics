@@ -175,7 +175,7 @@ final class ObdLink {
                 engineOff = false;
                 long now = System.currentTimeMillis();
                 double crank = 99, rest = 0;
-                for (double[] s : volts) { if (now - s[0] <= 8000) crank = Math.min(crank, s[1]); else rest = Math.max(rest, s[1]); }
+                for (double[] smp : volts) { if (now - smp[0] <= 8000) crank = Math.min(crank, smp[1]); else rest = Math.max(rest, smp[1]); }
                 if (crank < 99) {
                     v.put("crankV", crank); v.put("crankAt", now);
                     if (rest > 0) v.put("restV", rest); else v.remove("restV");
