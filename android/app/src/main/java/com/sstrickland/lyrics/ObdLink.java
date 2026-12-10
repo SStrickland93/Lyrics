@@ -275,6 +275,7 @@ final class ObdLink {
         java.util.ArrayList<Integer> all = new java.util.ArrayList<>();
         String[] lines = raw.toUpperCase().split("[\r\n]+");
         boolean joined = false;
+        int len = -1;                                                       // declared message length, to drop the padding
         for (String line : lines) if (line.replaceAll("\\s", "").matches("^[0-9A-F]:.*")) joined = true;
         for (String line : lines) {
             String l = line.replaceAll("\\s", "");
@@ -290,11 +291,12 @@ final class ObdLink {
                 if (s < b.length) {
                     int pci = b[s] >> 4;
                     if (pci == 0) { int n = b[s] & 15; for (int i = s + 1; i < b.length && i <= s + n; i++) all.add(b[i]); continue; }
-                    if (pci == 1) s += 2; else if (pci == 2) s += 1;
+                    if (pci == 1 && s + 1 < b.length) { len = ((b[s] & 15) << 8) | b[s + 1]; s += 2; } else if (pci == 2) s += 1;
                 }
             }
             for (int i = s; i < b.length; i++) all.add(b[i]);
         }
+        while (len >= 0 && all.size() > len) all.remove(all.size() - 1);
         for (int i = 0; i + head.length <= all.size(); i++) {
             boolean ok = true;
             for (int j = 0; j < head.length; j++) if (all.get(i + j) != head[j]) { ok = false; break; }
