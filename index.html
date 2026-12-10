@@ -1158,6 +1158,8 @@
     <div class="setRow"><span class="lbl">Weather effects</span><button id="wxFxBtn">On</button></div>
     <div class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
     <div class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
+    <div class="setRow" id="bootRow" hidden><span class="lbl">Open when the truck starts<small id="bootNote" style="display:block;font-size:.78rem;color:#7f8e9b">Opens the app when the radio starts up</small></span><button id="bootBtn">On</button></div>
+    <div class="setRow" id="resumeRow" hidden><span class="lbl">Resume Spotify on start<small style="display:block;font-size:.78rem;color:#7f8e9b">If nothing is playing, carry on where you left off</small></span><button id="resumeBtn">On</button></div>
     <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
     <div class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
     <div class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
@@ -3907,8 +3909,31 @@ function maybeAskOverlay() {
 }
 $("overlayYes").onclick = () => { LS.setItem("overlayAsked", "1"); $("overlayAsk").hidden = true; try { NATIVE.setOverlay(true); } catch (e) {} };
 $("overlayNo").onclick = () => { LS.setItem("overlayAsked", "1"); $("overlayAsk").hidden = true; };
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") renderOverlayRow(); });
-renderOverlayRow();
+/* Open when the truck starts (Android app): the app opens itself when the radio starts up. Android 10+
+   only allows that with "Display over other apps", so the button says "Allow…" until it's on. Then, if
+   "Resume Spotify on start" is on and nothing is playing after a few seconds, it presses Start Spotify. */
+function bootState() { try { return NATIVE && NATIVE.autoStart ? String(NATIVE.autoStart()) : "none"; } catch (e) { return "none"; } }
+function renderBootRows() {
+  const st = bootState();
+  $("bootRow").hidden = $("resumeRow").hidden = st === "none";
+  if (st === "none") return;
+  $("bootBtn").textContent = st === "on" ? "On" : st === "noperm" ? "Allow…" : "Off";
+  $("bootNote").textContent = st === "noperm" ? "Android needs \u201cDisplay over other apps\u201d allowed for this" : "Opens the app when the radio starts up";
+  let rm = true; try { rm = !!NATIVE.resumeMusic(); } catch (e) {}
+  $("resumeBtn").textContent = rm ? "On" : "Off";
+  $("resumeRow").hidden = st === "off";
+}
+$("bootBtn").onclick = () => { const st = bootState(); try { NATIVE.setAutoStart(st === "off" || st === "noperm"); } catch (e) {} setTimeout(renderBootRows, 300); };
+$("resumeBtn").onclick = () => { try { NATIVE.setResumeMusic(!NATIVE.resumeMusic()); } catch (e) {} renderBootRows(); };
+function bootResume() {
+  let go = false;
+  try { go = !!(NATIVE && NATIVE.startedAtBoot && NATIVE.startedAtBoot() && NATIVE.resumeMusic()); } catch (e) {}
+  if (!go) return;
+  setTimeout(() => { if (!S.playing && LS.getItem("refresh")) startSpotify(); }, 12000);   // give the phone time to connect
+}
+window.lyricsBooted = bootResume;
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { renderOverlayRow(); renderBootRows(); bootResume(); } });
+renderOverlayRow(); renderBootRows(); bootResume();
 
 /* ---------- Queue ---------- */
 
@@ -6442,7 +6467,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
   if (w > 100) document.documentElement.style.setProperty("--rowW", w + "px");
 }).observe($("artRow"));
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Storage cleanup";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Open at start-up";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

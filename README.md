@@ -22,6 +22,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - **Share to LRCLIB** (Android app only): publishes them so they work everywhere. The app solves LRCLIB's proof-of-work anti-spam puzzle natively (`LrclibPublisher.java`).
 - **Karaoke lights:** a neon glow coloured by the song's energy, with the sung part sweeping across the current line.
 - **Lyrics over Google Maps:** a floating strip with the current line, shown over other apps (Android app only).
+- **Open when the truck starts** (Android app only, Settings, on by default): the app opens itself when the radio finishes starting up (`BootReceiver`, on `BOOT_COMPLETED` / `QUICKBOOT_POWERON`). Android 10 and later only allow this once "Display over other apps" is allowed for the app, so the button shows **Allow…** until then. Radios that sleep rather than shut down don't send a start-up signal; there the app is simply still open when you come back. With **Resume Spotify on start** on, if nothing is playing 12 seconds after the app opened itself, it presses **Start Spotify** (resumes on your phone or the last device used).
 
 ### Playback
 - Play/pause, next, restart, **replay the last song**, like/unlike, volume, and seeking on the progress bar. The upright volume slider runs exactly the album art's height (top to bottom), with the speaker and level just under it, and the song bar lines up under the artwork and volume slider (same width); both scale with the screen and look alike: the same thin track, filled up to the current level, and the same knob.
