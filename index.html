@@ -6034,7 +6034,7 @@ function mtOdo(mi, src) {
   if (src === "obd" && m.src === "obd" && Math.abs(mi - m.odo) < .5) return;
   if (src === "obd" && m.src === "obd") { m.odo = mi; m.obdAt = Date.now(); mtSave(m); return; }
   const shift = mi - (m.odo || 0);
-  Object.values(m.items).forEach(it => { if (typeof it.at === "number") it.at += shift; });
+  MT_DEF.forEach(d => { const it = m.items[d.k] = m.items[d.k] || {}; it.at = (typeof it.at === "number" ? it.at : 0) + shift; });   // miles left stay the same
   m.log.forEach(x => x.odo += shift);
   m.odo = mi; m.src = src; mtSave(m);
   if (TRIPS.open) tripsRender();
