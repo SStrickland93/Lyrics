@@ -13,6 +13,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 
 ### Lyrics
 - **Synced lyrics** from [LRCLIB](https://lrclib.net). Lyrics from a different-length version of the song are stretched to fit, and broken timed lyrics (every line squeezed into a few seconds) fall back to pacing.
+- **Lyrics for dead zones:** when a song starts, the lyrics for the next 3 songs in the queue are fetched too and kept (the last 40 songs' lyrics are cached), so they still show if the signal drops. It uses the queue the app already gets from Spotify, so it costs no extra Spotify requests while Keep the music going is on.
 - **Tap a line** to jump the song to that line. Holding or scrolling never jumps, and the lyrics glide back to the current line a few seconds after you let go.
 - **Sync:** refresh the position, then tap the line being sung to line the lyrics up. Use Earlier or Later in Settings to fine-tune.
 - **Untimed lyrics are paced to the song.** Tap the line being sung to lock it; the lines around it follow your pace, and the locks are remembered per song.
