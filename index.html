@@ -1111,6 +1111,13 @@
   .stopTile .rm { flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; background: transparent; font-size: 1.4rem; color: #aab6c0; }
   #tripBtns { display: flex; gap: 8px; margin-top: 10px; }
   #aheadBtns, .aheadRow { display: flex; gap: 6px; margin-top: 10px; }
+  #rwStrip { margin-top: 8px; }
+  #rwStrip[hidden] { display: none; }
+  .rwHead { font-size: .78rem; color: #aab6c0; margin-bottom: 4px; }
+  .rwRow { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .rwPt { flex: 1; min-width: 44px; text-align: center; padding: 4px 2px; border-radius: 10px; background: rgba(255,255,255,.06); line-height: 1.15; }
+  .rwPt b { display: block; font-size: 1.05rem; } .rwPt span { font-size: .85rem; font-weight: 700; } .rwPt small { display: block; font-size: .68rem; color: #aab6c0; }
+  .rwPt.wet { background: rgba(77,155,255,.22); } .rwPt.bad { background: rgba(234,67,53,.28); }
   #aheadBtns #avoidBtn { flex: 1.7; }
   #aheadBtns button, .aheadRow button { flex: 1; white-space: nowrap; min-height: 40px; padding: 0 6px; border-radius: 20px; font-size: .88rem; background: rgba(255,255,255,.08); color: #dfe7ee; }
   #destResults .aheadRow { margin: 0; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
@@ -1394,6 +1401,7 @@
       <b id="etaTime"></b><span id="etaInfo"></span>
       <div id="etaTurn"></div>
       <div id="etaSrc"></div>
+      <div id="rwStrip" hidden></div>
       <div id="fasterCard" hidden><span id="fasterTxt"></span><div><button id="fasterTake">Take it</button><button id="fasterKeep">Keep route</button></div></div>
       <div id="stopList"></div>
       <div id="aheadBtns"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="rest">Rest</button><button id="avoidBtn">Avoid: None</button></div>
@@ -1791,7 +1799,7 @@ function cachePut(id, data) {
     const c = cacheLoad();
     c[id] = { v: 2, t: Date.now(), synced: data.syncedLyrics || "", plain: data.plainLyrics || "", scale: data.scale || 0 };
     const keys = Object.keys(c).sort((a, b) => c[a].t - c[b].t);
-    while (keys.length > 40) delete c[keys.shift()];
+    while (keys.length > 150) delete c[keys.shift()];              // room for a whole playlist saved ahead
     LS.setItem("lyricCache", JSON.stringify(c));
   } catch (e) { /* storage full or blocked: just skip caching */ }
 }
@@ -2408,7 +2416,7 @@ async function poll() {
         S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing; S.ctx = j.context || null; renderPlay();
         S.duration = j.item.duration_ms / 1000;
         if (S.recenter) { S.recenter = false; S.idx = -2; }
-        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) { loadLyrics(j.item); kgTrack(j.item); tripSong(j.item); sleepSongChanged(j.item); }
+        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) { loadLyrics(j.item); kgTrack(j.item); tripSong(j.item); sleepSongChanged(j.item); lyrCtx(); }
       }
     } else $("status").textContent = "Spotify error " + r.status;
   } catch (e) {
@@ -3162,7 +3170,7 @@ function hwRow() {
 }
 function showRecent() {
   destList = destRecent();
-  destShow(hwRow() + (HW.setting ? "" : '<div class="aheadRow"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="coffee">Coffee</button><button data-ahead="rest">Rest area</button></div>') + destList.map(destRow).join(""));
+  destShow(hwRow() + (HW.setting ? "" : '<div class="aheadRow"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="coffee">Coffee</button><button data-ahead="rest">Rest area</button><button id="whereBtn" data-where="1">Where am I?</button></div>') + destList.map(destRow).join(""));
 }
 function hwStartSet(k) {
   HW.setting = k;
@@ -3345,6 +3353,7 @@ function tripChanged(restoring) {
   applyMapStyle();
   $("navBtn").textContent = n ? "Navigate in Google Maps" : "Open Google Maps";
   $("tripCard").hidden = !n;
+  try { if (!n) { RW.pts = []; RW.key = ""; rwRender(); } } catch (e) {}
   MAP.follow = true; $("recenterBtn").hidden = true;
   if (!n) { if (MAP.me && MAP.map) MAP.map.setView(MAP.me, 15); return; }
   $("etaTime").textContent = "Finding the route…"; $("etaInfo").textContent = ""; $("etaTurn").textContent = "";
@@ -3594,6 +3603,7 @@ function undoSwitch() {
 function setRoute(rt, from) {
   MAP.route = rt; MAP.routeFrom = from; MAP.routeKey = JSON.stringify(MAP.stops);
   if (MAP.routeLine) MAP.routeLine.remove();
+  setTimeout(() => { try { rwCheck(false); } catch (e) {} }, 1500);
   MAP.routeLine = L.polyline(rt.coords, { color: "#4d9bff", weight: 7, opacity: .95, lineJoin: "round", className: "routeLine" }).addTo(MAP.map);
   setTimeout(() => wxCheck(), 500);
 }
@@ -6088,6 +6098,7 @@ $("aheadBtns").addEventListener("click", e => {
   if (b) { e.stopPropagation(); aheadShow(b.dataset.ahead); }
 });
 $("destResults").addEventListener("click", e => {
+  if (e.target.closest("button[data-where]")) { e.stopPropagation(); destShow(""); whereAmI(); return; }
   const b = e.target.closest("button[data-ahead]");
   if (b) { e.stopPropagation(); aheadShow(b.dataset.ahead); }
 }, true);
@@ -6373,6 +6384,176 @@ $("truckExtra").addEventListener("change", e => {
   }
 });
 function trExtra() { $("truckExtra").innerHTML = fillHtml() + batHtml(); }
+/* ---------- Lyrics for the whole playlist, ahead of dead zones ----------
+   When a playlist or album starts, the lyrics for up to 80 of its songs are saved on the device in the background
+   (one every 2 seconds; every 5 on Save data), so they still show where there's no signal. Lyrics are small
+   (a few KB each). Map tiles aren't downloaded ahead: the free map servers don't allow bulk downloading. */
+const LA = { ctx: "", busy: false };
+async function lyrCtx() {
+  const c = S.ctx && S.ctx.uri;
+  if (!c || c === LA.ctx || LA.busy) return;
+  const m = /^spotify:(playlist|album):([A-Za-z0-9]+)$/.exec(c);
+  if (!m) return;
+  LA.ctx = c; LA.busy = true;
+  const wait = ms => new Promise(w => setTimeout(w, ms));
+  try {
+    await wait(20000);                                            // the playing song and the next few go first
+    if (!S.ctx || S.ctx.uri !== c) return;
+    let tracks = [];
+    if (m[1] === "album") {
+      const a = await homeFetch("/albums/" + m[2], { market: "from_token" });
+      tracks = ((a.tracks && a.tracks.items) || []).map(t => Object.assign({}, t, { album: { name: a.name } }));
+    } else {
+      let j = null;
+      try { j = await homeGet("/playlists/" + m[2] + "/items", { limit: "50", market: "from_token" }); }
+      catch (e) { j = await homeGet("/playlists/" + m[2] + "/tracks", { limit: "50", market: "from_token" }); }
+      let items = (j && j.items) || [];
+      if (j && j.next) { const j2 = await homeGet("/playlists/" + m[2] + (/\/items/.test(j.next) ? "/items" : "/tracks"), { limit: "50", offset: "50", market: "from_token" }).catch(() => null); if (j2) items = items.concat(j2.items || []); }
+      tracks = items.map(x => x && (x.item || x.track)).filter(Boolean);
+    }
+    tracks = tracks.filter(t => t && t.id && t.type !== "episode" && t.artists && t.artists.length && t.album && t.duration_ms);
+    let n = 0;
+    for (const t of tracks) {
+      if (!S.ctx || S.ctx.uri !== c || n >= 80) break;
+      if (cacheGet(t.id) || mineGet(t.id)) continue;
+      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); }
+      catch (e) { break; }                                        // offline or busy: stop for now
+      n++;
+      await wait(dataSaver() ? 5000 : 2000);
+    }
+  } catch (e) { LA.ctx = ""; }                                     // couldn't list it: try again next time it plays
+  finally { LA.busy = false; }
+}
+
+/* ---------- Weather along the route ----------
+   For drives over 45 minutes: points every ~30 minutes of driving along the route, each with the forecast for the
+   hour you'll be there (Open-Meteo, one request for all points, re-checked every 30 minutes or on a new route).
+   The trip card shows a strip of them; rain, snow, storms or fog on the way are spoken once per route. */
+const RW = { key: "", at: 0, pts: [], said: "", busy: false };
+function rwPoints() {
+  const rt = MAP.route;
+  if (!rt || !MAP.me || !(rt.duration > 45 * 60)) return [];
+  const c = routeAhead(), total = c.reduce((a, p, i) => i ? a + dist(c[i - 1], p) : 0, 0);
+  const secs = typeof remainingSec === "function" ? remainingSec() : rt.duration;
+  if (!total || !secs) return [];
+  const n = Math.min(10, Math.max(2, Math.round(secs / 1800)));
+  const out = []; let run = 0, k = 1;
+  for (let i = 1; i < c.length && k <= n; i++) {
+    run += dist(c[i - 1], c[i]);
+    if (run >= total * k / n) { out.push({ p: c[i], m: run, sec: secs * run / total }); k++; }
+  }
+  return out;
+}
+async function rwCheck(force) {
+  if (RW.busy || !MAP.route || !MAP.stops.length) { if (!MAP.route) { RW.pts = []; rwRender(); } return; }
+  const key = JSON.stringify(MAP.stops);
+  if (!force && key === RW.key && Date.now() - RW.at < 30 * 60e3) return;
+  const pts = rwPoints();
+  if (!pts.length) { RW.pts = []; RW.key = key; rwRender(); return; }
+  RW.busy = true;
+  try {
+    const r = await fetchT("https://api.open-meteo.com/v1/forecast?latitude=" + pts.map(x => x.p[0].toFixed(2)).join(",") + "&longitude=" + pts.map(x => x.p[1].toFixed(2)).join(",") +
+      "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_days=2&timeformat=unixtime" + (wxF ? "&temperature_unit=fahrenheit" : ""), null, 10000);
+    if (r.ok) {
+      let j = await r.json(); j = Array.isArray(j) ? j : [j];
+      const now = Date.now();
+      RW.pts = pts.map((x, i) => {
+        const h = j[i] && j[i].hourly; if (!h) return null;
+        const when = now + x.sec * 1000; let bi = 0;
+        h.time.forEach((t, k) => { if (Math.abs(t * 1000 - when) < Math.abs(h.time[bi] * 1000 - when)) bi = k; });
+        return { mi: tripMi(x.m), when: when, code: h.weather_code[bi], pp: h.precipitation_probability[bi], temp: h.temperature_2m[bi], night: !h.is_day[bi] };
+      }).filter(Boolean);
+      RW.key = key; RW.at = now;
+      rwRender(); rwSpeak();
+    }
+  } catch (e) {}
+  RW.busy = false;
+}
+const rwWet = x => x.code >= 51 || x.code === 45 || x.code === 48 || x.pp >= 50;
+function rwRender() {
+  const el = $("rwStrip");
+  if (!RW.pts.length || !MAP.route) { el.hidden = true; return; }
+  el.innerHTML = '<div class="rwHead">Weather on the way</div><div class="rwRow">' + RW.pts.map(x => {
+    const [ico] = wxDesc(x.code, x.night);
+    return '<div class="rwPt' + (wxBad(x.code) || x.code >= 95 ? " bad" : rwWet(x) ? " wet" : "") + '"><b>' + ico + '</b><span>' + Math.round(x.temp) + '°</span><small>' +
+      new Date(x.when).toLocaleTimeString([], { hour: "numeric" }).replace(/\s/g, "").toLowerCase() + '<br>' + Math.round(x.mi) + ' mi</small></div>';
+  }).join("") + "</div>";
+  el.hidden = false;
+}
+function rwSpeak() {
+  const wet = RW.pts.filter(rwWet);
+  if (!wet.length || RW.said === RW.key) return;
+  RW.said = RW.key;
+  const first = wet[0], last = wet[wet.length - 1], [, what] = wxDesc(first.code, first.night);
+  const kind = first.code >= 95 ? "Storms" : (first.code >= 71 && first.code <= 77) || first.code === 85 || first.code === 86 ? "Snow" : first.code === 45 || first.code === 48 ? "Fog" : first.code >= 51 ? (what || "Rain") : "Rain";
+  const at = new Date(first.when).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  say(kind + " likely on the way, " + (wet.length > 1 ? "from about mile " + Math.round(first.mi) + " to " + Math.round(last.mi) : "around mile " + Math.round(first.mi)) + ", starting around " + at + ".");
+}
+
+/* ---------- Incidents ahead (with your TomTom key) ----------
+   Every 3 minutes while driving a route: TomTom's live incidents in a box around the next ~40 km of route; crashes,
+   closures, lane closures, broken-down vehicles, roadworks and dangerous conditions within 150 m of the road ahead
+   are spoken once each ("Crash reported 4 miles ahead on I-35: right lane closed."). Plain slow traffic isn't
+   spoken (the map's traffic colours show it). */
+const INC = { at: 0, said: new Set(), busy: false };
+const INC_KIND = { 1: "Crash", 2: "Fog", 3: "Dangerous conditions", 4: "Heavy rain", 5: "Ice", 7: "Lane closed", 8: "Road closed", 9: "Road work", 10: "High winds", 11: "Flooding", 14: "Broken-down vehicle" };
+async function incCheck() {
+  const key = ttKey();
+  if (!key || INC.busy || !MAP.route || !MAP.me || !MAP.stops.length || Date.now() - INC.at < 180000 || !(MAP.speed > 3)) return;
+  INC.busy = true; INC.at = Date.now();
+  try {
+    const c = routeAhead(), pts = [c[0]], cum = [0]; let run = 0, since = 0;
+    for (let i = 1; i < c.length && run < 40000; i++) { const d = dist(c[i - 1], c[i]); run += d; since += d; if (since >= 300) { pts.push(c[i]); cum.push(run); since = 0; } }
+    if (pts.length < 2) return;
+    const lats = pts.map(p => p[0]), lons = pts.map(p => p[1]);
+    const bbox = [Math.min(...lons) - .01, Math.min(...lats) - .01, Math.max(...lons) + .01, Math.max(...lats) + .01].map(v => v.toFixed(4)).join(",");
+    const fields = "{incidents{type,geometry{type,coordinates},properties{id,iconCategory,magnitudeOfDelay,events{description},from,to,roadNumbers}}}";
+    const r = await fetchT("https://api.tomtom.com/traffic/services/5/incidentDetails?key=" + encodeURIComponent(key) + "&bbox=" + bbox +
+      "&fields=" + encodeURIComponent(fields) + "&language=en-US&timeValidityFilter=present", null, 10000);
+    if (!r.ok) { if (r.status !== 429) plog("net", "TomTom incidents answered " + r.status); return; }
+    const found = [];
+    ((await r.json()).incidents || []).forEach(inc => {
+      const pr = inc.properties || {}, kind = INC_KIND[pr.iconCategory];
+      if (!kind || INC.said.has(pr.id)) return;
+      const g = inc.geometry || {}, cs = g.type === "Point" ? [g.coordinates] : (g.coordinates || []);
+      let best = null;
+      cs.forEach(cc => { const p = [cc[1], cc[0]]; pts.forEach((s, i) => { const d = dist(s, p); if (d < 150 && (!best || cum[i] < best.along)) best = { along: cum[i] }; }); });
+      if (!best || best.along < 200) return;
+      const ev = ((pr.events || [])[0] || {}).description || "", road = (pr.roadNumbers || [])[0] || "";
+      found.push({ id: pr.id, along: best.along, text: kind + " reported " + miSay(best.along) + " ahead" + (road ? " on " + road.replace(/^I-?\s?/, "I-") : "") +
+        (ev && ev.toLowerCase() !== kind.toLowerCase() ? ": " + ev.replace(/\.$/, "").toLowerCase() : "") + "." });
+    });
+    found.sort((a, b) => a.along - b.along).slice(0, 2).forEach(f => { INC.said.add(f.id); say(f.text); tempStatus(f.text, 8000); });
+  } catch (e) {}
+  finally { INC.busy = false; }
+}
+setInterval(() => { if (MAP.route) { incCheck(); rwCheck(false); } }, 30000);
+
+/* ---------- Where am I? ----------
+   Says and shows the nearest address, the road you're on (from OpenStreetMap), a nearby mile marker if mapped,
+   which way you're heading, and your coordinates: what a 911 dispatcher asks for first. */
+async function whereAmI() {
+  if (!MAP.me) return "I don't have your location yet.";
+  const me = MAP.me.slice(), h = headingNow();
+  const [addr, road] = await Promise.all([
+    fetchT("https://photon.komoot.io/reverse?lat=" + me[0].toFixed(5) + "&lon=" + me[1].toFixed(5) + "&lang=en", null, 8000).then(r => r.json()).then(j => ((j.features || [])[0] || {}).properties || {}).catch(() => ({})),
+    overpass('[out:json][timeout:8];(way(around:40,' + me[0].toFixed(6) + ',' + me[1].toFixed(6) + ')[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential)(_link)?$"];node(around:2500,' + me[0].toFixed(6) + ',' + me[1].toFixed(6) + ')[highway=milestone];);out tags center;', 9000)
+      .then(r => r.ok ? r.json() : { elements: [] }).catch(() => ({ elements: [] }))
+  ]);
+  const els = road.elements || [];
+  const w = els.find(e => e.type === "way" && /^motorway|^trunk/.test(e.tags.highway)) || els.find(e => e.type === "way");
+  const ms = els.filter(e => e.type === "node" && e.tags && (e.tags.distance || e.tags["ref"])).sort((a, b) => dist(me, [a.lat, a.lon]) - dist(me, [b.lat, b.lon]))[0];
+  const roadName = w ? (w.tags.ref ? w.tags.ref.split(";")[0].replace(/^I\s?/, "I-").replace(/^US\s?/, "US ") : w.tags.name || "") : "";
+  const dir = h === null ? "" : ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(h / 45) % 8] + "bound";
+  const place = [addr.housenumber && addr.street ? addr.housenumber + " " + addr.street : addr.street || addr.name || "", addr.city || addr.town || addr.village || "", addr.county || "", addr.state || ""].filter(Boolean);
+  const ll = Math.abs(me[0]).toFixed(4) + (me[0] >= 0 ? " N" : " S") + ", " + Math.abs(me[1]).toFixed(4) + (me[1] >= 0 ? " E" : " W");
+  const spoken = (roadName ? "You're on " + roadName + (dir ? " " + dir : "") + (ms ? ", near mile " + (ms.tags.distance || ms.tags.ref) : "") + ". " : dir ? "You're heading " + dir.replace("bound", "") + ". " : "") +
+    (place.length ? "Nearest address: " + place.slice(0, 3).join(", ") + ". " : "") + "Coordinates " + ll.replace(/ N/, " north").replace(/ S/, " south").replace(/ E$/, " east").replace(/ W$/, " west") + ".";
+  const sub = ll + (place.length ? " · " + place.join(", ") : "");
+  vcSay(spoken, sub);
+  vcBar(spoken, sub, 25000);                                       // keep it up long enough to read out
+  return "";
+}
 $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
@@ -7892,6 +8073,7 @@ const VC_CMDS = [
     if (!d || typeof d.fuel !== "number") return "Connect the truck adapter first.";
     const r = rangeMi(d);
     return "Fuel is at " + Math.round(d.fuel) + " percent" + (r ? ", about " + r + " miles to empty." : tankGal() ? ". I need a few more miles of driving to know your mileage." : ". Set your tank size in the Truck tab for miles to empty."); }],
+  [/^(?:where am i|where are we|what(?:'s| is) my location|my location)$/, () => whereAmI()],
   [/speed ?limit/, () => LIM.mph && Date.now() - LIM.gotAt < 120000 ? "The speed limit is " + LIM.mph + "." : "I don't know the speed limit here."],
   [/^(?:how (?:long|far)|when (?:will|do) (?:i|we) (?:get|arrive)|what(?:'s| is) (?:my|the) (?:eta|arrival)|eta|time (?:left|to go))/, () =>
     MAP.route ? $("etaTime").textContent + " to go. " + $("etaInfo").textContent.replace(/ · /g, ", ") + "." : "There's no route right now."],
@@ -8004,7 +8186,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Truck extras";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Road extras";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
