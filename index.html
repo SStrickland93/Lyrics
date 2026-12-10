@@ -1179,7 +1179,7 @@
   .keyRow .lbl small { display: block; font-size: .78rem; color: #7f8e9b; margin-top: 2px; }
   .syncNote { color: #8fd6a6; font-size: .8rem; padding: 0 4px; min-height: 0; }
   .syncNote:empty { display: none; }
-  #ttKeyInput { flex: 1; min-width: 0; height: 44px; padding: 0 14px; font: inherit; font-size: .9rem; color: var(--ink);
+  #ttKeyInput, #gKeyInput { flex: 1; min-width: 0; height: 44px; padding: 0 14px; font: inherit; font-size: .9rem; color: var(--ink);
                 background: rgba(255,255,255,.08); border: 0; border-radius: 22px; }
 
   /* Album and artist pages inside Home */
@@ -1298,6 +1298,9 @@
       <input id="ttKeyInput" type="text" placeholder="TomTom API key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="TomTom API key">
       <button id="ttKeySave">Save</button></div>
     <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
+    <div class="setRow keyRow"><span class="lbl">Gas prices<small id="gKeyNote">Optional Google Maps key with Places API (New) turned on. Google needs a billing account; about 1,000 price lookups a month are free and the app stops at 900. Kept on this device only</small></span>
+      <input id="gKeyInput" type="text" placeholder="Google API key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Google API key">
+      <button id="gKeySave">Save</button></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
     <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
     <div class="setRow"><span class="lbl">Backup<small id="bkNote" style="display:block;font-size:.78rem;color:#7f8e9b">Settings, keys and your own lyrics, to a file</small></span><button id="bkSave">Save</button><button id="bkOpen">Restore</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
@@ -4051,6 +4054,16 @@ function useTtKey(v) {
   applyTrafficLayers();
   if (MAP.stops.length && MAP.me) { MAP.route = null; getRoute(); }
 }
+$("gKeyInput").value = gKey();
+function gKeyNote() { const n = gUse(); if (gKey()) $("gKeyNote").textContent = "Prices on for Gas searches · " + n + " of 900 lookups used this month. Kept on this device only"; }
+gKeyNote();
+$("gKeySave").onclick = () => {
+  const v = $("gKeyInput").value.trim();
+  if (v) LS.setItem("gKey", v); else LS.removeItem("gKey");
+  $("gKeySave").textContent = v ? "Saved" : "Removed";
+  setTimeout(() => { $("gKeySave").textContent = "Save"; }, 2500);
+  gKeyNote();
+};
 $("ttKeySave").onclick = async () => {
   const v = $("ttKeyInput").value.trim();
   useTtKey(v);
@@ -5912,10 +5925,10 @@ $("avoidBtn").onclick = () => setAvoid(AVOID_MODES[(AVOID_MODES.findIndex(m => m
    With a route: places within about half a mile of the road still ahead, nearest along the route first.
    Without one: places around you, only those in front when you're moving. */
 const AHEAD = {
-  gas:  { q: 'nwr[amenity=fuel]', word: "gas", name: "Gas station", title: "Gas" },
-  food: { q: 'nwr[amenity~"^(fast_food|restaurant)$"]', word: "food", name: "Restaurant", title: "Food" },
-  rest: { q: 'nwr[highway~"^(rest_area|services)$"]', word: "rest area", name: "Rest area", title: "Rest areas" },
-  coffee: { q: 'nwr[amenity=cafe]', word: "coffee", name: "Coffee", title: "Coffee" }
+  gas:  { q: 'nw[amenity=fuel]', word: "gas", name: "Gas station", title: "Gas", tt: "7311", tq: "gas station" },
+  food: { q: 'nw[amenity=fast_food]', q2: 'nw[amenity=restaurant]', word: "food", name: "Restaurant", title: "Food", tt: "7315", tq: "restaurant" },
+  rest: { q: 'nw[highway=rest_area]', q2: 'nw[highway=services]', word: "rest area", name: "Rest area", title: "Rest areas", tt: "7395", tq: "rest area" },
+  coffee: { q: 'nw[amenity=cafe]', word: "coffee", name: "Coffee", title: "Coffee", tt: "9376", tq: "coffee" }
 };
 async function aheadFind(kind) {
   const k = AHEAD[kind];
@@ -5930,20 +5943,14 @@ async function aheadFind(kind) {
       const d = dist(c[i - 1], c[i]); run += d; since += d;
       if (since >= 1500) { pts.push(c[i]); cum.push(run); since = 0; }
     }
-    around.push("around:800," + pts.map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(","));
-  } else around.push("around:" + (kind === "rest" ? 25000 : 10000) + "," + me[0].toFixed(5) + "," + me[1].toFixed(5));
-  const q = "[out:json][timeout:9];" + k.q + "(" + around[0] + ");out center 60;";
-  let els;
-  try {
-    const r = await overpass(q, 10000);
-    if (!r.ok) return null;
-    els = (await r.json()).elements || [];
-  } catch (e) { return null; }
+  }
+  // With a TomTom key its place search is used (steadier than the free OpenStreetMap servers); if that fails, OpenStreetMap.
+  let els = ttKey() ? await aheadTomTom(k, pts, me).catch(e => { plog("net", "TomTom place search: " + e.message); return null; }) : null;
+  if (!els) els = await aheadOsm(k, kind, pts, me);
+  if (!els) return null;
   const h = headingNow(), out = [];
   els.forEach(e => {
-    const lat = e.lat !== undefined ? e.lat : e.center && e.center.lat, lon = e.lon !== undefined ? e.lon : e.center && e.center.lon;
-    if (lat === undefined) return;
-    const t = e.tags || {}, p = [lat, lon];
+    const lat = e.lat, lon = e.lon, t = e.tags, p = [lat, lon];
     let along;
     if (pts) {
       let bi = 0, bd = Infinity;
@@ -5962,13 +5969,98 @@ async function aheadFind(kind) {
       }
     }
     const nm = t.name || t.brand || k.name;
+    if (out.some(x => dist([x.lat, x.lon], p) < 60 && x.name === nm)) return;
     const extra = [t.brand && t.brand !== nm ? t.brand : "", t.cuisine ? t.cuisine.split(";")[0].replace(/_/g, " ") : "", t.opening_hours === "24/7" ? "open 24 hours" : ""].filter(Boolean).join(" · ");
     out.push({ name: nm, lat: lat, lon: lon, along: along,
                sub: (tripMi(along) < 0.95 ? (tripMi(along)).toFixed(1) : Math.round(tripMi(along))) + " mi" + (pts ? " ahead on your route" : h !== null ? " ahead" : " away") + (extra ? " · " + extra : "") });
   });
   out.sort((a, b) => a.along - b.along);
-  return out.filter((d, i) => !out.slice(0, i).some(x => dist([x.lat, x.lon], [d.lat, d.lon]) < 60)).slice(0, 8);
+  const list = out.filter((d, i) => !out.slice(0, i).some(x => dist([x.lat, x.lon], [d.lat, d.lon]) < 60)).slice(0, 8);
+  if (kind === "gas" && list.length) await gasPrices(list);
+  return list;
 }
+// OpenStreetMap through Overpass: simple exact-tag queries (lighter on the busy free servers than a pattern),
+// within 800 m of the route ahead (about 30 km for food and coffee), or around you (5 km food and coffee, 10 km gas, 25 km rest areas).
+async function aheadOsm(k, kind, pts, me) {
+  let around;
+  if (pts) {
+    const n = kind === "food" || kind === "coffee" ? 20 : pts.length;
+    around = "around:800," + pts.slice(0, n).map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(",");
+  } else around = "around:" + (kind === "rest" ? 25000 : kind === "gas" ? 10000 : 5000) + "," + me[0].toFixed(5) + "," + me[1].toFixed(5);
+  const q = "[out:json][timeout:9];(" + k.q + "(" + around + ");" + (k.q2 ? k.q2 + "(" + around + ");" : "") + ");out center 60;";
+  try {
+    const r = await overpass(q, 10000);
+    if (!r.ok) return null;
+    return ((await r.json()).elements || []).map(e => ({
+      lat: e.lat !== undefined ? e.lat : e.center && e.center.lat, lon: e.lon !== undefined ? e.lon : e.center && e.center.lon, tags: e.tags || {} }))
+      .filter(e => e.lat !== undefined);
+  } catch (e) { return null; }
+}
+// TomTom: along the route (places within about a 10-minute detour), or a category search around you.
+async function aheadTomTom(k, pts, me) {
+  const key = encodeURIComponent(ttKey()), base = "https://api.tomtom.com/search/2/";
+  let r;
+  if (pts && pts.length > 1) {
+    r = await fetchT(base + "searchAlongRoute/" + encodeURIComponent(k.tq) + ".json?key=" + key + "&maxDetourTime=600&limit=20&categorySet=" + k.tt,
+      { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ route: { points: pts.map(p => ({ lat: +p[0].toFixed(5), lon: +p[1].toFixed(5) })) } }) }, 10000);
+  } else {
+    r = await fetchT(base + "categorySearch/" + encodeURIComponent(k.tq) + ".json?key=" + key + "&lat=" + me[0].toFixed(5) + "&lon=" + me[1].toFixed(5) +
+      "&radius=" + (k.tt === "7395" ? 25000 : 10000) + "&limit=40&categorySet=" + k.tt, null, 10000);
+  }
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return ((await r.json()).results || []).filter(x => x.position).map(x => {
+    const poi = x.poi || {}, brand = ((poi.brands || [])[0] || {}).name || "", cats = poi.categories || [];
+    return { lat: x.position.lat, lon: x.position.lon,
+             tags: { name: poi.name || "", brand: brand, cuisine: cats.find(c => !/^(restaurant|café|cafe|petrol station|gas station|rest area|important tourist attraction)$/i.test(c)) || "" } };
+  });
+}
+
+/* Gas prices: Google Places is the one source that gives station prices to apps like this (TomTom keeps them
+   for car makers; GasBuddy has no public way in). Needs your own Google key (Settings). Prices are Google's
+   pricier "Enterprise" data, about 1,000 free lookups a month, so the app stops itself at 900 a month.
+   One lookup per gas search, matched to the stations found by distance. */
+function gKey() { return (LS.getItem("gKey") || "").trim(); }
+function gUse(add) {
+  const m = new Date().toISOString().slice(0, 7);
+  let u = {}; try { u = JSON.parse(LS.getItem("gUse") || "{}"); } catch (e) {}
+  if (u.m !== m) u = { m: m, n: 0 };
+  if (add) { u.n++; LS.setItem("gUse", JSON.stringify(u)); }
+  return u.n;
+}
+const G_FUEL = { REGULAR_UNLEADED: "Regular", MIDGRADE: "Mid", PREMIUM: "Premium", DIESEL: "Diesel" };
+async function gasPrices(list) {
+  const key = gKey();
+  if (!key || gUse() >= 900) return;
+  const lat = list.reduce((a, d) => a + d.lat, 0) / list.length, lon = list.reduce((a, d) => a + d.lon, 0) / list.length;
+  const rad = Math.min(50000, Math.max(...list.map(d => dist([lat, lon], [d.lat, d.lon]))) + 600);
+  gUse(true);
+  if (typeof gKeyNote === "function") gKeyNote();
+  let places = [];
+  try {
+    const r = await fetchT("https://places.googleapis.com/v1/places:searchNearby", { method: "POST",
+      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": "places.location,places.displayName,places.fuelOptions" },
+      body: JSON.stringify({ includedTypes: ["gas_station"], maxResultCount: 20, rankPreference: "DISTANCE",
+                             locationRestriction: { circle: { center: { latitude: lat, longitude: lon }, radius: rad } } }) }, 8000);
+    if (!r.ok) { plog("net", "Google gas prices answered " + r.status); return; }
+    places = (await r.json()).places || [];
+  } catch (e) { return; }
+  const diesel = !!(TR.d && TR.d.fuelType === 4);                  // the truck says it's a diesel
+  const main = diesel ? "DIESEL" : "REGULAR_UNLEADED", other = diesel ? "REGULAR_UNLEADED" : "DIESEL";
+  list.forEach(d => {
+    let best = null, bd = 150;
+    places.forEach(pl => { const l = pl.location || {}; const x = dist([d.lat, d.lon], [l.latitude, l.longitude]); if (x < bd) { bd = x; best = pl; } });
+    const pr = {};
+    ((best && best.fuelOptions && best.fuelOptions.fuelPrices) || []).forEach(f => {
+      if (G_FUEL[f.type] && f.price) pr[f.type] = Number(f.price.units || 0) + (f.price.nanos || 0) / 1e9; });
+    if (pr[main]) d.price = pr[main];
+    const shown = [main, other].filter(t => pr[t]).map(t => G_FUEL[t] + " $" + pr[t].toFixed(2));
+    if (shown.length) d.sub = shown.join(" · ") + " · " + d.sub;
+  });
+  const priced = list.filter(d => d.price);
+  if (priced.length > 1) { const lo = priced.reduce((a, d) => d.price < a.price ? d : a); lo.cheapest = true; lo.sub = "Cheapest · " + lo.sub; }
+}
+
 let aheadLast = null;
 async function aheadShow(kind, speak) {
   const k = AHEAD[kind];
@@ -5980,8 +6072,11 @@ async function aheadShow(kind, speak) {
   if (!list.length) { destShow('<div class="msg">No ' + esc(k.word) + (MAP.route ? " found along the next part of your route." : " found nearby.") + "</div>"); return "I didn't find any " + k.word + (MAP.route ? " along your route." : " nearby."); }
   destList = list; aheadLast = list[0];
   destShow('<div class="msg">' + esc(k.title) + (MAP.route ? " ahead · tap one to add it as a stop" : " · tap one to go there") + "</div>" + list.map(destRow).join(""));
-  const d = list[0], mi = tripMi(d.along);
-  return "Nearest " + k.word + ": " + d.name + ", " + (mi < 0.95 ? "under a mile" : miSay(d.along)) + (MAP.route ? " ahead." : " away.") + " Say “add it” to " + (MAP.route ? "stop there." : "go there.");
+  const d = list[0], mi = tripMi(d.along), cheap = list.find(x => x.cheapest);
+  return "Nearest " + k.word + ": " + d.name + ", " + (mi < 0.95 ? "under a mile" : miSay(d.along)) + (MAP.route ? " ahead" : " away") +
+    (d.price ? ", $" + d.price.toFixed(2) : "") + "." +
+    (cheap && cheap !== d ? " Cheapest is " + cheap.name + " at $" + cheap.price.toFixed(2) + ", " + miSay(cheap.along) + (MAP.route ? " ahead." : " away.") : "") +
+    " Say “add it” to " + (MAP.route ? "stop there." : "go there.");
 }
 $("aheadBtns").addEventListener("click", e => {
   const b = e.target.closest("button[data-ahead]");
@@ -7716,7 +7811,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Overpass switch";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Gas prices";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
