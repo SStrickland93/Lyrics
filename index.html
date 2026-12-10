@@ -1745,6 +1745,25 @@ function setArt(url) {
   img.src = url;
 }
 
+/* Lyrics for dead zones: when a song starts, the lyrics for the next 3 songs in the queue are fetched
+   too (one at a time, a few seconds in) and kept in the lyric cache, so they show even if the signal
+   drops by the time those songs play. Uses the queue the app already asks Spotify for (kgTrack). */
+let lyrAheadBusy = false;
+async function lyrAhead(q) {
+  const next = ((q && q.queue) || []).filter(t => t && t.id && t.type !== "episode" && t.artists && t.album && t.duration_ms).slice(0, 3);
+  if (lyrAheadBusy || !next.length) return;
+  lyrAheadBusy = true;
+  try {
+    await new Promise(w => setTimeout(w, 4000));                  // let the playing song's lyrics go first
+    for (const t of next) {
+      if (t.id === S.id || cacheGet(t.id) || mineGet(t.id)) continue;
+      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); }
+      catch (e) { break; }                                        // offline or busy: try again next song
+      await new Promise(w => setTimeout(w, 1500));
+    }
+  } finally { lyrAheadBusy = false; }
+}
+
 async function loadLyrics(item) {
   setArt(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
   setBackground(item.album && item.album.images && item.album.images[0] && item.album.images[0].url);
@@ -5831,10 +5850,14 @@ async function kgTrack(item) {
   const repeat = kgRecent(list, id, KG_LOOP) && Date.now() - KG.appAt > 15000;
   list.push([id, Date.now()]); LS.setItem("kgPlayed", JSON.stringify(list.slice(-300)));
   KG.repeats = repeat ? KG.repeats + 1 : 0;
-  if (!kgOn || KG.busy || !LS.getItem("refresh")) return;
+  if (!kgOn || KG.busy || !LS.getItem("refresh")) {
+    if (!KG.busy && LS.getItem("refresh")) spPaced("/me/player/queue").then(lyrAhead);   // still fetch lyrics ahead
+    return;
+  }
   KG.busy = true;
   try {
     const q = await spPaced("/me/player/queue");
+    lyrAhead(q);
     const next = ((q && q.queue) || []).filter(t => t && t.id && t.id !== id);
     // A playlist's queue never lists a song twice; Spotify's stuck autoplay does (A B C D E A B C...).
     // Replaying a playlist you just heard is fine, so recent plays alone don't count.
@@ -6467,7 +6490,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
   if (w > 100) document.documentElement.style.setProperty("--rowW", w + "px");
 }).observe($("artRow"));
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Open at start-up";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Lyrics ahead";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
