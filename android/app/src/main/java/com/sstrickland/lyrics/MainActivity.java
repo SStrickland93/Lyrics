@@ -59,6 +59,8 @@ public class MainActivity extends Activity implements Updater.Callback {
             + "Connect the radio to your hotspot or Wi-Fi. Retrying automatically.</div></div></body></html>";
 
     private WebView web;
+    private FrameLayout rootView;
+    private YouTubeWindow ytWin;
     private Voice voice;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
@@ -96,6 +98,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         // draw them over the app without making room. So the app always lays out behind them and then
         // pads itself by exactly the space they take, which keeps the page inside the visible screen.
         FrameLayout root = new FrameLayout(this);
+        rootView = root;
         root.setBackgroundColor(Color.parseColor("#101820"));
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -392,6 +395,32 @@ public class MainActivity extends Activity implements Updater.Callback {
                     @Override public void done(String how) { runJs("window.lyricsYouTube&&lyricsYouTube('" + how + "')"); }
                 });
             } });
+        }
+
+        // YouTube in a window on the player (signed out); see YouTubeWindow.
+        @JavascriptInterface
+        public void ytShow(final String url, final double x, final double y, final double w, final double h, final double dpr) {
+            handler.post(new Runnable() { @Override public void run() {
+                if (ytWin == null) ytWin = new YouTubeWindow(MainActivity.this, rootView, new YouTubeWindow.Host() {
+                    @Override public void signIn() { runJs("window.lyricsYtSignIn&&lyricsYtSignIn()"); }
+                });
+                ytWin.show(url, (float) x, (float) y, (float) w, (float) h, (float) dpr);
+            } });
+        }
+
+        @JavascriptInterface
+        public void ytMove(final double x, final double y, final double w, final double h, final double dpr) {
+            handler.post(new Runnable() { @Override public void run() { if (ytWin != null) ytWin.move((float) x, (float) y, (float) w, (float) h, (float) dpr); } });
+        }
+
+        @JavascriptInterface
+        public void ytHide() {
+            handler.post(new Runnable() { @Override public void run() { if (ytWin != null) ytWin.hide(); } });
+        }
+
+        @JavascriptInterface
+        public void ytNav(final String what) {
+            handler.post(new Runnable() { @Override public void run() { if (ytWin != null) ytWin.nav(what); } });
         }
 
         @JavascriptInterface
@@ -727,6 +756,8 @@ public class MainActivity extends Activity implements Updater.Callback {
     public void onBackPressed() {
         if (customView != null) {
             web.getWebChromeClient().onHideCustomView();
+        } else if (ytWin != null && ytWin.back()) {
+            // stepped back inside the YouTube window
         } else {
             moveTaskToBack(true);
         }
@@ -739,6 +770,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         if (voice != null) { voice.shutdown(); voice = null; }
         if (voiceIn != null) { voiceIn.destroy(); voiceIn = null; }
         if (obd != null) { obd.stop(); obd = null; }
+        if (ytWin != null) { ytWin.destroy(); ytWin = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
