@@ -1165,6 +1165,7 @@
       <button id="ttKeySave">Save</button></div>
     <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
+    <div class="setRow"><span class="lbl">Saved data<small style="display:block;font-size:.78rem;color:#7f8e9b">Tidies itself; your typed lyrics are kept</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
     <div class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
     <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
   </div>
@@ -1433,7 +1434,78 @@
 const $ = id => document.getElementById(id);
 window.addEventListener("error", e => { $("status").textContent = "Script error: " + e.message; });
 window.addEventListener("unhandledrejection", e => { $("status").textContent = "Error: " + ((e.reason && e.reason.message) || e.reason); });
-const LS = window.localStorage;
+/* ---------- Saved data on the radio ----------
+   The browser gives a page about 5 MB. Everything the app keeps goes through LS, which never throws:
+   if a save hits the limit it frees space (Spotify and artist caches first, then the oldest song
+   timings) and tries again. Lyrics you typed in yourself ("mine:") are never removed. A tidy-up also
+   runs once, a little after start-up (lsTidy). */
+const LSraw = window.localStorage;
+let paceAt = null, paceAtTimer = 0;
+function paceTouch(k) {                       // remember when each song's timing was last used
+  if (!paceAt) { try { paceAt = JSON.parse(LSraw.getItem("paceAt") || "{}"); } catch (e) { paceAt = {}; } }
+  paceAt[k.slice(5)] = Date.now();
+  if (!paceAtTimer) paceAtTimer = setTimeout(() => { paceAtTimer = 0; LS.setItem("paceAt", JSON.stringify(paceAt)); }, 10000);
+}
+function lsKeys() { const out = []; try { for (let i = 0; i < LSraw.length; i++) out.push(LSraw.key(i)); } catch (e) {} return out; }
+// Frees space, gentlest first. Returns false once there is nothing left it is allowed to remove.
+function lsFree(level) {
+  const keys = lsKeys(); let freed = 0;
+  const drop = k => { try { LSraw.removeItem(k); freed++; } catch (e) {} };
+  const trim = (name, keep, at) => {           // keep the newest `keep` entries of a JSON map
+    let c; try { c = JSON.parse(LSraw.getItem(name) || "{}"); } catch (e) { return; }
+    const ks = Object.keys(c); if (ks.length <= keep) return;
+    ks.sort((x, y) => (at(c[y]) || 0) - (at(c[x]) || 0)).slice(keep).forEach(k => delete c[k]);
+    try { LSraw.setItem(name, JSON.stringify(c)); freed++; } catch (e) { drop(name); }
+  };
+  if (level === 0) keys.forEach(k => { if (/^(spc|bio):/.test(k)) drop(k); });      // re-fetched when needed
+  else if (level === 1) {
+    drop("homeCache");
+    trim("mbTags", 100, v => v.at); trim("lyricCache", 10, v => v.t);
+  } else {                                                                           // oldest half of song timings
+    if (!paceAt) { paceTouch("pace:"); delete paceAt[""]; }
+    const pk = keys.filter(k => k.startsWith("pace:")).sort((x, y) => (paceAt[x.slice(5)] || 0) - (paceAt[y.slice(5)] || 0));
+    pk.slice(0, Math.ceil(pk.length / 2)).forEach(k => { drop(k); delete paceAt[k.slice(5)]; });
+  }
+  return freed > 0;
+}
+const LS = {
+  getItem(k) { try { if (k.startsWith("pace:")) paceTouch(k); return LSraw.getItem(k); } catch (e) { return null; } },
+  removeItem(k) { try { LSraw.removeItem(k); } catch (e) {} },
+  setItem(k, v) {
+    for (let level = 0; level <= 3; level++) {
+      try { LSraw.setItem(k, v); if (k.startsWith("pace:")) paceTouch(k); return true; }
+      catch (e) { if (level < 3) lsFree(level); }               // full (or blocked): free a bit more, try again
+    }
+    console.warn("Storage full, not saved:", k); return false;
+  }
+};
+// Once per start, a little after start-up: drop caches that have run out, and keep song timings to the
+// 1500 most recently used.
+function lsTidy() {
+  const now = Date.now(), keys = lsKeys();
+  keys.forEach(k => {
+    if (!/^(spc|bio):/.test(k)) return;
+    let c = null; try { c = JSON.parse(LSraw.getItem(k)); } catch (e) {}
+    const t = c && (c.t || c.at);
+    if (!t || now - t > (k[0] === "s" ? 2 : 7) * 864e5) LS.removeItem(k);
+  });
+  if (!paceAt) paceTouch("pace:");
+  delete paceAt[""];
+  const pk = keys.filter(k => k.startsWith("pace:"));
+  const have = new Set(pk.map(k => k.slice(5)));
+  Object.keys(paceAt).forEach(id => { if (!have.has(id)) delete paceAt[id]; });
+  if (pk.length > 1500) pk.sort((x, y) => (paceAt[y.slice(5)] || 0) - (paceAt[x.slice(5)] || 0)).slice(1500)
+    .forEach(k => { LS.removeItem(k); delete paceAt[k.slice(5)]; });
+  LS.setItem("paceAt", JSON.stringify(paceAt));
+  storageNote();
+}
+function lsSize() { let n = 0; lsKeys().forEach(k => { n += k.length + (LSraw.getItem(k) || "").length; }); return n * 2; }   // bytes (UTF-16)
+function storageNote() {
+  const el = document.getElementById("storeUse"); if (!el) return;
+  const mb = lsSize() / 1048576;
+  el.textContent = (mb < 0.1 ? "<0.1" : mb.toFixed(1)) + " MB of about 5 MB";
+}
+setTimeout(lsTidy, 20000);
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
 const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read playlist-read-private playlist-modify-private user-follow-read";
 const POLL_MS = 5000;
@@ -5872,7 +5944,7 @@ async function homeArtistPage(uri) {
 const BIO_MUSIC = /\b(band|group|duo|trio|musician|singer|rapper|songwriter|vocalist|guitarist|drummer|pianist|dj|disc jockey|record producer|composer|orchestra|ensemble|music|artist|supergroup|hip hop|rock|metal|pop|country|jazz)\b/i;
 async function artistBio(ar) {
   const key = "bio:" + ar.id;
-  try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && Date.now() - c.at < 7 * 864e5) return c.b; } catch (e) {}
+  try { const c = JSON.parse(LS.getItem(key) || "null"); if (c && Date.now() - c.at < 7 * 864e5) return c.b; } catch (e) {}
   let b = null;
   try {
     const q = new URLSearchParams({ action: "query", format: "json", origin: "*", generator: "search", gsrsearch: ar.name + " music", gsrlimit: "6",
@@ -5888,7 +5960,7 @@ async function artistBio(ar) {
       b = { text: text, title: pg.title };
     }
   } catch (e) { return null; }   // offline: try again next time
-  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), b: b })); } catch (e) {}
+  try { LS.setItem(key, JSON.stringify({ at: Date.now(), b: b })); } catch (e) {}
   return b;
 }
 
@@ -6255,6 +6327,7 @@ function setMore(open) {
     if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false);
   }
   $("more").classList.toggle("show", open);
+  if (open) storageNote();
   $("moreBtn").setAttribute("aria-expanded", String(open));
 }
 $("moreBtn").onclick = () => { setMore(!moreOpen); if (moreOpen) settingsSync(false); };
@@ -6368,7 +6441,8 @@ if (window.ResizeObserver) new ResizeObserver(() => {
   const w = Math.round(vol.right - row.left);
   if (w > 100) document.documentElement.style.setProperty("--rowW", w + "px");
 }).observe($("artRow"));
-const PAGE_BUILD = "Dec 9 · Zoom buttons";   // bump on each change, so you can tell which page the radio has
+$("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
+const PAGE_BUILD = "Dec 10 · Storage cleanup";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
