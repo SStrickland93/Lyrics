@@ -172,6 +172,9 @@
   .mtRow .mtBar i { display: block; height: 100%; background: #1db954; }
   .mtRow.due .mtBar i { background: #ffb020; } .mtRow.over .mtBar i { background: #ff5a4a; }
   .mtRow button { min-height: 40px; padding: 4px 12px; flex: none; }
+  .mtRow input { width: 150px; min-height: 40px; font-size: 1rem; background: #0f1922; color: #dfe7ee; border: 1px solid #2a3846; border-radius: 8px; padding: 4px 8px; color-scheme: dark; }
+  .mtOdoBtn { min-height: 34px; padding: 2px 12px; margin-left: 10px; font-size: .85rem; vertical-align: 1px; }
+  .mtLog { margin: 4px 0 8px; color: #aab6c0; font-size: .9rem; } .mtLog summary { cursor: pointer; padding: 8px 0; } .mtLog div { padding: 3px 0 3px 12px; }
   #recap { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 65; width: min(620px, 92vw); padding: 16px 20px;
     background: rgba(14,21,28,.97); border: 2px solid #1db954; border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,.6); text-shadow: none; }
   #recap[hidden] { display: none; }
@@ -214,6 +217,13 @@
   .tcMil { padding: 12px 14px; border-radius: 14px 14px 0 0; background: #4a3a12; color: #ffd166; font-weight: 800; font-size: 1.1rem; }
   .tc { padding: 10px 14px; background: #17232e; border-top: 1px solid #2a3846; }
   .tc:last-child { border-radius: 0 0 14px 14px; }
+  .tcMil small { display: block; font-weight: 600; font-size: .85rem; color: #e8c97a; }
+  .tcU { display: inline-block; font-size: .75rem; font-weight: 800; padding: 2px 8px; border-radius: 10px; margin-left: 6px; vertical-align: 2px; }
+  .tcU.u3 { background: #5a1f1a; color: #ff8a7a; } .tcU.u2 { background: #4a3a12; color: #ffd166; } .tcU.u1 { background: #1f3326; color: #8fd9a8; }
+  .tcAct { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .tcAct button { flex: none; min-height: 44px; padding: 6px 14px; }
+  .tcAct small, .tcNote { color: #7f8e9b; font-size: .8rem; line-height: 1.35; }
+  .tcNote { margin-top: 8px; }
   .tc b { font-size: 1.1rem; margin-right: 8px; }
   .tc small { display: block; color: #8fa3b3; font-size: .8rem; margin-top: 2px; }
   .truckHelp { color: #7f8e9b; font-size: .85rem; margin-top: 16px; line-height: 1.4; }
@@ -5618,6 +5628,75 @@ function dtcText(c) {
     "Speed and idle control", "Engine computer or outputs", "Transmission", "Transmission", "Transmission"][n];
   return sys + (area ? " · " + area : "");
 }
+/* How urgent a code is, and what to do: 3 = pull over / stop soon, 2 = get it looked at soon, 1 = when it's convenient.
+   Rules of thumb by code group; a shop's reading of the actual truck always wins. */
+function dtcUrg(c) {
+  const n = c[0] === "P" && c[1] === "0" ? Number(c.slice(2)) : -1;
+  if (["P0217", "P0218", "P0219", "P0524"].includes(c)) return [3, "Stop soon", c === "P0524" ? "Pull over safely and check the oil level; low oil pressure can wreck the engine within minutes." :
+    c === "P0219" ? "Ease off: the engine went past its rev limit." : "Pull over and let it cool; driving hot can warp the engine or ruin the transmission."];
+  if (n >= 300 && n <= 312) return [2, "Get it checked soon", "Drive gently. If the check-engine light flashes or the engine shakes, stop driving: a bad misfire can overheat the catalytic converter."];
+  if (n >= 440 && n <= 457 || n === 496) return [1, "When convenient", "Usually the gas cap: make sure it clicks tight. The light goes off by itself after a few drives if that was it."];
+  if (n === 420 || n === 430 || n === 125 || n === 128 || (n >= 30 && n <= 67) || (n >= 130 && n <= 167) || (n >= 400 && n <= 411)) return [1, "When convenient", "Safe to drive; it affects emissions and mileage. Get it fixed before an emissions test."];
+  if (n >= 700 && n <= 899) return [2, "Get it checked soon", "Transmission problem: avoid towing and hard acceleration until it's looked at."];
+  if ([87, 88, 171, 172, 174, 175, 234, 299, 335, 340, 562, 563].includes(n)) return [2, "Get it checked soon", n === 562 || n === 563 ? "Charging problem: the battery may run down." : n === 335 || n === 340 ? "The engine may stall or not restart." : "The engine may run poorly or lose power."];
+  if (c[0] === "C") return [2, "Get it checked soon", "Brakes, ABS or steering: the normal brakes usually still work, but get it checked."];
+  if (c[0] === "U") return [2, "Get it checked soon", "Modules aren't talking to each other; often wiring or a weak battery."];
+  if (c[0] === "B") return [1, "When convenient", "A body system (airbags, lights, locks). If it's the airbag light, don't wait."];
+  return [2, "Get it checked soon", "Have the code read at a shop or parts store this week."];
+}
+/* Codes seen, kept with when they first and last showed up (newest 30), so a code that comes back after clearing is noticed. */
+function tcLog() { try { return JSON.parse(LS.getItem("dtcLog") || "[]"); } catch (e) { return []; } }
+function tcSeen(codes, pending) {
+  const log = tcLog(), now = Date.now(); let ch = false;
+  [...codes.map(c => [c, 0]), ...pending.map(c => [c, 1])].forEach(([c, p]) => {
+    let e = log.find(x => x.c === c);
+    if (!e) { e = { c: c, first: now, n: 0 }; log.unshift(e); ch = true; }
+    if (now - (e.last || 0) > 3600e3) { if (e.last && e.cleared && e.cleared > e.last) e.back = now; e.n++; ch = true; }
+    e.last = now; e.p = p && !codes.includes(c) ? 1 : 0;
+  });
+  if (ch) LS.setItem("dtcLog", JSON.stringify(log.slice(0, 30)));
+  else if (Math.random() < .02) LS.setItem("dtcLog", JSON.stringify(log));     // keep "last seen" roughly current
+}
+const TC = { arm: 0, clearAt: Number(LS.getItem("dtcClearSeen")) || 0 };
+function tcCleared(d) {
+  if (!d.cleared || Math.abs(d.cleared) === TC.clearAt) return;
+  TC.clearAt = Math.abs(d.cleared); TC.busy = 0; LS.setItem("dtcClearSeen", String(TC.clearAt));
+  if (d.cleared > 0) {
+    const log = tcLog(); log.forEach(x => x.cleared = TC.clearAt); LS.setItem("dtcLog", JSON.stringify(log));
+    TR.warned = Object.fromEntries(Object.entries(TR.warned).filter(([k]) => !k.startsWith("code:")));
+    vcSay("Trouble codes cleared. If the problem is still there, the light will come back on.");
+  } else vcSay("The truck didn't accept the clear. Turn the key on with the engine off and try again.");
+}
+function tcHtml(d, conn) {
+  if (!conn || d.nCodes === undefined) return "";
+  const codes = d.codes || [], pend = (d.pending || []).filter(c => !codes.includes(c)), km = x => Math.round(x * 0.621371).toLocaleString();
+  const log = tcLog(), row = (c, p) => {
+    const [lv, lab, tip] = dtcUrg(c), e = log.find(x => x.c === c);
+    return '<div class="tc"><b>' + esc(c) + '</b>' + esc(dtcText(c)) + ' <span class="tcU u' + lv + '">' + (p ? "Pending · " : "") + lab + '</span>' +
+      '<small>' + esc(tip) + (DTC[c] ? "" : " Search “" + esc(c) + " + your truck” for details.") +
+      (e && e.back ? " Came back after being cleared." : e && e.first < Date.now() - 86400e3 ? " First seen " + new Date(e.first).toLocaleDateString([], { month: "short", day: "numeric" }) + "." : "") + '</small></div>';
+  };
+  let h = !codes.length && !d.mil && !pend.length ? '<div class="tcOk">✓ No trouble codes · check-engine light off</div>' :
+    '<div class="tcMil">' + (d.mil ? "Check-engine light is ON" : codes.length ? "Stored trouble codes" : "Pending trouble codes") +
+      (d.mil && d.milKm ? '<small>On for ' + km(d.milKm) + ' mi</small>' : "") + '</div>' +
+    codes.map(c => row(c, 0)).join("") + pend.map(c => row(c, 1)).join("") +
+    (d.mil && !codes.length ? '<div class="tc">The light is on but no codes were sent yet. They show on the next check (every minute).</div>' : "") +
+    (pend.length && !codes.length ? '<div class="tc"><small>Pending codes were seen once but haven’t turned the light on yet. If the fault happens again, they will.</small></div>' : "");
+  const parked = !(d.kmh > 0) && !(MAP.speed > 2);
+  if (codes.length || pend.length || d.mil) h += '<div class="tcAct"><button id="tcClear"' + (parked ? "" : " disabled") + '>' +
+    (Date.now() - (TC.busy || 0) < 15000 ? "Clearing…" : !parked ? "Clear codes (when parked)" : Date.now() - TC.arm < 6000 ? "Tap again to clear" : "Clear codes") + '</button>' +
+    '<small>Fixed it? Clearing turns the light off. It also resets the emissions readiness checks, so wait about a week of driving before an inspection.</small></div>';
+  if (typeof d.clrKm === "number") h += '<div class="tcNote">' + km(d.clrKm) + ' mi since the codes were last cleared</div>';
+  const past = log.filter(x => !codes.includes(x.c) && !pend.includes(x.c)).slice(0, 6);
+  if (past.length) h += '<div class="tcNote">Past codes: ' + past.map(x => esc(x.c) + " (" + new Date(x.last).toLocaleDateString([], { month: "short", day: "numeric" }) + ")").join(", ") + '</div>';
+  return h;
+}
+$("truckCodes").addEventListener("click", e => {
+  if (!e.target.closest("#tcClear") || !NATIVE || !NATIVE.obdClear) return;
+  if (Date.now() - TC.arm < 6000) { TC.arm = 0; TC.busy = Date.now(); try { NATIVE.obdClear(); } catch (er) {} e.target.textContent = "Clearing…"; e.target.disabled = true; return; }
+  TC.arm = Date.now(); e.target.textContent = "Tap again to clear";
+  setTimeout(() => { if (TR.open) trRender && trRender(); }, 6100);
+});
 const trF = c => Math.round(c * 9 / 5 + 32);
 function trAlert(key, text) { if (TR.warned[key]) return; TR.warned[key] = Date.now(); vcSay(text); flash(text); }
 window.lyricsObd = json => {
@@ -5630,7 +5709,11 @@ window.lyricsObd = json => {
     lowFuelCheck(d);
     batCrank(d);
     fuelWatch(d);
-    (d.codes || []).forEach(c => trAlert("code:" + c, "Check engine light: code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".")));
+    tcCleared(d);
+    if (d.nCodes !== undefined) tcSeen(d.codes || [], d.pending || []);
+    if (typeof d.odoKm === "number" && d.odoKm > 0) mtOdo(d.odoKm * 0.621371, "obd");
+    (d.codes || []).forEach(c => trAlert("code:" + c, "Check engine light: code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".") +
+      " " + (u => u[0] === 3 ? u[2] : u[1] + ".")(dtcUrg(c))));
     if (d.coolC >= 110) trAlert("hot", "Warning: the engine is running hot, " + trF(d.coolC) + " degrees.");
     else if (d.coolC < 100) delete TR.warned.hot;
     const running = d.rpm > 500;
@@ -5708,11 +5791,8 @@ function trRender() {
       g(TR.mpgNow ? "Fuel economy now" : "Fuel use (idling)", TR.mpgNow ? TR.mpgNow.toFixed(1) : TR.gph.toFixed(2), TR.mpgNow ? "mpg" : "gal/h") +
       g("This drive · " + TR.trip.mi.toFixed(1) + " mi", trTripMpg() ? trTripMpg().toFixed(1) : undefined, "mpg avg")) +
     (d.coolC < 60 ? '<div class="tg"><b style="font-size:1.1rem">❄ Warming up</b><span>Go easy until the coolant reaches about 160 °F</span></div>' : "");
-  const codes = d.codes || [];
-  $("truckCodes").innerHTML = !conn || d.nCodes === undefined ? "" : !codes.length && !d.mil ? '<div class="tcOk">✓ No trouble codes · check-engine light off</div>' :
-    '<div class="tcMil">' + (d.mil ? "Check-engine light is ON" : "Stored trouble codes") + '</div>' +
-    codes.map(c => '<div class="tc"><b>' + esc(c) + '</b>' + esc(dtcText(c)) + (DTC[c] ? "" : "<small>Search \u201c" + esc(c) + " + your truck\u201d for details</small>") + '</div>').join("") +
-    (codes.length ? "" : '<div class="tc">The light is on but no codes were sent yet. They show on the next check (every minute).</div>');
+  const tch = tcHtml(d, conn);
+  if (tch !== TC.last) { TC.last = tch; $("truckCodes").innerHTML = tch; }    // only when it changes, so a tap on Clear isn't lost
 }
 function trPick() {
   const box = $("truckDevs");
@@ -5920,21 +6000,94 @@ $("parkGo").onclick = () => { const pk = parkGet(); if (pk) window.open("https:/
 $("parkHide").onclick = () => { const pk = parkGet(); if (pk) LS.setItem("parkHidden:" + pk.t, "1"); parkShow(); };
 setInterval(() => { if (MAP.open) parkShow(); }, 15000);
 
-/* Maintenance reminders, counted from the miles the app has seen you drive. "Done" after each service;
-   tap the interval to change it. Said once a day at the start of a drive when one is within 300 miles. */
-const MT_DEF = [{ k: "oil", name: "Oil change", every: 5000, opts: [3000, 5000, 7500, 10000] },
-  { k: "rot", name: "Tire rotation", every: 6000, opts: [5000, 6000, 7500, 10000] },
-  { k: "air", name: "Engine air filter", every: 15000, opts: [10000, 15000, 20000, 30000] },
-  { k: "cab", name: "Cabin air filter", every: 15000, opts: [10000, 15000, 20000, 30000] }];
-function mtGet() { let m = null; try { m = JSON.parse(LS.getItem("maint") || "null"); } catch (e) {} m = m || { odo: 0, items: {} }; m.items = m.items || {}; return m; }
-function mtLeft(m, d) { const it = m.items[d.k] || {}; return (it.every || d.every) - ((m.odo || 0) - (it.at || 0)); }
+/* Maintenance reminders, by miles and/or months, whichever comes first. Miles come from the truck's odometer when
+   the OBD adapter can read it (newer trucks), otherwise from the odometer you enter once plus the miles the app
+   tracks. "Done" logs the service; tap the intervals to change them. Said once a day at the start of a drive when
+   one is within 300 miles or two weeks. The registration (tag) renewal is a date you set. */
+const MT_DEF = [{ k: "oil", name: "Oil change", every: 5000, opts: [3000, 5000, 7500, 10000], mo: 6, mopts: [3, 6, 12, 0] },
+  { k: "rot", name: "Tire rotation", every: 6000, opts: [5000, 6000, 7500, 10000], mo: 0, mopts: [0, 6, 12] },
+  { k: "air", name: "Engine air filter", every: 15000, opts: [10000, 15000, 20000, 30000], mo: 0, mopts: [0, 12, 24] },
+  { k: "cab", name: "Cabin air filter", every: 15000, opts: [10000, 15000, 20000, 30000], mo: 12, mopts: [0, 12, 24] },
+  { k: "brk", name: "Brake check", every: 12000, opts: [10000, 12000, 15000, 20000], mo: 12, mopts: [0, 6, 12] },
+  { k: "trn", name: "Transmission fluid", every: 60000, opts: [30000, 45000, 60000, 100000], mo: 0, mopts: [0, 36, 60] },
+  { k: "cool", name: "Coolant flush", every: 100000, opts: [30000, 60000, 100000, 150000], mo: 60, mopts: [0, 36, 60] },
+  { k: "plug", name: "Spark plugs", every: 100000, opts: [30000, 60000, 100000], mo: 0, mopts: [0] },
+  { k: "wipe", name: "Wiper blades", every: 0, opts: [0], mo: 12, mopts: [6, 12] },
+  { k: "bat", name: "Battery test", every: 0, opts: [0], mo: 12, mopts: [6, 12, 24] }];
+const MO = 30.44 * 86400e3;
+function mtGet() {
+  let m = null; try { m = JSON.parse(LS.getItem("maint") || "null"); } catch (e) {}
+  m = m || { odo: 0, items: {} }; m.items = m.items || {}; m.log = m.log || [];
+  if (!m.since) { m.since = Date.now(); LS.setItem("maint", JSON.stringify(m)); }       // months count from here until the first Done
+  return m;
+}
+const mtSave = m => LS.setItem("maint", JSON.stringify(m));
+const mtEvery = (m, d) => { const it = m.items[d.k] || {}; return it.every !== undefined ? it.every : d.every; };
+const mtMo = (m, d) => { const it = m.items[d.k] || {}; return it.mo !== undefined ? it.mo : d.mo; };
+function mtLeft(m, d) { const it = m.items[d.k] || {}, e = mtEvery(m, d); return e ? e - ((m.odo || 0) - (it.at || 0)) : null; }
+function mtDays(m, d) { const it = m.items[d.k] || {}, mo = mtMo(m, d); return mo ? ((it.on || m.since) + mo * MO - Date.now()) / 86400e3 : null; }
+function mtDue(m, d) { const l = mtLeft(m, d), dy = mtDays(m, d); return (l !== null && l <= 300) || (dy !== null && dy <= 14); }
+/* The truck's real mileage. From the adapter: taken as is (those are real miles), except the first time, which
+   calibrates (the miles left on each item stay the same). Typed in: always calibrates. */
+function mtOdo(mi, src) {
+  const m = mtGet();
+  if (src === "obd" && m.src === "obd" && Math.abs(mi - m.odo) < .5) return;
+  if (src === "obd" && m.src === "obd") { m.odo = mi; m.obdAt = Date.now(); mtSave(m); return; }
+  const shift = mi - (m.odo || 0);
+  MT_DEF.forEach(d => { const it = m.items[d.k] = m.items[d.k] || {}; it.at = (typeof it.at === "number" ? it.at : 0) + shift; });   // miles left stay the same
+  m.log.forEach(x => x.odo += shift);
+  m.odo = mi; m.src = src; mtSave(m);
+  if (TRIPS.open) tripsRender();
+}
 function mtCheck() {
   const m = mtGet(), day = new Date().toDateString();
   if (LS.getItem("mtSaid") === day) return;
-  const due = MT_DEF.map(d => ({ d: d, left: mtLeft(m, d) })).filter(x => x.left <= 300).sort((a, b) => a.left - b.left)[0];
-  if (!due) return;
+  const rank = d => { const l = mtLeft(m, d), dy = mtDays(m, d); return Math.min(l === null ? 1e9 : l / 300, dy === null ? 1e9 : dy / 14); };
+  const due = MT_DEF.filter(d => mtDue(m, d)).sort((a, b) => rank(a) - rank(b))[0];
+  const reg = m.reg ? (new Date(m.reg + "T12:00").getTime() - Date.now()) / 86400e3 : null;
+  if (!due && !(reg !== null && reg <= 14)) return;
   LS.setItem("mtSaid", day);
-  setTimeout(() => vcSay(due.d.name + (due.left < 0 ? " is overdue by about " + Math.round(-due.left) + " miles." : " is due in about " + Math.max(0, Math.round(due.left / 10) * 10) + " miles.")), 8000);
+  let t;
+  if (due) {
+    const l = mtLeft(m, due), dy = mtDays(m, due);
+    t = l !== null && l <= 300 ? due.name + (l < 0 ? " is overdue by about " + Math.round(-l) + " miles." : " is due in about " + Math.max(0, Math.round(l / 10) * 10) + " miles.")
+      : due.name + (dy < 0 ? " is overdue." : " is due in " + Math.max(1, Math.round(dy)) + " days.");
+  }
+  if (reg !== null && reg <= 14) t = (t ? t + " " : "") + (reg < 0 ? "Your registration has expired." : "Your registration renews in " + Math.max(1, Math.round(reg)) + " days.");
+  setTimeout(() => vcSay(t), 8000);
+}
+function mtHtml() {
+  const m = mtGet(), ds = t => new Date(t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+  let h = "<h3>Maintenance · " + Math.round(m.odo || 0).toLocaleString() + " mi" + (m.src === "obd" ? " (from the truck)" : m.src === "set" ? "" : " tracked") +
+    ' <button class="mtOdoBtn" id="mtOdoBtn">' + (m.src === "obd" ? "Odometer" : "Set odometer") + "</button></h3>";
+  h += '<div class="mtRow" id="mtOdoRow" hidden><div class="mtTxt"><b>Odometer</b><small>' + (m.src === "obd" ? "Read from the truck; you can still correct it." : "Type the miles on the dash once; the app counts up from there.") +
+    '</small></div><input id="mtOdoIn" type="number" inputmode="numeric" min="0" step="1" value="' + Math.round(m.odo || 0) + '"><button id="mtOdoSave">Save</button></div>';
+  h += MT_DEF.map(d => {
+    const it = m.items[d.k] || {}, every = mtEvery(m, d), mo = mtMo(m, d), left = mtLeft(m, d), days = mtDays(m, d);
+    const fm = left === null ? 1 : left / every, fd = days === null ? 1 : days * 86400e3 / (mo * MO), frac = Math.max(0, Math.min(1, Math.min(fm, fd)));
+    const over = (left !== null && left < 0) || (days !== null && days < 0);
+    const bits = [];
+    if (left !== null) bits.push(left < 0 ? "Overdue by " + Math.round(-left).toLocaleString() + " mi" : Math.round(left).toLocaleString() + " mi left");
+    if (days !== null) bits.push(days < 0 ? "overdue since " + ds(Date.now() + days * 86400e3) : (left !== null ? "or by " : "Due by ") + ds(Date.now() + days * 86400e3));
+    const last = m.log.find(x => x.k === d.k);
+    return '<div class="mtRow' + (over ? " over" : mtDue(m, d) ? " due" : "") + '"><div class="mtTxt"><b>' + d.name + "</b><small>" + bits.join(" · ") +
+      (last ? " · last " + ds(last.t) + (last.odo ? ", " + Math.round(last.odo).toLocaleString() + " mi" : "") : "") +
+      '</small><div class="mtBar"><i style="width:' + Math.round(frac * 100) + '%"></i></div></div>' +
+      (d.opts.length > 1 ? '<button data-mtevery="' + d.k + '">' + (every ? every.toLocaleString() + " mi" : "No miles") + "</button>" : "") +
+      (d.mopts.length > 1 ? '<button data-mtmo="' + d.k + '">' + (mo ? mo + " mo" : "No date") + "</button>" : "") +
+      '<button data-mtdone="' + d.k + '">Done</button></div>';
+  }).join("");
+  const reg = m.reg ? Math.round((new Date(m.reg + "T12:00").getTime() - Date.now()) / 86400e3) : null;
+  h += '<div class="mtRow' + (reg !== null && reg < 0 ? " over" : reg !== null && reg <= 14 ? " due" : "") + '"><div class="mtTxt"><b>Registration renewal</b><small>' +
+    (reg === null ? "Set the date on your tag or renewal notice" : reg < 0 ? "Expired " + -reg + " days ago" : reg === 0 ? "Due today" : "In " + reg + " days") +
+    '</small></div><input id="mtReg" type="date" value="' + esc(m.reg || "") + '"></div>';
+  if (m.log.length) h += '<details class="mtLog"><summary>Service log (' + m.log.length + ")</summary>" + m.log.slice(0, 40).map(x => {
+    const d = MT_DEF.find(y => y.k === x.k); return "<div>" + ds(x.t) + " · " + esc(d ? d.name : x.k) + (x.odo ? " · " + Math.round(x.odo).toLocaleString() + " mi" : "") + "</div>";
+  }).join("") + "</details>";
+  h += '<p class="truckHelp">' + (m.src === "obd" ? "Miles come from the truck’s odometer through the OBD adapter." :
+    "Miles count while the app is running" + (m.src === "set" ? ", added to the odometer you entered. Correct it now and then with Set odometer." : ". Set the odometer once so the numbers match the dash.")) +
+    " Tap Done after each service; the mileage and date go in the log.</p>";
+  return h;
 }
 
 const TRIPS = { open: false };
@@ -5946,25 +6099,31 @@ function tripsRender() {
     esc(new Date(t.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + (t.top ? " · 🎵 " + esc(t.top) : "") + "</small>" +
     tripStatsHtml(t) + (t.pl ? '<button data-pl="' + esc(t.pl) + '">▶ Soundtrack</button>' : "") + "</div>").join("")
     : '<div class="trCard"><small>No drives yet. They’re recorded automatically while the app is open.</small></div>');
-  h += "<h3>Maintenance · " + Math.round(m.odo || 0).toLocaleString() + " mi tracked</h3>" + MT_DEF.map(d => {
-    const it = m.items[d.k] || {}, every = it.every || d.every, left = mtLeft(m, d), frac = Math.max(0, Math.min(1, left / every));
-    return '<div class="mtRow' + (left < 0 ? " over" : left <= 300 ? " due" : "") + '"><div class="mtTxt"><b>' + d.name + "</b><small>" +
-      (left < 0 ? "Overdue by " + Math.round(-left).toLocaleString() + " mi" : Math.round(left).toLocaleString() + " mi left") +
-      '</small><div class="mtBar"><i style="width:' + Math.round(frac * 100) + '%"></i></div></div>' +
-      '<button data-mtevery="' + d.k + '">Every ' + every.toLocaleString() + '</button><button data-mtdone="' + d.k + '">Done</button></div>';
-  }).join("") + '<p class="truckHelp">Miles count only while the app is running. Tap Done after each service.</p>' +
+  h += mtHtml() +
     '<h3>Drive soundtracks</h3><div class="mtRow"><div class="mtTxt"><b>Save each drive’s songs as a playlist</b><small>Drives of 10+ minutes with 4+ songs; the newest 10 are kept</small></div><button id="driveMixBtn">' + (LS.getItem("driveMix") === "0" ? "Off" : "On") + "</button></div>" +
     '<h3>Breaks</h3><div class="mtRow"><div class="mtTxt"><b>Remind me to take a break</b><small>After 2 hours of driving without a 15-minute stop, with the next rest area</small></div><button id="breakBtn">' + (LS.getItem("breakRemind") === "0" ? "Off" : "On") + "</button></div>";
   $("tripsBody").innerHTML = h;
 }
+$("tripsBody").addEventListener("change", e => {
+  if (e.target.id === "mtReg") { const m = mtGet(); m.reg = e.target.value || ""; mtSave(m); LS.removeItem("mtSaid"); tripsRender(); }
+});
 $("tripsBody").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const m = mtGet();
   if (b.dataset.pl) { api("PUT", "/me/player/play", null, { context_uri: "spotify:playlist:" + b.dataset.pl }).then(() => schedulePoll(1200)).catch(() => {}); return; }
-  if (b.dataset.mtdone) { m.items[b.dataset.mtdone] = Object.assign({}, m.items[b.dataset.mtdone], { at: m.odo || 0 }); }
+  if (b.id === "mtOdoBtn") { const r = $("mtOdoRow"); r.hidden = !r.hidden; if (!r.hidden) $("mtOdoIn").focus(); return; }
+  if (b.id === "mtOdoSave") { const v = Number($("mtOdoIn").value); if (v > 0) mtOdo(v, "set"); tripsRender(); return; }
+  if (b.dataset.mtdone) {
+    m.items[b.dataset.mtdone] = Object.assign({}, m.items[b.dataset.mtdone], { at: m.odo || 0, on: Date.now() });
+    m.log.unshift({ k: b.dataset.mtdone, t: Date.now(), odo: m.odo || 0 }); m.log = m.log.slice(0, 100);
+    if (LS.getItem("mtSaid") === new Date().toDateString()) LS.removeItem("mtSaid");
+  }
   else if (b.dataset.mtevery) {
-    const d = MT_DEF.find(x => x.k === b.dataset.mtevery), it = m.items[d.k] || {}, cur = it.every || d.every;
-    m.items[d.k] = Object.assign({}, it, { every: d.opts[(d.opts.indexOf(cur) + 1) % d.opts.length] });
+    const d = MT_DEF.find(x => x.k === b.dataset.mtevery), cur = mtEvery(m, d);
+    m.items[d.k] = Object.assign({}, m.items[d.k], { every: d.opts[(d.opts.indexOf(cur) + 1) % d.opts.length] });
+  } else if (b.dataset.mtmo) {
+    const d = MT_DEF.find(x => x.k === b.dataset.mtmo), cur = mtMo(m, d);
+    m.items[d.k] = Object.assign({}, m.items[d.k], { mo: d.mopts[(d.mopts.indexOf(cur) + 1) % d.mopts.length] });
   } else if (b.id === "breakBtn") { LS.setItem("breakRemind", LS.getItem("breakRemind") === "0" ? "1" : "0"); tripsRender(); return;
   } else if (b.id === "driveMixBtn") { LS.setItem("driveMix", LS.getItem("driveMix") === "0" ? "1" : "0"); tripsRender(); return; }
   else return;
@@ -8300,7 +8459,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Weather on every route";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Codes and maintenance";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
