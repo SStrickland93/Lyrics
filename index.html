@@ -220,6 +220,13 @@
   .tire span { flex: 1; color: #8fa3b3; font-size: .9rem; }
   .tire b { font-size: 1.6rem; } .tire b small { font-size: .8rem; font-weight: 600; margin-left: 3px; color: #8fa3b3; }
   .tire > small { color: #8fa3b3; font-size: .85rem; }
+  .tire.spin { background: #4a3a12; } .tire.spin b { color: #ffd166; } .tire.brk { box-shadow: inset 0 0 0 2px #ffa31a; }
+  .tracMsg { padding: 8px 14px; border-radius: 12px; background: #4a3a12; color: #ffd166; font-weight: 800; margin-bottom: 8px; }
+  #trailCard { position: absolute; bottom: 90px; left: 12px; z-index: 520; width: 330px; max-width: calc(100% - 24px); background: rgba(14,21,28,.94);
+               border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
+  #trailCard[hidden] { display: none; }
+  #trailTxt { flex: 1; min-width: 0; } #trailTxt b { display: block; color: #ffb84d; font-size: 1.1rem; } #trailTxt small { color: #c9d2d9; font-size: .88rem; }
+  #trailCard button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; }
   .tire.low { background: #4a1f1a; } .tire.low b { color: #ff8a7a; } .tire.none b { color: #5d6b78; }
   .tg b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .tg b small { font-size: 1rem; font-weight: 600; color: #aab6c0; margin-left: 4px; }
@@ -1423,6 +1430,7 @@
   <section id="lyrics" aria-label="Lyrics"></section>
   <section id="mapView" aria-label="Map" hidden>
     <div id="mapCanvas"></div>
+    <div id="trailCard" hidden><div id="trailTxt"></div><button id="trailStop">Stop</button></div>
     <div id="mapTop">
       <div id="destWrap">
         <input id="destInput" type="search" enterkeyhint="search" placeholder="Where to?" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Destination">
@@ -3207,7 +3215,7 @@ function hwRow() {
 }
 function showRecent() {
   destList = destRecent();
-  destShow(hwRow() + (HW.setting ? "" : '<div class="aheadRow"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="coffee">Coffee</button><button data-ahead="rest">Rest area</button><button id="whereBtn" data-where="1">Where am I?</button></div>') + destList.map(destRow).join(""));
+  destShow(hwRow() + (HW.setting ? "" : '<div class="aheadRow"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="coffee">Coffee</button><button data-ahead="rest">Rest area</button><button id="whereBtn" data-where="1">Where am I?</button><button data-trail="1">Trail back</button></div>') + destList.map(destRow).join(""));
 }
 function hwStartSet(k) {
   HW.setting = k;
@@ -5772,6 +5780,7 @@ window.lyricsObd = json => {
     fuelWatch(d);
     tcCleared(d);
     tireWatch(d);
+    transWatch(d);
     if (d.nCodes !== undefined) tcSeen(d.codes || [], d.pending || []);
     if (typeof d.odoKm === "number" && d.odoKm > 0) mtOdo(d.odoKm * 0.621371, "obd");
     (d.codes || []).forEach(c => trAlert("code:" + c, (DTC_TPMS(c) ? "Tire pressure system" : "Check engine light") + ": code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".") +
@@ -5848,12 +5857,14 @@ function trRender() {
     g("Coolant", d.coolC === undefined ? undefined : trF(d.coolC), "°F", d.coolC >= 110) + g("Fuel level", d.fuel, "%", d.fuel !== undefined && d.fuel < 12) +
     g("Battery", d.volts === undefined ? undefined : d.volts.toFixed(1), "V", d.volts !== undefined && (d.rpm > 500 ? d.volts < 12.8 : d.volts < 11.9)) +
     (tankGal() && typeof d.fuel === "number" ? g("Range", rangeMi(d) === null ? undefined : "~" + rangeMi(d), "mi", rangeMi(d) !== null && rangeMi(d) < 50) : "") +
+    (typeof d.atfF === "number" ? g("Transmission", Math.round(d.atfF), "°F", d.atfF >= 230) : "") +
+    (typeof d.tcF === "number" ? g("Torque converter", Math.round(d.tcF), "°F", d.tcF >= 240) : "") +
     g("Engine load", d.load, "%") + g("Intake air", d.intakeC === undefined ? undefined : trF(d.intakeC), "°F") +
     (TR.gph === null || TR.gph === undefined ? "" :
       g(TR.mpgNow ? "Fuel economy now" : "Fuel use (idling)", TR.mpgNow ? TR.mpgNow.toFixed(1) : TR.gph.toFixed(2), TR.mpgNow ? "mpg" : "gal/h") +
       g("This drive · " + TR.trip.mi.toFixed(1) + " mi", trTripMpg() ? trTripMpg().toFixed(1) : undefined, "mpg avg")) +
     (d.coolC < 60 ? '<div class="tg"><b style="font-size:1.1rem">❄ Warming up</b><span>Go easy until the coolant reaches about 160 °F</span></div>' : "");
-  const tih = conn ? tireHtml(d) : "";
+  const tih = conn ? tireHtml(d) + tracHtml(d) : "";
   if (tih !== TIRE.html) { TIRE.html = tih; $("truckTires").innerHTML = tih; }
   const tch = tcHtml(d, conn);
   if (tch !== TC.last) { TC.last = tch; $("truckCodes").innerHTML = tch; }    // only when it changes, so a tap on Clear isn't lost
@@ -5931,6 +5942,7 @@ function tripFix(p) {
       if (sp > 1) cur.moveS += dt;
     }
     cur.maxMs = Math.max(cur.maxMs || 0, sp);
+    if (sp > 1) trailRecord(cur, pt);
     cur.last = pt; cur.lastAt = now;
     if (sp < .7) {
       TRIP.stillSince = TRIP.stillSince || now;
@@ -5965,7 +5977,9 @@ async function tripEnd(late) {
   if (!cur) return;
   TRIP.cur = null; LS.removeItem("tripCur"); TRIP.stillSince = 0; TRIP.moveN = 0;
   const mi = tripMi(cur.m), mins = (cur.lastAt - cur.start) / 60000;
+  TR.slipN = 0;
   if (mi < .3 || mins < 2) return;                                     // just moving the truck: not a drive
+  if (cur.trail && cur.trail.length > 3) LS.setItem("trailLast", JSON.stringify({ start: cur.start, end: cur.lastAt, from: cur.fromName || "", pts: cur.trail.concat([cur.last.map(v => +v.toFixed(5))]) }));
   // Top song: played most often, then listened to longest.
   const plays = {};
   cur.songs.forEach((s, i) => {
@@ -5980,6 +5994,7 @@ async function tripEnd(late) {
     songs: cur.songs.length, top: top ? top.s.name + " · " + top.s.by : "",
     mpg: TR.trip && TR.trip.at > cur.start && typeof trTripMpg === "function" && trTripMpg() ? +trTripMpg().toFixed(1) : null,
   };
+  Object.assign(t, tripCost(cur, mi));
   t.to = await placeName(cur.last);
   if (!t.from) t.from = await placeName(cur.from);
   const list = tripList(); list.unshift(t); LS.setItem("trips", JSON.stringify(list.slice(0, 100)));
@@ -6016,7 +6031,7 @@ async function tripSoundtrack(t, songs) {
 function tripStatsHtml(t) {
   const cell = (v, l) => "<div><em>" + v + "</em><span>" + l + "</span></div>";
   return '<div class="trStats">' + cell(t.mi, "miles") + cell(t.min < 60 ? t.min + "m" : Math.floor(t.min / 60) + "h " + (t.min % 60) + "m", "time") +
-    cell(t.avg || "—", "avg mph") + cell(t.max || "—", "top mph") + cell(t.mpg || "—", "mpg") + cell(t.songs, "songs") + "</div>";
+    cell(t.avg || "—", "avg mph") + cell(t.max || "—", "top mph") + cell(t.mpg || "—", "mpg") + (t.cost ? cell("$" + t.cost.toFixed(2), "fuel") : "") + cell(t.songs, "songs") + "</div>";
 }
 function recapShow(t, late) {
   const box = $("recap");
@@ -6230,11 +6245,122 @@ function rcHtml() {
 setTimeout(() => rcCheck(false), 25000);
 setInterval(() => rcCheck(false), 6 * 3600e3);
 
+/* ---------- Transmission temperature and traction (Toyota) ----------
+   atfF / tcF: transmission fluid in the pan and after the torque converter, °F. A Tacoma's fluid normally runs
+   about 150–200 °F; long climbs and towing push it up. Spoken at 240 °F (pan) or 250 °F (converter).
+   whl: wheel speeds km/h [FL, FR, RL, RR] while moving; trc: traction control activity. A wheel turning 25%+ and
+   4+ km/h faster than the slowest one is spinning; each new spin is counted for the drive (shown, not spoken). */
+function transWatch(d) {
+  if (typeof d.atfF === "number") {
+    if (d.atfF >= 240) trAlert("atfHot", "The transmission is getting hot, " + Math.round(d.atfF) + " degrees. Ease off, or pull over and let it idle in park to cool.");
+    else if (d.atfF < 220) delete TR.warned.atfHot;
+  }
+  if (typeof d.tcF === "number") {
+    if (d.tcF >= 250) trAlert("tcHot", "The torque converter is hot, " + Math.round(d.tcF) + " degrees. A lower gear or a slower pace on this climb will cool it.");
+    else if (d.tcF < 225) delete TR.warned.tcHot;
+  }
+  const w = d.whl, now = Date.now();
+  TR.spin = [false, false, false, false];
+  if (Array.isArray(w) && w.length === 4) {
+    const lo = Math.min(...w);
+    TR.spin = w.map(x => x - lo >= 4 && x >= lo * 1.25);
+  }
+  const t = d.trc || {}, active = TR.spin.some(Boolean) || !!t.on || !!(t.w && t.w.some(Boolean));
+  if (active && !TR.slipOn) { TR.slipN = (TR.slipN || 0) + 1; TR.slipAt = now; }
+  TR.slipOn = active;
+}
+function tracHtml(d) {
+  const w = d.whl, t = d.trc || {};
+  if (!Array.isArray(w) && !d.trc) return "";
+  const names = ["Front left", "Front right", "Rear left", "Rear right"], vsc = t.w || [];
+  const cell = i => '<div class="tire' + (TR.spin && TR.spin[i] ? " spin" : "") + (vsc[i] ? " brk" : "") + '"><span>' + names[i] + '</span><b>' +
+    (Array.isArray(w) ? Math.round(w[i] * 0.621371) + "<small>mph</small>" : "—") + "</b>" + (TR.spin && TR.spin[i] ? "<small>Spinning</small>" : vsc[i] ? "<small>Braking</small>" : "") + "</div>";
+  const msg = t.on || t.brk || t.eng ? "Traction control is working" + (t.eng ? " (cutting power)" : "") : TR.spin && TR.spin.some(Boolean) ? "Wheel slip" : "";
+  return '<h3 class="tireHead">Traction</h3>' + (msg ? '<div class="tracMsg">' + msg + "</div>" : "") + '<div class="tires">' + [0, 1, 2, 3].map(cell).join("") + "</div>" +
+    (TR.slipN ? '<p class="truckHelp" style="margin-top:6px">Slipped ' + TR.slipN + " time" + (TR.slipN > 1 ? "s" : "") + " this drive</p>" : "");
+}
+
+/* ---------- Trail back ----------
+   Every drive records its path (a point every 30 m, up to 3,000, thinned on long drives). "Trail back" draws the
+   current drive's path (or the last one's) on the map and guides you back to where it started, with no internet:
+   how far back along the trail, and a spoken heads-up if you wander more than 150 m off it, when you're back on
+   it, and when you reach the start. Updated every 3 s. */
+const TRL = { on: false, pts: null, cum: null, line: null, mk: null, tick: 0, off: false, done: false };
+function trailRecord(cur, pt) {
+  if (!cur.trail) cur.trail = [cur.from.map(v => +v.toFixed(5))];
+  const last = cur.trail[cur.trail.length - 1];
+  if (dist(last, pt) < 30) return;
+  cur.trail.push([+pt[0].toFixed(5), +pt[1].toFixed(5)]);
+  if (cur.trail.length > 3000) cur.trail = cur.trail.filter((p, i) => i % 2 === 0 || i === cur.trail.length - 1);
+}
+function trailPts() {
+  if (TRIP.cur && TRIP.cur.trail && TRIP.cur.trail.length > 3) return { pts: TRIP.cur.trail, from: TRIP.cur.fromName || "where you started" };
+  try { const t = JSON.parse(LS.getItem("trailLast") || "null"); if (t && t.pts && t.pts.length > 3) return { pts: t.pts, from: t.from || "where you started", at: t.end }; } catch (e) {}
+  return null;
+}
+function trailStart() {
+  const t = trailPts();
+  if (!t) { tempStatus("No trail yet: one is recorded on every drive.", 6000); return; }
+  if (!MAP.map) return;
+  trailStop(true);
+  TRL.on = true; TRL.pts = t.pts; TRL.from = t.from; TRL.off = false; TRL.done = false;
+  TRL.cum = [0]; for (let i = 1; i < t.pts.length; i++) TRL.cum.push(TRL.cum[i - 1] + dist(t.pts[i - 1], t.pts[i]));
+  TRL.line = L.polyline(t.pts, { color: "#ffa31a", weight: 5, opacity: .9, dashArray: "8 8" }).addTo(MAP.map);
+  TRL.mk = L.circleMarker(t.pts[0], { radius: 9, color: "#fff", weight: 3, fillColor: "#ffa31a", fillOpacity: 1 }).addTo(MAP.map).bindTooltip("Start");
+  MAP.map.fitBounds(TRL.line.getBounds(), { padding: [60, 60] });
+  $("trailCard").hidden = false;
+  trailTick();
+  TRL.tick = setInterval(trailTick, 3000);
+}
+function trailStop(quiet) {
+  clearInterval(TRL.tick); TRL.on = false;
+  if (TRL.line) TRL.line.remove(); if (TRL.mk) TRL.mk.remove(); TRL.line = TRL.mk = null;
+  $("trailCard").hidden = true;
+}
+function trailDir(from, to) {
+  const b = bearing(from, to), h = headingNow();
+  if (h === null) return "to the " + ({ N: "north", NE: "northeast", E: "east", SE: "southeast", S: "south", SW: "southwest", W: "west", NW: "northwest" })[CMP_DIRS[Math.round(b / 45) % 8]];
+  const rel = (b - h + 540) % 360 - 180;
+  return Math.abs(rel) < 30 ? "ahead" : Math.abs(rel) > 150 ? "behind you" : rel > 0 ? "to your right" : "to your left";
+}
+function trailTick() {
+  if (!TRL.on) return;
+  const me = MAP.me || (TRIP.last && Date.now() - TRIP.lastAt < 60000 ? TRIP.last : null);
+  if (!me) { $("trailTxt").textContent = "Waiting for your location…"; return; }
+  let bi = 0, bd = Infinity;
+  for (let i = 0; i < TRL.pts.length; i++) { const d = dist(me, TRL.pts[i]); if (d < bd) { bd = d; bi = i; } }
+  const toStart = dist(me, TRL.pts[0]), back = TRL.cum[bi] + bd, yd = m => m < 400 ? Math.round(m * 1.0936 / 10) * 10 + " yd" : (m / 1609.34).toFixed(1) + " mi";
+  if (toStart < 60) {
+    $("trailTxt").innerHTML = "<b>You're back at the start</b><small>" + esc(TRL.from) + "</small>";
+    if (!TRL.done) { TRL.done = true; vcSay("You're back where your trail started."); }
+    return;
+  }
+  const off = bd > 150, on = bd < 60;
+  if (off && !TRL.off) { TRL.off = true; vcSay("You're off your trail. It's about " + yd(bd).replace("yd", "yards").replace("mi", "miles") + " " + trailDir(me, TRL.pts[bi]) + "."); }
+  else if (on && TRL.off) { TRL.off = false; vcSay("Back on your trail."); }
+  $("trailTxt").innerHTML = "<b>" + yd(back) + " back to the start</b><small>" + (bd > 60 ? "Trail is " + yd(bd) + " " + trailDir(me, TRL.pts[bi]) : "On your trail") +
+    " · start is " + yd(toStart) + " " + trailDir(me, TRL.pts[0]) + "</small>";
+}
+
+/* ---------- What each drive cost ----------
+   Gallons from the adapter for that drive if it was connected, otherwise miles ÷ your average mpg; price from the
+   newest fill-up you entered a price for. */
+function tripCost(cur, mi) {
+  const price = (fillLog().slice().reverse().find(x => x.price) || {}).price;
+  let gal = TR.trip && TR.trip.at > cur.start && TR.trip.gal > 0.02 ? TR.trip.gal : null;
+  if (!gal) { const a = typeof mpgAvg === "function" ? mpgAvg() : null; if (a) gal = mi / a; }
+  return gal && price ? { gal: +gal.toFixed(2), cost: +(gal * price).toFixed(2) } : {};
+}
+
+$("trailStop").onclick = () => trailStop();
 const TRIPS = { open: false };
 function tripsRender() {
   const list = tripList(), m = mtGet();
   let h = "";
   if (TRIP.cur) h += '<div class="trCard"><b>Driving now</b><small>' + tripMi(TRIP.cur.m).toFixed(1) + " mi · " + Math.round((Date.now() - TRIP.cur.start) / 60000) + " min · " + TRIP.cur.songs.length + " songs so far</small></div>";
+  const mon = new Date().toISOString().slice(0, 7), mt = list.filter(t => new Date(t.start).toISOString().slice(0, 7) === mon);
+  if (mt.length) { const mi = mt.reduce((a, t) => a + (t.mi || 0), 0), c = mt.reduce((a, t) => a + (t.cost || 0), 0);
+    h += '<div class="trCard"><b>This month</b><small>' + mt.length + " drive" + (mt.length > 1 ? "s" : "") + " · " + Math.round(mi).toLocaleString() + " mi" + (c ? " · about $" + c.toFixed(2) + " in fuel" : "") + "</small></div>"; }
   h += "<h3>Recent drives</h3>" + (list.length ? list.slice(0, 30).map((t, i) => '<div class="trCard"><b>' + esc(tripRoute(t)) + "</b><small>" +
     esc(new Date(t.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + (t.top ? " · 🎵 " + esc(t.top) : "") + "</small>" +
     tripStatsHtml(t) + (t.pl ? '<button data-pl="' + esc(t.pl) + '">▶ Soundtrack</button>' : "") + "</div>").join("")
@@ -6425,6 +6551,7 @@ $("aheadBtns").addEventListener("click", e => {
 });
 $("destResults").addEventListener("click", e => {
   if (e.target.closest("button[data-where]")) { e.stopPropagation(); destShow(""); whereAmI(); return; }
+  if (e.target.closest("button[data-trail]")) { e.stopPropagation(); destShow(""); trailStart(); return; }
   const b = e.target.closest("button[data-ahead]");
   if (b) { e.stopPropagation(); aheadShow(b.dataset.ahead); }
 }, true);
@@ -8612,7 +8739,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Tacoma schedule and recalls";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Transmission, traction, trail, cost";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

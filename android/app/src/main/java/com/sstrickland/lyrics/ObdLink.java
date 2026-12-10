@@ -219,6 +219,7 @@ final class ObdLink {
                 v.put("pending", codes(cmd("07", 5000), can, "47"));    // seen once, not (yet) bad enough for the light
             }
             if (can && cycle % 30 == 15) tires(v, cycle % 60 == 15);
+            else if (can) toyota(v, cycle);
             v.put("state", "connected");
             v.put("at", System.currentTimeMillis());
             send(v);
@@ -266,6 +267,56 @@ final class ObdLink {
             v.put("tireAt", System.currentTimeMillis());
         } finally {
             cmd("ATFCSM0", 1000); cmd("ATCEA", 1000); cmd("ATCRA", 1000); cmd("ATST32", 1000); cmd("ATSH7DF", 1000);
+        }
+    }
+
+    /* Toyota extras, from the OBDb Toyota-Tacoma signal set (CC BY-SA 4.0), checked against its recorded 2019 answers:
+       transmission fluid temperature in the pan and after the torque converter (CAN 701, 22 1627 / 22 1628, every
+       5 s) and, while moving, the four wheel speeds and traction control activity from the ABS/VSC computer
+       (CAN 7B0, 21 03 / 21 5A, every 2 s). Each request that the truck never answers is dropped after 3 misses. */
+    private final int[] tyFails = new int[4];
+
+    private int[] tyAsk(int n, String req, int[] head) throws Exception {
+        if (tyFails[n] >= 3) return null;
+        int[] r = isoTp(cmd(req, 1200), head);
+        if (r == null) tyFails[n]++; else tyFails[n] = 0;
+        return r;
+    }
+
+    private void toyota(JSONObject v, int cycle) throws Exception {
+        boolean trans = cycle % 5 == 2 && (tyFails[0] < 3 || tyFails[1] < 3);
+        boolean moving = v.optInt("kmh", 0) > 3;
+        boolean wheels = moving && cycle % 2 == 1 && (tyFails[2] < 3 || tyFails[3] < 3);
+        if (!moving) { v.remove("whl"); v.remove("trc"); }
+        if (!trans && !wheels) return;
+        try {
+            if (trans) {
+                cmd("ATSH701", 1000); cmd("ATCRA709", 1000);
+                int[] a = tyAsk(0, "221627", new int[] { 0x62, 0x16, 0x27 });
+                if (a != null && a.length >= 2) v.put("atfF", Math.round(((a[0] << 8 | a[1]) * 0.00703125 - 40) * 10) / 10.0); else v.remove("atfF");
+                int[] b = tyAsk(1, "221628", new int[] { 0x62, 0x16, 0x28 });
+                if (b != null && b.length >= 2) v.put("tcF", Math.round(((b[0] << 8 | b[1]) * 0.00703125 - 40) * 10) / 10.0); else v.remove("tcF");
+            }
+            if (wheels) {
+                cmd("ATSH7B0", 1000); cmd("ATCRA7B8", 1000);
+                int[] w = tyAsk(2, "2103", new int[] { 0x61, 0x03 });
+                if (w != null && w.length >= 4) {                            // FR, FL, RR, RL in 1.28 km/h steps
+                    JSONArray k = new JSONArray();
+                    k.put(w[1] * 1.28); k.put(w[0] * 1.28); k.put(w[3] * 1.28); k.put(w[2] * 1.28);   // sent as FL, FR, RL, RR
+                    v.put("whl", k);
+                } else v.remove("whl");
+                int[] t = tyAsk(3, "215A", new int[] { 0x61, 0x5A });
+                if (t != null && t.length >= 2) {
+                    JSONObject o = new JSONObject();
+                    o.put("on", (t[0] & 0x80) != 0); o.put("eng", (t[0] & 0x40) != 0); o.put("brk", (t[0] & 0x20) != 0);
+                    JSONArray k = new JSONArray();                              // which wheels VSC is braking: FL, FR, RL, RR
+                    k.put((t[1] & 0x40) != 0); k.put((t[1] & 0x80) != 0); k.put((t[1] & 0x10) != 0); k.put((t[1] & 0x20) != 0);
+                    o.put("w", k);
+                    v.put("trc", o);
+                } else v.remove("trc");
+            }
+        } finally {
+            cmd("ATCRA", 1000); cmd("ATSH7DF", 1000);
         }
     }
 
