@@ -802,6 +802,8 @@
   body[data-daylight="night"][data-mapstyle="medieval"] #mapCanvas .leaflet-tile-pane { filter: brightness(.58) sepia(.25) contrast(1.08); }
   body[data-daylight="dusk"][data-mapstyle="medieval"] #mapCanvas .leaflet-tile-pane { filter: brightness(.8) sepia(.12); }
   body[data-daylight="night"][data-mapstyle="dark"] #mapCanvas .leaflet-tile-pane { filter: brightness(.72) contrast(1.1); }
+  body[data-daylight="night"][data-mapstyle="satellite"] #mapView .satTiles { filter: brightness(.6) saturate(.8); }
+  body[data-daylight="dusk"][data-mapstyle="satellite"] #mapView .satTiles { filter: brightness(.8); }
   body[data-daylight="night"] .meDot::before { opacity: 1; }
   #mapCanvas::after { transition: filter 3s; }   /* the paper texture darkens with the map */
   body[data-daylight="dusk"] #mapCanvas::after { filter: brightness(.85); }
@@ -2848,17 +2850,22 @@ function initMap() {
   const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, className: "darkTiles", crossOrigin: "anonymous",   // CORS so the tile cache (sw.js) can store them
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  }).addTo(MAP.map);
+  });
+  MAP.base = osm;
+  if (mapStyle !== "satellite") osm.addTo(MAP.map);
   let tileErrors = 0, tileOk = false;
   osm.on("tileload", () => { tileOk = true; });
   osm.on("tileerror", () => {
     if (tileOk || ++tileErrors < 4) return;
-    MAP.map.removeLayer(osm);
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
+    const on = MAP.map.hasLayer(osm);
+    if (on) MAP.map.removeLayer(osm);
+    MAP.base = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 16, crossOrigin: "anonymous", attribution: "Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors"
-    }).addTo(MAP.map);
+    });
+    if (on) MAP.base.addTo(MAP.map);
   });
   MAP.map.on("dragstart", () => { MAP.follow = false; $("recenterBtn").hidden = false; });
+  satSync();
   applyTrafficLayers();
   MAP.stops = loadStops();
   if (MAP.stops.length) tripChanged(true);
@@ -3782,20 +3789,44 @@ function showTurn() {
 }
 
 /* ---------- Map style (Settings): Standard, Medieval, Dark fantasy ---------- */
-const MAP_STYLES = [["standard", "Standard"], ["medieval", "Medieval"], ["dark", "Dark fantasy"]];
+const MAP_STYLES = [["standard", "Standard"], ["satellite", "Satellite"], ["medieval", "Medieval"], ["dark", "Dark fantasy"]];
+const fantasyStyle = () => mapStyle === "medieval" || mapStyle === "dark";
+/* Satellite: Esri's World Imagery photos, with Esri's road and place-name layers on top (no key; the tiles
+   are cached for dead zones like the others). Photos are heavier than map tiles, about 20–40 KB each. */
+function satSync() {
+  if (!MAP.map) return;
+  const on = mapStyle === "satellite", A = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+  if (on && !MAP.sat) {
+    const o = { maxZoom: 19, maxNativeZoom: 18, crossOrigin: "anonymous" };
+    MAP.sat = [
+      L.tileLayer(A + "World_Imagery/MapServer/tile/{z}/{y}/{x}", Object.assign({ className: "satTiles", attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }, o)),
+      L.tileLayer(A + "Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", Object.assign({ className: "satRef" }, o)),
+      L.tileLayer(A + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", Object.assign({ className: "satRef" }, o))
+    ];
+  }
+  if (on) {
+    if (MAP.base && MAP.map.hasLayer(MAP.base)) MAP.map.removeLayer(MAP.base);
+    MAP.sat.forEach(l => { if (!MAP.map.hasLayer(l)) l.addTo(MAP.map); });
+    MAP.sat[0].bringToBack();
+  } else {
+    if (MAP.sat) MAP.sat.forEach(l => { if (MAP.map.hasLayer(l)) MAP.map.removeLayer(l); });
+    if (MAP.base && !MAP.map.hasLayer(MAP.base)) { MAP.base.addTo(MAP.map); MAP.base.bringToBack(); }
+  }
+}
 let mapStyle = MAP_STYLES.some(m => m[0] === LS.getItem("mapStyle")) ? LS.getItem("mapStyle") : "standard";
 let fantasyFonts = false;
 function applyMapStyle() {
   document.body.dataset.mapstyle = mapStyle;
   $("mapStyleBtn").textContent = $("styleLbl").textContent = MAP_STYLES.find(m => m[0] === mapStyle)[1];
-  if (mapStyle !== "standard" && !fantasyFonts) {   // engraved and old-style lettering, loaded only when needed
+  satSync();
+  if (fantasyStyle() && !fantasyFonts) {   // engraved and old-style lettering, loaded only when needed
     fantasyFonts = true;
     const l = document.createElement("link");
     l.rel = "stylesheet";
     l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=IM+Fell+English:ital@0;1&display=swap";
     document.head.appendChild(l);
   }
-  $("destInput").placeholder = MAP.stops && MAP.stops.length ? (mapStyle === "standard" ? "Add a stop" : "Add a waypoint")
+  $("destInput").placeholder = MAP.stops && MAP.stops.length ? (!fantasyStyle() ? "Add a stop" : "Add a waypoint")
     : (mapStyle === "medieval" ? "Whither shall we ride?" : mapStyle === "dark" ? "Where does the road lead?" : "Where to?");
 }
 function nextMapStyle() {
@@ -3854,7 +3885,7 @@ setInterval(applyDayNight, 60000);
 const WX = { at: 0, from: null, destKey: "", data: null, radar: null, radarOn: LS.getItem("wxRadar") === "1", radarAt: 0, busy: false };
 const wxF = /^en-US|^en-LR|^my/i.test(navigator.language || "en-US");
 function wxDesc(code, night) {
-  const fan = mapStyle !== "standard";
+  const fan = fantasyStyle();
   const T = (std, fantasy) => fan ? fantasy : std;
   if (code === 0) return [night ? "🌙" : "☀️", T("Clear", night ? "Starlit sky" : "Fair skies")];
   if (code === 1) return [night ? "🌙" : "🌤️", T("Mostly clear", "Fair skies")];
@@ -7751,7 +7782,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · No Google";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Satellite";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
