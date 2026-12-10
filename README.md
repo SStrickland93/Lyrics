@@ -122,7 +122,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 |---|---|
 | `index.html` | The whole web app: HTML, CSS and JavaScript in one file, no build step. |
 | `sw.js` | Service worker that caches OpenStreetMap and Esri map tiles and ESPN team logos only; everything else goes straight to the network. |
-| `android/` | The Android wrapper (Java, minSdk 21). `MainActivity` hosts the WebView and the `LyricsNative` JavaScript bridge. `LyricsOverlay` is the strip over other apps, `Voice` is text-to-speech, `Updater` installs new builds, `LrclibPublisher` shares lyrics, and `WebFetch` fetches ESPN data when the browser can't. |
+| `android/` | The Android wrapper (Java, minSdk 21). `MainActivity` hosts the WebView and the `LyricsNative` JavaScript bridge. `LyricsOverlay` is the strip over other apps, `Voice` is text-to-speech, `Updater` installs new builds, `LrclibPublisher` shares lyrics, `WebFetch` fetches ESPN data when the browser can't, and `YouTubeLauncher` opens YouTube in a Chrome Custom Tab (side panel) through `androidx.browser`, the app's one library. |
 | `.github/workflows/build-apk.yml` | Builds the APK on every push that changes `android/**`. The version code is the run number + 100, and the build is published to the `apk-latest` release. |
 | `Lyrics-Android-Build/` | The original upload kit (an early copy of the page and the Android project with setup steps), kept for reference. The live files are the ones above. |
 
