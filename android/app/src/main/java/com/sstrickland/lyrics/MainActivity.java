@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.DisplayCutout;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -68,7 +69,8 @@ public class MainActivity extends Activity implements Updater.Callback {
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private static final int REQ_LOCATION = 7;
-    private static final int REQ_SAVE = 8, REQ_OPEN = 9;
+    private static final int REQ_SAVE = 8, REQ_OPEN = 9, REQ_MIC = 10;
+    private VoiceInput voiceIn;
     private String pendingBackup;
     private static final long TICK_MS = 2000;
     private String sharedText = null;   // a Jam link shared from Spotify, waiting to go to the page
@@ -218,6 +220,11 @@ public class MainActivity extends Activity implements Updater.Callback {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_MIC) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startListening();
+            else runJs("window.lyricsVoice&&lyricsVoice('error','perm')");
+            return;
+        }
         if (requestCode == REQ_LOCATION && geoCallback != null) {
             geoCallback.invoke(geoOrigin, hasLocationPermission(), false);
             geoCallback = null;
@@ -329,6 +336,19 @@ public class MainActivity extends Activity implements Updater.Callback {
         }
 
         /** For "Save data: Auto": whether Android counts the current connection as metered (a phone hotspot usually is). */
+        /** Voice commands: whether this radio has a speech recognizer at all. */
+        @JavascriptInterface
+        public boolean canListen() { return VoiceInput.available(MainActivity.this); }
+
+        /** Listen once; asks for the microphone the first time. Results go to window.lyricsVoice. */
+        @JavascriptInterface
+        public void listen() { handler.post(new Runnable() { @Override public void run() { startListening(); } }); }
+
+        @JavascriptInterface
+        public void stopListening() {
+            handler.post(new Runnable() { @Override public void run() { if (voiceIn != null) voiceIn.stop(); } });
+        }
+
         @JavascriptInterface
         public boolean metered() {
             try {
@@ -376,6 +396,29 @@ public class MainActivity extends Activity implements Updater.Callback {
                 if (on && !LyricsOverlay.permitted(MainActivity.this)) askOverlayPermission();
             } });
         }
+    }
+
+    private void startListening() {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, REQ_MIC);
+            return;
+        }
+        if (voice != null) voice.stop();                                   // don't listen to ourselves
+        if (voiceIn == null) voiceIn = new VoiceInput(this, new VoiceInput.Out() {
+            @Override public void js(String script) { runJs(script); }
+        });
+        voiceIn.start();
+    }
+
+    /** The steering-wheel / radio voice button, when the radio passes it to the app on screen. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        if (k == KeyEvent.KEYCODE_VOICE_ASSIST || k == KeyEvent.KEYCODE_SEARCH) {
+            if (e.getAction() == KeyEvent.ACTION_UP && VoiceInput.available(this)) startListening();
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     private void backupResult(String kind, String status, String body) {
@@ -643,6 +686,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         handler.removeCallbacksAndMessages(null);
         if (overlay != null) overlay.hide();
         if (voice != null) { voice.shutdown(); voice = null; }
+        if (voiceIn != null) { voiceIn.destroy(); voiceIn = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
