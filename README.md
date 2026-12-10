@@ -100,6 +100,10 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - Reroutes after two off-route GPS fixes.
   - Offers a faster route when one saves enough time, with a 15-second Undo.
 - **Voice directions:** spoken turns in several voices (Android app only).
+- **Avoid highways / tolls:** the Avoid button on the trip card cycles None → Highways → Tolls → Both (or say "avoid tolls" / "allow highways"). TomTom routes honour it fully; the free OSRM server may not avoid everything, and the trip card says so when it can't. The choice is passed on to Google Maps too.
+- **Gas, food, coffee and rest areas ahead:** the Gas / Food / Rest buttons on the trip card (or Gas, Food, Coffee, Rest area under "Where to?", or say "find gas") list places from OpenStreetMap (Overpass) within about half a mile of the road still ahead, nearest along the route first; without a route, nearby ones in front of you. Tap one, or say "add it", to make it a stop.
+- **Break reminder (Android app):** after 2 hours of driving without a 15-minute stop, a spoken reminder with the next rest area on your way, then every hour. Turn it off in the Trips panel.
+- **Low fuel (with the truck connected):** when the fuel level reads under 15 % it says so and finds the nearest gas ahead.
 - **Performance mode:** lighter map effects at highway speed (Auto, Always or Off).
 - **Weather:**
   - Open-Meteo forecast for where you'll arrive;
