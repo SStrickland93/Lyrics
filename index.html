@@ -182,6 +182,19 @@
   #truckDevs button { display: block; width: 100%; text-align: left; margin-bottom: 8px; min-height: 52px; padding: 8px 14px; border-radius: 12px; }
   #truckDevs button small { display: block; color: #7f8e9b; font-size: .8rem; }
   #truckGauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #truckExtra h3 { margin: 18px 0 8px; font-size: 1rem; color: #aab6c0; }
+  #tankIn { width: 90px; height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--ink); font: inherit; }
+  .tankU { color: #aab6c0; margin-left: 6px; }
+  .fillSum { background: #17232e; border-radius: 12px; padding: 10px 14px; margin: 8px 0; line-height: 1.6; }
+  .fillRow { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .fillRow > div { flex: 1; } .fillRow small { display: block; color: #aab6c0; }
+  .fillRow input { width: 80px; height: 36px; padding: 0 8px; border: 0; border-radius: 10px; background: rgba(255,255,255,.08); color: var(--ink); font: inherit; margin-left: 4px; }
+  .fillTot { min-width: 64px; text-align: right; font-weight: 700; }
+  .batRow { display: flex; align-items: center; gap: 12px; }
+  .bat { padding: 4px 12px; border-radius: 14px; background: rgba(61,220,132,.18); color: #7be3a8; }
+  .bat.fair, .batBars i.fair { background: rgba(255,200,80,.25); color: #ffd27a; } .bat.weak, .batBars i.weak { background: rgba(234,67,53,.3); color: #ffb4ab; }
+  .batBars { display: flex; align-items: flex-end; gap: 4px; height: 50px; margin: 10px 0 4px; }
+  .batBars i { flex: 1; max-width: 22px; border-radius: 4px 4px 0 0; background: rgba(61,220,132,.5); }
   .tg { background: #17232e; border-radius: 14px; padding: 10px 14px; }
   .tg b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .tg b small { font-size: 1rem; font-weight: 600; color: #aab6c0; margin-left: 4px; }
@@ -1467,6 +1480,7 @@
     <div id="truckDevs" hidden></div>
     <div id="truckGauges"></div>
     <div id="truckCodes"></div>
+    <div id="truckExtra"></div>
     <p class="truckHelp">Needs a Bluetooth OBD-II adapter (ELM327, classic Bluetooth) in the port under the dash. Pair it once in Android's
       Bluetooth settings (PIN is usually 1234 or 0000), then tap Connect. It only reads; it never clears codes or changes anything.</p>
   </div>
@@ -5590,6 +5604,8 @@ window.lyricsObd = json => {
     trEconomy(d);
     trHints(d);
     lowFuelCheck(d);
+    batCrank(d);
+    fuelWatch(d);
     (d.codes || []).forEach(c => trAlert("code:" + c, "Check engine light: code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".")));
     if (d.coolC >= 110) trAlert("hot", "Warning: the engine is running hot, " + trF(d.coolC) + " degrees.");
     else if (d.coolC < 100) delete TR.warned.hot;
@@ -5597,6 +5613,8 @@ window.lyricsObd = json => {
     TR.lowV = running && d.volts && d.volts < 12.8 ? TR.lowV + 1 : 0;                  // readings are a second apart: 30 s
     if (TR.lowV >= 30) trAlert("volts", "The battery isn't charging. It's at " + d.volts.toFixed(1) + " volts with the engine running.");
     if (d.volts >= 13.2) delete TR.warned.volts;
+    TR.highV = running && d.volts > 15.2 ? (TR.highV || 0) + 1 : 0;
+    if (TR.highV >= 30) trAlert("voltsHigh", "The charging voltage is too high, " + d.volts.toFixed(1) + " volts. That can damage the battery; have the alternator checked.");
   }
   if (TR.open) trRender();
 };
@@ -5609,7 +5627,7 @@ function trGph(d) {
   if (typeof d.maf === "number" && (d.fuelType === undefined || d.fuelType === 1 || d.fuelType === 9)) return d.maf * 3600 / (14.7 * 2798.6);
   return null;                                                    // diesel without a fuel-rate reading: can't tell
 }
-function trTripReset() { TR.trip = { mi: 0, gal: 0, at: 0 }; TR.hint = {}; LS.setItem("obdTrip", JSON.stringify(TR.trip)); }
+function trTripReset() { if (TR.trip && typeof mpgAvgAdd === "function") mpgAvgAdd(TR.trip.mi, TR.trip.gal); TR.trip = { mi: 0, gal: 0, at: 0 }; TR.hint = {}; LS.setItem("obdTrip", JSON.stringify(TR.trip)); }
 function trEconomy(d) {
   const now = d.at || Date.now();
   if (TR.trip.at && now - TR.trip.at > 30 * 60e3) trTripReset();            // parked a while: a new drive
@@ -5660,6 +5678,7 @@ function trRender() {
     g("Engine speed", d.rpm, "rpm") + g("Road speed", d.kmh === undefined ? undefined : Math.round(d.kmh * 0.621371), "mph") +
     g("Coolant", d.coolC === undefined ? undefined : trF(d.coolC), "°F", d.coolC >= 110) + g("Fuel level", d.fuel, "%", d.fuel !== undefined && d.fuel < 12) +
     g("Battery", d.volts === undefined ? undefined : d.volts.toFixed(1), "V", d.volts !== undefined && (d.rpm > 500 ? d.volts < 12.8 : d.volts < 11.9)) +
+    (tankGal() && typeof d.fuel === "number" ? g("Range", rangeMi(d) === null ? undefined : "~" + rangeMi(d), "mi", rangeMi(d) !== null && rangeMi(d) < 50) : "") +
     g("Engine load", d.load, "%") + g("Intake air", d.intakeC === undefined ? undefined : trF(d.intakeC), "°F") +
     (TR.gph === null || TR.gph === undefined ? "" :
       g(TR.mpgNow ? "Fuel economy now" : "Fuel use (idling)", TR.mpgNow ? TR.mpgNow.toFixed(1) : TR.gph.toFixed(2), TR.mpgNow ? "mpg" : "gal/h") +
@@ -5697,7 +5716,7 @@ function setTruck(open) {
   if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false); if (SP.open) setSports(false); }
   $("truckPanel").classList.toggle("show", open);
   $("truckBtn").setAttribute("aria-expanded", String(open));
-  if (open) { $("truckDevs").hidden = true; trRender(); }
+  if (open) { $("truckDevs").hidden = true; trRender(); trExtra(); }
 }
 $("truckBtn").onclick = () => setTruck(!TR.open);
 $("truckClose").onclick = () => setTruck(false);
@@ -6105,7 +6124,8 @@ function lowFuelCheck(d) {
   LOWF.said = true;
   const pct = Math.round(d.fuel);
   (async () => {
-    let line = "Fuel is down to " + pct + " percent.";
+    const rng = rangeMi(d);
+    let line = "Fuel is down to " + pct + " percent" + (rng ? ", about " + rng + " miles left." : ".");
     const list = MAP.me ? await aheadFind("gas").catch(() => null) : null;
     if (list && list.length) {
       const g = list[0]; aheadLast = g;
@@ -6244,6 +6264,115 @@ window.lyricsYouTube = how => {
   if (how === "tab" && !LS.getItem("ytTabNote")) { LS.setItem("ytTabNote", "1"); tempStatus("Opened full screen: Chrome on this radio is too old for the side panel.", 6000); }
 };
 window.lyricsYouTubeClosed = () => { YT.open = false; };
+/* ---------- Battery health ----------
+   Each engine start the adapter reports the lowest voltage while cranking (crankV) and the voltage before it (restV).
+   A healthy battery stays at or above about 10 V while cranking; under 9.6 V (the usual load-test line) on two of the
+   last three starts means it's getting weak. Under 12.2 V before starting means it's low on charge. */
+function batLog() { try { return JSON.parse(LS.getItem("battLog") || "[]"); } catch (e) { return []; } }
+function batGrade(v) { return v >= 10 ? ["Good", ""] : v >= 9.6 ? ["Fair", "fair"] : ["Weak", "weak"]; }
+function batCrank(d) {
+  if (!d.crankAt || d.crankAt === TR.crankSeen || typeof d.crankV !== "number") return;
+  TR.crankSeen = d.crankAt;
+  if (d.crankV < 5 || d.crankV > 13.6) return;                     // not a real start reading
+  const log = batLog();
+  if (log.some(x => x.t === d.crankAt)) return;
+  log.push({ t: d.crankAt, c: +d.crankV.toFixed(2), r: typeof d.restV === "number" ? +d.restV.toFixed(2) : null });
+  while (log.length > 30) log.shift();
+  LS.setItem("battLog", JSON.stringify(log));
+  if (TR.open) trExtra();
+  const weak = log.slice(-3).filter(x => x.c < 9.6).length;
+  if (d.crankV < 9.6 && weak >= 2)
+    trAlert("battWeak", "Your battery is getting weak. It dropped to " + d.crankV.toFixed(1) + " volts starting the engine. Have it tested soon, especially before cold weather.");
+  else if (d.restV && d.restV < 12.2)
+    trAlert("battLow", "The battery was low before starting, " + d.restV.toFixed(1) + " volts. Short trips may not be recharging it.");
+}
+function batHtml() {
+  const log = batLog();
+  if (!log.length) return '<h3>Battery</h3><p class="truckHelp">Battery health shows after the next engine start with the adapter connected (it measures how far the voltage dips while cranking).</p>';
+  const last = log[log.length - 1], g = batGrade(last.c), rest = log.slice().reverse().find(x => x.r);
+  return '<h3>Battery</h3><div class="batRow"><b class="bat ' + g[1] + '">' + g[0] + '</b><span>Last start dipped to <b>' + last.c.toFixed(1) + ' V</b>' +
+    (rest ? ' · ' + rest.r.toFixed(1) + ' V before starting' : '') + '</span></div>' +
+    '<div class="batBars">' + log.slice(-12).map(x => '<i class="' + batGrade(x.c)[1] + '" style="height:' + Math.round(Math.max(8, Math.min(100, (x.c - 8) / 3 * 100))) + '%" title="' + x.c.toFixed(1) + ' V"></i>').join("") + '</div>' +
+    '<p class="truckHelp">Last ' + Math.min(12, log.length) + ' starts. Healthy: 10 V or more while cranking; under 9.6 V means it is getting weak. Running, it should charge at 13.5–14.8 V.</p>';
+}
+
+/* ---------- Range (miles to empty) ----------
+   Fuel level × tank size × your average mpg. The average is built from your drives with the truck connected
+   (the last ~600 miles count most). Set the tank size once in the Truck tab. */
+function tankGal() { const v = Number(LS.getItem("obdTank") || 0); return v > 3 && v < 200 ? v : 0; }
+function mpgAvg() {
+  let a = null; try { a = JSON.parse(LS.getItem("obdMpgAvg") || "null"); } catch (e) {}
+  if (a && a.gal > 1 && a.mi > 20) return a.mi / a.gal;
+  return trTripMpg();
+}
+function mpgAvgAdd(mi, gal) {
+  if (!(mi >= 3 && gal > 0.1) || mi / gal > 60) return;
+  let a = null; try { a = JSON.parse(LS.getItem("obdMpgAvg") || "null"); } catch (e) {}
+  a = a || { mi: 0, gal: 0 };
+  a.mi += mi; a.gal += gal;
+  if (a.mi > 600) { const k = 600 / a.mi; a.mi *= k; a.gal *= k; }   // keep it to roughly the last 600 miles
+  LS.setItem("obdMpgAvg", JSON.stringify(a));
+}
+function rangeMi(d) {
+  const t = tankGal(), m = mpgAvg();
+  return t && m && typeof d.fuel === "number" ? Math.round(d.fuel / 100 * t * m) : null;
+}
+
+/* ---------- Fill-ups ----------
+   The fuel level is smoothed (the median of the last 15 readings, a second apart) and compared with the lowest level
+   seen in the last 30 minutes (or the last level before the truck was turned off). A rise of 15 points or more is a
+   fill-up: logged with the gallons added (from the tank size) and the miles tracked, so you can add the price. */
+const FUEL = { buf: [], mins: [], lastSave: 0 };
+function fillLog() { try { return JSON.parse(LS.getItem("fillLog") || "[]"); } catch (e) { return []; } }
+function fuelWatch(d) {
+  if (typeof d.fuel !== "number" || d.fuel < 0 || d.fuel > 100) return;
+  FUEL.buf.push(d.fuel); if (FUEL.buf.length > 15) FUEL.buf.shift();
+  if (FUEL.buf.length < 15) return;
+  const med = FUEL.buf.slice().sort((a, b) => a - b)[7], now = Date.now();
+  let last = null; try { last = JSON.parse(LS.getItem("fuelLast") || "null"); } catch (e) {}
+  FUEL.mins = FUEL.mins.filter(x => now - x.t < 30 * 60e3);
+  const refs = FUEL.mins.map(x => x.p).concat(last ? [last.p] : []);
+  const ref = refs.length ? Math.min.apply(null, refs) : null;
+  const prevFill = fillLog().slice(-1)[0];
+  if (ref !== null && med - ref >= 15 && !(prevFill && now - prevFill.t < 10 * 60e3)) {
+    const t = tankGal(), log = fillLog();
+    log.push({ t: now, from: Math.round(ref), to: Math.round(med), gal: t ? +((med - ref) / 100 * t).toFixed(1) : null, odo: Math.round(mtGet().odo || 0), price: null });
+    while (log.length > 60) log.shift();
+    LS.setItem("fillLog", JSON.stringify(log));
+    FUEL.mins = [];
+    FUEL.lastSave = now; LS.setItem("fuelLast", JSON.stringify({ p: med, t: now }));   // the new level is the base from now on
+    if (TR.open) trExtra();
+    flash("Fill-up logged: " + Math.round(ref) + "% → " + Math.round(med) + "%" + (t ? ", about " + ((med - ref) / 100 * t).toFixed(1) + " gallons" : "") + ". Add the price in the Truck tab.");
+  }
+  if (!FUEL.mins.length || now - FUEL.mins[FUEL.mins.length - 1].t > 60000) FUEL.mins.push({ t: now, p: med });
+  if (now - FUEL.lastSave > 30000) { FUEL.lastSave = now; LS.setItem("fuelLast", JSON.stringify({ p: med, t: now })); }
+}
+function fillHtml() {
+  const log = fillLog(), t = tankGal();
+  let h = '<h3>Fuel</h3><div class="mtRow"><div class="mtTxt"><b>Tank size</b><small>For range and gallons per fill-up</small></div><input id="tankIn" type="number" min="5" max="150" step="0.5" inputmode="decimal" placeholder="gal" value="' + (t || "") + '"><span class="tankU">gal</span></div>';
+  if (!log.length) return h + '<p class="truckHelp">Fill-ups are logged on their own when the fuel level jumps (with the adapter connected). You can then add the price per gallon.</p>';
+  const mon = new Date().toISOString().slice(0, 7), thisMon = log.filter(x => new Date(x.t).toISOString().slice(0, 7) === mon);
+  const spent = thisMon.reduce((a, x) => a + (x.price && x.gal ? x.price * x.gal : 0), 0), gals = thisMon.reduce((a, x) => a + (x.gal || 0), 0);
+  // real mpg: miles driven between the last two fill-ups ÷ gallons put in at the later one
+  const a = log[log.length - 2], b = log[log.length - 1];
+  const real = a && b && b.gal && b.odo > a.odo ? (b.odo - a.odo) / b.gal : null;
+  h += '<div class="fillSum">This month: <b>' + thisMon.length + '</b> fill-up' + (thisMon.length === 1 ? "" : "s") + (gals ? ' · <b>' + gals.toFixed(1) + '</b> gal' : '') + (spent ? ' · <b>$' + spent.toFixed(2) + '</b>' : '') +
+       (real ? '<br>Between the last two fill-ups: <b>' + real.toFixed(1) + ' mpg</b>' : '') + '</div>';
+  const lastPrice = (log.slice().reverse().find(x => x.price) || {}).price;
+  h += log.slice(-6).reverse().map(x => '<div class="fillRow"><div><b>' + new Date(x.t).toLocaleDateString([], { month: "short", day: "numeric" }) + '</b><small>' + x.from + '% → ' + x.to + '%' + (x.gal ? ' · ' + x.gal + ' gal' : '') + '</small></div>' +
+    '<label>$<input data-fill="' + x.t + '" type="number" step="0.01" min="0" inputmode="decimal" placeholder="' + (lastPrice ? lastPrice.toFixed(2) : "per gal") + '" value="' + (x.price ? x.price.toFixed(2) : "") + '"></label>' +
+    '<span class="fillTot">' + (x.price && x.gal ? '$' + (x.price * x.gal).toFixed(2) : '') + '</span></div>').join("");
+  return h;
+}
+$("truckExtra").addEventListener("change", e => {
+  const el = e.target;
+  if (el.id === "tankIn") { const v = Number(el.value); if (v > 3 && v < 200) LS.setItem("obdTank", String(v)); else LS.removeItem("obdTank"); trExtra(); return; }
+  if (el.dataset.fill) {
+    const log = fillLog(), x = log.find(f => String(f.t) === el.dataset.fill), v = Number(el.value);
+    if (x) { x.price = v > 0 && v < 20 ? +v.toFixed(3) : null; LS.setItem("fillLog", JSON.stringify(log)); trExtra(); }
+  }
+});
+function trExtra() { $("truckExtra").innerHTML = fillHtml() + batHtml(); }
 $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
@@ -7758,6 +7887,11 @@ const VC_CMDS = [
     if (!volOK) return volWhy || "I can't change the volume on this device.";
     const up = !!(m[1] === "up" || m[2] === "up" || m[3]);
     sendVolume(volSet(Number($("volSlider").value) + (up ? 10 : -10))); return ""; }],
+  [/^(?:how (?:far|many miles) (?:can i go|until empty|to empty|left)|(?:miles|range) (?:to empty|left)|what(?:'s| is) my range|range|how much (?:gas|fuel) (?:do i have|is left))/, () => {
+    const d = TR.st === "connected" ? TR.d : null;
+    if (!d || typeof d.fuel !== "number") return "Connect the truck adapter first.";
+    const r = rangeMi(d);
+    return "Fuel is at " + Math.round(d.fuel) + " percent" + (r ? ", about " + r + " miles to empty." : tankGal() ? ". I need a few more miles of driving to know your mileage." : ". Set your tank size in the Truck tab for miles to empty."); }],
   [/speed ?limit/, () => LIM.mph && Date.now() - LIM.gotAt < 120000 ? "The speed limit is " + LIM.mph + "." : "I don't know the speed limit here."],
   [/^(?:how (?:long|far)|when (?:will|do) (?:i|we) (?:get|arrive)|what(?:'s| is) (?:my|the) (?:eta|arrival)|eta|time (?:left|to go))/, () =>
     MAP.route ? $("etaTime").textContent + " to go. " + $("etaInfo").textContent.replace(/ · /g, ", ") + "." : "There's no route right now."],
@@ -7870,7 +8004,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · YouTube window";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Truck extras";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
