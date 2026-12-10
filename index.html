@@ -103,6 +103,31 @@
   #sportsPanel { display: none; position: fixed; top: var(--tpad, 0px); right: 0; bottom: var(--bpad, 0px); width: 560px; max-width: 94vw; z-index: 7;
     flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856; box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none; }
   #sportsPanel.show { display: flex; }
+  /* Truck gauges (OBD-II adapter) */
+  #truckPanel { display: none; position: fixed; top: var(--tpad, 0px); right: 0; bottom: var(--bpad, 0px); width: 520px; max-width: 94vw; z-index: 7;
+    flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856; box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none; }
+  #truckPanel.show { display: flex; }
+  #truckHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #truckHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
+  #truckHead button { min-height: 44px; padding: 6px 14px; }
+  #truckBody { flex: 1; overflow-y: auto; padding: 12px 14px 20px; }
+  #truckState { color: #aab6c0; font-size: .95rem; margin-bottom: 10px; }
+  #truckDevs button { display: block; width: 100%; text-align: left; margin-bottom: 8px; min-height: 52px; padding: 8px 14px; border-radius: 12px; }
+  #truckDevs button small { display: block; color: #7f8e9b; font-size: .8rem; }
+  #truckGauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tg { background: #17232e; border-radius: 14px; padding: 10px 14px; }
+  .tg b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .tg b small { font-size: 1rem; font-weight: 600; color: #aab6c0; margin-left: 4px; }
+  .tg span { color: #8fa3b3; font-size: .85rem; }
+  .tg.warn { background: #4a1d17; } .tg.warn b { color: #ff8a7a; }
+  #truckCodes { margin-top: 14px; }
+  .tcOk { padding: 12px 14px; border-radius: 14px; background: #12301f; color: #7fe0a3; font-weight: 700; }
+  .tcMil { padding: 12px 14px; border-radius: 14px 14px 0 0; background: #4a3a12; color: #ffd166; font-weight: 800; font-size: 1.1rem; }
+  .tc { padding: 10px 14px; background: #17232e; border-top: 1px solid #2a3846; }
+  .tc:last-child { border-radius: 0 0 14px 14px; }
+  .tc b { font-size: 1.1rem; margin-right: 8px; }
+  .tc small { display: block; color: #8fa3b3; font-size: .8rem; margin-top: 2px; }
+  .truckHelp { color: #7f8e9b; font-size: .85rem; margin-top: 16px; line-height: 1.4; }
   #sportsHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #sportsHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
   #sportsHead button { min-height: 44px; padding: 6px 14px; }
@@ -439,7 +464,7 @@
        tab instead of running underneath it. On smaller screens the tab narrows (never below 360 px) so the
        lyrics keep at least about 300 px. */
     body.split.panelOpen #queuePanel, body.split.panelOpen #jamPanel, body.split.panelOpen #histPanel, body.split.panelOpen #topPanel,
-    body.split.panelOpen #showPanel, body.split.panelOpen #homePanel, body.split.panelOpen #likedPanel, body.split.panelOpen #sportsPanel, body.split.panelOpen #more {
+    body.split.panelOpen #showPanel, body.split.panelOpen #homePanel, body.split.panelOpen #likedPanel, body.split.panelOpen #sportsPanel, body.split.panelOpen #truckPanel, body.split.panelOpen #more {
       max-width: max(360px, calc(64vw - 300px)); }
     body.split.panelOpen #lyrics { margin-right: var(--panelW, 0px); padding-right: 20px; }
     body.split.panelOpen #lyrics p { font-size: clamp(1.3rem, 2.4vw, 2.4rem); }
@@ -1224,6 +1249,7 @@
       <button id="showBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4zm7 1v2h2V8zm0 3v2h2v-2zm0 3v2h2v-2z"/></svg><span>Shows</span></button>
       <button id="jamBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h3v3h-3z"/></svg><span>Jam QR</span></button>
       <button id="sportsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg><span>Sports</span></button>
+      <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
     </div>
     <div id="status"></div>
     <div id="net"></div>
@@ -1312,6 +1338,21 @@
   <button id="taStop">Stop</button>
 </div>
 
+<aside id="truckPanel" aria-label="Truck gauges">
+  <div id="truckHead">
+    <h2>Truck</h2>
+    <button id="truckConn">Connect</button>
+    <button id="truckClose" aria-label="Close truck gauges">&times;</button>
+  </div>
+  <div id="truckBody">
+    <div id="truckState"></div>
+    <div id="truckDevs" hidden></div>
+    <div id="truckGauges"></div>
+    <div id="truckCodes"></div>
+    <p class="truckHelp">Needs a Bluetooth OBD-II adapter (ELM327, classic Bluetooth) in the port under the dash. Pair it once in Android's
+      Bluetooth settings (PIN is usually 1234 or 0000), then tap Connect. It only reads; it never clears codes or changes anything.</p>
+  </div>
+</aside>
 <aside id="sportsPanel" aria-label="Your teams">
   <div id="sportsHead">
     <h2>Your teams</h2>
@@ -5131,6 +5172,139 @@ function setSports(open) {
 }
 $("sportsBtn").onclick = () => setSports(!SP.open);
 $("sportsClose").onclick = () => setSports(false);
+
+/* ---------- Truck gauges (Android app + a Bluetooth OBD-II adapter) ----------
+   The app talks to the adapter (ObdLink.java) and sends readings about once a second to lyricsObd().
+   The Truck tab shows them. Wherever you are in the app, it speaks up if a new check-engine code
+   appears, the engine runs hot, or the battery isn't charging while the engine runs. The adapter you
+   picked is remembered and reconnected at start-up (it keeps retrying quietly while the truck is off). */
+const TR = { open: false, st: "off", msg: "", d: {}, addr: LS.getItem("obdAddr") || "", warned: {}, lowV: 0 };
+const trOk = () => !!(NATIVE && NATIVE.obdDevices);
+const DTC = {
+  P0010: "Camshaft position actuator circuit (bank 1)", P0011: "Camshaft timing over-advanced (bank 1)", P0012: "Camshaft timing over-retarded (bank 1)",
+  P0016: "Crankshaft / camshaft position correlation", P0030: "O2 sensor heater circuit (bank 1 sensor 1)", P0068: "Throttle / airflow mismatch",
+  P0087: "Fuel rail pressure too low", P0088: "Fuel rail pressure too high", P0101: "Mass airflow sensor range / performance",
+  P0102: "Mass airflow sensor signal low", P0103: "Mass airflow sensor signal high", P0106: "Manifold pressure sensor range / performance",
+  P0107: "Manifold pressure sensor signal low", P0108: "Manifold pressure sensor signal high", P0113: "Intake air temperature sensor signal high",
+  P0117: "Coolant temperature sensor signal low", P0118: "Coolant temperature sensor signal high", P0121: "Throttle position sensor range / performance",
+  P0122: "Throttle position sensor signal low", P0123: "Throttle position sensor signal high", P0125: "Engine slow to warm up for fuel control",
+  P0128: "Coolant below thermostat temperature (thermostat may be stuck open)", P0130: "O2 sensor circuit (bank 1 sensor 1)",
+  P0131: "O2 sensor low voltage (bank 1 sensor 1)", P0132: "O2 sensor high voltage (bank 1 sensor 1)", P0133: "O2 sensor slow response (bank 1 sensor 1)",
+  P0135: "O2 sensor heater (bank 1 sensor 1)", P0136: "O2 sensor circuit (bank 1 sensor 2)", P0137: "O2 sensor low voltage (bank 1 sensor 2)",
+  P0138: "O2 sensor high voltage (bank 1 sensor 2)", P0141: "O2 sensor heater (bank 1 sensor 2)", P0150: "O2 sensor circuit (bank 2 sensor 1)",
+  P0155: "O2 sensor heater (bank 2 sensor 1)", P0161: "O2 sensor heater (bank 2 sensor 2)", P0171: "Running lean (bank 1)", P0172: "Running rich (bank 1)",
+  P0174: "Running lean (bank 2)", P0175: "Running rich (bank 2)", P0191: "Fuel rail pressure sensor range / performance",
+  P0217: "Engine overheating", P0218: "Transmission overheating", P0219: "Engine over-revved", P0220: "Throttle position sensor B circuit",
+  P0234: "Turbo / supercharger overboost", P0299: "Turbo / supercharger underboost",
+  P0300: "Random or multiple cylinder misfire", P0301: "Cylinder 1 misfire", P0302: "Cylinder 2 misfire", P0303: "Cylinder 3 misfire",
+  P0304: "Cylinder 4 misfire", P0305: "Cylinder 5 misfire", P0306: "Cylinder 6 misfire", P0307: "Cylinder 7 misfire", P0308: "Cylinder 8 misfire",
+  P0316: "Misfire during the first 1000 revolutions", P0320: "Ignition / distributor engine speed signal", P0325: "Knock sensor circuit (bank 1)",
+  P0335: "Crankshaft position sensor circuit", P0340: "Camshaft position sensor circuit", P0351: "Ignition coil A circuit", P0352: "Ignition coil B circuit",
+  P0353: "Ignition coil C circuit", P0354: "Ignition coil D circuit", P0355: "Ignition coil E circuit", P0356: "Ignition coil F circuit",
+  P0357: "Ignition coil G circuit", P0358: "Ignition coil H circuit", P0400: "EGR flow", P0401: "EGR flow too low", P0402: "EGR flow too high",
+  P0403: "EGR control circuit", P0404: "EGR range / performance", P0411: "Secondary air injection flow", P0420: "Catalytic converter efficiency low (bank 1)",
+  P0430: "Catalytic converter efficiency low (bank 2)", P0440: "Evaporative emission system", P0441: "Evaporative emission purge flow",
+  P0442: "Evaporative emission small leak", P0443: "Evaporative emission purge valve circuit", P0446: "Evaporative emission vent control",
+  P0449: "Evaporative emission vent valve circuit", P0451: "Evaporative emission pressure sensor range", P0452: "Evaporative emission pressure sensor low",
+  P0455: "Evaporative emission large leak (check the gas cap)", P0456: "Evaporative emission very small leak (check the gas cap)",
+  P0457: "Evaporative emission leak: fuel cap loose or off", P0461: "Fuel level sensor range / performance", P0496: "Evaporative emission high purge flow",
+  P0500: "Vehicle speed sensor", P0505: "Idle air control system", P0506: "Idle speed lower than expected", P0507: "Idle speed higher than expected",
+  P0520: "Oil pressure sensor circuit", P0521: "Oil pressure sensor range / performance", P0522: "Oil pressure sensor low voltage", P0524: "Engine oil pressure too low",
+  P0562: "System voltage low", P0563: "System voltage high", P0571: "Brake switch circuit", P0600: "Engine computer communication",
+  P0601: "Engine computer memory checksum", P0606: "Engine computer processor", P0700: "Transmission control system (more codes in the transmission computer)",
+  P0705: "Transmission range sensor circuit", P0715: "Transmission input speed sensor", P0717: "Transmission input speed sensor no signal",
+  P0720: "Transmission output speed sensor", P0730: "Incorrect gear ratio", P0740: "Torque converter clutch circuit",
+  P0741: "Torque converter clutch stuck off", P0750: "Shift solenoid A", P0755: "Shift solenoid B", P0760: "Shift solenoid C",
+  P0841: "Transmission fluid pressure sensor range", P0868: "Transmission fluid pressure low", U0100: "Lost communication with the engine computer",
+  U0101: "Lost communication with the transmission computer", U0121: "Lost communication with the ABS module", U0140: "Lost communication with the body control module",
+  U0155: "Lost communication with the instrument cluster",
+};
+function dtcText(c) {
+  if (DTC[c]) return DTC[c];
+  const sys = { P: "Engine / transmission", B: "Body", C: "Chassis (brakes, steering, suspension)", U: "Network / module communication" }[c[0]] || "";
+  if (c[1] !== "0") return sys + " · maker-specific code (look it up for your truck)";
+  const n = Number(c.slice(2, 3));
+  const area = c[0] !== "P" ? "" : ["Fuel and air metering", "Fuel and air metering", "Fuel injectors", "Ignition or misfire", "Emissions controls",
+    "Speed and idle control", "Engine computer or outputs", "Transmission", "Transmission", "Transmission"][n];
+  return sys + (area ? " · " + area : "");
+}
+const trF = c => Math.round(c * 9 / 5 + 32);
+function trAlert(key, text) { if (TR.warned[key]) return; TR.warned[key] = Date.now(); vcSay(text); flash(text); }
+window.lyricsObd = json => {
+  let d = {}; try { d = JSON.parse(json); } catch (e) { return; }
+  TR.st = d.state; TR.msg = d.msg || "";
+  if (d.state === "connected") {
+    TR.d = d;
+    (d.codes || []).forEach(c => trAlert("code:" + c, "Check engine light: code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".")));
+    if (d.coolC >= 110) trAlert("hot", "Warning: the engine is running hot, " + trF(d.coolC) + " degrees.");
+    else if (d.coolC < 100) delete TR.warned.hot;
+    const running = d.rpm > 500;
+    TR.lowV = running && d.volts && d.volts < 12.8 ? TR.lowV + 1 : 0;                  // readings are a second apart: 30 s
+    if (TR.lowV >= 30) trAlert("volts", "The battery isn't charging. It's at " + d.volts.toFixed(1) + " volts with the engine running.");
+    if (d.volts >= 13.2) delete TR.warned.volts;
+  }
+  if (TR.open) trRender();
+};
+window.lyricsObdPerm = ok => { if (ok) trPick(); else { TR.st = "error"; TR.msg = "perm"; trRender(); } };
+function trRender() {
+  const conn = TR.st === "connected", busy = ["connecting", "retry", "noecu", "connected"].includes(TR.st);
+  $("truckConn").textContent = busy ? "Disconnect" : "Connect";
+  const msg = {
+    off: TR.addr ? "Not connected." : "Not connected. Pair your adapter in Android's Bluetooth settings, then tap Connect.",
+    connecting: "Connecting to the adapter…", retry: "Can't reach the adapter. Trying again every 15 seconds (it's off while the truck is off).",
+    noecu: "The adapter is on but the truck isn't answering. Turn the key to ON or start the engine.",
+    connected: "Connected · updates every second",
+    error: TR.msg === "perm" ? "Bluetooth isn't allowed for Lyrics. Allow \u201cNearby devices\u201d in Android settings." : "Couldn't connect.",
+  }[TR.st] || "";
+  $("truckState").textContent = msg;
+  const d = conn ? TR.d : {};
+  const g = (label, v, unit, warn) => '<div class="tg' + (warn ? " warn" : "") + '"><b>' + (v === undefined || v === null ? "—" : v + '<small>' + unit + '</small>') + '</b><span>' + label + '</span></div>';
+  $("truckGauges").innerHTML = !conn ? "" :
+    g("Engine speed", d.rpm, "rpm") + g("Road speed", d.kmh === undefined ? undefined : Math.round(d.kmh * 0.621371), "mph") +
+    g("Coolant", d.coolC === undefined ? undefined : trF(d.coolC), "°F", d.coolC >= 110) + g("Fuel level", d.fuel, "%", d.fuel !== undefined && d.fuel < 12) +
+    g("Battery", d.volts === undefined ? undefined : d.volts.toFixed(1), "V", d.volts !== undefined && (d.rpm > 500 ? d.volts < 12.8 : d.volts < 11.9)) +
+    g("Engine load", d.load, "%") + g("Intake air", d.intakeC === undefined ? undefined : trF(d.intakeC), "°F");
+  const codes = d.codes || [];
+  $("truckCodes").innerHTML = !conn || d.nCodes === undefined ? "" : !codes.length && !d.mil ? '<div class="tcOk">✓ No trouble codes · check-engine light off</div>' :
+    '<div class="tcMil">' + (d.mil ? "Check-engine light is ON" : "Stored trouble codes") + '</div>' +
+    codes.map(c => '<div class="tc"><b>' + esc(c) + '</b>' + esc(dtcText(c)) + (DTC[c] ? "" : "<small>Search \u201c" + esc(c) + " + your truck\u201d for details</small>") + '</div>').join("") +
+    (codes.length ? "" : '<div class="tc">The light is on but no codes were sent yet. They show on the next check (every minute).</div>');
+}
+function trPick() {
+  const box = $("truckDevs");
+  let r = "nobt"; try { r = String(NATIVE.obdDevices()); } catch (e) {}
+  if (r === "perm") { $("truckState").textContent = "Allow Bluetooth (\u201cNearby devices\u201d) to find your adapter…"; return; }
+  if (r === "nobt" || r === "off") { box.hidden = true; $("truckState").textContent = r === "off" ? "Bluetooth is off. Turn it on in Android settings." : "This radio has no Bluetooth the app can use."; return; }
+  let list = []; try { list = JSON.parse(r); } catch (e) {}
+  const obdLike = d => /obd|elm|v-?link|vgate|icar|konnwei|veepeak|bafx|carista|obdlink|scan/i.test(d.name);
+  list.sort((a, b) => obdLike(b) - obdLike(a));
+  box.innerHTML = list.length ? list.map(d => '<button data-addr="' + esc(d.addr) + '">' + esc(d.name || "Unnamed device") + '<small>' + esc(d.addr) + (obdLike(d) ? " · looks like an OBD adapter" : "") + '</small></button>').join("")
+    : '<div class="truckHelp">No paired devices. Pair the adapter in Android\u2019s Bluetooth settings first.</div>';
+  box.hidden = false; $("truckState").textContent = "Pick your OBD-II adapter:";
+}
+$("truckDevs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-addr]"); if (!b) return;
+  TR.addr = b.dataset.addr; LS.setItem("obdAddr", TR.addr); $("truckDevs").hidden = true;
+  TR.st = "connecting"; trRender(); try { NATIVE.obdConnect(TR.addr); } catch (e2) {}
+});
+$("truckConn").onclick = () => {
+  if (["connecting", "retry", "noecu", "connected"].includes(TR.st)) { try { NATIVE.obdStop(); } catch (e) {} TR.st = "off"; LS.removeItem("obdAddr"); TR.addr = ""; trRender(); return; }
+  trPick();
+};
+function setTruck(open) {
+  TR.open = open;
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false); if (SP.open) setSports(false); }
+  $("truckPanel").classList.toggle("show", open);
+  $("truckBtn").setAttribute("aria-expanded", String(open));
+  if (open) { $("truckDevs").hidden = true; trRender(); }
+}
+$("truckBtn").onclick = () => setTruck(!TR.open);
+$("truckClose").onclick = () => setTruck(false);
+$("sideBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "truckBtn" && TR.open) setTruck(false); }, true);
+if (trOk()) {
+  $("truckBtn").hidden = false;
+  if (TR.addr) setTimeout(() => { try { NATIVE.obdConnect(TR.addr); } catch (e) {} }, 3000);   // reconnect the adapter you picked
+}
 $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
@@ -6505,7 +6679,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
 }
 // Keep the lyrics beside whichever tab is open on the right (see body.panelOpen in the CSS).
 (function () {
-  const ids = ["queuePanel", "jamPanel", "histPanel", "topPanel", "showPanel", "homePanel", "likedPanel", "sportsPanel", "more"];
+  const ids = ["queuePanel", "jamPanel", "histPanel", "topPanel", "showPanel", "homePanel", "likedPanel", "sportsPanel", "truckPanel", "more"];
   let last = -1, raf = 0;
   const update = () => {
     raf = 0;
@@ -6692,7 +6866,7 @@ if (vcCan()) { $("micBtn").hidden = false; $("searchWrap").classList.add("hasMic
 $("micBtn").onclick = vcStart;
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Voice commands";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Truck gauges";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
