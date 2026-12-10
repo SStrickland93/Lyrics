@@ -7,14 +7,14 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Fetches a page for the web app when the radio's browser can't (the Sports panel's ESPN data:
+ * Fetches a page for the web app when the radio's browser can't (the Sports panel's ESPN data and NHTSA recalls:
  * on some head units the WebView's own request fails with "Failed to fetch"). Only hosts on the
  * list below are allowed, so the page can't use this to reach anything else.
  */
 final class WebFetch {
     interface Done { void result(int status, String body, String error); }
 
-    private static final String[] ALLOWED = { "https://site.api.espn.com/" };
+    private static final String[] ALLOWED = { "https://site.api.espn.com/", "https://api.nhtsa.gov/recalls/" };
 
     static boolean allowed(String url) {
         if (url == null) return false;

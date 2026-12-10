@@ -174,6 +174,11 @@
   .mtRow button { min-height: 40px; padding: 4px 12px; flex: none; }
   .mtRow input { width: 150px; min-height: 40px; font-size: 1rem; background: #0f1922; color: #dfe7ee; border: 1px solid #2a3846; border-radius: 8px; padding: 4px 8px; color-scheme: dark; }
   .mtOdoBtn { min-height: 34px; padding: 2px 12px; margin-left: 10px; font-size: .85rem; vertical-align: 1px; }
+  .mtRow select { min-height: 40px; font-size: 1rem; background: #0f1922; color: #dfe7ee; border: 1px solid #2a3846; border-radius: 8px; padding: 4px 8px; flex: 1; min-width: 0; }
+  .rcItem { background: #17232e; border-radius: 12px; margin-bottom: 8px; padding: 10px 14px; }
+  .rcItem.park { background: #4a1f1a; }
+  .rcItem summary { cursor: pointer; list-style: none; } .rcItem summary b { display: block; } .rcItem summary small { color: #8fa3b3; font-size: .82rem; }
+  .rcItem p { color: #c5d0d9; font-size: .9rem; line-height: 1.4; margin: 8px 0 0; } .rcItem i { color: #8fa3b3; font-style: normal; font-weight: 700; }
   .mtLog { margin: 4px 0 8px; color: #aab6c0; font-size: .9rem; } .mtLog summary { cursor: pointer; padding: 8px 0; } .mtLog div { padding: 3px 0 3px 12px; }
   #recap { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 65; width: min(620px, 92vw); padding: 16px 20px;
     background: rgba(14,21,28,.97); border: 2px solid #1db954; border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,.6); text-shadow: none; }
@@ -5293,15 +5298,16 @@ async function espnGet(path, q) {
 }
 let espnSeq = 0;
 const espnWait = {};
-function espnViaApp(nat, url) {
+function espnViaApp(nat, url, label) {
+  label = label || "ESPN";
   return new Promise((resolve, reject) => {
     const id = "e" + (++espnSeq);
     const timer = setTimeout(() => { delete espnWait[id]; reject(new Error("timed out")); }, 30000);
     espnWait[id] = (status, body, error) => {
       clearTimeout(timer); delete espnWait[id];
       if (error) return reject(new Error("app: " + error));
-      if (status < 200 || status >= 300) return reject(new Error("ESPN " + status + " (via app)"));
-      try { resolve(JSON.parse(body)); } catch (e) { reject(new Error("ESPN sent something that isn't data (via app)")); }
+      if (status < 200 || status >= 300) return reject(new Error(label + " " + status + " (via app)"));
+      try { resolve(JSON.parse(body)); } catch (e) { reject(new Error(label + " sent something that isn't data (via app)")); }
     };
     try { nat.fetchText(id, url); } catch (e) { clearTimeout(timer); delete espnWait[id]; reject(e); }
   });
@@ -6064,15 +6070,16 @@ setInterval(() => { if (MAP.open) parkShow(); }, 15000);
    one is within 300 miles or two weeks. The registration (tag) renewal is a date you set. */
 const MT_DEF = [{ k: "oil", name: "Oil change", every: 5000, opts: [3000, 5000, 7500, 10000], mo: 6, mopts: [3, 6, 12, 0] },
   { k: "rot", name: "Tire rotation", every: 6000, opts: [5000, 6000, 7500, 10000], mo: 0, mopts: [0, 6, 12] },
-  { k: "air", name: "Engine air filter", every: 15000, opts: [10000, 15000, 20000, 30000], mo: 0, mopts: [0, 12, 24] },
+  { k: "air", name: "Engine air filter", every: 15000, opts: [10000, 15000, 20000, 30000], mo: 0, mopts: [0, 12, 24, 36] },
   { k: "cab", name: "Cabin air filter", every: 15000, opts: [10000, 15000, 20000, 30000], mo: 12, mopts: [0, 12, 24] },
-  { k: "brk", name: "Brake check", every: 12000, opts: [10000, 12000, 15000, 20000], mo: 12, mopts: [0, 6, 12] },
+  { k: "brk", name: "Brake check", every: 12000, opts: [5000, 10000, 12000, 15000, 20000], mo: 12, mopts: [0, 6, 12] },
   { k: "trn", name: "Transmission fluid", every: 60000, opts: [30000, 45000, 60000, 100000], mo: 0, mopts: [0, 36, 60] },
-  { k: "cool", name: "Coolant flush", every: 100000, opts: [30000, 60000, 100000, 150000], mo: 60, mopts: [0, 36, 60] },
-  { k: "plug", name: "Spark plugs", every: 100000, opts: [30000, 60000, 100000], mo: 0, mopts: [0] },
+  { k: "cool", name: "Coolant flush", every: 100000, opts: [30000, 50000, 60000, 100000, 150000], mo: 60, mopts: [0, 36, 60, 120] },
+  { k: "plug", name: "Spark plugs", every: 100000, opts: [30000, 60000, 100000, 120000], mo: 0, mopts: [0] },
   { k: "wipe", name: "Wiper blades", every: 0, opts: [0], mo: 12, mopts: [6, 12] },
   { k: "bat", name: "Battery test", every: 0, opts: [0], mo: 12, mopts: [6, 12, 24] }];
 const MO = 30.44 * 86400e3;
+const MT = { pastOpen: false };
 function mtGet() {
   let m = null; try { m = JSON.parse(LS.getItem("maint") || "null"); } catch (e) {}
   m = m || { odo: 0, items: {} }; m.items = m.items || {}; m.log = m.log || [];
@@ -6120,6 +6127,8 @@ function mtHtml() {
     ' <button class="mtOdoBtn" id="mtOdoBtn">' + (m.src === "obd" ? "Odometer" : "Set odometer") + "</button></h3>";
   h += '<div class="mtRow" id="mtOdoRow" hidden><div class="mtTxt"><b>Odometer</b><small>' + (m.src === "obd" ? "Read from the truck; you can still correct it." : "Type the miles on the dash once; the app counts up from there.") +
     '</small></div><input id="mtOdoIn" type="number" inputmode="numeric" min="0" step="1" value="' + Math.round(m.odo || 0) + '"><button id="mtOdoSave">Save</button></div>';
+  h += '<div class="mtRow"><div class="mtTxt"><b>Schedule</b><small>' + (m.preset ? "Using " + esc(MT_PRESETS[m.preset].name) + ". Check your owner’s guide too." : "Load a maker’s schedule (you can still change any interval)") +
+    '</small></div><button data-preset="tacoma">Tacoma: normal</button><button data-preset="tacomaSevere">Towing / off-road</button></div>';
   h += MT_DEF.map(d => {
     const it = m.items[d.k] || {}, every = mtEvery(m, d), mo = mtMo(m, d), left = mtLeft(m, d), days = mtDays(m, d);
     const fm = left === null ? 1 : left / every, fd = days === null ? 1 : days * 86400e3 / (mo * MO), frac = Math.max(0, Math.min(1, Math.min(fm, fd)));
@@ -6139,14 +6148,87 @@ function mtHtml() {
   h += '<div class="mtRow' + (reg !== null && reg < 0 ? " over" : reg !== null && reg <= 14 ? " due" : "") + '"><div class="mtTxt"><b>Registration renewal</b><small>' +
     (reg === null ? "Set the date on your tag or renewal notice" : reg < 0 ? "Expired " + -reg + " days ago" : reg === 0 ? "Due today" : "In " + reg + " days") +
     '</small></div><input id="mtReg" type="date" value="' + esc(m.reg || "") + '"></div>';
+  h += '<details class="mtLog"' + (MT.pastOpen ? " open" : "") + ' id="mtPastBox"><summary>Add a past service</summary>' + (!m.src ? '<p class="truckHelp" style="margin-top:4px">Set the odometer first, so past mileages line up.</p>' :
+    '<div class="mtRow"><select id="mtPastK">' + MT_DEF.map(d => '<option value="' + d.k + '">' + d.name + "</option>").join("") + '</select><input id="mtPastD" type="date"><input id="mtPastO" type="number" inputmode="numeric" placeholder="Odometer" style="width:130px"><button id="mtPastAdd">Add</button></div>' +
+    '<p class="truckHelp" style="margin-top:0">Copy them from the Toyota app (Service history), your receipts or the dealer. The newest one for each item resets its countdown.</p>') + "</details>";
   if (m.log.length) h += '<details class="mtLog"><summary>Service log (' + m.log.length + ")</summary>" + m.log.slice(0, 40).map(x => {
     const d = MT_DEF.find(y => y.k === x.k); return "<div>" + ds(x.t) + " · " + esc(d ? d.name : x.k) + (x.odo ? " · " + Math.round(x.odo).toLocaleString() + " mi" : "") + "</div>";
   }).join("") + "</details>";
   h += '<p class="truckHelp">' + (m.src === "obd" ? "Miles come from the truck’s odometer through the OBD adapter." :
     "Miles count while the app is running" + (m.src === "set" ? ", added to the odometer you entered. Correct it now and then with Set odometer." : ". Set the odometer once so the numbers match the dash.")) +
     " Tap Done after each service; the mileage and date go in the log.</p>";
+  return h + rcHtml();
+}
+
+/* Toyota's schedule for a 2016–2023 Tacoma (from Toyota's maintenance guide as summarised by service sites; the
+   owner's guide in the glovebox wins). Normal driving, or towing / off-road ("special operating conditions"), which
+   halves the oil and air filter intervals. Applying it only changes the intervals, not when things were last done. */
+const MT_PRESETS = {
+  tacoma: { name: "Toyota Tacoma 2016–2023, normal driving", set: { oil: [10000, 12], rot: [5000, 6], air: [30000, 36], cab: [15000, 12], brk: [5000, 6], cool: [100000, 120], plug: [120000, 0] } },
+  tacomaSevere: { name: "Toyota Tacoma 2016–2023, towing / off-road", set: { oil: [5000, 6], rot: [5000, 6], air: [15000, 12], cab: [15000, 12], brk: [5000, 6], cool: [100000, 120], plug: [120000, 0] } },
+};
+function mtPreset(key) {
+  const p = MT_PRESETS[key], m = mtGet();
+  Object.entries(p.set).forEach(([k, [every, mo]]) => { m.items[k] = Object.assign({}, m.items[k], { every: every, mo: mo }); });
+  m.preset = key; mtSave(m); LS.removeItem("mtSaid"); tripsRender();
+}
+/* A service done before (copied from the Toyota app, a receipt or the dealer): its date and odometer reading go in
+   the log, and if it's the newest for that item, the item counts from it. Needs the odometer set (or read from the
+   truck) so the mileage means the same thing. */
+function mtPast(k, dateStr, odo) {
+  const m = mtGet(), t = new Date(dateStr + "T12:00").getTime();
+  if (!t || !(odo >= 0) || !MT_DEF.some(d => d.k === k)) return false;
+  m.log.push({ k: k, t: t, odo: odo, past: 1 }); m.log.sort((a, b) => b.t - a.t);
+  const it = m.items[k] || {};
+  if (!it.on || t >= it.on) m.items[k] = Object.assign({}, it, { at: odo, on: t });
+  mtSave(m); LS.removeItem("mtSaid"); return true;
+}
+
+/* ---------- Recalls (NHTSA) ----------
+   The US government's public recall list for a year / make / model (no key, no account). Checked once a week;
+   a recall that wasn't there before is spoken once. It's per model, not per truck: whether one applies to your
+   VIN (and whether it's been done) is on nhtsa.gov/recalls or with the dealer. */
+function rcCar() { try { return JSON.parse(LS.getItem("recallCar") || "null"); } catch (e) { return null; } }
+function rcData() { try { return JSON.parse(LS.getItem("recallData") || "null"); } catch (e) { return null; } }
+const RC = { busy: false, err: "" };
+function rcDate(s) { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s || ""); return m ? new Date(+m[3], +m[2] - 1, +m[1]).getTime() : Date.parse(s) || 0; }
+async function rcCheck(force) {
+  const car = rcCar(); if (!car || RC.busy) return;
+  const old = rcData();
+  if (!force && old && old.key === JSON.stringify(car) && Date.now() - old.at < 7 * 86400e3) return;
+  RC.busy = true; RC.err = ""; if (TRIPS.open) tripsRender();
+  const url = "https://api.nhtsa.gov/recalls/recallsByVehicle?make=" + encodeURIComponent(car.make) + "&model=" + encodeURIComponent(car.model) + "&modelYear=" + car.year;
+  try {
+    let j = null;
+    try { const r = await fetchT(url, null, 15000); if (!r.ok) throw new Error("NHTSA " + r.status); j = await r.json(); }
+    catch (e) { const nat = window.LyricsNative && window.LyricsNative.fetchText ? window.LyricsNative : null; if (!nat || /^NHTSA \d/.test(e.message || "")) throw e; j = await espnViaApp(nat, url, "NHTSA"); }
+    const list = (j.results || []).map(x => ({ id: x.NHTSACampaignNumber, comp: x.Component || "", sum: x.Summary || "", cons: x.Consequence || "", rem: x.Remedy || "",
+      date: rcDate(x.ReportReceivedDate), park: !!(x.parkIt || x.parkOutSide), parkOut: !!x.parkOutSide })).filter(x => x.id).sort((a, b) => b.date - a.date);
+    const known = old && old.key === JSON.stringify(car) ? new Set(old.list.map(x => x.id)) : null;
+    LS.setItem("recallData", JSON.stringify({ key: JSON.stringify(car), at: Date.now(), list: list }));
+    const fresh = known ? list.filter(x => !known.has(x.id)) : [];
+    if (fresh.length) vcSay("New recall for your " + car.year + " " + car.make + " " + car.model + ": " + fresh[0].comp.toLowerCase().split(":").slice(0, 2).join(", ") + ". It's on the Trips tab." + (fresh[0].park ? " The maker says to park it until it's fixed." : ""));
+  } catch (e) { RC.err = "Couldn’t check recalls (" + (e.message || "no connection") + ")."; plog("net", "Recalls: " + (e.message || e)); }
+  RC.busy = false;
+  if (TRIPS.open) tripsRender();
+}
+function rcHtml() {
+  const car = rcCar(), d = rcData(), cap = s => s.replace(/\b([a-z])/g, c => c.toUpperCase());
+  let h = "<h3>Recalls</h3>";
+  if (!car) return h + '<div class="mtRow"><div class="mtTxt"><b>Check for recalls</b><small>From the US government’s recall list, once a week</small></div>' +
+    '<input id="rcYear" type="number" inputmode="numeric" placeholder="Year" style="width:90px"><input id="rcMake" placeholder="Make" value="Toyota" style="width:110px"><input id="rcModel" placeholder="Model" value="Tacoma" style="width:120px"><button id="rcSave">Check</button></div>';
+  const name = car.year + " " + cap(car.make.toLowerCase()) + " " + cap(car.model.toLowerCase());
+  const list = d && d.key === JSON.stringify(car) ? d.list : null;
+  h += '<div class="mtRow"><div class="mtTxt"><b>' + esc(name) + "</b><small>" + (RC.busy ? "Checking…" : RC.err ? esc(RC.err) : list ? (list.length ? list.length + " recall" + (list.length > 1 ? "s" : "") + " on record" : "No recalls on record") + " · checked " + new Date(d.at).toLocaleDateString([], { month: "short", day: "numeric" }) : "Not checked yet") +
+    '</small></div><button id="rcNow">Check now</button><button id="rcChange">Change</button></div>';
+  if (list && list.length) h += list.map(x => '<details class="rcItem' + (x.park ? " park" : "") + '"><summary><b>' + esc(cap(x.comp.toLowerCase()).split(":").slice(0, 2).join(": ")) + "</b><small>" +
+    esc(x.id) + (x.date ? " · " + new Date(x.date).toLocaleDateString([], { month: "short", year: "numeric" }) : "") + (x.park ? " · " + (x.parkOut ? "Park outside until fixed" : "Don’t drive until fixed") : "") + "</small></summary>" +
+    "<p>" + esc(x.sum) + "</p>" + (x.cons ? "<p><i>Risk:</i> " + esc(x.cons) + "</p>" : "") + (x.rem ? "<p><i>Fix:</i> " + esc(x.rem) + "</p>" : "") + "</details>").join("");
+  h += '<p class="truckHelp">This is every recall for the model. To see which apply to <i>your</i> truck and whether they’ve been done, enter your VIN at nhtsa.gov/recalls or ask the dealer; recall repairs are free.</p>';
   return h;
 }
+setTimeout(() => rcCheck(false), 25000);
+setInterval(() => rcCheck(false), 6 * 3600e3);
 
 const TRIPS = { open: false };
 function tripsRender() {
@@ -6169,6 +6251,19 @@ $("tripsBody").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   const m = mtGet();
   if (b.dataset.pl) { api("PUT", "/me/player/play", null, { context_uri: "spotify:playlist:" + b.dataset.pl }).then(() => schedulePoll(1200)).catch(() => {}); return; }
+  if (b.dataset.preset) { mtPreset(b.dataset.preset); return; }
+  if (b.id === "mtPastAdd") {
+    if (mtPast($("mtPastK").value, $("mtPastD").value, Number($("mtPastO").value))) { MT.pastOpen = true; tripsRender(); flash("Added to the service log."); }
+    else flash("Pick a date and type the odometer reading.");
+    return;
+  }
+  if (b.id === "rcSave") {
+    const y = Number($("rcYear").value), mk = $("rcMake").value.trim(), md = $("rcModel").value.trim();
+    if (!(y > 1950 && y < 2100) || !mk || !md) { flash("Type the year, make and model."); return; }
+    LS.setItem("recallCar", JSON.stringify({ year: y, make: mk, model: md })); rcCheck(true); tripsRender(); return;
+  }
+  if (b.id === "rcNow") { rcCheck(true); return; }
+  if (b.id === "rcChange") { LS.removeItem("recallCar"); LS.removeItem("recallData"); tripsRender(); return; }
   if (b.id === "mtOdoBtn") { const r = $("mtOdoRow"); r.hidden = !r.hidden; if (!r.hidden) $("mtOdoIn").focus(); return; }
   if (b.id === "mtOdoSave") { const v = Number($("mtOdoIn").value); if (v > 0) mtOdo(v, "set"); tripsRender(); return; }
   if (b.dataset.mtdone) {
@@ -8517,7 +8612,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Tire sensor fixes";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Tacoma schedule and recalls";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
