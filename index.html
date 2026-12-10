@@ -6161,9 +6161,9 @@ $("sleepBtn").onclick = () => {
 
 /* ---------- YouTube: your YouTube Home in a panel beside the app (parked only) ----------
    In the Android app it opens in Chrome's side panel, signed in with your Chrome account (Google doesn't allow
-   signing in inside the app's own web view). It only opens while parked and closes itself once the truck
-   starts moving; videos aren't something to watch while driving. On a phone or computer it opens a new tab. */
-const YT = { open: false, at: 0, watch: 0 };
+   signing in inside the app's own web view). It opens only while parked, then stays open when you drive off
+   (close it yourself). On a phone or computer it opens a new tab. */
+const YT = { open: false, at: 0 };
 function ytMoving() {
   const now = Date.now();
   if (TR.st === "connected" && TR.d && TR.d.kmh > 8) return true;
@@ -6181,13 +6181,8 @@ window.lyricsYouTube = how => {
   if (how === "none") { tempStatus("Couldn't open YouTube on this radio: it needs Chrome, the YouTube app or a browser.", 7000); return; }
   YT.open = true;
   if (how === "tab" && !LS.getItem("ytTabNote")) { LS.setItem("ytTabNote", "1"); tempStatus("Opened full screen: Chrome on this radio is too old for the side panel.", 6000); }
-  clearInterval(YT.watch);
-  YT.watch = setInterval(() => {                                   // close it once the truck moves
-    if (!YT.open) { clearInterval(YT.watch); return; }
-    if (ytMoving() && NATIVE.youtubeClose) { NATIVE.youtubeClose(); tempStatus("YouTube closed while driving.", 4000); }
-  }, 3000);
 };
-window.lyricsYouTubeClosed = () => { YT.open = false; clearInterval(YT.watch); };
+window.lyricsYouTubeClosed = () => { YT.open = false; };
 $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
@@ -7814,7 +7809,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · YouTube";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · YouTube stays open";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
