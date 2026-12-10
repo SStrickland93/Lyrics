@@ -62,6 +62,21 @@
            padding: 12px 22px; border-radius: 26px; background: rgba(14,21,28,.96); border: 2px solid #1db954;
            box-shadow: 0 10px 30px rgba(0,0,0,.6); font-size: 1.25rem; color: #fff; pointer-events: none; }
   #vcBar[hidden] { display: none; }
+  #plBox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; text-shadow: none; }
+  #plBox[hidden] { display: none; }
+  #plCard { width: min(860px, 94vw); max-height: 90vh; display: flex; flex-direction: column; background: #101820; border: 2px solid #3a4856; border-radius: 16px; overflow: hidden; }
+  #plHead { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #2a3846; }
+  #plHead h2 { flex: 1; margin: 0; font-size: 1.2rem; }
+  #plHead button { min-height: 44px; padding: 6px 14px; }
+  #plList { overflow-y: auto; padding: 6px 14px 14px; font-size: .88rem; }
+  .plE { padding: 7px 0; border-bottom: 1px solid #1f2b36; }
+  .plE time { color: #7f8e9b; margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .plE i { font-style: normal; font-size: .75rem; padding: 1px 6px; border-radius: 8px; background: #2a3846; margin-right: 6px; }
+  .plE i.crash { background: #6b1f1f; } .plE i.net { background: #3a3550; }
+  .plE small { color: #7f8e9b; margin-left: 6px; }
+  #plQrWrap { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-bottom: 1px solid #2a3846; }
+  #plQrWrap[hidden] { display: none; }
+  #plQrWrap p { color: #aab6c0; margin: 0; }
   #vcBar small { display: block; font-size: .8rem; color: #8fa3b3; margin-top: 2px; }
   #results {
     position: absolute; top: 56px; left: 0; right: 0; z-index: 6; max-height: 52vh; overflow-y: auto;
@@ -1172,6 +1187,13 @@
 </nav>
 
 <div id="vcBar" role="status" aria-live="polite" hidden></div>
+<div id="plBox" role="dialog" aria-label="Problem log" hidden>
+  <div id="plCard">
+    <div id="plHead"><h2>Problem log</h2><button id="plQrBtn">Show QR</button><button id="plCopy">Copy</button><button id="plClear">Clear</button><button id="plClose" aria-label="Close">&times;</button></div>
+    <div id="plQrWrap" hidden><canvas id="plQr" aria-label="QR code of the problem log"></canvas><p>Scan with your phone's camera, then copy the text and send it.</p></div>
+    <div id="plList"></div>
+  </div>
+</div>
 <aside id="more" aria-label="Settings">
   <div id="moreHead">
     <h2>Settings</h2>
@@ -1208,6 +1230,7 @@
       <button id="ttKeySave">Save</button></div>
     <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
+    <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
     <div class="setRow"><span class="lbl">Backup<small id="bkNote" style="display:block;font-size:.78rem;color:#7f8e9b">Settings, keys and your own lyrics, to a file</small></span><button id="bkSave">Save</button><button id="bkOpen">Restore</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
     <div class="setRow"><span class="lbl">Saved data<small style="display:block;font-size:.78rem;color:#7f8e9b">Tidies itself; your typed lyrics are kept</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
     <div class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
@@ -1492,8 +1515,50 @@
 
 <script>
 const $ = id => document.getElementById(id);
-window.addEventListener("error", e => { $("status").textContent = "Script error: " + e.message; });
-window.addEventListener("unhandledrejection", e => { $("status").textContent = "Error: " + ((e.reason && e.reason.message) || e.reason); });
+window.addEventListener("error", e => {
+  if (!e.message) return;                                     // a picture or file that didn't load: not a script problem
+  $("status").textContent = "Script error: " + e.message;
+  plog("crash", e.message, (e.filename || "").split("/").pop() + ":" + e.lineno + ":" + e.colno);
+});
+window.addEventListener("unhandledrejection", e => {
+  const r = e.reason, m = (r && r.message) || String(r);
+  $("status").textContent = "Error: " + m;
+  plog("crash", m, r && r.stack ? String(r.stack).split("\n").slice(1, 2).join("").trim().split("/").pop() : "");
+});
+/* ---------- Problem log ----------
+   Keeps the last 60 things that went wrong (script errors, failed or refused requests, messages the
+   app showed you) on the radio, so a problem that only happens in the truck can be looked at later.
+   The same problem again within an hour just counts up. Settings → Problem log shows them; "Show QR"
+   puts the newest ones in a QR code to scan with your phone and paste. Keys and tokens are blanked out. */
+const PL = { list: null, saveT: 0 };
+function plLoad() {
+  if (!PL.list) { try { PL.list = JSON.parse(localStorage.getItem("errLog") || "[]"); } catch (e) { PL.list = []; } }
+  return PL.list;
+}
+function plScrub(t) {
+  return String(t).replace(/\b(key|apikey|token|access_token|refresh_token|code|code_verifier|client_secret)=[^&\s"']+/gi, "$1=…")
+    .replace(/Bearer\s+\S+/gi, "Bearer …").replace(/[A-Za-z0-9_\-]{48,}/g, "…").slice(0, 300);
+}
+function plog(kind, msg, where) {
+  try {
+    const l = plLoad(), m = plScrub(msg), now = Date.now();
+    const same = l.find(e => e.k === kind && e.m === m);
+    if (same && now - same.t < 3600e3) { same.n = (same.n || 1) + 1; same.t = now; }
+    else {
+      l.unshift({ t: now, k: kind, m: m, w: where ? plScrub(where) : undefined });
+      if (l.length > 60) l.length = 60;
+    }
+    clearTimeout(PL.saveT);
+    PL.saveT = setTimeout(() => { try { LS.setItem("errLog", JSON.stringify(l)); } catch (e) {} }, 2000);
+  } catch (e) { /* never let the log itself cause trouble */ }
+}
+(function () {
+  for (const k of ["error", "warn"]) {
+    const orig = console[k].bind(console);
+    console[k] = (...a) => { plog(k, a.map(x => (x && x.message) || (typeof x === "string" ? x : (() => { try { return JSON.stringify(x); } catch (e) { return String(x); } })())).join(" ")); orig(...a); };
+  }
+})();
+
 /* ---------- Saved data on the radio ----------
    The browser gives a page about 5 MB. Everything the app keeps goes through LS, which never throws:
    if a save hits the limit it frees space (Spotify and artist caches first, then the oldest song
@@ -1597,7 +1662,14 @@ const S = {
 function fetchT(url, opts, ms) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms || 8000);
-  return fetch(url, Object.assign({}, opts, { signal: ctl.signal })).finally(() => clearTimeout(timer));
+  let where = String(url).split("?")[0]; try { const u = new URL(url); where = u.host + u.pathname; } catch (e) {}
+  return fetch(url, Object.assign({}, opts, { signal: ctl.signal })).then(r => {
+    if (r.status >= 500 || r.status === 429) plog("net", where + " answered " + r.status);
+    return r;
+  }, e => {
+    plog("net", where + (e && e.name === "AbortError" ? " timed out" : " failed (no connection?)"));
+    throw e;
+  }).finally(() => clearTimeout(timer));
 }
 
 // Remember lyrics we've already downloaded, so replays work even when the connection is down.
@@ -2358,7 +2430,7 @@ function renderHeart() {
 }
 
 // Show a short message in the red line (the poll loop leaves it alone for a few seconds).
-function flash(msg) { $("net").textContent = msg; S.flashUntil = performance.now() + 6000; }
+function flash(msg) { $("net").textContent = msg; S.flashUntil = performance.now() + 6000; plog("shown", msg); }
 
 /* Spotify's rate limit. Apps in Development Mode get a small allowance; when it's used up Spotify answers 429
    with a Retry-After of seconds to minutes. Retrying sooner only extends the wait, so once Spotify says
@@ -4230,13 +4302,13 @@ async function jamPull() {
   }
 }
 
-function drawQR(text) {
-  const qr = new QRGen.QRCode(-1, QRGen.Level.M);
+function drawQR(text, cv, level) {
+  const qr = new QRGen.QRCode(-1, level === "L" ? QRGen.Level.L : QRGen.Level.M);
   qr.addData(text); qr.make();
   const n = qr.getModuleCount(), quiet = 4;
   const px = Math.max(3, Math.floor(Math.min(380, window.innerHeight * 0.5) / (n + quiet * 2)));
   const size = (n + quiet * 2) * px;
-  const cv = $("qrCanvas");
+  cv = cv || $("qrCanvas");
   cv.width = cv.height = size;
   const ctx = cv.getContext("2d");
   ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, size, size);   // white with a quiet border: scans best
@@ -6594,7 +6666,7 @@ function setMore(open) {
     if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false);
   }
   $("more").classList.toggle("show", open);
-  if (open) storageNote();
+  if (open) { storageNote(); plNoteUpdate(); }
   $("moreBtn").setAttribute("aria-expanded", String(open));
 }
 $("moreBtn").onclick = () => { setMore(!moreOpen); if (moreOpen) settingsSync(false); };
@@ -6713,7 +6785,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
    teams, history, lyrics you typed and song timings. Not your Spotify login or anything that is just a
    cache. On the radio Android asks where to put it (a USB stick survives a factory reset); in a browser
    it downloads. Restore reads such a file back, keeps your Spotify login, and reloads the page. */
-const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt)$|^(spc|bio):/;
+const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt)$|^(spc|bio):/;
 function bkNote(t) { $("bkNote").textContent = t; }
 function bkSave() {
   const data = {};
@@ -6865,8 +6937,47 @@ async function vcPlace(q, asStop) {
 if (vcCan()) { $("micBtn").hidden = false; $("searchWrap").classList.add("hasMic"); }
 $("micBtn").onclick = vcStart;
 
+function plText(max) {
+  const l = plLoad().slice().sort((a, b) => b.t - a.t);
+  const d = t => { const x = new Date(t); return (x.getMonth() + 1) + "/" + x.getDate() + " " + x.toTimeString().slice(0, 8); };
+  let out = "Lyrics problem log · " + ($("appVer").textContent || "") + " · " + screen.width + "x" + screen.height + " · " + navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 90) + "\n";
+  for (const e of l) {
+    const line = d(e.t) + (e.n > 1 ? " x" + e.n : "") + " [" + e.k + "] " + e.m + (e.w ? " @" + e.w : "") + "\n";
+    if (max && out.length + line.length > max) break;
+    out += line;
+  }
+  return out;
+}
+function plRender() {
+  const l = plLoad().slice().sort((a, b) => b.t - a.t);
+  const d = t => new Date(t).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+  $("plList").innerHTML = l.length ? l.map(e => '<div class="plE"><time>' + d(e.t) + '</time><i class="' + e.k + '">' + esc(e.k) + (e.n > 1 ? " ×" + e.n : "") + '</i>' +
+    esc(e.m) + (e.w ? '<small>' + esc(e.w) + '</small>' : "") + '</div>').join("") : '<div class="plE">Nothing logged. 👍</div>';
+}
+function plNoteUpdate() {
+  const l = plLoad(), crashes = l.filter(e => e.k === "crash" || e.k === "error").length;
+  $("plNote").textContent = !l.length ? "Nothing has gone wrong" : l.length + " entries" + (crashes ? " · " + crashes + " errors" : "") + " · newest " + new Date(Math.max(...l.map(e => e.t))).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+$("plView").onclick = () => { $("plQrWrap").hidden = true; plRender(); $("plBox").hidden = false; };
+$("plClose").onclick = () => { $("plBox").hidden = true; };
+$("plBox").onclick = e => { if (e.target === $("plBox")) $("plBox").hidden = true; };
+$("plClear").onclick = () => { PL.list = []; LS.removeItem("errLog"); plRender(); plNoteUpdate(); $("plQrWrap").hidden = true; };
+$("plQrBtn").onclick = () => {
+  if ($("plQrWrap").hidden === false) { $("plQrWrap").hidden = true; return; }
+  try { drawQR(plText(1100), $("plQr"), "L"); $("plQrWrap").hidden = false; } catch (e) { $("plQrWrap").hidden = true; }
+};
+$("plCopy").onclick = async () => {
+  const t = plText(0), b = $("plCopy");
+  let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) {
+    const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (e2) {} ta.remove();
+  }
+  b.textContent = ok ? "Copied" : "Couldn't copy"; setTimeout(() => { b.textContent = "Copy"; }, 2000);
+};
+
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Truck gauges";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Problem log";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
