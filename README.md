@@ -82,6 +82,14 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **How often it checks:** each team every 30 minutes, every 2 minutes when a game is about to start, and every 30 seconds while it's on.
 - **Logos** come from ESPN's image server at radio size (about 5 KB each). They're saved on the device, so they show instantly and still appear in dead zones.
 
+### Trips (Android app)
+- **Drive detection:** a drive starts once you're moving over about 9 mph, and ends after 5 minutes stopped with the engine off (or when the app reopens long after the last fix). Drives under 0.3 mi or 2 minutes are dropped.
+- **Drive recap:** when a drive ends a card shows where you went (place names from Photon), miles, time, average and top mph, mpg (with the truck connected) and the song you played most.
+- **Trip log:** the Trips button opens the last 100 drives, newest first.
+- **Drive soundtrack:** drives of 10+ minutes with 4+ songs are saved as a private Spotify playlist "Drive · date · from → to". Only the newest 10 are kept (older ones are unfollowed). Turn it off in the Trips panel.
+- **Where you parked:** the spot is saved when you stop and synced through the private "Lyrics App Settings" playlist. Open the page on your phone and the map shows a P marker and a "Parked … ago" chip with walking Directions (hidden after 7 days, when you're within 100 m, or with ×).
+- **Maintenance reminders:** oil change, tire rotation, engine and cabin air filters, counted from the miles the app tracks. Intervals are adjustable, Done resets one, and a spoken reminder plays once a day when one is within 300 mi.
+
 ### Map and navigation
 - **Map:** a Leaflet map with Standard, Dark and **Medieval** styles, the last two drawn with SVG filters. The style button sits next to Re-center. **+ and −** buttons just above the layers button zoom in and out (pinching still works too).
 - **Day/night:** automatic from the sun's position (or always day or always night). At night the Medieval style shows a traveller's torch glow.

@@ -125,6 +125,41 @@
   #truckPanel { display: none; position: fixed; top: var(--tpad, 0px); right: 0; bottom: var(--bpad, 0px); width: 520px; max-width: 94vw; z-index: 7;
     flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856; box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none; }
   #truckPanel.show { display: flex; }
+  /* Trips: drive log, recaps, soundtracks, maintenance */
+  #tripsPanel { display: none; position: fixed; top: var(--tpad, 0px); right: 0; bottom: var(--bpad, 0px); width: 520px; max-width: 94vw; z-index: 7;
+    flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856; box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none; }
+  #tripsPanel.show { display: flex; }
+  #tripsHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #tripsHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
+  #tripsHead button { min-height: 44px; padding: 6px 14px; }
+  #tripsBody { flex: 1; overflow-y: auto; padding: 12px 14px 20px; }
+  #tripsBody h3 { font-size: 1rem; color: #8fa3b3; margin: 18px 0 8px; font-weight: 700; }
+  .trCard { background: #17232e; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .trCard b { display: block; font-size: 1.05rem; }
+  .trCard small { display: block; color: #8fa3b3; font-size: .85rem; margin-top: 3px; }
+  .trCard button { margin-top: 8px; min-height: 40px; padding: 4px 12px; }
+  .trStats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .trStats div { background: rgba(255,255,255,.05); border-radius: 10px; padding: 6px 10px; }
+  .trStats em { display: block; font-style: normal; font-size: 1.3rem; font-weight: 800; }
+  .trStats span { color: #8fa3b3; font-size: .78rem; }
+  .mtRow { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #17232e; border-radius: 12px; margin-bottom: 8px; }
+  .mtRow .mtTxt { flex: 1; min-width: 0; }
+  .mtRow .mtTxt small { display: block; color: #8fa3b3; font-size: .82rem; }
+  .mtRow .mtBar { height: 6px; border-radius: 3px; background: #2a3846; margin-top: 6px; overflow: hidden; }
+  .mtRow .mtBar i { display: block; height: 100%; background: #1db954; }
+  .mtRow.due .mtBar i { background: #ffb020; } .mtRow.over .mtBar i { background: #ff5a4a; }
+  .mtRow button { min-height: 40px; padding: 4px 12px; flex: none; }
+  #recap { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 65; width: min(620px, 92vw); padding: 16px 20px;
+    background: rgba(14,21,28,.97); border: 2px solid #1db954; border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,.6); text-shadow: none; }
+  #recap[hidden] { display: none; }
+  #recap h2 { margin: 0 0 2px; font-size: 1.2rem; }
+  #recap small { color: #8fa3b3; }
+  #recap .x { position: absolute; top: 8px; right: 10px; min-height: 40px; width: 40px; padding: 0; }
+  #parkChip { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 16px; background: rgba(14,21,28,.94); box-shadow: 0 4px 14px rgba(0,0,0,.5); color: #fff; font-size: .9rem; }
+  #parkChip[hidden] { display: none; }
+  #parkChip span { color: #aab6c0; }
+  #parkChip button { min-height: 36px; padding: 2px 10px; font-size: .85rem; }
+  .parkPin { width: 30px; height: 30px; border-radius: 8px; background: #2f6fed; color: #fff; font: 800 18px/30px sans-serif; text-align: center; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
   #truckHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #truckHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
   #truckHead button { min-height: 44px; padding: 6px 14px; }
@@ -482,7 +517,7 @@
        tab instead of running underneath it. On smaller screens the tab narrows (never below 360 px) so the
        lyrics keep at least about 300 px. */
     body.split.panelOpen #queuePanel, body.split.panelOpen #jamPanel, body.split.panelOpen #histPanel, body.split.panelOpen #topPanel,
-    body.split.panelOpen #showPanel, body.split.panelOpen #homePanel, body.split.panelOpen #likedPanel, body.split.panelOpen #sportsPanel, body.split.panelOpen #truckPanel, body.split.panelOpen #more {
+    body.split.panelOpen #showPanel, body.split.panelOpen #homePanel, body.split.panelOpen #likedPanel, body.split.panelOpen #sportsPanel, body.split.panelOpen #truckPanel, body.split.panelOpen #tripsPanel, body.split.panelOpen #more {
       max-width: max(360px, calc(64vw - 300px)); }
     body.split.panelOpen #lyrics { margin-right: var(--panelW, 0px); padding-right: 20px; }
     body.split.panelOpen #lyrics p { font-size: clamp(1.3rem, 2.4vw, 2.4rem); }
@@ -1286,6 +1321,7 @@
       <button id="jamBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h3v3h-3z"/></svg><span>Jam QR</span></button>
       <button id="sportsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg><span>Sports</span></button>
       <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
+      <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
     </div>
     <div id="status"></div>
     <div id="net"></div>
@@ -1324,6 +1360,7 @@
         <div id="spdNow"><b id="spdNum">–</b><small>mph</small></div>
       </div>
     <div id="perfBadge" hidden>⚡ Highway mode</div>
+    <div id="parkChip" hidden><b>🅿 Parked</b><span id="parkInfo"></span><button id="parkGo">Directions</button><button id="parkHide" aria-label="Hide">&times;</button></div>
     <button id="trafficKey" type="button" hidden aria-expanded="false" aria-label="Traffic colours">
       <span class="tkLine"><b>Traffic</b><span>clear</span><span class="tkDots"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></span><span>stopped</span></span>
       <span class="tkFull">
@@ -1374,6 +1411,11 @@
   <button id="taStop">Stop</button>
 </div>
 
+<aside id="tripsPanel" aria-label="Trips">
+  <div id="tripsHead"><h2>Trips</h2><button id="tripsClose" aria-label="Close trips">&times;</button></div>
+  <div id="tripsBody"></div>
+</aside>
+<div id="recap" role="dialog" aria-label="Drive recap" hidden></div>
 <aside id="truckPanel" aria-label="Truck gauges">
   <div id="truckHead">
     <h2>Truck</h2>
@@ -2312,7 +2354,7 @@ async function poll() {
         S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing; S.ctx = j.context || null; renderPlay();
         S.duration = j.item.duration_ms / 1000;
         if (S.recenter) { S.recenter = false; S.idx = -2; }
-        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) { loadLyrics(j.item); kgTrack(j.item); }
+        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) { loadLyrics(j.item); kgTrack(j.item); tripSong(j.item); }
       }
     } else $("status").textContent = "Spotify error " + r.status;
   } catch (e) {
@@ -3939,13 +3981,21 @@ async function setBoxFind(create) {
   setBoxId = (await r.json()).id; LS.setItem("setBoxId", setBoxId);
   return setBoxId;
 }
-async function setBoxWrite(retried) {
+// keepRemoteKey: only the parked spot changed, so keep whichever TomTom key is newest (this device may
+// not have caught up yet, and must not wipe the key on your other devices).
+async function setBoxWrite(retried, keepRemoteKey) {
   const id = await setBoxFind(true);
-  const at = Number(LS.getItem("ttKeyAt") || Date.now());
+  let at = Number(LS.getItem("ttKeyAt") || Date.now()), tt = b64u(ttKey()) || "-";
+  if (keepRemoteKey) {
+    const rem = await setBoxRead().catch(() => null);
+    if (rem && rem.at >= Number(LS.getItem("ttKeyAt") || 0)) { at = rem.at; tt = b64u(rem.key) || "-"; }
+  }
+  const pk = parkGet();
   const r = await api("PUT", "/playlists/" + encodeURIComponent(id), null,
-    { description: "Lyrics app settings, shared between your devices. Don't delete. tt=" + (b64u(ttKey()) || "-") + " t=" + at });
+    { description: "Lyrics app settings, shared between your devices. Don't delete. tt=" + tt + " t=" + at +
+      (pk ? " pk=" + pk.lat.toFixed(5) + "," + pk.lon.toFixed(5) + "," + pk.t : "") });
   if (!r) throw jamErr("login");
-  if (r.status === 404 && !retried) { setBoxId = ""; LS.removeItem("setBoxId"); return setBoxWrite(true); }   // it was deleted
+  if (r.status === 404 && !retried) { setBoxId = ""; LS.removeItem("setBoxId"); return setBoxWrite(true, keepRemoteKey); }   // it was deleted
   if (r.status === 401 || r.status === 403) throw jamErr("perm");
   if (!r.ok) throw jamErr("err");
   LS.removeItem("ttKeyDirty");
@@ -3961,7 +4011,8 @@ async function setBoxRead() {
   if (!m) return null;
   let key = "";
   try { key = m[1] === "-" ? "" : unb64u(m[1]); } catch (e) { return null; }
-  return { key: key, at: Number(m[2]) };
+  const pk = /pk=(-?[\d.]+),(-?[\d.]+),(\d{10,})/.exec(t.value);
+  return { key: key, at: Number(m[2]), pk: pk ? { lat: Number(pk[1]), lon: Number(pk[2]), t: Number(pk[3]) } : null };
 }
 let setSyncAt = 0;
 async function settingsSync(force) {
@@ -3969,6 +4020,8 @@ async function settingsSync(force) {
   setSyncAt = Date.now();
   try {
     const localAt = Number(LS.getItem("ttKeyAt") || 0), remote = await setBoxRead();
+    const lp = parkGet();
+    if (remote && remote.pk && (!lp || remote.pk.t > lp.t)) { LS.setItem("parkedAt", JSON.stringify(remote.pk)); parkShow(); }   // parked by the radio
     if (remote && remote.at > localAt && !LS.getItem("ttKeyDirty")) {
       LS.setItem("ttKeyAt", String(remote.at));
       if (remote.key !== ttKey()) useTtKey(remote.key);
@@ -5485,6 +5538,240 @@ if (trOk()) {
   $("truckBtn").hidden = false;
   if (TR.addr) setTimeout(() => { try { NATIVE.obdConnect(TR.addr); } catch (e) {} }, 3000);   // reconnect the adapter you picked
 }
+/* ---------- Trips (Android app) ----------
+   A drive starts once you've been moving faster than about 9 mph, and ends after 5 minutes stopped
+   (with the OBD adapter connected: only once the engine is off). If the radio powers off mid-drive, the
+   drive is closed the next time the app starts. For each drive it keeps: where from / to, miles, time,
+   speeds, mpg (adapter), and the songs played. At the end you get a recap card, the songs are saved as a
+   private Spotify playlist (only the newest 10 are kept), miles go towards maintenance reminders, and the
+   spot is saved as "where you parked" (also sent to your Spotify settings playlist, so the Lyrics page on
+   your phone shows it on its map). Uses its own GPS watch, so it works with the map closed. */
+const TRIP = { cur: null, watch: null, moveN: 0, last: null, lastAt: 0, stillSince: 0, saveT: 0, parkUpAt: 0, parkUpPt: null };
+try { TRIP.cur = JSON.parse(LS.getItem("tripCur") || "null"); } catch (e) {}
+const tripList = () => { try { return JSON.parse(LS.getItem("trips") || "[]"); } catch (e) { return []; } };
+const tripMi = m => m / 1609.34;
+function tripSave(now) { if (TRIP.cur && !TRIP.saveT) TRIP.saveT = setTimeout(() => { TRIP.saveT = 0; if (TRIP.cur) LS.setItem("tripCur", JSON.stringify(TRIP.cur)); }, now ? 0 : 20000); }
+async function placeName(pt) {
+  try {
+    const r = await fetchT("https://photon.komoot.io/reverse?lat=" + pt[0].toFixed(4) + "&lon=" + pt[1].toFixed(4) + "&lang=en");
+    const p = (((await r.json()).features || [])[0] || {}).properties || {};
+    return p.city || p.town || p.village || p.district || p.county || p.name || "";
+  } catch (e) { return ""; }
+}
+function tripFix(p) {
+  const c = p.coords, acc = c.accuracy || 0, now = Date.now(), pt = [c.latitude, c.longitude];
+  if (acc > 60) return;
+  let sp = typeof c.speed === "number" && !isNaN(c.speed) ? c.speed : null;
+  if (sp === null && TRIP.last && now > TRIP.lastAt) sp = dist(TRIP.last, pt) / ((now - TRIP.lastAt) / 1000);
+  sp = sp || 0;
+  const cur = TRIP.cur;
+  if (!cur) {
+    TRIP.moveN = sp >= 4 ? TRIP.moveN + 1 : 0;
+    if (TRIP.moveN >= 2) tripStart(pt);
+  } else {
+    if (TRIP.last) {
+      const step = dist(TRIP.last, pt), dt = Math.min(10, (now - TRIP.lastAt) / 1000);
+      if (step > Math.max(5, acc * .5) && step < 3000) cur.m += step;
+      if (sp > 1) cur.moveS += dt;
+    }
+    cur.maxMs = Math.max(cur.maxMs || 0, sp);
+    cur.last = pt; cur.lastAt = now;
+    if (sp < .7) {
+      TRIP.stillSince = TRIP.stillSince || now;
+      if (now - TRIP.stillSince > 45000) parkHere(pt);
+      const engineOn = TR.st === "connected" && TR.d && TR.d.rpm > 300;
+      if (now - TRIP.stillSince > 5 * 60e3 && !engineOn) tripEnd(false);
+    } else TRIP.stillSince = 0;
+    tripSave();
+  }
+  TRIP.last = pt; TRIP.lastAt = now;
+}
+function tripStart(pt) {
+  TRIP.cur = { start: Date.now(), from: pt, m: 0, moveS: 0, maxMs: 0, songs: [], fromName: "", last: pt, lastAt: Date.now() };
+  TRIP.stillSince = 0;
+  if (typeof trTripReset === "function" && TR.st !== "connected") trTripReset();
+  if (S.item && S.playing) tripSong(S.item);
+  placeName(pt).then(n => { if (TRIP.cur) { TRIP.cur.fromName = n; tripSave(); } });
+  tripSave(true);
+  mtCheck();
+}
+function tripSong(item) {
+  const cur = TRIP.cur;
+  if (!cur || !item || !item.uri) return;
+  const prev = cur.songs[cur.songs.length - 1];
+  if (prev && prev.uri === item.uri) return;
+  cur.songs.push({ uri: item.uri, name: item.name, by: (item.artists || []).map(a => a.name).slice(0, 2).join(", "), at: Date.now() });
+  if (cur.songs.length > 150) cur.songs.shift();
+  tripSave();
+}
+async function tripEnd(late) {
+  const cur = TRIP.cur;
+  if (!cur) return;
+  TRIP.cur = null; LS.removeItem("tripCur"); TRIP.stillSince = 0; TRIP.moveN = 0;
+  const mi = tripMi(cur.m), mins = (cur.lastAt - cur.start) / 60000;
+  if (mi < .3 || mins < 2) return;                                     // just moving the truck: not a drive
+  // Top song: played most often, then listened to longest.
+  const plays = {};
+  cur.songs.forEach((s, i) => {
+    const next = cur.songs[i + 1], len = ((next ? next.at : cur.lastAt) - s.at) / 1000;
+    const k = plays[s.uri] = plays[s.uri] || { s: s, n: 0, sec: 0 }; k.n++; k.sec += Math.max(0, len);
+  });
+  const top = Object.values(plays).sort((a, b) => b.n - a.n || b.sec - a.sec)[0];
+  const t = {
+    start: cur.start, end: cur.lastAt, mi: +mi.toFixed(1), min: Math.round(mins),
+    avg: cur.moveS > 60 ? Math.round(mi / (cur.moveS / 3600)) : 0, max: Math.round((cur.maxMs || 0) * 2.23694),
+    from: cur.fromName || "", to: "", fromPt: cur.from.map(v => +v.toFixed(4)), toPt: cur.last.map(v => +v.toFixed(4)),
+    songs: cur.songs.length, top: top ? top.s.name + " · " + top.s.by : "",
+    mpg: TR.trip && TR.trip.at > cur.start && typeof trTripMpg === "function" && trTripMpg() ? +trTripMpg().toFixed(1) : null,
+  };
+  t.to = await placeName(cur.last);
+  if (!t.from) t.from = await placeName(cur.from);
+  const list = tripList(); list.unshift(t); LS.setItem("trips", JSON.stringify(list.slice(0, 100)));
+  const mt = mtGet(); mt.odo = (mt.odo || 0) + t.mi; LS.setItem("maint", JSON.stringify(mt));
+  parkHere(cur.last, true);
+  if (LS.getItem("driveMix") !== "0" && cur.songs.length >= 4 && mins >= 10) t.pl = await tripSoundtrack(t, cur.songs);
+  if (t.pl) { list[0] = t; LS.setItem("trips", JSON.stringify(list.slice(0, 100))); }
+  recapShow(t, late);
+  if (TRIPS.open) tripsRender();
+}
+const tripRoute = t => t.from && t.to ? (t.from === t.to ? "Around " + t.from : t.from + " → " + t.to) : (t.to || t.from || "Drive");
+const tripDay = t => new Date(t.start).toLocaleDateString([], { month: "short", day: "numeric" });
+// The drive's songs as a private playlist; the 11th oldest is removed so your library doesn't fill up.
+async function tripSoundtrack(t, songs) {
+  if (!LS.getItem("refresh")) return "";
+  const uris = [...new Set(songs.map(s => s.uri))].slice(0, 100);
+  const name = "Drive · " + tripDay(t) + " · " + tripRoute(t);
+  const body = { name: name.slice(0, 100), public: false, description: "The songs from your " + t.min + "-minute, " + t.mi + "-mile drive, saved by the Lyrics app." };
+  let r = await spWrite("POST", "/me/playlists", body);
+  if (r && (r.status === 404 || r.status === 405)) {
+    const me = await api("GET", "/me");
+    if (me && me.ok) { const u = await me.json(); r = await spWrite("POST", "/users/" + encodeURIComponent(u.id) + "/playlists", body); }
+  }
+  if (!r || !r.ok) return "";
+  const id = (await r.json()).id;
+  let a = await spWrite("POST", "/playlists/" + encodeURIComponent(id) + "/items", { uris: uris });
+  if (a && (a.status === 404 || a.status === 405)) a = await spWrite("POST", "/playlists/" + encodeURIComponent(id) + "/tracks", { uris: uris });
+  let pls = []; try { pls = JSON.parse(LS.getItem("drivePls") || "[]"); } catch (e) {}
+  pls.unshift(id);
+  pls.slice(10).forEach(old => api("DELETE", "/playlists/" + encodeURIComponent(old) + "/followers").catch(() => {}));
+  LS.setItem("drivePls", JSON.stringify(pls.slice(0, 10)));
+  return id;
+}
+function tripStatsHtml(t) {
+  const cell = (v, l) => "<div><em>" + v + "</em><span>" + l + "</span></div>";
+  return '<div class="trStats">' + cell(t.mi, "miles") + cell(t.min < 60 ? t.min + "m" : Math.floor(t.min / 60) + "h " + (t.min % 60) + "m", "time") +
+    cell(t.avg || "—", "avg mph") + cell(t.max || "—", "top mph") + cell(t.mpg || "—", "mpg") + cell(t.songs, "songs") + "</div>";
+}
+function recapShow(t, late) {
+  const box = $("recap");
+  box.innerHTML = '<button class="x" aria-label="Close">&times;</button><h2>' + (late ? "Your last drive" : "Drive recap") + "</h2>" +
+    "<small>" + esc(tripDay(t) + " · " + tripRoute(t)) + "</small>" + tripStatsHtml(t) +
+    (t.top ? '<p style="margin:10px 0 0;color:#cfd9e1">🎵 Top song: ' + esc(t.top) + "</p>" : "") +
+    (t.pl ? '<button data-pl="' + esc(t.pl) + '" style="margin-top:10px">▶ Play the drive soundtrack</button>' : "");
+  box.hidden = false;
+  clearTimeout(recapShow.t); recapShow.t = setTimeout(() => { box.hidden = true; }, 45000);
+}
+$("recap").addEventListener("click", e => {
+  const pl = e.target.closest("button[data-pl]");
+  if (pl) api("PUT", "/me/player/play", null, { context_uri: "spotify:playlist:" + pl.dataset.pl }).then(() => schedulePoll(1200)).catch(() => {});
+  $("recap").hidden = true;
+});
+
+/* Where you parked: saved after 45 s stopped during a drive and when it ends. Sent (at most every 5 min,
+   and only after moving 150 m) to your Spotify settings playlist, so other devices can show it. */
+function parkGet() { try { return JSON.parse(LS.getItem("parkedAt") || "null"); } catch (e) { return null; } }
+function parkHere(pt, final) {
+  LS.setItem("parkedAt", JSON.stringify({ lat: +pt[0].toFixed(5), lon: +pt[1].toFixed(5), t: Date.now() }));
+  const moved = !TRIP.parkUpPt || dist(TRIP.parkUpPt, pt) > 150;
+  if (LS.getItem("refresh") && moved && (final || Date.now() - TRIP.parkUpAt > 5 * 60e3)) {
+    TRIP.parkUpAt = Date.now(); TRIP.parkUpPt = pt;
+    setBoxWrite(false, true).catch(() => { TRIP.parkUpPt = null; });
+  }
+}
+let parkMarker = null;
+function parkShow() {
+  const pk = parkGet(), chip = $("parkChip");
+  const far = pk && MAP.me ? dist(MAP.me, [pk.lat, pk.lon]) : Infinity;
+  const show = pk && Date.now() - pk.t < 7 * 864e5 && far > 100 && !LS.getItem("parkHidden:" + pk.t);
+  chip.hidden = !show;
+  if (MAP.map) {
+    if (show && !parkMarker) parkMarker = L.marker([pk.lat, pk.lon], { icon: L.divIcon({ className: "", html: '<div class="parkPin">P</div>', iconSize: [30, 30] }), interactive: false }).addTo(MAP.map);
+    else if (show) parkMarker.setLatLng([pk.lat, pk.lon]);
+    else if (parkMarker) { parkMarker.remove(); parkMarker = null; }
+  }
+  if (!show) return;
+  const ago = (Date.now() - pk.t) / 60000;
+  $("parkInfo").textContent = (ago < 60 ? Math.round(ago) + " min" : ago < 1440 ? Math.round(ago / 60) + " h" : Math.round(ago / 1440) + " d") + " ago" +
+    (far < Infinity ? " · " + (far < 300 ? Math.round(far * 3.281 / 10) * 10 + " ft" : (far / 1609.34).toFixed(1) + " mi") : "");
+}
+$("parkGo").onclick = () => { const pk = parkGet(); if (pk) window.open("https://www.google.com/maps/dir/?api=1&destination=" + pk.lat + "," + pk.lon + "&travelmode=walking", "_blank"); };
+$("parkHide").onclick = () => { const pk = parkGet(); if (pk) LS.setItem("parkHidden:" + pk.t, "1"); parkShow(); };
+setInterval(() => { if (MAP.open) parkShow(); }, 15000);
+
+/* Maintenance reminders, counted from the miles the app has seen you drive. "Done" after each service;
+   tap the interval to change it. Said once a day at the start of a drive when one is within 300 miles. */
+const MT_DEF = [{ k: "oil", name: "Oil change", every: 5000, opts: [3000, 5000, 7500, 10000] },
+  { k: "rot", name: "Tire rotation", every: 6000, opts: [5000, 6000, 7500, 10000] },
+  { k: "air", name: "Engine air filter", every: 15000, opts: [10000, 15000, 20000, 30000] },
+  { k: "cab", name: "Cabin air filter", every: 15000, opts: [10000, 15000, 20000, 30000] }];
+function mtGet() { let m = null; try { m = JSON.parse(LS.getItem("maint") || "null"); } catch (e) {} m = m || { odo: 0, items: {} }; m.items = m.items || {}; return m; }
+function mtLeft(m, d) { const it = m.items[d.k] || {}; return (it.every || d.every) - ((m.odo || 0) - (it.at || 0)); }
+function mtCheck() {
+  const m = mtGet(), day = new Date().toDateString();
+  if (LS.getItem("mtSaid") === day) return;
+  const due = MT_DEF.map(d => ({ d: d, left: mtLeft(m, d) })).filter(x => x.left <= 300).sort((a, b) => a.left - b.left)[0];
+  if (!due) return;
+  LS.setItem("mtSaid", day);
+  setTimeout(() => vcSay(due.d.name + (due.left < 0 ? " is overdue by about " + Math.round(-due.left) + " miles." : " is due in about " + Math.max(0, Math.round(due.left / 10) * 10) + " miles.")), 8000);
+}
+
+const TRIPS = { open: false };
+function tripsRender() {
+  const list = tripList(), m = mtGet();
+  let h = "";
+  if (TRIP.cur) h += '<div class="trCard"><b>Driving now</b><small>' + tripMi(TRIP.cur.m).toFixed(1) + " mi · " + Math.round((Date.now() - TRIP.cur.start) / 60000) + " min · " + TRIP.cur.songs.length + " songs so far</small></div>";
+  h += "<h3>Recent drives</h3>" + (list.length ? list.slice(0, 30).map((t, i) => '<div class="trCard"><b>' + esc(tripRoute(t)) + "</b><small>" +
+    esc(new Date(t.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + (t.top ? " · 🎵 " + esc(t.top) : "") + "</small>" +
+    tripStatsHtml(t) + (t.pl ? '<button data-pl="' + esc(t.pl) + '">▶ Soundtrack</button>' : "") + "</div>").join("")
+    : '<div class="trCard"><small>No drives yet. They’re recorded automatically while the app is open.</small></div>');
+  h += "<h3>Maintenance · " + Math.round(m.odo || 0).toLocaleString() + " mi tracked</h3>" + MT_DEF.map(d => {
+    const it = m.items[d.k] || {}, every = it.every || d.every, left = mtLeft(m, d), frac = Math.max(0, Math.min(1, left / every));
+    return '<div class="mtRow' + (left < 0 ? " over" : left <= 300 ? " due" : "") + '"><div class="mtTxt"><b>' + d.name + "</b><small>" +
+      (left < 0 ? "Overdue by " + Math.round(-left).toLocaleString() + " mi" : Math.round(left).toLocaleString() + " mi left") +
+      '</small><div class="mtBar"><i style="width:' + Math.round(frac * 100) + '%"></i></div></div>' +
+      '<button data-mtevery="' + d.k + '">Every ' + every.toLocaleString() + '</button><button data-mtdone="' + d.k + '">Done</button></div>';
+  }).join("") + '<p class="truckHelp">Miles count only while the app is running. Tap Done after each service.</p>' +
+    '<h3>Drive soundtracks</h3><div class="mtRow"><div class="mtTxt"><b>Save each drive’s songs as a playlist</b><small>Drives of 10+ minutes with 4+ songs; the newest 10 are kept</small></div><button id="driveMixBtn">' + (LS.getItem("driveMix") === "0" ? "Off" : "On") + "</button></div>";
+  $("tripsBody").innerHTML = h;
+}
+$("tripsBody").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const m = mtGet();
+  if (b.dataset.pl) { api("PUT", "/me/player/play", null, { context_uri: "spotify:playlist:" + b.dataset.pl }).then(() => schedulePoll(1200)).catch(() => {}); return; }
+  if (b.dataset.mtdone) { m.items[b.dataset.mtdone] = Object.assign({}, m.items[b.dataset.mtdone], { at: m.odo || 0 }); }
+  else if (b.dataset.mtevery) {
+    const d = MT_DEF.find(x => x.k === b.dataset.mtevery), it = m.items[d.k] || {}, cur = it.every || d.every;
+    m.items[d.k] = Object.assign({}, it, { every: d.opts[(d.opts.indexOf(cur) + 1) % d.opts.length] });
+  } else if (b.id === "driveMixBtn") { LS.setItem("driveMix", LS.getItem("driveMix") === "0" ? "1" : "0"); tripsRender(); return; }
+  else return;
+  LS.setItem("maint", JSON.stringify(m)); tripsRender();
+});
+function setTrips(open) {
+  TRIPS.open = open;
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false); if (SP.open) setSports(false); if (TR.open) setTruck(false); }
+  $("tripsPanel").classList.toggle("show", open);
+  $("tripsBtn").setAttribute("aria-expanded", String(open));
+  if (open) tripsRender();
+}
+$("tripsBtn").onclick = () => setTrips(!TRIPS.open);
+$("tripsClose").onclick = () => setTrips(false);
+$("sideBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "tripsBtn" && TRIPS.open) setTrips(false); }, true);
+if (NATIVE && navigator.geolocation) {
+  $("tripsBtn").hidden = false;
+  // A drive left open when the radio powered off: close it now (with its recap) if it's been a while.
+  if (TRIP.cur && Date.now() - TRIP.cur.lastAt > 10 * 60e3) setTimeout(() => tripEnd(true), 8000);
+  TRIP.watch = navigator.geolocation.watchPosition(tripFix, () => {}, { enableHighAccuracy: true, maximumAge: 3000, timeout: 60000 });
+}
 $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
@@ -6859,7 +7146,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
 }
 // Keep the lyrics beside whichever tab is open on the right (see body.panelOpen in the CSS).
 (function () {
-  const ids = ["queuePanel", "jamPanel", "histPanel", "topPanel", "showPanel", "homePanel", "likedPanel", "sportsPanel", "truckPanel", "more"];
+  const ids = ["queuePanel", "jamPanel", "histPanel", "topPanel", "showPanel", "homePanel", "likedPanel", "sportsPanel", "truckPanel", "tripsPanel", "more"];
   let last = -1, raf = 0;
   const update = () => {
     raf = 0;
@@ -7096,7 +7383,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Truck MPG";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Trips";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
