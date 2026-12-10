@@ -6446,15 +6446,15 @@ async function lyrCtx() {
 const RW = { key: "", at: 0, pts: [], said: "", busy: false };
 function rwPoints() {
   const rt = MAP.route;
-  if (!rt || !MAP.me || !(rt.duration > 45 * 60)) return [];
-  const c = routeAhead(), total = c.reduce((a, p, i) => i ? a + dist(c[i - 1], p) : 0, 0);
-  const secs = typeof remainingSec === "function" ? remainingSec() : rt.duration;
+  if (!rt || !rt.coords || rt.coords.length < 2) return [];
+  const c = MAP.me ? routeAhead() : rt.coords, total = c.reduce((a, p, i) => i ? a + dist(c[i - 1], p) : 0, 0);
+  const secs = (MAP.me && typeof remainingSec === "function" ? remainingSec() : 0) || rt.duration;
   if (!total || !secs) return [];
-  const n = Math.min(10, Math.max(2, Math.round(secs / 1800)));
-  const out = []; let run = 0, k = 1;
+  const n = Math.min(10, Math.max(1, Math.round(secs / 1800)));   // every ~30 min, always ending at the destination
+  const out = [{ p: c[0], m: 0, sec: 0 }]; let run = 0, k = 1;
   for (let i = 1; i < c.length && k <= n; i++) {
     run += dist(c[i - 1], c[i]);
-    if (run >= total * k / n) { out.push({ p: c[i], m: run, sec: secs * run / total }); k++; }
+    if (run >= total * k / n - 1) { out.push({ p: c[i], m: run, sec: secs * run / total }); k++; }
   }
   return out;
 }
@@ -6464,6 +6464,7 @@ async function rwCheck(force) {
   if (!force && key === RW.key && Date.now() - RW.at < 30 * 60e3) return;
   const pts = rwPoints();
   if (!pts.length) { RW.pts = []; RW.key = key; rwRender(); return; }
+  if (key !== RW.key && RW.pts.length) { RW.pts = []; rwRender(); }   // don't leave the last route's strip up
   RW.busy = true;
   try {
     const r = await fetchT("https://api.open-meteo.com/v1/forecast?latitude=" + pts.map(x => x.p[0].toFixed(2)).join(",") + "&longitude=" + pts.map(x => x.p[1].toFixed(2)).join(",") +
@@ -6487,16 +6488,16 @@ const rwWet = x => x.code >= 51 || x.code === 45 || x.code === 48 || x.pp >= 50;
 function rwRender() {
   const el = $("rwStrip");
   if (!RW.pts.length || !MAP.route) { el.hidden = true; return; }
-  el.innerHTML = '<div class="rwHead">Weather on the way</div><div class="rwRow">' + RW.pts.map(x => {
+  el.innerHTML = '<div class="rwHead">Weather on the way</div><div class="rwRow">' + RW.pts.map((x, i) => {
     const [ico] = wxDesc(x.code, x.night);
     return '<div class="rwPt' + (wxBad(x.code) || x.code >= 95 ? " bad" : rwWet(x) ? " wet" : "") + '"><b>' + ico + '</b><span>' + Math.round(x.temp) + '°</span><small>' +
-      new Date(x.when).toLocaleTimeString([], { hour: "numeric" }).replace(/\s/g, "").toLowerCase() + '<br>' + Math.round(x.mi) + ' mi</small></div>';
+      (x.mi < .5 ? "now<br>here" : new Date(x.when).toLocaleTimeString([], { hour: "numeric" }).replace(/\s/g, "").toLowerCase() + '<br>' + (i === RW.pts.length - 1 ? "arrive" : Math.round(x.mi) + ' mi')) + '</small></div>';
   }).join("") + "</div>";
   el.hidden = false;
 }
 function rwSpeak() {
   const wet = RW.pts.filter(rwWet);
-  if (!wet.length || RW.said === RW.key) return;
+  if (!wet.length || RW.said === RW.key || (wet.length === 1 && wet[0].mi < .5)) return;   // only rain where you already are: you know
   RW.said = RW.key;
   const first = wet[0], last = wet[wet.length - 1], [, what] = wxDesc(first.code, first.night);
   const kind = first.code >= 95 ? "Storms" : (first.code >= 71 && first.code <= 77) || first.code === 85 || first.code === 86 ? "Snow" : first.code === 45 || first.code === 48 ? "Fog" : first.code >= 51 ? (what || "Rain") : "Rain";
@@ -8299,7 +8300,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Clock and dimming";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Weather on every route";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
