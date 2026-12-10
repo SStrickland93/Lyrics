@@ -1374,6 +1374,7 @@
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
     <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
     <div class="setRow"><span class="lbl">Backup<small id="bkNote" style="display:block;font-size:.78rem;color:#7f8e9b">Settings, keys and your own lyrics, to a file</small></span><button id="bkSave">Save</button><button id="bkOpen">Restore</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
+    <div class="setRow" id="bkaRow" hidden><span class="lbl">Automatic backup<small id="bkaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="bkaPick">Choose folder</button><button id="bkaNow" hidden>Back up now</button><button id="bkaLocal" hidden>Restore the app’s copy</button></div>
     <div class="setRow"><span class="lbl">Saved data<small style="display:block;font-size:.78rem;color:#7f8e9b">Tidies itself; your typed lyrics are kept</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
     <div class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
     <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
@@ -1762,8 +1763,9 @@ const LS = {
   removeItem(k) { try { LSraw.removeItem(k); } catch (e) {} },
   setItem(k, v) {
     for (let level = 0; level <= 3; level++) {
-      try { LSraw.setItem(k, v); if (k.startsWith("pace:")) paceTouch(k); return true; }
-      catch (e) { if (level < 3) lsFree(level); }               // full (or blocked): free a bit more, try again
+      try { LSraw.setItem(k, v); } catch (e) { if (level < 3) lsFree(level); continue; }   // full (or blocked): free a bit more, try again
+      try { if (k.startsWith("pace:")) paceTouch(k); else bkTouch(k); } catch (e) {}       // (bkTouch isn't ready during start-up)
+      return true;
     }
     console.warn("Storage full, not saved:", k); return false;
   }
@@ -8515,14 +8517,12 @@ if (window.ResizeObserver) new ResizeObserver(() => {
    teams, history, lyrics you typed and song timings. Not your Spotify login or anything that is just a
    cache. On the radio Android asks where to put it (a USB stick survives a factory reset); in a browser
    it downloads. Restore reads such a file back, keeps your Spotify login, and reloads the page. */
-const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt)$|^(spc|bio):/;
+const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt)$|^(spc|bio):|^bk/;
 function bkNote(t) { $("bkNote").textContent = t; }
 function bkSave() {
-  const data = {};
-  lsKeys().forEach(k => { if (!BK_SKIP.test(k)) { const v = LS.getItem(k); if (v !== null) data[k] = v; } });
   const d = new Date(), pad = n => String(n).padStart(2, "0");
   const name = "lyrics-backup-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".json";
-  const json = JSON.stringify({ app: "Lyrics", v: 1, at: Date.now(), page: PAGE_BUILD, data: data });
+  const json = bkJson();
   if (NATIVE && NATIVE.saveBackup) { bkNote("Choose where to save it (a USB stick is safest)…"); NATIVE.saveBackup(json, name); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([json], { type: "application/json" })); a.download = name;
@@ -8547,6 +8547,90 @@ window.lyricsBackupResult = (kind, status, body) => {
   if (status !== "ok") { bkNote(kind === "save" ? "Couldn't write the file there. Try another place." : "Couldn't read that file."); return; }
   if (kind === "save") bkNote("Backup saved."); else bkRestore(body || "");
 };
+/* ---------- Automatic backup (Android app) ----------
+   Pick a folder once (a USB stick left in the radio is best). The same backup as Save is then written there on its
+   own: within the hour after something important changes (service log, fill-ups, odometer, codes, places, your
+   own lyrics), daily if anything else changed, and at least weekly. The newest 4 are kept, and the newest is also
+   kept inside the app. Waits until you're parked unless the last one is over a week old. */
+const BKA = { busy: false, dirty: false, soon: false };
+const BK_SOON = /^(maint|fillLog|dtcLog|trips|trailLast|recallCar|obdTank|obdAddr|ttKey|tmKey|places|homePlace|workPlace|mine:)/;
+function bkaOk() { return !!(NATIVE && NATIVE.autoBackup); }
+function bkaLast() { try { return JSON.parse(LS.getItem("bkAuto") || "null") || {}; } catch (e) { return {}; } }
+function bkTouch(k) { if (/^bk/.test(k) || BK_SKIP.test(k)) return; BKA.dirty = true; if (BK_SOON.test(k)) BKA.soon = true; }
+function bkJson() {
+  const data = {};
+  lsKeys().forEach(k => { if (!BK_SKIP.test(k)) { const v = LS.getItem(k); if (v !== null) data[k] = v; } });
+  return JSON.stringify({ app: "Lyrics", v: 1, at: Date.now(), page: PAGE_BUILD, data: data });
+}
+function bkaRun(why) {
+  if (!bkaOk() || BKA.busy) return;
+  BKA.busy = true; BKA.why = why;
+  const d = new Date(), pad = n => String(n).padStart(2, "0");
+  const stamp = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
+  try { NATIVE.autoBackup(bkJson(), stamp); } catch (e) { BKA.busy = false; }
+  bkaUi();
+}
+function bkaCheck() {
+  if (!bkaOk() || BKA.busy) return;
+  const l = bkaLast(), since = Date.now() - (l.ok || 0), tried = Date.now() - (l.at || 0);
+  const due = since > 7 * 86400e3 || (BKA.soon && since > 3600e3) || (BKA.dirty && since > 86400e3);
+  if (!due || tried < 20 * 60e3) return;                         // a failed try waits 20 minutes before the next
+  if (since < 7 * 86400e3 && typeof ytMoving === "function" && ytMoving()) return;
+  bkaRun("auto");
+}
+window.lyricsAutoBackup = (kind, status, detail) => {
+  if (kind === "folder") {
+    if (status === "ok") { LS.setItem("bkAutoFolder", detail || ""); bkaRun("first"); }
+    else if (status === "nopicker") bkNote("This radio has no folder picker, so automatic backups can't be set up.");
+    else if (status === "error") bkNote("Android wouldn't let the app keep using that folder. Try another.");
+    bkaUi(); return;
+  }
+  BKA.busy = false;
+  const l = bkaLast(); l.at = Date.now(); l.why = status;
+  if (status === "ok") { l.ok = Date.now(); BKA.dirty = BKA.soon = false; }
+  else if (status === "nofolder") { l.ok = l.ok || 0; }
+  LS.setItem("bkAuto", JSON.stringify(l));
+  if (status !== "ok" && status !== "nofolder" && BKA.why !== "auto") flash("Couldn't save the backup: " + (status === "unreachable" ? "the folder isn't there. Is the USB stick plugged in?" : "something went wrong writing it."));
+  bkaUi();
+};
+function bkaUi() {
+  if (!bkaOk()) return;
+  $("bkaRow").hidden = false;
+  let folder = ""; try { folder = String(NATIVE.backupFolder() || ""); } catch (e) {}
+  const l = bkaLast(), when = t => new Date(t).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const stale = l.ok && Date.now() - l.ok > 14 * 86400e3;
+  let txt;
+  if (!folder) txt = "Off. Choose a folder (a USB stick left in the radio is safest) and it backs up on its own.";
+  else if (BKA.busy) txt = "Backing up to " + folder + "…";
+  else if (l.why && l.why !== "ok" && l.at > (l.ok || 0)) txt = (l.why === "unreachable" ? "Can’t reach " + (folder === "?" ? "the folder" : folder) + ". Is the USB stick plugged in?" : "The last backup didn’t save.") + (l.ok ? " Last good one: " + when(l.ok) + "." : "");
+  else txt = l.ok ? "Last backup " + when(l.ok) + " to " + folder + " (keeps the newest 4)" + (stale ? ". That’s over 2 weeks ago." : "") : "Folder: " + folder;
+  $("bkaNote").textContent = txt;
+  $("bkaNote").style.color = (l.why && l.why !== "ok" && l.at > (l.ok || 0)) || stale ? "#ffb08a" : "";
+  $("bkaPick").textContent = folder ? "Change folder" : "Choose folder";
+  $("bkaNow").hidden = !folder;
+  let local = 0; try { local = Number(NATIVE.localBackupTime()) || 0; } catch (e) {}
+  $("bkaLocal").hidden = !local;
+  $("bkaLocal").dataset.t = local;
+}
+if (bkaOk()) {
+  $("bkaPick").onclick = () => { try { NATIVE.backupPickFolder(); } catch (e) {} };
+  $("bkaNow").onclick = () => bkaRun("now");
+  $("bkaLocal").onclick = e => {
+    const b = e.currentTarget;
+    if (Date.now() - (b.arm || 0) > 5000) { b.arm = Date.now(); b.textContent = "Tap again to restore (" + new Date(+b.dataset.t).toLocaleDateString([], { month: "short", day: "numeric" }) + ")"; setTimeout(() => { b.textContent = "Restore the app’s copy"; }, 5000); return; }
+    b.arm = 0; bkNote("Restoring the copy kept in the app…"); NATIVE.openLocalBackup();
+  };
+  bkaUi();
+  setTimeout(bkaCheck, 60000);
+  setInterval(bkaCheck, 10 * 60e3);
+  // Once a day, a quiet note if backups have stopped working.
+  setTimeout(() => {
+    const l = bkaLast(), day = new Date().toDateString();
+    let folder = ""; try { folder = String(NATIVE.backupFolder() || ""); } catch (e) {}
+    if (!folder || LS.getItem("bkaWarned") === day) return;
+    if ((l.at > (l.ok || 0) && l.why && l.why !== "ok") || (l.ok && Date.now() - l.ok > 14 * 86400e3)) { LS.setItem("bkaWarned", day); tempStatus("Backups haven’t been saving. Check the USB stick (Settings → Automatic backup).", 10000); }
+  }, 90000);
+}
 $("bkSave").onclick = bkSave;
 $("bkOpen").onclick = () => { if (NATIVE && NATIVE.openBackup) NATIVE.openBackup(); else $("bkFile").click(); };
 $("bkFile").onchange = () => {
@@ -8739,7 +8823,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Transmission, traction, trail, cost";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Automatic backup";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

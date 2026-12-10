@@ -71,7 +71,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private static final int REQ_LOCATION = 7;
-    private static final int REQ_SAVE = 8, REQ_OPEN = 9, REQ_MIC = 10;
+    private static final int REQ_SAVE = 8, REQ_OPEN = 9, REQ_MIC = 10, REQ_TREE = 13;
     private VoiceInput voiceIn;
     private static final int REQ_BT = 11;
     private ObdLink obd;
@@ -335,6 +335,46 @@ public class MainActivity extends Activity implements Updater.Callback {
             } });
         }
 
+        /** Automatic backup: pick the folder once (Android's folder picker); answers lyricsAutoBackup("folder", name). */
+        @JavascriptInterface
+        public void backupPickFolder() {
+            handler.post(new Runnable() { @Override public void run() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try { startActivityForResult(i, REQ_TREE); }
+                catch (ActivityNotFoundException e) { autoBackupResult("folder", "nopicker", ""); }
+            } });
+        }
+
+        /** The automatic backup folder's name, "" if none, "?" if it can't be reached right now. */
+        @JavascriptInterface
+        public String backupFolder() { return AutoBackup.folderName(MainActivity.this); }
+
+        @JavascriptInterface
+        public void backupForget() { AutoBackup.forget(MainActivity.this); }
+
+        /** Writes an automatic backup; answers lyricsAutoBackup("write", status, detail). */
+        @JavascriptInterface
+        public void autoBackup(final String json, final String stamp) {
+            new Thread(new Runnable() { @Override public void run() {
+                final String why = AutoBackup.write(MainActivity.this, json, stamp, 4);
+                handler.post(new Runnable() { @Override public void run() { autoBackupResult("write", why == null ? "ok" : why, ""); } });
+            } }).start();
+        }
+
+        /** When the copy kept inside the app was written (ms), or 0. */
+        @JavascriptInterface
+        public double localBackupTime() { return AutoBackup.localTime(MainActivity.this); }
+
+        /** Restores from the copy kept inside the app: answers lyricsBackupResult("open", ...). */
+        @JavascriptInterface
+        public void openLocalBackup() {
+            new Thread(new Runnable() { @Override public void run() {
+                final String body = AutoBackup.readLocal(MainActivity.this);
+                handler.post(new Runnable() { @Override public void run() { backupResult("open", body == null ? "error" : "ok", body); } });
+            } }).start();
+        }
+
         /** Settings → Backup → Restore: pick a backup file; its text goes back to the page. */
         @JavascriptInterface
         public void openBackup() {
@@ -518,6 +558,10 @@ public class MainActivity extends Activity implements Updater.Callback {
         return super.dispatchKeyEvent(e);
     }
 
+    private void autoBackupResult(String kind, String status, String detail) {
+        runJs("window.lyricsAutoBackup&&lyricsAutoBackup(" + JSONObject.quote(kind) + "," + JSONObject.quote(status) + "," + JSONObject.quote(detail) + ")");
+    }
+
     private void backupResult(String kind, String status, String body) {
         runJs("window.lyricsBackupResult&&lyricsBackupResult(" + JSONObject.quote(kind) + "," + JSONObject.quote(status) + "," +
               (body == null ? "null" : JSONObject.quote(body)) + ")");
@@ -527,6 +571,16 @@ public class MainActivity extends Activity implements Updater.Callback {
     protected void onActivityResult(final int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == YouTubeLauncher.REQ_YT) { runJs("window.lyricsYouTubeClosed&&lyricsYouTubeClosed()"); return; }
+        if (requestCode == REQ_TREE) {
+            final Uri tree = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            if (tree == null) { autoBackupResult("folder", "cancel", ""); return; }
+            new Thread(new Runnable() { @Override public void run() {
+                final boolean ok = AutoBackup.remember(MainActivity.this, tree);
+                final String name = ok ? AutoBackup.folderName(MainActivity.this) : "";
+                handler.post(new Runnable() { @Override public void run() { autoBackupResult("folder", ok ? "ok" : "error", name); } });
+            } }).start();
+            return;
+        }
         if (requestCode != REQ_SAVE && requestCode != REQ_OPEN) return;
         final String kind = requestCode == REQ_SAVE ? "save" : "open";
         final Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
