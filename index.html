@@ -3068,7 +3068,7 @@ $("destInput").addEventListener("input", () => {
   $("destClear").hidden = !$("destInput").value;
   clearTimeout(destTimer);
   if (!q) { showRecent(); return; }
-  destTimer = setTimeout(() => destSearch(q), 400);
+  destTimer = setTimeout(() => destSearch(q, true), 400);
 });
 $("destInput").addEventListener("keydown", e => {
   if (e.key === "Enter") { clearTimeout(destTimer); const q = $("destInput").value.trim(); if (q) destSearch(q); }
@@ -3125,21 +3125,46 @@ async function photonLookup(q) {
   });
 }
 
-async function destSearch(q) {
+/* TomTom's search (with your TomTom key): strong on US street addresses and businesses, which OpenStreetMap
+   often lacks. Results nearest you rank first; it shares the key's free daily allowance with routing. */
+async function tomtomLookup(q, typing) {
+  const key = ttKey();
+  if (!key || q.length < 3) return [];
+  const near = MAP.me ? "&lat=" + MAP.me[0].toFixed(5) + "&lon=" + MAP.me[1].toFixed(5) : "";
+  const r = await fetchT("https://api.tomtom.com/search/2/search/" + encodeURIComponent(q.replace(/[\/?#]/g, " ")) + ".json?key=" + encodeURIComponent(key) +
+    "&limit=6&countrySet=US&language=en-US&typeahead=" + (typing ? "true" : "false") + near, null, 8000);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return ((await r.json()).results || []).filter(x => x.position).map(x => {
+    const a = x.address || {}, poi = x.poi || {};
+    const street = [a.streetNumber, a.streetName].filter(Boolean).join(" ");
+    const town = [a.municipality, [a.countrySubdivision, a.postalCode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+    const name = poi.name || street || a.freeformAddress || q;
+    const sub = poi.name ? [street, a.municipality, a.countrySubdivision].filter(Boolean).join(", ") : (street ? town : (a.freeformAddress !== name ? a.freeformAddress || "" : ""));
+    return { name: name, sub: sub, lat: x.position.lat, lon: x.position.lon, tt: x.type };
+  });
+}
+async function destSearch(q, typing) {
   const seq = ++MAP.searchSeq;
   destShow('<div class="msg">Searching…</div>');
   const hasNumber = /^\s*\d+[a-z]?\s+\S+\s*\S*/i.test(q) && q.trim().split(/\s+/).length >= 3;
-  const [ph, ce] = await Promise.all([
+  const [ph, ce, tt] = await Promise.all([
     photonLookup(q).catch(() => null),
-    hasNumber ? censusLookup(q) : Promise.resolve([])
+    hasNumber ? censusLookup(q) : Promise.resolve([]),
+    tomtomLookup(q, typing).catch(() => [])
   ]);
   if (seq !== MAP.searchSeq) return;
-  if (ph === null && !ce.length) { destShow('<div class="msg">Couldn\'t search right now. Check the connection.</div>'); return; }
+  if (ph === null && !ce.length && !tt.length) { destShow('<div class="msg">Couldn\'t search right now. Check the connection.</div>'); return; }
   // Exact addresses first: Photon's own house-number matches, then the Census matches, then everything else.
   const photon = ph || [];
   const exact = photon.filter(d => /^\d/.test(d.name));
   const census = ce.map(censusPlace).filter(c => !exact.some(d => dist([d.lat, d.lon], [c.lat, c.lon]) < 60));
-  destList = exact.concat(census, photon.filter(d => exact.indexOf(d) < 0)).slice(0, 8);
+  // TomTom's exact addresses and businesses lead (when you have a key); the others fill in what it doesn't have.
+  const ttTop = tt.filter(d => d.tt === "POI" || d.tt === "Point Address"), ttRest = tt.filter(d => ttTop.indexOf(d) < 0);
+  const merged = [];
+  ttTop.concat(exact, census, ttRest, photon.filter(d => exact.indexOf(d) < 0)).forEach(d => {
+    if (!merged.some(x => dist([x.lat, x.lon], [d.lat, d.lon]) < 60 && (x.name === d.name || /^\d/.test(x.name) === /^\d/.test(d.name)))) merged.push(d);
+  });
+  destList = merged.slice(0, 8);
   destShow(destList.length ? destList.map(destRow).join("") : '<div class="msg">No places found. For an address, include the city or ZIP code.</div>');
 }
 $("destResults").addEventListener("click", e => {
@@ -7491,7 +7516,9 @@ async function vcPlace(q, asStop) {
     return (asStop ? "Added a stop at " : "Starting route to ") + (hw === "home" ? "home." : "work.");
   }
   if (!MAP.me) { setMapOpen(true); return "I need your location first. Try again in a moment."; }
-  let list = null; try { list = await photonLookup(q); } catch (e) {}
+  let list = null;
+  try { const t = await tomtomLookup(q, false); if (t.length) list = t; } catch (e) {}
+  if (!list) try { list = await photonLookup(q); } catch (e) {}
   if (!list) return "I couldn't search for places right now.";
   if (!list.length) return "I couldn't find " + q + ".";
   const d = list.slice().sort((a, b) => dist(MAP.me, [a.lat, a.lon]) - dist(MAP.me, [b.lat, b.lon]))
@@ -7547,7 +7574,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Nav extras";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · TomTom search";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
