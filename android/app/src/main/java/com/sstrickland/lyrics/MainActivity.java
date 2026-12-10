@@ -328,6 +328,15 @@ public class MainActivity extends Activity implements Updater.Callback {
             } });
         }
 
+        /** For "Save data: Auto": whether Android counts the current connection as metered (a phone hotspot usually is). */
+        @JavascriptInterface
+        public boolean metered() {
+            try {
+                android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                return cm != null && cm.isActiveNetworkMetered();
+            } catch (Exception e) { return false; }
+        }
+
         @JavascriptInterface
         public String autoStart() {
             if (!BootReceiver.autoStart(MainActivity.this)) return "off";

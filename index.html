@@ -1156,6 +1156,7 @@
     <div class="setRow"><span class="lbl">Keep the music going<small style="display:block;font-size:.78rem;color:#7f8e9b">When Spotify starts repeating songs, play new ones picked for you</small></span><button id="kgBtn">On</button></div>
     <div class="setRow"><span class="lbl">Map style</span><button id="mapStyleBtn">Standard</button></div>
     <div class="setRow"><span class="lbl">Weather effects</span><button id="wxFxBtn">On</button></div>
+    <div class="setRow"><span class="lbl">Save data<small id="dsNote" style="display:block;font-size:.78rem;color:#7f8e9b">Checks Spotify, traffic and scores less often</small></span><button id="dsBtn">Auto</button></div>
     <div class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
     <div class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
     <div class="setRow" id="bootRow" hidden><span class="lbl">Open when the truck starts<small id="bootNote" style="display:block;font-size:.78rem;color:#7f8e9b">Opens the app when the radio starts up</small></span><button id="bootBtn">On</button></div>
@@ -1512,6 +1513,22 @@ setTimeout(lsTidy, 20000);
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
 const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read playlist-read-private playlist-modify-private user-follow-read";
 const POLL_MS = 5000;
+
+/* Save data: for a phone hotspot or a small data plan. Spotify is checked every 10 s instead of 5 (and
+   right when the song should end, so the next one's lyrics aren't late), traffic every 10 minutes, the
+   route every 5, rain radar and scores less often, page updates hourly. "Auto" turns it on whenever
+   Android says the connection is metered (a phone hotspot usually is). */
+let dsMode = ["auto", "on", "off"].includes(LS.getItem("dataSaver")) ? LS.getItem("dataSaver") : "auto";
+let dsMeter = { at: 0, v: false };
+function dsMetered() {
+  if (Date.now() - dsMeter.at > 60000) {
+    let v = false;
+    try { if (window.LyricsNative && window.LyricsNative.metered) v = !!window.LyricsNative.metered(); else v = !!(navigator.connection && navigator.connection.saveData); } catch (e) {}
+    dsMeter = { at: Date.now(), v: v };
+  }
+  return dsMeter.v;
+}
+function dataSaver() { return dsMode === "on" || (dsMode === "auto" && dsMetered()); }
 
 const S = {
   id: null, lines: [], plain: "",
@@ -2163,6 +2180,11 @@ async function poll() {
   const offline = S.lastOk && performance.now() - S.lastOk > 12000;
   if (performance.now() > (S.flashUntil || 0)) $("net").textContent = offline ? "Connection lost. Lyrics keep running and will resync when it returns." : "";
   polling = false;
+  if (!offline && delay === POLL_MS && dataSaver()) {
+    delay = 10000;
+    const left = S.playing && S.duration ? S.duration - rawSec() : 0;           // song ends sooner: check right then
+    if (left > 0 && left * 1000 < delay) delay = left * 1000 + 700;
+  }
   schedulePoll(offline ? 3000 : delay);   // retry sooner while offline
 }
 
@@ -3622,7 +3644,7 @@ $("wxChip").onclick = () => {
   if (WX.radarOn && MAP.map && MAP.map.getZoom() > 10) MAP.map.setZoom(10);   // pull back so whole storms are in view; Re-centre zooms back in
   wxRender(); wxRadar(true);
 };
-setInterval(() => { if (MAP.open && WX.radarOn && document.visibilityState !== "hidden") wxRadar(); }, 30000);
+setInterval(() => { if (MAP.open && WX.radarOn && document.visibilityState !== "hidden" && !(dataSaver() && Date.now() - WX.radarAt < 600000)) wxRadar(); }, 30000);
 setInterval(() => wxCheck(), 60000);
 
 /* Hand the trip to Google Maps */
@@ -3642,11 +3664,16 @@ $("navBtn").onclick = () => {
 let trafficLayers = [];
 // How often a running trip is re-checked: every minute with live traffic (TomTom's free plan allows
 // 2,500 checks a day, about 40 hours of driving at this rate), every 2 minutes without it.
-function routeEvery() { return ttKey() ? 60000 : 120000; }
+function routeEvery() { return dataSaver() ? 300000 : ttKey() ? 60000 : 120000; }
 // Also re-check on a timer, so it keeps happening while you're stopped in traffic (no new GPS fixes).
 setInterval(() => { if (MAP.stops.length && MAP.me && MAP.route && Date.now() - MAP.routeAt > routeEvery()) getRoute(); }, 10000);
 // The traffic colours and incident icons on the map are reloaded every 2 minutes while the map is open.
-setInterval(() => { if (MAP.open && trafficLayers.length && document.visibilityState !== "hidden") applyTrafficLayers(); }, 120000);
+let trafficAt = 0;
+setInterval(() => {
+  if (!MAP.open || !trafficLayers.length || document.visibilityState === "hidden") return;
+  if (dataSaver() && Date.now() - trafficAt < 590000) return;                    // Save data: every 10 minutes
+  trafficAt = Date.now(); applyTrafficLayers();
+}, 120000);
 
 function applyTrafficLayers() {
   if (!MAP.map) return;
@@ -5128,7 +5155,9 @@ $("sportsBody").addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && SP.open) setSports(false); });
 // Keep checking in the background (cheap: only teams that are due are fetched).
 setTimeout(() => spRefresh(false), 8000);
-setInterval(() => { if (document.visibilityState !== "hidden" || spOn().some(t => SP.data[t.k] && SP.data[t.k].ev && SP.data[t.k].ev.state === "in")) spRefresh(false); }, 30000);
+let spTick = 0;
+setInterval(() => { if (dataSaver() && ++spTick % 4) return;   // Save data: every 2 minutes
+  if (document.visibilityState !== "hidden" || spOn().some(t => SP.data[t.k] && SP.data[t.k].ev && SP.data[t.k].ev.state === "in")) spRefresh(false); }, 30000);
 
 /* ---------- Home: your library and recent listening, laid out like Spotify's home page ----------
    Spotify's own personalised shelves (Daily Mix, Discover Weekly, DJ, "Made for you") are not offered to apps like this one.
@@ -6534,7 +6563,7 @@ $("bkFile").onchange = () => {
   f.text().then(bkRestore, () => bkNote("Couldn't read that file.")); $("bkFile").value = "";
 };
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Backup";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Save data";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
@@ -6544,7 +6573,17 @@ try {   // tidy the address after an update reload
   if (/[?&]v=/.test(location.search) && !/[?&](code|error)=/.test(location.search)) history.replaceState(null, "", PAGE_URL);
 } catch (e) {}
 setTimeout(() => checkPageUpdate().then(showVersion), 5000);
-setInterval(checkPageUpdate, 10 * 60 * 1000);
+let pageCheckN = 0;
+setInterval(() => { if (!dataSaver() || ++pageCheckN % 6 === 0) checkPageUpdate(); }, 10 * 60 * 1000);   // hourly with Save data
+function renderDs() {
+  const on = dataSaver();
+  $("dsBtn").textContent = dsMode === "auto" ? "Auto" : dsMode === "on" ? "On" : "Off";
+  $("dsNote").textContent = dsMode === "auto" ? (on ? "On now: this connection is metered (hotspot)" : "Turns on by itself on a metered connection (hotspot)")
+    : on ? "Checks Spotify, traffic and scores less often" : "Off: everything updates at full speed";
+}
+$("dsBtn").onclick = () => { dsMode = dsMode === "auto" ? "on" : dsMode === "on" ? "off" : "auto"; LS.setItem("dataSaver", dsMode); dsMeter.at = 0; renderDs(); };
+renderDs();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { dsMeter.at = 0; renderDs(); } });
 document.addEventListener("visibilitychange", () => {
   if (pageUpdateReady && document.visibilityState === "hidden") applyPageUpdate();
   else if (document.visibilityState === "visible") checkPageUpdate();
