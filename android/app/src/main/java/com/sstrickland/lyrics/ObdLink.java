@@ -150,10 +150,13 @@ final class ObdLink {
         int cycle = 0;
         JSONObject v = new JSONObject();
         int[] fails = new int[256];
+        pid(v, "51", "fuelType", fails);                                // 1 petrol, 4 diesel, ... (for fuel economy)
         while (run) {
             long t0 = System.currentTimeMillis();
             pid(v, "0C", "rpm", fails);
             pid(v, "0D", "kmh", fails);
+            pid(v, "5E", "fuelLh", fails);                              // fuel used per hour, if the truck reports it
+            if (fails[0x5E] >= 3) pid(v, "10", "maf", fails);            // otherwise air flow (fuel is worked out from it)
             if (cycle % 5 == 0) {
                 pid(v, "05", "coolC", fails);
                 pid(v, "2F", "fuel", fails);
@@ -196,6 +199,9 @@ final class ObdLink {
             case "0D": v.put(key, A); break;
             case "05": case "0F": v.put(key, A - 40); break;
             case "2F": case "04": v.put(key, Math.round(A * 100 / 255.0)); break;
+            case "10": v.put(key, (A * 256 + B) / 100.0); break;           // grams of air per second
+            case "5E": v.put(key, (A * 256 + B) / 20.0); break;            // litres of fuel per hour
+            case "51": v.put(key, A); break;
             default: break;
         }
     }
