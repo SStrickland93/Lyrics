@@ -3014,10 +3014,12 @@ async function overpass(q, ms) {
     const i = (first + k) % OVP_HOSTS.length;
     try {
       const r = await fetchT(OVP_HOSTS[i], { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) }, ms);
-      if (r.ok) { ovpPick = i; ovpPickAt = i ? Date.now() : 0; return r; }
+      if (r.ok) { if (!i) ovpPickAt = 0; return r; }
       last = r;
       if (r.status !== 429 && r.status < 500) return r;              // a bad query: another server won't help
     } catch (e) { last = null; }
+    // This server is down or busy: send everything else (including searches already started) to the next one.
+    ovpPick = (i + 1) % OVP_HOSTS.length; ovpPickAt = Date.now();
   }
   if (last) return last;
   throw new Error("overpass unavailable");
@@ -7714,7 +7716,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Sleep timer";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Overpass switch";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
