@@ -208,6 +208,14 @@
   .batBars { display: flex; align-items: flex-end; gap: 4px; height: 50px; margin: 10px 0 4px; }
   .batBars i { flex: 1; max-width: 22px; border-radius: 4px 4px 0 0; background: rgba(61,220,132,.5); }
   .tg { background: #17232e; border-radius: 14px; padding: 10px 14px; }
+  .tireHead { margin: 18px 0 8px; font-size: 1rem; color: #aab6c0; }
+  .tires { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tires.spare { margin-top: 10px; grid-template-columns: 1fr; }
+  .tire { background: #17232e; border-radius: 14px; padding: 10px 14px; display: flex; align-items: baseline; gap: 10px; }
+  .tire span { flex: 1; color: #8fa3b3; font-size: .9rem; }
+  .tire b { font-size: 1.6rem; } .tire b small { font-size: .8rem; font-weight: 600; margin-left: 3px; color: #8fa3b3; }
+  .tire > small { color: #8fa3b3; font-size: .85rem; }
+  .tire.low { background: #4a1f1a; } .tire.low b { color: #ff8a7a; } .tire.none b { color: #5d6b78; }
   .tg b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .tg b small { font-size: 1rem; font-weight: 600; color: #aab6c0; margin-left: 4px; }
   .tg span { color: #8fa3b3; font-size: .85rem; }
@@ -1510,6 +1518,7 @@
     <div id="truckState"></div>
     <div id="truckDevs" hidden></div>
     <div id="truckGauges"></div>
+    <div id="truckTires"></div>
     <div id="truckCodes"></div>
     <div id="truckExtra"></div>
     <p class="truckHelp">Needs a Bluetooth OBD-II adapter (ELM327, classic Bluetooth) in the port under the dash. Pair it once in Android's
@@ -5623,8 +5632,11 @@ const DTC = {
   C0765: "Tire pressure sensor: right rear (GM)", C0775: "Tire pressure sensors not learned to their wheels (GM)",
   B2870: "Tire pressure sensor: right rear (Ford)", B2871: "Tire pressure sensor: left rear (Ford)", C2780: "Body computer in a setup state, often after a failed tire sensor relearn (Ford)",
   C1501: "Tire pressure sensor 1 internal fault (Chrysler / Jeep)",
+  C2121: "No signal from tire pressure sensor ID 1 (Toyota)", C2122: "No signal from tire pressure sensor ID 2 (Toyota)",
+  C2123: "No signal from tire pressure sensor ID 3 (Toyota)", C2124: "No signal from tire pressure sensor ID 4 (Toyota)",
+  C2177: "Tire pressure sensors not registered: setup didn\u2019t finish (Toyota)",
 };
-const DTC_TPMS = c => /^C07[5-7]\d$|^B287\d$|^C150\d$|^C2780$/.test(c);
+const DTC_TPMS = c => /^C07[5-7]\d$|^B287\d$|^C150\d$|^C2780$|^C212[1-4]$|^C2177$/.test(c);
 function dtcText(c) {
   if (DTC[c]) return DTC[c];
   const sys = { P: "Engine / transmission", B: "Body", C: "Chassis (brakes, steering, suspension)", U: "Network / module communication" }[c[0]] || "";
@@ -5640,7 +5652,7 @@ function dtcUrg(c) {
   const n = c[0] === "P" && c[1] === "0" ? Number(c.slice(2)) : -1;
   if (["P0217", "P0218", "P0219", "P0524"].includes(c)) return [3, "Stop soon", c === "P0524" ? "Pull over safely and check the oil level; low oil pressure can wreck the engine within minutes." :
     c === "P0219" ? "Ease off: the engine went past its rev limit." : "Pull over and let it cool; driving hot can warp the engine or ruin the transmission."];
-  if (DTC_TPMS(c)) return [1, "When convenient", c === "C0775" || c === "C2780" ? "The tire pressure warning doesn't know which sensor is on which wheel. A tire shop can do the relearn (often after a rotation or new sensors)." :
+  if (DTC_TPMS(c)) return [1, "When convenient", c === "C0775" || c === "C2780" || c === "C2177" ? "The tire pressure warning doesn't know which sensor is on which wheel. A tire shop can do the relearn (often after a rotation or new sensors)." :
     "The tire pressure warning can't watch that tire, so check its pressure with a gauge. Usually the sensor's battery has died (they last 5 to 10 years); a tire shop can replace it. Several at once usually means the receiver, not the sensors."];
   if (n >= 300 && n <= 312) return [2, "Get it checked soon", "Drive gently. If the check-engine light flashes or the engine shakes, stop driving: a bad misfire can overheat the catalytic converter."];
   if (n >= 440 && n <= 457 || n === 496) return [1, "When convenient", "Usually the gas cap: make sure it clicks tight. The light goes off by itself after a few drives if that was it."];
@@ -5706,6 +5718,39 @@ $("truckCodes").addEventListener("click", e => {
   setTimeout(() => { if (TR.open) trRender && trRender(); }, 6100);
 });
 const trF = c => Math.round(c * 9 / 5 + 32);
+/* ---------- Tire pressures (Toyota) ----------
+   ObdLink reads Toyota's tire pressure computer every 30 s (pressures) and every minute (temperatures) and sends
+   tirePsi / tireC as [front left, front right, rear left, rear right, spare]. Shown on the Truck tab; a tire that's
+   low (under 24 psi, or 5+ psi under the others on its axle) or losing air (down 3+ psi in 10 minutes) is spoken. */
+const TIRE = { hist: [], last: "" };
+const TIRE_POS = ["Front left", "Front right", "Rear left", "Rear right", "Spare"];
+function tireWatch(d) {
+  const p = d.tirePsi;
+  if (!Array.isArray(p) || !d.tireAt || d.tireAt === TIRE.at) return;
+  TIRE.at = d.tireAt;
+  const now = Date.now();
+  TIRE.hist.push({ t: now, p: p.slice() }); TIRE.hist = TIRE.hist.filter(h => now - h.t < 15 * 60e3);
+  const old = TIRE.hist.find(h => now - h.t >= 8 * 60e3);
+  for (let i = 0; i < 4; i++) {
+    const x = p[i]; if (typeof x !== "number") continue;
+    const mate = p[i ^ 1];                                   // the other tire on the same axle
+    if (x < 24 || (typeof mate === "number" && mate - x >= 5)) trAlert("tireLow" + i, TIRE_POS[i] + " tire is low, " + Math.round(x) + " psi" + (typeof mate === "number" ? " (the other side is " + Math.round(mate) + ")" : "") + ". Check it when you can stop safely.");
+    else if (x >= 27 && (typeof mate !== "number" || mate - x < 3)) delete TR.warned["tireLow" + i];
+    if (old && typeof old.p[i] === "number" && old.p[i] - x >= 3) trAlert("tireLeak" + i, TIRE_POS[i] + " tire is losing air: down " + Math.round(old.p[i] - x) + " psi in the last few minutes, now " + Math.round(x) + ". Pull over safely and check it.");
+  }
+}
+function tireHtml(d) {
+  const p = d.tirePsi; if (!Array.isArray(p)) return "";
+  const c = Array.isArray(d.tireC) ? d.tireC : [];
+  const cell = i => {
+    const x = p[i], mate = p[i ^ 1], low = typeof x === "number" && (x < 24 || (i < 4 && typeof mate === "number" && mate - x >= 5));
+    return '<div class="tire' + (low ? " low" : "") + (typeof x === "number" ? "" : " none") + '"><span>' + TIRE_POS[i] + '</span><b>' + (typeof x === "number" ? Math.round(x) + "<small>psi</small>" : "—") + '</b>' +
+      (typeof c[i] === "number" ? "<small>" + trF(c[i]) + " °F</small>" : typeof x === "number" ? "" : "<small>No signal</small>") + "</div>";
+  };
+  return '<h3 class="tireHead">Tires</h3><div class="tires">' + [0, 1, 2, 3].map(cell).join("") + "</div>" + (typeof p[4] === "number" ? '<div class="tires spare">' + cell(4) + "</div>" : "") +
+    (p.slice(0, 4).some(x => typeof x !== "number") ? '<p class="truckHelp">"No signal" usually means that sensor’s battery has run out (they last about 5 to 10 years). A tire shop can replace it.</p>' : "");
+}
+
 function trAlert(key, text) { if (TR.warned[key]) return; TR.warned[key] = Date.now(); vcSay(text); flash(text); }
 window.lyricsObd = json => {
   let d = {}; try { d = JSON.parse(json); } catch (e) { return; }
@@ -5718,6 +5763,7 @@ window.lyricsObd = json => {
     batCrank(d);
     fuelWatch(d);
     tcCleared(d);
+    tireWatch(d);
     if (d.nCodes !== undefined) tcSeen(d.codes || [], d.pending || []);
     if (typeof d.odoKm === "number" && d.odoKm > 0) mtOdo(d.odoKm * 0.621371, "obd");
     (d.codes || []).forEach(c => trAlert("code:" + c, (DTC_TPMS(c) ? "Tire pressure system" : "Check engine light") + ": code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".") +
@@ -5799,6 +5845,8 @@ function trRender() {
       g(TR.mpgNow ? "Fuel economy now" : "Fuel use (idling)", TR.mpgNow ? TR.mpgNow.toFixed(1) : TR.gph.toFixed(2), TR.mpgNow ? "mpg" : "gal/h") +
       g("This drive · " + TR.trip.mi.toFixed(1) + " mi", trTripMpg() ? trTripMpg().toFixed(1) : undefined, "mpg avg")) +
     (d.coolC < 60 ? '<div class="tg"><b style="font-size:1.1rem">❄ Warming up</b><span>Go easy until the coolant reaches about 160 °F</span></div>' : "");
+  const tih = conn ? tireHtml(d) : "";
+  if (tih !== TIRE.html) { TIRE.html = tih; $("truckTires").innerHTML = tih; }
   const tch = tcHtml(d, conn);
   if (tch !== TC.last) { TC.last = tch; $("truckCodes").innerHTML = tch; }    // only when it changes, so a tap on Clear isn't lost
 }
@@ -8467,7 +8515,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Tire pressure codes";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Tacoma tire pressures";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
