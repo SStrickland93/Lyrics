@@ -199,6 +199,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         web.loadUrl(START_URL);
         handler.postDelayed(periodicCheck, UPDATE_CHECK_MS);
         takeShare(getIntent());
+        takeBoot(getIntent());
     }
 
     /* ---------- Location for the map ---------- */
@@ -299,6 +300,33 @@ public class MainActivity extends Activity implements Updater.Callback {
             handler.post(new Runnable() { @Override public void run() { if (voice != null) voice.stop(); } });
         }
 
+        /** "on", "off", or "noperm" (on, but Android won't let it open itself without "Display over other apps"). */
+        @JavascriptInterface
+        public String autoStart() {
+            if (!BootReceiver.autoStart(MainActivity.this)) return "off";
+            return BootReceiver.canOpenItself(MainActivity.this) ? "on" : "noperm";
+        }
+
+        @JavascriptInterface
+        public void setAutoStart(final boolean on) {
+            BootReceiver.prefs(MainActivity.this).edit().putBoolean("autoStart", on).apply();
+            if (on && !BootReceiver.canOpenItself(MainActivity.this)) handler.post(new Runnable() { @Override public void run() { askOverlayPermission(); } });
+        }
+
+        @JavascriptInterface
+        public boolean resumeMusic() { return BootReceiver.resumeMusic(MainActivity.this); }
+
+        @JavascriptInterface
+        public void setResumeMusic(boolean on) { BootReceiver.prefs(MainActivity.this).edit().putBoolean("resumeMusic", on).apply(); }
+
+        /** True once, if the radio starting up opened the app in the last two minutes. */
+        @JavascriptInterface
+        public boolean startedAtBoot() {
+            boolean b = bootAt > 0 && System.currentTimeMillis() - bootAt < 120000;
+            bootAt = 0;
+            return b;
+        }
+
         @JavascriptInterface
         public String overlay() {
             if (!overlay.enabled()) return "off";
@@ -309,17 +337,19 @@ public class MainActivity extends Activity implements Updater.Callback {
         public void setOverlay(final boolean on) {
             handler.post(new Runnable() { @Override public void run() {
                 overlay.setEnabled(on);
-                if (on && !LyricsOverlay.permitted(MainActivity.this) && Build.VERSION.SDK_INT >= 23) {
-                    // Android's "Display over other apps" switch for this app.
-                    try {
-                        startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                Uri.parse("package:" + getPackageName())));
-                    } catch (ActivityNotFoundException e) {
-                        try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); }
-                        catch (ActivityNotFoundException ignored) { }
-                    }
-                }
+                if (on && !LyricsOverlay.permitted(MainActivity.this)) askOverlayPermission();
             } });
+        }
+    }
+
+    /** Android's "Display over other apps" switch for this app. */
+    private void askOverlayPermission() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+        } catch (ActivityNotFoundException e) {
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); }
+            catch (ActivityNotFoundException ignored) { }
         }
     }
 
@@ -346,6 +376,18 @@ public class MainActivity extends Activity implements Updater.Callback {
         super.onNewIntent(intent);
         setIntent(intent);
         takeShare(intent);
+        takeBoot(intent);
+    }
+
+    /* ---------- Opened by the radio starting up ---------- */
+
+    private long bootAt = 0;
+
+    private void takeBoot(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(BootReceiver.EXTRA_BOOT, false)) return;
+        intent.removeExtra(BootReceiver.EXTRA_BOOT);                       // not again after a rotation
+        bootAt = System.currentTimeMillis();
+        runJs("window.lyricsBooted&&lyricsBooted()");                    // already open (radio woke): tell the page
     }
 
     private void takeShare(Intent intent) {
