@@ -106,6 +106,15 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
   #actions svg { display: block; }
+  #ytBox { margin: 0 0 12px; }
+  #ytBox[hidden] { display: none; }
+  #ytBar { display: flex; gap: 6px; margin-bottom: 6px; }
+  #ytBar button { min-height: 36px; padding: 0 12px; border-radius: 18px; font-size: .85rem; background: rgba(255,255,255,.1); }
+  #ytBar #ytMine { margin-left: auto; }
+  #ytBar #ytX { width: 36px; padding: 0; font-size: 1.2rem; }
+  #ytView { height: 50vh; border-radius: 10px; background: #000; }
+  body.ytOn #artRow, body.ytOn #title, body.ytOn #artist, body.ytOn #startBtn { display: none !important; }
+  #ytBtn.on { background: rgba(255,0,0,.22); }
   #sleepBtn { position: relative; color: #8a97a3; }
   #sleepBtn.on { color: #ffd77a; }
   #sleepLeft { position: absolute; right: -4px; bottom: -4px; min-width: 22px; padding: 1px 4px; border-radius: 10px; background: #ffd77a; color: #111;
@@ -1322,6 +1331,10 @@
     <div id="title">Waiting for Spotify</div>
     <button id="startBtn" hidden>Start Spotify</button>
     <div id="artist"></div>
+    <div id="ytBox" hidden>
+      <div id="ytBar"><button id="ytBack" aria-label="Back">&lsaquo; Back</button><button id="ytHome">Home</button><button id="ytMine" title="Your own YouTube, signed in, in Chrome">My YouTube</button><button id="ytX" aria-label="Close YouTube">&times;</button></div>
+      <div id="ytView"></div>
+    </div>
     <div id="prog">
       <span id="tElapsed">0:00</span>
       <div id="bar" role="slider" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barFill"></i></div>
@@ -6170,12 +6183,60 @@ function ytMoving() {
   if (MAP.me && MAP.speed > 2.2 && now - (MAP.accAt || 0) < 15000) return true;
   return !!(TRIP.sp > 2.2 && now - TRIP.spAt < 20000);            // the trip tracker's GPS (runs with the map closed too)
 }
+/* The window on the player (Android app): a native, signed-out YouTube view laid over #ytView. The page sends
+   that box's position whenever it may have moved (resize, scrolling, tabs opening): never per frame. It steps
+   out of sight while something covers the player (a tab on a narrow screen, the problem log). */
+const YW = { on: false, shown: false, raf: 0, last: "", tick: 0 };
+const YW_OVER = ["plBox", "plBig", "lyrEd", "recap", "setup"];   // dialogs that can sit over the player
+function ywCovered() {
+  const b = document.body.classList;
+  return document.hidden || (b.contains("panelOpen") && !b.contains("split")) || YW_OVER.some(id => { const el = $(id); return el && !el.hidden && el.getClientRects().length > 0; });
+}
+function ywSync() {
+  YW.raf = 0;
+  if (!YW.on) return;
+  const r = $("ytView").getBoundingClientRect();
+  if (ywCovered() || r.width < 60 || r.height < 60) { if (YW.shown) { NATIVE.ytHide(); YW.shown = false; } return; }
+  const key = [r.left, r.top, r.width, r.height].map(Math.round).join(","), dpr = window.devicePixelRatio || 1;
+  if (!YW.shown) { NATIVE.ytShow("https://m.youtube.com/", r.left, r.top, r.width, r.height, dpr); YW.shown = true; YW.last = key; }
+  else if (key !== YW.last) { YW.last = key; NATIVE.ytMove(r.left, r.top, r.width, r.height, dpr); }
+}
+function ywLater() { if (YW.on && !YW.raf) YW.raf = requestAnimationFrame(ywSync); }
+function ywOpen() {
+  YW.on = true; YW.last = "";
+  document.body.classList.add("ytOn"); $("ytBox").hidden = false; $("ytBtn").classList.add("on");
+  clearInterval(YW.tick); YW.tick = setInterval(ywLater, 2000);   // a cheap check for any move the events below miss
+  ywLater();
+}
+function ywClose() {
+  YW.on = false; clearInterval(YW.tick);
+  if (YW.shown && NATIVE && NATIVE.ytHide) NATIVE.ytHide();
+  YW.shown = false;
+  document.body.classList.remove("ytOn"); $("ytBox").hidden = true; $("ytBtn").classList.remove("on");
+}
+window.addEventListener("resize", ywLater);
+document.addEventListener("visibilitychange", ywLater);
+$("side").addEventListener("scroll", ywLater, { passive: true });
+if (window.ResizeObserver) new ResizeObserver(ywLater).observe($("side"));
+new MutationObserver(ywLater).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+YW_OVER.forEach(id => { if ($(id)) new MutationObserver(ywLater).observe($(id), { attributes: true, attributeFilter: ["hidden", "class", "style"] }); });
+$("ytBack").onclick = () => NATIVE.ytNav("back");
+$("ytHome").onclick = () => NATIVE.ytNav("home");
+$("ytX").onclick = ywClose;
+$("ytMine").onclick = () => { if (NATIVE.youtube) NATIVE.youtube("https://m.youtube.com/"); };
+window.lyricsYtSignIn = () => {
+  if (!NATIVE.youtube) return;
+  tempStatus("Signing in isn't allowed in this window; opening your YouTube in Chrome.", 5000);
+  NATIVE.youtube("https://m.youtube.com/");
+};
 $("ytBtn").onclick = () => {
   if (!NATIVE) { window.open("https://www.youtube.com/", "_blank"); return; }
-  if (!NATIVE.youtube) { tempStatus("Update the app to open YouTube here (it updates itself).", 5000); return; }
+  if (YW.on) { ywClose(); return; }
   if (ytMoving()) { tempStatus("YouTube opens when you're parked.", 4000); return; }
+  if (NATIVE.ytShow) { ywOpen(); return; }
+  if (!NATIVE.youtube) { tempStatus("Update the app to open YouTube here (it updates itself).", 5000); return; }
   YT.at = Date.now();
-  NATIVE.youtube("https://m.youtube.com/");
+  NATIVE.youtube("https://m.youtube.com/");                       // older app: Chrome's panel
 };
 window.lyricsYouTube = how => {
   if (how === "none") { tempStatus("Couldn't open YouTube on this radio: it needs Chrome, the YouTube app or a browser.", 7000); return; }
@@ -7809,7 +7870,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · YouTube stays open";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · YouTube window";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
