@@ -1167,6 +1167,7 @@
       <button id="ttKeySave">Save</button></div>
     <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
+    <div class="setRow"><span class="lbl">Backup<small id="bkNote" style="display:block;font-size:.78rem;color:#7f8e9b">Settings, keys and your own lyrics, to a file</small></span><button id="bkSave">Save</button><button id="bkOpen">Restore</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
     <div class="setRow"><span class="lbl">Saved data<small style="display:block;font-size:.78rem;color:#7f8e9b">Tidies itself; your typed lyrics are kept</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
     <div class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
     <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
@@ -6489,8 +6490,51 @@ if (window.ResizeObserver) new ResizeObserver(() => {
   const w = Math.round(vol.right - row.left);
   if (w > 100) document.documentElement.style.setProperty("--rowW", w + "px");
 }).observe($("artRow"));
+/* ---------- Backup ----------
+   Save writes everything you set up to one file: settings, your TomTom / Ticketmaster keys, places,
+   teams, history, lyrics you typed and song timings. Not your Spotify login or anything that is just a
+   cache. On the radio Android asks where to put it (a USB stick survives a factory reset); in a browser
+   it downloads. Restore reads such a file back, keeps your Spotify login, and reloads the page. */
+const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt)$|^(spc|bio):/;
+function bkNote(t) { $("bkNote").textContent = t; }
+function bkSave() {
+  const data = {};
+  lsKeys().forEach(k => { if (!BK_SKIP.test(k)) { const v = LS.getItem(k); if (v !== null) data[k] = v; } });
+  const d = new Date(), pad = n => String(n).padStart(2, "0");
+  const name = "lyrics-backup-" + d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + ".json";
+  const json = JSON.stringify({ app: "Lyrics", v: 1, at: Date.now(), page: PAGE_BUILD, data: data });
+  if (NATIVE && NATIVE.saveBackup) { bkNote("Choose where to save it (a USB stick is safest)…"); NATIVE.saveBackup(json, name); return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([json], { type: "application/json" })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  bkNote("Saved " + name + ".");
+}
+function bkRestore(text) {
+  let j = null; try { j = JSON.parse(text); } catch (e) {}
+  if (!j || j.app !== "Lyrics" || !j.data || typeof j.data !== "object") { bkNote("That isn't a Lyrics backup file."); return; }
+  let n = 0, songs = 0;
+  Object.keys(j.data).forEach(k => {
+    const v = j.data[k];
+    if (BK_SKIP.test(k) || typeof v !== "string") return;
+    if (LS.setItem(k, v)) { n++; if (k.startsWith("mine:")) songs++; }
+  });
+  bkNote("Restored " + n + " items" + (songs ? " (your own lyrics for " + songs + (songs === 1 ? " song" : " songs") + ")" : "") + ". Reloading…");
+  setTimeout(() => location.reload(), 1500);
+}
+window.lyricsBackupResult = (kind, status, body) => {
+  if (status === "cancel") { bkNote("Settings, keys and your own lyrics, to a file"); return; }
+  if (status === "nopicker") { bkNote("This radio has no file picker, so backups can't be saved here."); return; }
+  if (status !== "ok") { bkNote(kind === "save" ? "Couldn't write the file there. Try another place." : "Couldn't read that file."); return; }
+  if (kind === "save") bkNote("Backup saved."); else bkRestore(body || "");
+};
+$("bkSave").onclick = bkSave;
+$("bkOpen").onclick = () => { if (NATIVE && NATIVE.openBackup) NATIVE.openBackup(); else $("bkFile").click(); };
+$("bkFile").onchange = () => {
+  const f = $("bkFile").files[0]; if (!f) return;
+  f.text().then(bkRestore, () => bkNote("Couldn't read that file.")); $("bkFile").value = "";
+};
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Lyrics ahead";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Backup";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
