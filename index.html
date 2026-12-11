@@ -879,7 +879,7 @@
               background: rgba(14,21,28,.94); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
   #mapClose:hover { background: rgba(40,52,64,.97); }
   #tripCard { position: absolute; top: 70px; left: 12px; z-index: 500; width: 330px; max-width: calc(100% - 24px);
-              max-height: calc(100% - 170px); overflow-y: auto; overscroll-behavior: contain; background: rgba(14,21,28,.94);
+              max-height: max(150px, calc(100% - 70px - var(--mlH, 0px) - 22px - var(--msH, 78px) - 12px)); overflow-y: auto; overscroll-behavior: contain; background: rgba(14,21,28,.94);
             border-radius: 14px; padding: 10px 14px; line-height: 1.35; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
   #etaTime { display: block; font-size: 1.4rem; color: #7ee2a8; }
   #etaInfo { color: #c9d2d9; font-size: .95rem; }
@@ -1424,6 +1424,7 @@
     <div class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
     <div class="setRow" id="dimRow" hidden><span class="lbl">Screen at night<small style="display:block;font-size:.78rem;color:#7f8e9b">Lowers the screen brightness from dusk</small></span><button id="dimBtn">On</button></div>
     <div class="setRow" id="dimLvlRow" hidden><span class="lbl">Night brightness<small style="display:block;font-size:.78rem;color:#7f8e9b">Dusk is halfway between this and full</small></span><span style="display:flex;align-items:center;gap:10px"><input type="range" id="dimLvl" min="5" max="90" step="5" value="35" style="width:220px"><b id="dimLvlTxt" style="min-width:3.2em">35%</b></span></div>
+    <div class="setRow"><span class="lbl">Temperature<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather on the map, the clock screen and the briefing</small></span><button id="tempBtn">°F</button></div>
     <div class="setRow"><span class="lbl">Start-of-drive briefing<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather, fuel and anything that needs attention, spoken when you set off</small></span><button id="brfBtn">On</button></div>
     <div class="setRow"><span class="lbl">Parked clock screen<small style="display:block;font-size:.78rem;color:#7f8e9b">After 3 minutes untouched while parked; tap to come back</small></span><button id="clockBtn">On</button></div>
     <div class="setRow" id="bootRow" hidden><span class="lbl">Open when the truck starts<small id="bootNote" style="display:block;font-size:.78rem;color:#7f8e9b">Opens the app when the radio starts up</small></span><button id="bootBtn">On</button></div>
@@ -4062,7 +4063,15 @@ setInterval(applyDayNight, 60000);
 // RainViewer (free, no key) for the optional rain radar; its free tiles stop at zoom 7, so close in they're enlarged and soft.
 // About 15 KB every 5 minutes while the map is open (Open-Meteo's current conditions update every 15).
 const WX = { at: 0, from: null, destKey: "", data: null, radar: null, radarOn: LS.getItem("wxRadar") === "1", radarAt: 0, busy: false };
-const wxF = /^en-US|^en-LR|^my/i.test(navigator.language || "en-US");
+// °F or °C: Settings → Temperature; on Auto, °F for a US English language setting or a US time zone (car radios are
+// often set to UK English, which alone would mean °C).
+const wxF = (() => {
+  const set = LS.getItem("tempUnit");
+  if (set === "F" || set === "C") return set === "F";
+  let tz = ""; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
+  return /^en-US|^en-LR|^my/i.test(navigator.language || "en-US") ||
+    /^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Juneau|Sitka|Nome|Adak|Yakutat|Metlakatla|Menominee|Indiana|Kentucky|North_Dakota|Puerto_Rico)|^Pacific\/Honolulu|^US\//.test(tz);
+})();
 function wxDesc(code, night) {
   const fan = fantasyStyle();
   const T = (std, fantasy) => fan ? fantasy : std;
@@ -4254,6 +4263,10 @@ $("trafficKey").onclick = () => { const k = $("trafficKey"), open = !k.classList
 if (window.ResizeObserver) new ResizeObserver(() => {
   const m = $("mapLyric"); $("mapView").style.setProperty("--mlH", (m.hidden ? 0 : m.offsetHeight) + "px");
 }).observe($("mapLyric"));
+// The route card stops above the speed limit / speed / compass stack (bottom-left), however tall that is.
+if (window.ResizeObserver) new ResizeObserver(() => {
+  $("mapView").style.setProperty("--msH", $("mapStack").offsetHeight + "px");
+}).observe($("mapStack"));
 $("ttKeyInput").value = ttKey();
 function useTtKey(v) {
   if (v) LS.setItem("ttKey", v); else LS.removeItem("ttKey");
@@ -9141,6 +9154,8 @@ async function brfSay() {
   LS.setItem("brfAt", String(Date.now()));
   vcSay(parts.join(" "));
 }
+$("tempBtn").textContent = wxF ? "°F" : "°C";
+$("tempBtn").onclick = () => { LS.setItem("tempUnit", wxF ? "C" : "F"); location.reload(); };   // weather caches hold the old unit: start fresh
 $("brfBtn").textContent = brfOn() ? "On" : "Off";
 $("brfBtn").onclick = () => { LS.setItem("briefing", brfOn() ? "0" : "1"); $("brfBtn").textContent = brfOn() ? "On" : "Off"; };
 $("bkSave").onclick = bkSave;
@@ -9336,7 +9351,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Opens when the radio wakes";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Map card clear of the speed signs";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
