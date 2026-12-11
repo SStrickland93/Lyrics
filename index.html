@@ -846,6 +846,10 @@
 
   /* ---------- Map view (replaces the lyrics side while it's open) ---------- */
   body.mapOn #lyrics { display: none; }
+  /* The open map takes the whole screen: the player column and the top bar step aside (the lyric strip at the
+     bottom keeps the words, with play/pause and next; × at the top right closes the map). */
+  body.mapOn #side, body.mapOn #controls { display: none !important; }
+  body.mapOn #mapView { margin: 0 !important; border-radius: 0; box-shadow: none; }
   #mapView { flex: 1; min-width: 0; min-height: 0; position: relative; overflow: hidden;
              margin: calc(8px * var(--k)) calc(16px * var(--k)) calc(16px * var(--k)) calc(8px * var(--k));
              border-radius: 18px; background: #1d2733; box-shadow: 0 10px 40px rgba(0,0,0,.5); text-shadow: none; }
@@ -947,6 +951,13 @@
   #overlayAsk button { min-height: 40px; padding: 0 16px; border-radius: 20px; margin: 10px 8px 0 0; }
   #overlayYes { background: #1a73e8; color: #fff; }
   #mapLyric { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 500; background: rgba(14,21,28,.9); border-radius: 14px; padding: 10px 16px; }
+  #mapLyric { display: flex; align-items: center; gap: 10px; }
+  #mapLyric[hidden] { display: none; }
+  #mlText { flex: 1; min-width: 0; }
+  #mlBtns { display: flex; gap: 8px; flex: none; }
+  #mlBtns button { width: 52px; height: 52px; min-height: 0; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+                   background: rgba(255,255,255,.12); color: inherit; }
+  #mlBtns button svg { width: 26px; height: 26px; }
   #mlNow { font-size: 1.35rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mlNext { font-size: .95rem; color: #8e9ba6; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mlNext:empty { display: none; }
@@ -1002,6 +1013,7 @@
     #compassBox { height: 44px; min-width: 60px; margin-bottom: 7px; }
     #mapLyric { left: 8px; right: 8px; bottom: 8px; padding: 6px 12px; }
     #mlNow { font-size: 1.1rem; } #mlNext { font-size: .82rem; }
+    #mlBtns button { width: 44px; height: 44px; } #mlBtns button svg { width: 22px; height: 22px; }
     #mapCtrls { right: 8px; bottom: calc(var(--mlH, 0px) + 14px); gap: 8px; }
   }
   #limSign { width: 66px; height: 84px; box-sizing: border-box; background: #fff; border: 3px solid #111; border-radius: 8px;
@@ -1591,7 +1603,7 @@
       <button id="overlayYes">Yes</button><button id="overlayNo">Not now</button>
     </div>
     <div id="mapNote" hidden></div>
-    <div id="mapLyric" hidden><div id="mlNow"></div><div id="mlNext"></div></div>
+    <div id="mapLyric" hidden><div id="mlText"><div id="mlNow"></div><div id="mlNext"></div></div><div id="mlBtns"><button id="mlPlay" aria-label="Play"></button><button id="mlSkip" aria-label="Next song"></button></div></div>
   </section>
 </main>
 <div id="lyrEd" role="dialog" aria-modal="true" aria-labelledby="edTitle" hidden>
@@ -2704,6 +2716,8 @@ const ICON = {
 function renderPlay() {
   $("playBtn").innerHTML = S.playing ? ICON.pause : ICON.play;
   $("playBtn").setAttribute("aria-label", S.playing ? "Pause" : "Play");
+  $("mlPlay").innerHTML = $("playBtn").innerHTML;
+  $("mlPlay").setAttribute("aria-label", S.playing ? "Pause" : "Play");
 }
 function renderHeart() {
   $("likeBtn").innerHTML = ICON.heart(!!S.liked);
@@ -2885,6 +2899,10 @@ async function seekTo(f) {
 })();
 
 $("nextBtn").onclick = skipNext;
+$("mlSkip").innerHTML = ICON.next;
+$("mlPlay").onclick = togglePlay;
+renderPlay();
+$("mlSkip").onclick = skipNext;
 
 /* ---------- Search ---------- */
 
@@ -3018,6 +3036,7 @@ async function setMapOpen(open) {
   if (!open) {
     if (MAP.watch !== null) { navigator.geolocation.clearWatch(MAP.watch); MAP.watch = null; }
     S.idx = -2;   // re-centre the lyrics when they come back
+    fitSoon();
     return;
   }
   mapLyricUpdate();
@@ -9425,7 +9444,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Map keeps you in view";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Full-screen map";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
