@@ -5003,6 +5003,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && histOpen) 
 /* ---------- Top 10 (Spotify's own ranking of what you listen to most) ---------- */
 
 let topSeq = 0, topKind = "artists", topRange = "medium_term";
+let homeFromTop = false;   // an artist page was opened from Top 10, so Back returns there
 try { topKind = LS.getItem("topKind") || topKind; topRange = LS.getItem("topRange") || topRange; } catch (e) {}
 
 function topRows(items, kind) {
@@ -5012,8 +5013,8 @@ function topRows(items, kind) {
     const sub = kind === "artists"
       ? ((x.genres || []).slice(0, 2).join(", "))
       : (x.artists || []).map(a => a.name).join(", ");
-    const tag = kind === "tracks" ? "button" : "div";
-    return '<' + tag + ' class="hrow trow" data-id="' + esc(x.id) + '">' +
+    const tag = "button";
+    return '<' + tag + ' class="hrow trow" data-id="' + esc(x.id) + '" data-kind="' + kind + '">' +
       '<span class="rank">' + (i + 1) + '</span>' +
       (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="noart"></div>') +
       '<span class="t"><b>' + esc(x.name) + '</b><small>' + esc(sub) + '</small></span></' + tag + '>';
@@ -5082,6 +5083,11 @@ $("topList").addEventListener("click", e => {
   const row = e.target.closest ? e.target.closest("button.trow") : null;
   if (!row) return;
   setTop(false);
+  if (row.getAttribute("data-kind") === "artists") {          // an artist: open their page (albums, singles, Play / Shuffle)
+    setHome(true); homeFromTop = true;
+    homePageOpen("spotify:artist:" + row.getAttribute("data-id"));
+    return;
+  }
   playUri("spotify:track:" + row.getAttribute("data-id"));
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && topOpen) setTop(false); });
@@ -7325,7 +7331,7 @@ async function homePlayLiked() {
 }
 
 function setHome(open) {
-  homeOpen = open;
+  homeOpen = open; homeFromTop = false;
   if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setShow(false); setLiked(false); }
   $("homePanel").classList.toggle("show", open);
   $("homeBtn").setAttribute("aria-expanded", String(open));
@@ -7366,6 +7372,7 @@ function homePageOpen(uri, push) {
 }
 function homeBack() {
   homeStack.pop();
+  if (!homeStack.length && homeFromTop) { setHome(false); setTop(true); return; }
   if (homeStack.length) homePageOpen(homeStack[homeStack.length - 1], false);
   else { homeRender(); $("homeBody").scrollTop = 0; }
 }
@@ -8944,7 +8951,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Briefings in character";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Top 10 artists open their page";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
