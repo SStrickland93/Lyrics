@@ -1466,14 +1466,23 @@
 
   /* The map's bar matches: artwork, the lyric (sung part in warm colour), song · artist, and the controls. */
   #mlArt { display: none; }
-  body.dock #mapLyric { left: 12px; right: 12px; bottom: 12px; border-radius: 24px; padding: 10px 12px; background: rgba(16,14,24,.9); gap: 14px; }
+  body.dock #mapLyric { left: 12px; right: 12px; bottom: 12px; border-radius: 24px; padding: 10px 12px; gap: 14px; }
+  body.dock:not([data-mapstyle="medieval"]):not([data-mapstyle="dark"]) #mapLyric { background: rgba(16,14,24,.9); }
   body.dock #mlArt { display: block; width: 64px; height: 64px; border-radius: 14px; object-fit: cover; flex: none; }
   body.dock #mlArt[hidden] { display: none; }
   body.dock #mlNow { font-size: 1.4rem; font-weight: 800; }
-  body.dock #mlNext { color: #b9aec6; }
+  body.dock:not([data-mapstyle="medieval"]):not([data-mapstyle="dark"]) #mlNext { color: #b9aec6; }
   body.dock #mlBtns { gap: 10px; }
   body.dock #mlBtns button { width: 54px; height: 54px; }
   body.dock #mlBtns #mlPlay { width: 64px; height: 64px; background: var(--ink); color: #160f1f; }
+  /* The bar's buttons in the map styles' own materials (they sat as faint white circles on parchment). */
+  body[data-mapstyle="medieval"] #mlBtns button { background: linear-gradient(#7a5a36, #4f3820); color: #f4e6c6; border: 2px solid #3e2a17; }
+  body[data-mapstyle="medieval"] #mlBtns #mlPlay { background: linear-gradient(#9b2a22, #6e1712); color: #f4e6c6; border: 2px solid #3e0d09; box-shadow: inset 0 0 0 2px #c79a52; }
+  body.dock[data-mapstyle="medieval"] #mapLyric, body.dock[data-mapstyle="dark"] #mapLyric { border-radius: 6px; }
+  body[data-mapstyle="medieval"] #mlArt { border: 2px solid #6b4a2b; border-radius: 6px; filter: sepia(.35); }
+  body[data-mapstyle="dark"] #mlBtns button { background: linear-gradient(#3a2e28, #1a1411); color: #e8dcc4; border: 1px solid #8a6a50; }
+  body[data-mapstyle="dark"] #mlBtns #mlPlay { background: linear-gradient(#8a2a14, #4a120a); color: #ffe2c8; border: 1px solid #ff7a3a; box-shadow: 0 0 10px rgba(255,90,30,.45); }
+  body[data-mapstyle="dark"] #mlArt { border: 1px solid #8a6a50; border-radius: 6px; }
   #mlPrev { display: none; }
   body.dock #mlPrev { display: inline-flex; }
   @media (max-height: 640px) {
@@ -1482,6 +1491,38 @@
     body.dock #mlBtns button { width: 46px; height: 46px; }
     body.dock #mlBtns #mlPlay { width: 54px; height: 54px; }
   }
+
+  /* ---------- Day look (Dock layout, daytime): light and easy to read in the sun ----------
+     On while it's day by the Day/night setting (from the sun where you are), unless turned off in Settings or
+     karaoke is on. Drawers and dialogs keep their dark look. */
+  body.dayLook { --dk: #1d1626; --dk2: #6b5d78; --warm: #d9480f; }
+  body.dayLook #bg::after { background: linear-gradient(rgba(250,244,238,.84), rgba(246,236,232,.9)); }
+  body.dayLook #lyrics { color: var(--dk); }
+  body.dayLook #lyrics p { text-shadow: none; }
+  body.dayLook #lyrics p.current { color: var(--dk); }
+  body.dayLook #topClock { color: var(--dk); text-shadow: none; }
+  body.dayLook #tcWx { color: var(--dk2); }
+  body.dayLook #controls button.ibtn { background: rgba(0,0,0,.07); color: var(--dk); }
+  body.dayLook #searchInput { background: rgba(0,0,0,.07); color: var(--dk); }
+  body.dayLook #searchInput::placeholder { color: var(--dk2); }
+  body.dayLook #micBtn, body.dayLook #searchClear { color: var(--dk); }
+  body.dayLook #side { background: rgba(255,255,255,.88); border-color: rgba(0,0,0,.08); color: var(--dk); box-shadow: 0 10px 30px rgba(80,40,60,.18); }
+  body.dayLook #artist, body.dayLook #prog { color: var(--dk2); }
+  body.dayLook #bar::before { background: rgba(0,0,0,.12); }
+  body.dayLook #barFill { background: var(--warm); }
+  body.dayLook #actions button { background: rgba(0,0,0,.07); color: var(--dk); }
+  body.dayLook #actions #playBtn { background: var(--dk); color: #fff; }
+  body.dayLook #likeBtn[aria-pressed="true"] { background: #1db954; color: #fff; }
+  body.dayLook #startBtn { background: var(--dk); color: #fff; }
+  body.dayLook #dockApps button { background: rgba(0,0,0,.05); color: #4a3d57; }
+  body.dayLook #dockApps button[aria-expanded="true"] { background: rgba(217,72,15,.14); color: var(--warm); }
+  body.dayLook.gridOn #sideBtns { background: rgba(255,255,255,.96); border-color: rgba(0,0,0,.08); color: var(--dk); }
+  body.dayLook.gridOn #sideBtns > button { background: rgba(0,0,0,.05); color: var(--dk); }
+  body.dayLook.gridOn #sideBtns > button[aria-expanded="true"] { background: rgba(217,72,15,.14); color: var(--warm); }
+  body.dayLook #gridX { background: rgba(0,0,0,.07); color: var(--dk); }
+  body.dayLook #status, body.dayLook #net { background: rgba(255,255,255,.94); color: #3a3046; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  body.dayLook #ytBar button { background: rgba(0,0,0,.07); color: var(--dk); }
+  body.dayLook #lyrics button { color: var(--dk); }
 </style>
 </head>
 <body data-bg="fit">
@@ -1535,6 +1576,7 @@
     <div class="setRow"><span class="lbl">Karaoke lights</span><button id="karaoke">Off</button></div>
     <div class="setRow"><span class="lbl">Background</span><button id="bgMode">Fit to screen</button></div>
     <div class="setRow"><span class="lbl">Layout</span><button id="layoutBtn">Dock</button></div>
+    <div class="setRow"><span class="lbl">Light look by day</span><button id="dayLookBtn">On</button></div>
     <div class="setRow"><span class="lbl">Lyrics timing</span>
       <button id="earlier" class="step" title="Show lines earlier" aria-label="Show lines earlier">&minus;</button>
       <span id="offsetLabel" class="val">0.00 s</span>
@@ -2154,6 +2196,7 @@ const KARAOKE = { on: LS.getItem("karaoke") === "1", hue: 300 };
 
 function applyKaraoke() {
   document.body.classList.toggle("karaoke", KARAOKE.on);
+  if (typeof dayLookApply === "function") try { dayLookApply(); } catch (e) {}
   applyMoodMotion();
   moodColors(Math.max(S.idx, 0));
   $("karaoke").textContent = KARAOKE.on ? "On" : "Off";
@@ -4228,6 +4271,7 @@ function applyDayNight() {
   }
   document.body.dataset.daylight = phase;
   if (typeof dimApply === "function") try { dimApply(); } catch (e) {}
+  if (typeof dayLookApply === "function" && $("dayLookBtn")) try { dayLookApply(); } catch (e) {}
 }
 $("dayNightBtn").onclick = () => {
   dayNight = DAYNIGHT[(DAYNIGHT.findIndex(m => m[0] === dayNight) + 1) % DAYNIGHT.length][0];
@@ -8753,6 +8797,7 @@ function applyLayout() {
   document.body.classList.toggle("dock", layoutMode === "dock");
   if (layoutMode !== "dock") gridOpen(false);
   try { topClockRender(); } catch (e) {}
+  dayLookApply();
   $("layoutBtn").textContent = LAYOUT_NAMES[layoutMode];
   LS.setItem("layout", layoutMode);
   S.idx = -2;   // force the current line to re-centre in its new position
@@ -8760,6 +8805,15 @@ function applyLayout() {
   fitSoon();
 }
 $("layoutBtn").onclick = () => { layoutMode = LAYOUTS[(LAYOUTS.indexOf(layoutMode) + 1) % LAYOUTS.length]; applyLayout(); };
+
+/* Day look: the light version of the Dock layout while it's day (Settings → Light look by day). */
+function dayLookApply() {
+  const on = LS.getItem("dayLook") !== "0";
+  $("dayLookBtn").textContent = on ? "On" : "Off";
+  const b = document.body;
+  b.classList.toggle("dayLook", on && b.classList.contains("dock") && b.dataset.daylight === "day" && !b.classList.contains("karaoke"));
+}
+$("dayLookBtn").onclick = () => { LS.setItem("dayLook", LS.getItem("dayLook") === "0" ? "1" : "0"); dayLookApply(); };
 
 /* ---------- Dock: the bar's big buttons and the More grid ---------- */
 function gridOpen(open) {
@@ -9349,7 +9403,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Dock layout";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Day look, map bar styles";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
