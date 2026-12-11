@@ -139,6 +139,9 @@
   #ytView { height: 50vh; border-radius: 10px; background: #000; }
   body.ytOn #artRow, body.ytOn #songInfo, body.ytOn #title, body.ytOn #artist, body.ytOn #startBtn { display: none !important; }
   #ytBtn.on { background: rgba(255,0,0,.22); }
+  #gBtn.on { background: rgba(66,133,244,.28); }
+  body.webOn #ytMine { display: none; }
+  body.webOn #ytBar #ytX { margin-left: auto; }
   #sleepBtn { position: relative; color: #8a97a3; }
   #sleepBtn.on { color: #ffd77a; }
   #sleepLeft { position: absolute; right: -4px; bottom: -4px; min-width: 22px; padding: 1px 4px; border-radius: 10px; background: #ffd77a; color: #111;
@@ -1493,6 +1496,7 @@
       <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
       <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
       <button id="ytBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><span>YouTube</span></button>
+      <button id="gBtn" aria-label="Google search"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1H12v2.98h5.35c-.23 1.4-1.66 4.1-5.35 4.1-3.22 0-5.85-2.67-5.85-5.96S8.78 6.26 12 6.26c1.83 0 3.06.78 3.76 1.45l2.56-2.47C16.68 3.7 14.55 2.75 12 2.75 6.9 2.75 2.75 6.9 2.75 12s4.15 9.25 9.25 9.25c5.34 0 8.88-3.75 8.88-9.04 0-.61-.07-1.07-.15-1.53z"/></svg><span>Google</span></button>
       <button id="sleepBtn" aria-label="Sleep timer: off"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg><span>Sleep</span><em id="sleepLeft" hidden></em></button>
     </div>
     <div id="alerts" hidden></div>
@@ -6855,7 +6859,8 @@ function ytMoving() {
 /* The window on the player (Android app): a native, signed-out YouTube view laid over #ytView. The page sends
    that box's position whenever it may have moved (resize, scrolling, tabs opening): never per frame. It steps
    out of sight while something covers the player (a tab on a narrow screen, the problem log). */
-const YW = { on: false, shown: false, raf: 0, last: "", tick: 0 };
+const YW = { on: false, shown: false, raf: 0, last: "", tick: 0, kind: "yt" };   // kind: "yt" YouTube, "web" the Google tab
+const YW_HOME = { yt: "https://m.youtube.com/", web: "https://www.google.com/" };
 const YW_OVER = ["plBox", "plBig", "lyrEd", "recap", "setup", "clockScr"];   // dialogs that can sit over the player
 function ywCovered() {
   const b = document.body.classList;
@@ -6865,23 +6870,26 @@ function ywSync() {
   YW.raf = 0;
   if (!YW.on) return;
   const r = $("ytView").getBoundingClientRect();
-  if (ywCovered() || r.width < 60 || r.height < 60) { if (YW.shown) { NATIVE.ytHide(); YW.shown = false; } return; }
+  if (ywCovered() || r.width < 60 || r.height < 60) { if (YW.shown) { NATIVE[YW.kind + "Hide"](); YW.shown = false; } return; }
   const key = [r.left, r.top, r.width, r.height].map(Math.round).join(","), dpr = window.devicePixelRatio || 1;
-  if (!YW.shown) { NATIVE.ytShow("https://m.youtube.com/", r.left, r.top, r.width, r.height, dpr); YW.shown = true; YW.last = key; }
-  else if (key !== YW.last) { YW.last = key; NATIVE.ytMove(r.left, r.top, r.width, r.height, dpr); }
+  if (!YW.shown) { NATIVE[YW.kind + "Show"](YW_HOME[YW.kind], r.left, r.top, r.width, r.height, dpr); YW.shown = true; YW.last = key; }
+  else if (key !== YW.last) { YW.last = key; NATIVE[YW.kind + "Move"](r.left, r.top, r.width, r.height, dpr); }
 }
 function ywLater() { if (YW.on && !YW.raf) YW.raf = requestAnimationFrame(ywSync); }
-function ywOpen() {
-  YW.on = true; YW.last = "";
-  document.body.classList.add("ytOn"); $("ytBox").hidden = false; $("ytBtn").classList.add("on");
+function ywOpen(kind) {
+  if (YW.on) ywClose();                                            // switching between YouTube and Google
+  YW.on = true; YW.last = ""; YW.kind = kind || "yt";
+  document.body.classList.add("ytOn"); document.body.classList.toggle("webOn", YW.kind === "web");
+  $("ytBox").hidden = false; $(YW.kind === "web" ? "gBtn" : "ytBtn").classList.add("on");
+  $("ytX").setAttribute("aria-label", YW.kind === "web" ? "Close Google" : "Close YouTube");
   clearInterval(YW.tick); YW.tick = setInterval(ywLater, 2000);   // a cheap check for any move the events below miss
   ywLater();
 }
 function ywClose() {
   YW.on = false; clearInterval(YW.tick);
-  if (YW.shown && NATIVE && NATIVE.ytHide) NATIVE.ytHide();
+  if (YW.shown && NATIVE && NATIVE[YW.kind + "Hide"]) NATIVE[YW.kind + "Hide"]();
   YW.shown = false;
-  document.body.classList.remove("ytOn"); $("ytBox").hidden = true; $("ytBtn").classList.remove("on");
+  document.body.classList.remove("ytOn", "webOn"); $("ytBox").hidden = true; $("ytBtn").classList.remove("on"); $("gBtn").classList.remove("on");
 }
 window.addEventListener("resize", ywLater);
 document.addEventListener("visibilitychange", ywLater);
@@ -6889,8 +6897,8 @@ $("side").addEventListener("scroll", ywLater, { passive: true });
 if (window.ResizeObserver) new ResizeObserver(ywLater).observe($("side"));
 new MutationObserver(ywLater).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 YW_OVER.forEach(id => { if ($(id)) new MutationObserver(ywLater).observe($(id), { attributes: true, attributeFilter: ["hidden", "class", "style"] }); });
-$("ytBack").onclick = () => NATIVE.ytNav("back");
-$("ytHome").onclick = () => NATIVE.ytNav("home");
+$("ytBack").onclick = () => NATIVE[YW.kind + "Nav"]("back");
+$("ytHome").onclick = () => NATIVE[YW.kind + "Nav"]("home");
 $("ytX").onclick = ywClose;
 $("ytMine").onclick = () => { if (NATIVE.youtube) NATIVE.youtube("https://m.youtube.com/"); };
 window.lyricsYtSignIn = () => {
@@ -6900,13 +6908,22 @@ window.lyricsYtSignIn = () => {
 };
 $("ytBtn").onclick = () => {
   if (!NATIVE) { window.open("https://www.youtube.com/", "_blank"); return; }
-  if (YW.on) { ywClose(); return; }
+  if (YW.on && YW.kind === "yt") { ywClose(); return; }
   if (ytMoving()) { tempStatus("YouTube opens when you're parked.", 4000); return; }
-  if (NATIVE.ytShow) { ywOpen(); return; }
+  if (NATIVE.ytShow) { ywOpen("yt"); return; }
   if (!NATIVE.youtube) { tempStatus("Update the app to open YouTube here (it updates itself).", 5000); return; }
   YT.at = Date.now();
   NATIVE.youtube("https://m.youtube.com/");                       // older app: Chrome's panel
 };
+// Google: search the web in the same window on the player (signed out, parked only).
+$("gBtn").onclick = () => {
+  if (!NATIVE) { window.open("https://www.google.com/", "_blank"); return; }
+  if (YW.on && YW.kind === "web") { ywClose(); return; }
+  if (ytMoving()) { tempStatus("Google opens when you're parked.", 4000); return; }
+  if (!NATIVE.webShow) { tempStatus("Update the app to use Google here (Settings → Update now).", 5000); return; }
+  ywOpen("web");
+};
+window.lyricsWebSignIn = () => tempStatus("Signing in to Google isn't allowed in this window; search works signed out.", 5000);
 window.lyricsYouTube = how => {
   if (how === "none") { tempStatus("Couldn't open YouTube on this radio: it needs Chrome, the YouTube app or a browser.", 7000); return; }
   YT.open = true;
@@ -9137,7 +9154,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Tune removed";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Google tab";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
