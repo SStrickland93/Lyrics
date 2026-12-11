@@ -108,6 +108,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         setContentView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         layOutBehindBars();
+        watchWake();
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             @SuppressWarnings("deprecation")
@@ -761,6 +762,52 @@ public class MainActivity extends Activity implements Updater.Callback {
 
     private long bootAt = 0;
 
+    /* Radios that sleep instead of shutting down (most of them, this one included) never send BOOT_COMPLETED
+       when the truck starts: they wake up to their own home screen with this app still running behind it.
+       So while the app is running it listens for the screen coming back on after being off for over a
+       minute (the truck being started again, not the DIMN button) and comes back to the front itself,
+       a couple of seconds later and once more a few seconds after that, since the radio's own home screen
+       can come up late. Uses the same "Open when the truck starts" setting and permission as start-up. */
+    private android.content.BroadcastReceiver wakeWatch;
+    private long screenOffAt = 0;
+    private int wakeTries = 0;
+    private final Runnable wakeFront = new Runnable() {
+        @Override public void run() {
+            if (resumed || wakeTries <= 0) return;
+            wakeTries--;
+            try {
+                startActivity(new Intent(MainActivity.this, MainActivity.class)
+                        .putExtra(BootReceiver.EXTRA_BOOT, wakeTries == 1)   // the page resumes Spotify once, not twice
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            } catch (Exception ignored) { }
+            if (wakeTries > 0) handler.postDelayed(this, 4500);
+        }
+    };
+
+    private void watchWake() {
+        if (wakeWatch != null) return;
+        wakeWatch = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context c, Intent i) {
+                String a = i.getAction();
+                if (Intent.ACTION_SCREEN_OFF.equals(a)) { screenOffAt = System.currentTimeMillis(); handler.removeCallbacks(wakeFront); return; }
+                if (!Intent.ACTION_SCREEN_ON.equals(a)) return;
+                long off = screenOffAt == 0 ? 0 : System.currentTimeMillis() - screenOffAt;
+                screenOffAt = 0;
+                if (off < 60000 || resumed) return;
+                if (!BootReceiver.autoStart(MainActivity.this) || !BootReceiver.canOpenItself(MainActivity.this)) return;
+                wakeTries = 2;
+                handler.removeCallbacks(wakeFront);
+                handler.postDelayed(wakeFront, 2500);
+            }
+        };
+        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        try {
+            if (Build.VERSION.SDK_INT >= 33) registerReceiver(wakeWatch, f, android.content.Context.RECEIVER_EXPORTED);
+            else registerReceiver(wakeWatch, f);
+        } catch (Exception e) { wakeWatch = null; }
+    }
+
     private void takeBoot(Intent intent) {
         if (intent == null || !intent.getBooleanExtra(BootReceiver.EXTRA_BOOT, false)) return;
         intent.removeExtra(BootReceiver.EXTRA_BOOT);                       // not again after a rotation
@@ -971,6 +1018,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     @Override
     protected void onDestroy() {
         if (volWatch != null) { try { unregisterReceiver(volWatch); } catch (Exception ignored) { } volWatch = null; }
+        if (wakeWatch != null) { try { unregisterReceiver(wakeWatch); } catch (Exception ignored) { } wakeWatch = null; }
         handler.removeCallbacksAndMessages(null);
         if (overlay != null) overlay.hide();
         if (voice != null) { voice.shutdown(); voice = null; }
