@@ -155,6 +155,22 @@
   #tuneBox .tFoot { display: flex; gap: 10px; }
   #tuneBox .tFoot button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(255,255,255,.1); }
   #tuneBox .tFoot button[hidden] { display: none; }
+  #tuneBox { max-height: 94vh; overflow-y: auto; }
+  #tuneBox .tFoot { flex-wrap: wrap; }
+  #tuneBox .tRow > button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(255,255,255,.1); }
+  #tuneBox .tRow > button.lnk { background: none; color: #8fd3ff; }
+  #tuneBox .tRow > button[hidden], #tuneBox .tRow[hidden] { display: none; }
+  #tunePre button.mine { background: rgba(143,211,255,.16); }
+  #tunePre button .del { margin-left: 8px; color: #ff8a80; font-weight: 800; }
+  #tuneCur { color: #8fd3ff; margin: -2px 0 6px; font-size: .92rem; }
+  #tuneCur button { min-height: 36px; margin-left: 8px; padding: 0 12px; border-radius: 18px; background: rgba(255,255,255,.1); font-size: .85rem; }
+  #tuneApps { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+  #tuneApps[hidden], #tuneName[hidden], #tunePasteBox[hidden], #tuneCur[hidden] { display: none; }
+  #tuneApps button { min-height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(255,255,255,.1); font-size: .9rem; }
+  #tuneApps button.likely { background: rgba(47,111,237,.35); }
+  #tuneName, #tunePasteBox { display: flex; gap: 10px; margin-top: 10px; align-items: flex-start; }
+  #tuneNameIn, #tunePasteIn { flex: 1; font: inherit; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); border-radius: 12px; padding: 10px 12px; }
+  #tuneName button, #tunePasteBox button { min-height: 44px; padding: 0 18px; border-radius: 22px; background: #2f6fed; }
   #sideBtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   #sideBtns button { min-height: 44px; padding: 8px 16px; border-radius: 22px; }
   #sideBtns .brk { flex-basis: 100%; height: 0; margin: -10px 0 0; }
@@ -1554,12 +1570,19 @@
 <div id="tuneBox" role="dialog" aria-label="Tune" hidden>
   <div class="tHead"><h2>Tune</h2><button id="tuneOn" aria-pressed="false">Off</button><button class="x" id="tuneX" aria-label="Close">&times;</button></div>
   <div id="tunePre"></div>
+  <div id="tuneCur" hidden></div>
   <div class="tRow"><span>Bass</span><input type="range" id="tuneBass" min="-12" max="12" step="1" value="0"><b id="tuneBassV">0 dB</b></div>
   <div class="tRow"><span>Mid</span><input type="range" id="tuneMid" min="-12" max="12" step="1" value="0"><b id="tuneMidV">0 dB</b></div>
   <div class="tRow"><span>Treble</span><input type="range" id="tuneTreble" min="-12" max="12" step="1" value="0"><b id="tuneTrebleV">0 dB</b></div>
   <div class="tRow" id="tuneBoostRow"><span>Bass boost</span><input type="range" id="tuneBoost" min="0" max="100" step="5" value="0"><b id="tuneBoostV">Off</b></div>
+  <div class="tRow" id="tuneBalRow"><span>Balance</span><input type="range" id="tuneBal" min="-100" max="100" step="5" value="0"><b id="tuneBalV">Center</b></div>
+  <div class="tRow"><span>Fader</span><button id="tuneFader">Radio's sound app</button><button id="tuneFaderPick" class="lnk" hidden>Change</button></div>
+  <div id="tuneApps" hidden></div>
   <small id="tuneNote"></small>
-  <div class="tFoot"><button id="tuneFlat">Reset to flat</button><button id="tuneSys" hidden>Radio's own equalizer</button></div>
+  <div class="tFoot"><button id="tuneSave">Save as preset</button><button id="tuneImp">Import</button><button id="tunePaste">Paste</button><button id="tuneEdit">Edit presets</button><button id="tuneFlat">Reset</button><button id="tuneSys" hidden>Radio's EQ</button></div>
+  <div id="tuneName" hidden><input id="tuneNameIn" maxlength="24" placeholder="Preset name"><button id="tuneNameOk">Save</button></div>
+  <div id="tunePasteBox" hidden><textarea id="tunePasteIn" rows="4" placeholder="Paste an Equalizer APO / AutoEq preset (Filter or GraphicEQ lines) or frequency, gain lines"></textarea><button id="tunePasteOk">Import</button></div>
+  <input type="file" id="tuneFile" hidden>
 </div>
 <aside id="truckPanel" aria-label="Truck gauges">
   <div id="truckHead">
@@ -6713,24 +6736,41 @@ $("sleepBtn").onclick = () => {
   tempStatus(next ? "Sleep timer: pausing " + sleepLabel() + "." : "Sleep timer off.", 2500);
 };
 
-/* ---------- Tune: bass, mid, treble and bass boost ----------
+/* ---------- Tune: bass, mid, treble, bass boost, balance; saved and imported presets ----------
    The Tune button under the player. In the Android app the radio's own sound effects do the work (Tune.java):
-   they're put on the radio's whole output, and on any player that announces itself (Spotify does), so it
-   reaches Bluetooth and the radio's Spotify alike where the radio allows. Settings are kept, and sent to the
-   app again whenever the page loads. Slider moves are sent at most every 80 ms. */
+   they're put on the radio's whole output, and on any player that announces itself (Spotify does). Settings
+   are kept, and sent to the app again whenever the page loads. Slider moves are sent at most every 80 ms.
+   Presets: the built-in ones, your own (Save as preset), and imported ones. Import reads Equalizer APO /
+   AutoEq text (Filter and GraphicEQ lines), plain "frequency gain" lines, and Winamp .eqf / .q1 files; an
+   imported preset is a curve, and Bass / Mid / Treble still adjust on top of it.
+   Fader (front / rear) is done by the radio's amplifier, which apps can't reach: the Fader button opens the
+   radio's own sound app instead (picked once from the radio's app list). */
 const TUNE_PRESETS = [
   ["Flat", 0, 0, 0, 0], ["Bass", 6, 0, 1, 40], ["Road", 5, -1, 3, 30], ["Rock", 4, -1, 4, 20],
   ["Vocals", -2, 3, 1, 0], ["Treble", 0, 0, 5, 0], ["Night", -3, 2, -2, 0]
 ];
-const TUNE = { s: { on: false, bass: 0, mid: 0, treble: 0, boost: 0 }, t: 0, info: null };
+const TUNE = { s: { on: false, bass: 0, mid: 0, treble: 0, boost: 0, balance: 0, curve: null, curveName: "" }, t: 0, info: null, edit: false };
 try { Object.assign(TUNE.s, JSON.parse(LS.getItem("tune") || "{}")); } catch (e) {}
+function tuneMine() { try { const a = JSON.parse(LS.getItem("tunePresets") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function tuneMineSave(a) { try { LS.setItem("tunePresets", JSON.stringify(a.slice(0, 40))); } catch (e) {} }
 function tuneSend() {
   const v = TUNE.s;
-  try { if (NATIVE && NATIVE.tuneSet) NATIVE.tuneSet(JSON.stringify({ on: !!v.on, bass: v.bass * 100, mid: v.mid * 100, treble: v.treble * 100, boost: v.boost * 10 })); } catch (e) {}
+  const o = { on: !!v.on, bass: v.bass * 100, mid: v.mid * 100, treble: v.treble * 100, boost: v.boost * 10, balance: v.balance || 0 };
+  if (v.curve && v.curve.length) o.curve = v.curve.map(p => [p[0], Math.round(p[1] * 100)]);
+  try { if (NATIVE && NATIVE.tuneSet) NATIVE.tuneSet(JSON.stringify(o)); } catch (e) {}
 }
 function tuneSoon() { if (!TUNE.t) TUNE.t = setTimeout(() => { TUNE.t = 0; tuneSend(); }, 80); }
 function tuneSave() { try { LS.setItem("tune", JSON.stringify(TUNE.s)); } catch (e) {} }
 function tuneDb(n) { return (n > 0 ? "+" : "") + n + " dB"; }
+function tuneSame(p) {                                   // does the current sound match this preset?
+  const v = TUNE.s;
+  return !!v.on && p.bass === v.bass && p.mid === v.mid && p.treble === v.treble && p.boost === v.boost &&
+    (p.curveName || "") === (v.curveName || "") && !!(p.curve && p.curve.length) === !!(v.curve && v.curve.length);
+}
+function tunePresetList() {
+  return TUNE_PRESETS.map(p => ({ name: p[0], bass: p[1], mid: p[2], treble: p[3], boost: p[4], curve: null, curveName: "" }))
+    .concat(tuneMine().map((p, i) => Object.assign({ mine: i }, p)));
+}
 function tuneRender() {
   const v = TUNE.s;
   $("tuneBtn").classList.toggle("on", !!v.on);
@@ -6740,14 +6780,26 @@ function tuneRender() {
   $("tuneBox").classList.toggle("off", !v.on);
   [["Bass", "bass"], ["Mid", "mid"], ["Treble", "treble"]].forEach(([n, k]) => { $("tune" + n).value = v[k]; $("tune" + n + "V").textContent = tuneDb(v[k]); });
   $("tuneBoost").value = v.boost; $("tuneBoostV").textContent = v.boost ? v.boost + "%" : "Off";
-  $("tunePre").querySelectorAll("button").forEach((b, i) => { const p = TUNE_PRESETS[i];
-    b.setAttribute("aria-pressed", String(!!v.on && p[1] === v.bass && p[2] === v.mid && p[3] === v.treble && p[4] === v.boost)); });
+  const bal = v.balance || 0;
+  $("tuneBal").value = bal; $("tuneBalV").textContent = !bal ? "Center" : (bal < 0 ? "L " : "R ") + Math.abs(bal);
+  $("tunePre").innerHTML = tunePresetList().map((p, i) =>
+    '<button data-i="' + i + '"' + (p.mine !== undefined ? ' class="mine"' : "") + ' aria-pressed="' + (!TUNE.edit && tuneSame(p)) + '">' + esc(p.name) +
+    (TUNE.edit && p.mine !== undefined ? '<span class="del" aria-label="Delete">&times;</span>' : "") + "</button>").join("");
+  $("tuneEdit").hidden = !tuneMine().length && !TUNE.edit;
+  $("tuneEdit").textContent = TUNE.edit ? "Done" : "Edit presets";
+  const cur = $("tuneCur");
+  cur.hidden = !(v.curve && v.curve.length);
+  if (!cur.hidden) cur.innerHTML = "Curve: " + esc(v.curveName || "imported") + ' <button id="tuneCurX">Remove curve</button>';
+  const app = tuneApp();
+  $("tuneFader").textContent = app ? "Open " + app.name : "Radio's sound app";
+  $("tuneFaderPick").hidden = !app || !(NATIVE && NATIVE.launcherApps);
 }
+function tuneNote(t) { $("tuneNote").textContent = t; }
 function tuneOpen(open) {
   $("tuneBox").hidden = !open; $("tuneBtn").setAttribute("aria-expanded", String(open));
-  if (!open) return;
+  if (!open) { TUNE.edit = false; $("tuneApps").hidden = $("tuneName").hidden = $("tunePasteBox").hidden = true; return; }
   let note = "", inf = null;
-  if (!NATIVE || !NATIVE.tuneInfo) note = "Tune works in the Lyrics app on the radio. Here it only keeps your settings.";
+  if (!NATIVE || !NATIVE.tuneInfo) note = "Tune works in the Lyrics app on the radio. Here it only keeps your settings and presets.";
   else {
     try { inf = JSON.parse(NATIVE.tuneInfo()); } catch (e) {}
     if (!inf) note = "Update the Lyrics app (Settings → App version) to use Tune.";
@@ -6760,30 +6812,187 @@ function tuneOpen(open) {
         : inf.global ? "Shaping all of the radio's sound (" + inf.bands.length + " bands)."
         : inf.sessions ? "Shaping the music player that's playing now. This radio doesn't allow changing all of its sound."
         : "Waiting for a player. Start the music; if nothing changes, this radio may only allow its own equalizer.";
+      if (inf.bands.length < 10 && TUNE.s.curve) note += " Imported curves are fitted to these " + inf.bands.length + " bands.";
+      if (TUNE.s.on && TUNE.s.balance && !inf.balanceOk && inf.balance) note += " This radio didn't allow Balance.";
     }
+    $("tuneBalRow").hidden = !!inf && !inf.balance;
+    if (inf && !inf.balance) note += " Balance needs Android 9 or newer.";
   }
   TUNE.info = inf;
-  $("tuneNote").textContent = note;
+  tuneNote(note);
   $("tuneSys").hidden = !(NATIVE && NATIVE.tuneSystem);
   tuneRender();
 }
-$("tunePre").innerHTML = TUNE_PRESETS.map((p, i) => '<button data-i="' + i + '">' + esc(p[0]) + "</button>").join("");
+function tuneApply(p) {
+  Object.assign(TUNE.s, { on: true, bass: p.bass || 0, mid: p.mid || 0, treble: p.treble || 0, boost: p.boost || 0,
+    curve: p.curve && p.curve.length ? p.curve : null, curveName: p.curve && p.curve.length ? (p.curveName || p.name) : "" });
+  tuneSend(); tuneSave(); tuneOpen(true);
+}
 $("tunePre").onclick = e => {
   const b = e.target.closest && e.target.closest("button"); if (!b) return;
-  const p = TUNE_PRESETS[+b.dataset.i];
-  Object.assign(TUNE.s, { on: true, bass: p[1], mid: p[2], treble: p[3], boost: p[4] });
-  tuneSend(); tuneSave(); tuneOpen(true);
+  const p = tunePresetList()[+b.dataset.i]; if (!p) return;
+  if (TUNE.edit) {
+    if (p.mine === undefined) return;
+    const a = tuneMine(); a.splice(p.mine, 1); tuneMineSave(a);
+    tuneNote("Deleted “" + p.name + "”."); tuneRender(); return;
+  }
+  tuneApply(p);
 };
-[["tuneBass", "bass"], ["tuneMid", "mid"], ["tuneTreble", "treble"], ["tuneBoost", "boost"]].forEach(([id, k]) => {
+$("tuneBox").addEventListener("click", e => {
+  if (e.target.id !== "tuneCurX") return;
+  TUNE.s.curve = null; TUNE.s.curveName = ""; tuneSend(); tuneSave(); tuneRender();
+});
+[["tuneBass", "bass"], ["tuneMid", "mid"], ["tuneTreble", "treble"], ["tuneBoost", "boost"], ["tuneBal", "balance"]].forEach(([id, k]) => {
   $(id).addEventListener("input", () => { TUNE.s[k] = Number($(id).value); if (!TUNE.s.on) TUNE.s.on = true; tuneRender(); tuneSoon(); });
   $(id).addEventListener("change", tuneSave);                      // saved when the finger lifts, not on every step
 });
+$("tuneBalV").onclick = () => { TUNE.s.balance = 0; tuneSend(); tuneSave(); tuneRender(); };   // tap the value to center it
 $("tuneOn").onclick = () => { TUNE.s.on = !TUNE.s.on; tuneSend(); tuneSave(); tuneOpen(true); };
-$("tuneFlat").onclick = () => { Object.assign(TUNE.s, { bass: 0, mid: 0, treble: 0, boost: 0 }); tuneSend(); tuneSave(); tuneRender(); };
-$("tuneSys").onclick = () => { let ok = false; try { ok = NATIVE.tuneSystem(); } catch (e) {} if (!ok) $("tuneNote").textContent = "This radio doesn't have an equalizer screen apps can open."; };
+$("tuneFlat").onclick = () => { Object.assign(TUNE.s, { bass: 0, mid: 0, treble: 0, boost: 0, balance: 0, curve: null, curveName: "" }); tuneSend(); tuneSave(); tuneRender(); };
+$("tuneSys").onclick = () => { let ok = false; try { ok = NATIVE.tuneSystem(); } catch (e) {} if (!ok) tuneNote("This radio doesn't have an equalizer screen apps can open."); };
+$("tuneEdit").onclick = () => { TUNE.edit = !TUNE.edit; tuneRender(); };
 $("tuneBtn").onclick = () => tuneOpen($("tuneBox").hidden);
 $("tuneX").onclick = () => tuneOpen(false);
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("tuneBox").hidden) tuneOpen(false); });
+
+// Save as preset
+$("tuneSave").onclick = () => { $("tuneName").hidden = !$("tuneName").hidden; $("tunePasteBox").hidden = true; if (!$("tuneName").hidden) $("tuneNameIn").focus(); };
+function tuneSaveAs() {
+  const name = $("tuneNameIn").value.trim().slice(0, 24); if (!name) return;
+  const v = TUNE.s, a = tuneMine().filter(p => p.name.toLowerCase() !== name.toLowerCase());
+  a.push({ name: name, bass: v.bass, mid: v.mid, treble: v.treble, boost: v.boost, curve: v.curve, curveName: v.curve ? v.curveName : "" });
+  tuneMineSave(a); $("tuneNameIn").value = ""; $("tuneName").hidden = true;
+  if (!v.on) { v.on = true; tuneSend(); tuneSave(); }
+  tuneNote("Saved “" + name + "”."); tuneRender();
+}
+$("tuneNameOk").onclick = tuneSaveAs;
+$("tuneNameIn").addEventListener("keydown", e => { if (e.key === "Enter") tuneSaveAs(); });
+
+// Import
+const TUNE_PTS = Array.from({ length: 31 }, (_, i) => Math.round(20 * Math.pow(1000, i / 30)));   // 20 Hz – 20 kHz
+function tuneBiquadDb(type, fc, g, q, f) {             // RBJ cookbook filters, magnitude in dB at f (48 kHz)
+  const fs = 48000, w0 = 2 * Math.PI * fc / fs, cs = Math.cos(w0), al = Math.sin(w0) / (2 * (q || 0.707)), A = Math.pow(10, g / 40), sA = 2 * Math.sqrt(A) * al;
+  let b0, b1, b2, a0, a1, a2;
+  if (type === "pk") { b0 = 1 + al * A; b1 = -2 * cs; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cs; a2 = 1 - al / A; }
+  else if (type === "ls") { b0 = A * ((A + 1) - (A - 1) * cs + sA); b1 = 2 * A * ((A - 1) - (A + 1) * cs); b2 = A * ((A + 1) - (A - 1) * cs - sA);
+    a0 = (A + 1) + (A - 1) * cs + sA; a1 = -2 * ((A - 1) + (A + 1) * cs); a2 = (A + 1) + (A - 1) * cs - sA; }
+  else { b0 = A * ((A + 1) + (A - 1) * cs + sA); b1 = -2 * A * ((A - 1) + (A + 1) * cs); b2 = A * ((A + 1) + (A - 1) * cs - sA);
+    a0 = (A + 1) - (A - 1) * cs + sA; a1 = 2 * ((A - 1) - (A + 1) * cs); a2 = (A + 1) - (A - 1) * cs - sA; }
+  const w = 2 * Math.PI * f / fs, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+  const nr = b0 + b1 * c1 + b2 * c2, ni = -(b1 * s1 + b2 * s2), dr = a0 + a1 * c1 + a2 * c2, di = -(a1 * s1 + a2 * s2);
+  return 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di));
+}
+function tuneInterp(pts, f) {                          // pts: [[hz, dB]] sorted; straight lines on a log scale
+  if (f <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (f <= pts[i][0]) {
+    const x0 = Math.log10(pts[i - 1][0]), x1 = Math.log10(pts[i][0]);
+    return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * (x1 === x0 ? 0 : (Math.log10(f) - x0) / (x1 - x0));
+  }
+  return pts[pts.length - 1][1];
+}
+function tuneCurveOf(fn) { return TUNE_PTS.map(f => [f, Math.round(Math.max(-15, Math.min(15, fn(f))) * 10) / 10]); }
+function tuneParseText(txt, fname) {
+  const base = (fname || "Imported").replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 24) || "Imported";
+  try {                                                 // this app's own preset list (from another radio or a backup)
+    const j = JSON.parse(txt), arr = Array.isArray(j) ? j : j && Array.isArray(j.tunePresets) ? j.tunePresets : null;
+    if (arr) return arr.filter(p => p && p.name).map(p => ({ name: String(p.name).slice(0, 24), bass: +p.bass || 0, mid: +p.mid || 0, treble: +p.treble || 0, boost: +p.boost || 0,
+      curve: Array.isArray(p.curve) ? p.curve : null, curveName: p.curveName || "" }));
+  } catch (e) {}
+  const filters = [], graphic = [], plain = [];
+  txt.split(/\r?\n/).forEach(line => {
+    const l = line.replace(/#.*$/, "").trim(); if (!l) return;
+    let m = /^Filter\s*\d*\s*:\s*ON\s+([A-Z]+)\s+Fc\s+([\d.]+)\s*Hz(?:\s+Gain\s+([-+\d.]+)\s*dB)?(?:\s+Q\s+([\d.]+))?/i.exec(l);
+    if (m) {
+      const t = m[1].toUpperCase(), type = t === "PK" || t === "PEQ" || t === "MODAL" ? "pk" : /^LS/.test(t) ? "ls" : /^HS/.test(t) ? "hs" : "";
+      if (type && m[3] !== undefined) filters.push([type, +m[2], +m[3], m[4] ? +m[4] : 0.707]);
+      return;
+    }
+    m = /^GraphicEQ\s*:\s*(.*)$/i.exec(l);
+    if (m) { m[1].split(";").forEach(pr => { const q = pr.trim().split(/\s+/); if (q.length >= 2 && +q[0] > 0 && isFinite(+q[1])) graphic.push([+q[0], +q[1]]); }); return; }
+    m = /^([\d.]+)\s*[,;\t ]\s*([-+\d.]+)/.exec(l);
+    if (m && +m[1] >= 10 && +m[1] <= 24000 && isFinite(+m[2])) plain.push([+m[1], +m[2]]);
+  });
+  let curve = null;
+  if (filters.length) curve = tuneCurveOf(f => filters.reduce((s, x) => s + tuneBiquadDb(x[0], x[1], x[2], x[3], f), 0));
+  else if (graphic.length >= 2) { graphic.sort((a, b) => a[0] - b[0]); curve = tuneCurveOf(f => tuneInterp(graphic, f)); }
+  else if (plain.length >= 2) { plain.sort((a, b) => a[0] - b[0]); curve = tuneCurveOf(f => tuneInterp(plain, f)); }
+  if (!curve) return [];
+  return [{ name: base, bass: 0, mid: 0, treble: 0, boost: 0, curve: curve, curveName: base }];
+}
+const WINAMP_HZ = [60, 170, 310, 600, 1000, 3000, 6000, 12000, 14000, 16000];
+function tuneParseEqf(bytes) {                         // Winamp EQ library (.eqf / .q1): 31-byte header, then 268-byte entries
+  const head = String.fromCharCode.apply(null, Array.from(bytes.slice(0, 27)));
+  if (head !== "Winamp EQ library file v1.1") return null;
+  const out = [];
+  for (let o = 31; o + 268 <= bytes.length && out.length < 60; o += 268) {
+    let name = ""; for (let i = 0; i < 257 && bytes[o + i]; i++) name += String.fromCharCode(bytes[o + i]);
+    const pts = WINAMP_HZ.map((hz, i) => [hz, Math.round((31.5 - Math.min(63, bytes[o + 257 + i])) * 12 / 31.5 * 10) / 10]);   // 0 = +12 dB, 63 = −12 dB
+    name = name.trim().slice(0, 24) || "Winamp " + (out.length + 1);
+    out.push({ name: name, bass: 0, mid: 0, treble: 0, boost: 0, curve: tuneCurveOf(f => tuneInterp(pts, f)), curveName: name });
+  }
+  return out;
+}
+function tuneImport(list, from) {
+  if (!list || !list.length) { tuneNote("Couldn't find an equalizer preset in " + (from || "that") + ". Supported: Equalizer APO / AutoEq text, GraphicEQ, frequency-gain lines, Winamp .eqf / .q1."); return; }
+  const a = tuneMine();
+  list.forEach(p => { const i = a.findIndex(x => x.name.toLowerCase() === p.name.toLowerCase()); if (i >= 0) a[i] = p; else a.push(p); });
+  tuneMineSave(a);
+  tuneApply(list[0]);
+  tuneNote(list.length === 1 ? "Imported “" + list[0].name + "” and turned it on." : "Imported " + list.length + " presets; “" + list[0].name + "” is on.");
+}
+function tuneImportBytes(bytes, name) {
+  const eqf = tuneParseEqf(bytes);
+  if (eqf) { tuneImport(eqf, name); return; }
+  let txt = ""; try { txt = new TextDecoder("utf-8").decode(bytes); } catch (e) {}
+  tuneImport(tuneParseText(txt, name), name);
+}
+window.lyricsFileResult = (status, b64, name) => {
+  if (status !== "ok") { if (status !== "cancel") tuneNote(status === "nopicker" ? "This radio has no file picker." : "Couldn't read that file."); return; }
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  tuneImportBytes(bytes, decodeURIComponent(name || ""));
+};
+$("tuneImp").onclick = () => { if (NATIVE && NATIVE.openFileB64) NATIVE.openFileB64(); else $("tuneFile").click(); };
+$("tuneFile").onchange = () => {
+  const f = $("tuneFile").files[0]; if (!f) return;
+  f.arrayBuffer().then(b => tuneImportBytes(new Uint8Array(b), f.name), () => tuneNote("Couldn't read that file."));
+  $("tuneFile").value = "";
+};
+$("tunePaste").onclick = () => { $("tunePasteBox").hidden = !$("tunePasteBox").hidden; $("tuneName").hidden = true; if (!$("tunePasteBox").hidden) $("tunePasteIn").focus(); };
+$("tunePasteOk").onclick = () => {
+  const t = $("tunePasteIn").value; if (!t.trim()) return;
+  const list = tuneParseText(t, "Pasted");
+  tuneImport(list, "the pasted text");
+  if (list.length) { $("tunePasteIn").value = ""; $("tunePasteBox").hidden = true; }
+};
+
+// Fader: the radio's own sound app
+function tuneApp() { try { return JSON.parse(LS.getItem("tuneApp") || "null"); } catch (e) { return null; } }
+function tuneAppsShow() {
+  let apps = []; try { apps = JSON.parse(NATIVE.launcherApps()) || []; } catch (e) {}
+  const likely = /sound|audio|eq|equal|dsp|amp|fader|balance|setting|car|vehicle|effect/i;
+  apps.sort((x, y) => (likely.test(y.name) - likely.test(x.name)) || x.name.localeCompare(y.name));
+  const box = $("tuneApps");
+  box.innerHTML = apps.length ? apps.map((a, i) => '<button data-i="' + i + '"' + (likely.test(a.name) ? ' class="likely"' : "") + ">" + esc(a.name) + "</button>").join("")
+    : '<span class="resMsg">No apps found.</span>';
+  box._apps = apps; box.hidden = false;
+  tuneNote("Front/rear fader is set by the radio itself. Pick the radio's sound, EQ or DSP app (likely ones are first); the Fader button opens it from now on.");
+}
+$("tuneApps").onclick = e => {
+  const b = e.target.closest && e.target.closest("button"); if (!b) return;
+  const a = $("tuneApps")._apps[+b.dataset.i];
+  try { LS.setItem("tuneApp", JSON.stringify(a)); } catch (e2) {}
+  $("tuneApps").hidden = true; tuneRender();
+  try { NATIVE.openApp(a.pkg, a.cls); } catch (e2) {}
+};
+$("tuneFader").onclick = () => {
+  if (!NATIVE || !NATIVE.launcherApps) { tuneNote("Front/rear fader is set by the radio itself; in the Lyrics app on the radio this button opens its sound app."); return; }
+  const a = tuneApp();
+  if (a) { let ok = false; try { ok = NATIVE.openApp(a.pkg, a.cls); } catch (e) {} if (ok) return; tuneNote(a.name + " couldn't be opened. Pick the sound app again."); }
+  tuneAppsShow();
+};
+$("tuneFaderPick").onclick = () => { if ($("tuneApps").hidden) tuneAppsShow(); else $("tuneApps").hidden = true; };
+
 if (TUNE.s.on) tuneSend();
 tuneRender();
 
@@ -9058,7 +9267,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Tune (bass and treble)";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Tune: balance, fader, presets";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

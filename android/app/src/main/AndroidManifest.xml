@@ -34,6 +34,11 @@
             <data android:scheme="https" />
         </intent>
         <package android:name="com.google.android.youtube" />
+        <!-- Tune → Fader: list the radio's apps so you can pick its sound / DSP app. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
     <!-- "Open when the truck starts" (Settings). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
