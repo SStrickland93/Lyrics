@@ -859,6 +859,10 @@
     background: rgba(255,255,255,.12); color: #e6edf3; }
   #tripCard.mini #rwStrip, #tripCard.mini #stopList, #tripCard.mini #aheadBtns, #tripCard.mini #tripBtns { display: none; }
   #tripCard.mini { cursor: pointer; }
+  /* No scroll bars on the card: it still scrolls up and down with a swipe, and nothing in it is wider than the card
+     (the Gas / Food / Rest / Avoid row wraps onto a second line when it doesn't fit). */
+  #tripCard { overflow-x: hidden; scrollbar-width: none; }
+  #tripCard::-webkit-scrollbar { display: none; }
   #tripCard:not(.mini) { z-index: 515; max-height: max(150px, calc(100% - 70px - var(--mlH, 0px) - 24px)); background: rgb(14,21,28); }
   #etaInfo { color: #c9d2d9; font-size: .95rem; }
   #etaTurn { margin-top: 6px; font-weight: 650; }
@@ -1147,6 +1151,9 @@
   body[data-mapstyle="medieval"] #mapLyric, body[data-mapstyle="medieval"] #alertPanel, body[data-mapstyle="medieval"] #mapNote, body[data-mapstyle="medieval"] #overlayAsk {
     background: linear-gradient(#f3e6c8, #e6d1a4); color: #3b2716; border: 2px solid #6b4a2b; box-shadow: inset 0 0 0 3px #ead8ae, 0 6px 16px rgba(30,18,8,.5); }
   body[data-mapstyle="medieval"] #tripCard { border-radius: 4px; }
+  body[data-mapstyle="medieval"] .rwHead, body[data-mapstyle="medieval"] .rwPt small { color: #6b5236; }
+  body[data-mapstyle="medieval"] .rwPt { background: rgba(107,74,43,.1); }
+  body[data-mapstyle="medieval"] #tripMore { background: linear-gradient(#7a5a36, #4f3820); color: #f4e6c6; border: 2px solid #3e2a17; border-radius: 6px; }
   body[data-mapstyle="medieval"] #destInput { border-radius: 6px; font-style: italic; }
   body[data-mapstyle="medieval"] #destInput::placeholder { color: #7a5c3a; }
   body[data-mapstyle="medieval"] #etaInfo, body[data-mapstyle="medieval"] .stopTile small,
@@ -1182,6 +1189,7 @@
   body[data-mapstyle="dark"] #mapLyric, body[data-mapstyle="dark"] #alertPanel, body[data-mapstyle="dark"] #mapNote, body[data-mapstyle="dark"] #overlayAsk {
     background: linear-gradient(#1c1512, #0e0a09); color: #e8dcc4; border: 1px solid #5a3a2a; box-shadow: inset 0 0 0 3px rgba(90,40,25,.35), 0 0 18px rgba(0,0,0,.8), 0 0 2px rgba(255,80,30,.4); }
   body[data-mapstyle="dark"] #tripCard { border-radius: 4px; }
+  body[data-mapstyle="dark"] #tripMore { background: linear-gradient(#3a2e28, #1a1411); color: #e8dcc4; border: 1px solid #8a6a50; border-radius: 6px; }
   body[data-mapstyle="dark"] #destInput { border-radius: 4px; font-style: italic; }
   body[data-mapstyle="dark"] #destInput::placeholder { color: #8a7a66; }
   body[data-mapstyle="dark"] #etaInfo, body[data-mapstyle="dark"] .stopTile small, body[data-mapstyle="dark"] #mlNext, body[data-mapstyle="dark"] #destResults button small { color: #9c8c76; }
@@ -1220,6 +1228,7 @@
   .stopTile .rm { flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; background: transparent; font-size: 1.4rem; color: #aab6c0; }
   #tripBtns { display: flex; gap: 8px; margin-top: 10px; }
   #aheadBtns, .aheadRow { display: flex; gap: 6px; margin-top: 10px; }
+  #aheadBtns { flex-wrap: wrap; }
   #rwStrip { margin-top: 8px; }
   #rwStrip[hidden] { display: none; }
   .rwHead { font-size: .78rem; color: #aab6c0; margin-bottom: 4px; }
@@ -9403,7 +9412,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Day look, map bar styles";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Trip card without scroll bars";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
