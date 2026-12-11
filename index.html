@@ -955,7 +955,8 @@
   #mapView .darkTiles { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.55); }
   #gpsAcc { position: absolute; left: 12px; bottom: 12px; z-index: 500; padding: 6px 12px; border-radius: 14px; background: rgba(14,21,28,.9); color: #e8c46a; font-size: .8rem; pointer-events: none; }
   #gpsAcc[hidden] { display: none; }
-  .meDot { width: 22px; height: 22px; border-radius: 50%; background: #4d9bff; border: 3px solid #fff; box-shadow: 0 0 0 8px rgba(77,155,255,.25); }
+  .meDot { width: 26px; height: 26px; margin: -2px 0 0 -2px; box-sizing: border-box; border-radius: 50%; background: #1a73e8; border: 4px solid #fff;
+    box-shadow: 0 0 0 9px rgba(26,115,232,.3), 0 2px 8px rgba(0,0,0,.6); }
   .destPin { width: 20px; height: 20px; border-radius: 50%; background: #ea4335; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
   #mapView .leaflet-control-attribution { background: rgba(14,21,28,.7); color: #8e9ba6; font-size: 10px; }
   #mapView .leaflet-control-attribution a { color: #aab6c0; }
@@ -993,6 +994,7 @@
     #etaTime { font-size: 1.2rem; }
     #etaInfo, #etaSrc { font-size: .85rem; }
     #wxChip { top: 58px; right: 8px; }
+    #tripCard:not([hidden]) ~ #wxChip { display: none; }   /* the trip card has the weather; keep the map clear */
     #mapStack { left: 8px; bottom: calc(var(--mlH, 0px) + 14px); gap: 6px; }
     #limSign { width: 54px; height: 68px; }
     #limSign small { font-size: 10px; } #limSign b { font-size: 28px; }
@@ -3092,6 +3094,33 @@ $("tripCard").addEventListener("click", e => {
   if (!TCARD.open && !e.target.closest("button")) tcOpen(true);      // tap the folded card to open it
   else TCARD.at = Date.now();                                         // using it: don't fold it under your finger
 });
+/* Your position goes in the open part of the map, not its geometric middle (which on a car radio sits under the
+   trip card or the speed signs): between the panels on the left and the controls on the right, below the search
+   bar and above the lyric strip, a little below halfway so more of the road ahead shows. Measured on each GPS fix
+   (about once a second), not per frame. */
+function mapFreePoint() {
+  const mv = $("mapCanvas").getBoundingClientRect(), W = mv.width, H = mv.height;
+  const vis = id => { const el = $(id); return el && !el.hidden && el.offsetParent !== null ? el.getBoundingClientRect() : null; };
+  let x0 = 0, x1 = W, y0 = 0, y1 = H;
+  const top = vis("mapTop"); if (top) y0 = top.bottom - mv.top;
+  const lyr = vis("mapLyric"); if (lyr) y1 = lyr.top - mv.top;
+  [vis("tripCard"), vis("mapStack")].forEach(r => { if (r && r.width) x0 = Math.max(x0, r.right - mv.left); });
+  [vis("mapCtrls"), vis("wxChip")].forEach(r => { if (r && r.width) x1 = Math.min(x1, r.left - mv.left); });
+  if (x1 - x0 < 90) { x0 = 0; x1 = W; }                  // no real gap: use the full width
+  if (y1 - y0 < 90) { y0 = 0; y1 = H; }
+  return L.point((x0 + x1) / 2, y0 + (y1 - y0) * 0.62);
+}
+function mapShowMe(zoom, animate) {
+  if (!MAP.map || !MAP.me) return;
+  const z = zoom === undefined ? MAP.map.getZoom() : zoom;
+  let center = MAP.me;
+  try {
+    const off = mapFreePoint().subtract(MAP.map.getSize().divideBy(2));
+    center = MAP.map.unproject(MAP.map.project(MAP.me, z).subtract(off), z);
+  } catch (e) {}
+  if (zoom === undefined) MAP.map.panTo(center, { animate: !!animate });
+  else MAP.map.setView(center, z, { animate: !!animate });
+}
 function onPosition(p) {
   mapNote("");
   // Indoors (or with a weak signal) Android mixes in rough Wi-Fi / cell-tower fixes that can be 50-100 m
@@ -3114,7 +3143,7 @@ function onPosition(p) {
   if (!MAP.meMarker) {
     MAP.meMarker = L.marker(MAP.me, { icon: L.divIcon({ className: "", html: '<div class="meDot"></div>', iconSize: [22, 22] }), interactive: false, zIndexOffset: 1000 }).addTo(MAP.map);
     MAP.accCircle = L.circle(MAP.me, { radius: 1, color: "#4d9bff", weight: 1, opacity: .5, fillOpacity: .12, interactive: false, className: "accCircle" }).addTo(MAP.map);
-    if (!MAP.stops.length) MAP.map.setView(MAP.me, 15);
+    if (!MAP.stops.length) mapShowMe(15);
     setTimeout(() => wxCheck(), 300);
   } else MAP.meMarker.setLatLng(MAP.me);
   // Show how sure the location is, like other map apps: a shaded circle, and a note when it's rough.
@@ -3132,7 +3161,7 @@ function onPosition(p) {
       getRoute();
     } else showTurn();
   }
-  if (MAP.follow && MAP.fitted) MAP.map.panTo(MAP.me, { animate: true });
+  if (MAP.follow && MAP.fitted) mapShowMe(undefined, true);
   checkAlerts(false);
 }
 
@@ -3297,7 +3326,7 @@ function zoomLimits() {
 
 $("recenterBtn").onclick = () => {
   MAP.follow = true; $("recenterBtn").hidden = true;
-  if (MAP.me) MAP.map.setView(MAP.me, Math.max(MAP.map.getZoom(), 15));
+  if (MAP.me) mapShowMe(Math.max(MAP.map.getZoom(), 15));
 };
 
 // How far from the route counts as "left it": tight when the GPS is good, looser when it's rough.
@@ -3532,7 +3561,7 @@ function tripChanged(restoring) {
   if (n) tcOpen(true);
   try { if (!n) { RW.pts = []; RW.key = ""; rwRender(); } } catch (e) {}
   MAP.follow = true; $("recenterBtn").hidden = true;
-  if (!n) { if (MAP.me && MAP.map) MAP.map.setView(MAP.me, 15); return; }
+  if (!n) { if (MAP.me && MAP.map) mapShowMe(15); return; }
   $("etaTime").textContent = "Finding the route…"; $("etaInfo").textContent = ""; $("etaTurn").textContent = "";
   if (MAP.me) getRoute();
   else if (MAP.map && !restoring) MAP.map.fitBounds(L.latLngBounds(MAP.stops.map(s => [s.lat, s.lon])).pad(0.3), { maxZoom: 14 });
@@ -9396,7 +9425,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Map: folding trip card, compact on short screens";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Map keeps you in view";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
