@@ -29,8 +29,11 @@
   #main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   #side { padding: 14px 28px 6px; text-shadow: 0 1px 10px rgba(0,0,0,.7); }
   #artWrap, #prog { display: none; }
-  #title { font-size: 1.15rem; font-weight: 600; }
-  #artist { font-size: 0.95rem; color: var(--accent); margin-top: 2px; }
+  /* The song name takes at most 2 lines (then "…") and the artist 1, and that space is always kept, so the
+     artwork and buttons stay in the same place from song to song (and the fit-to-screen size doesn't change). */
+  #songInfo { --tfs: 1.15rem; --tlh: 1.25; --afs: 0.95rem; min-height: calc(var(--tfs) * var(--tlh) * 2 + var(--afs) * 1.3 + 2px); }
+  #title { font-size: var(--tfs); line-height: var(--tlh); font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+  #artist { font-size: var(--afs); line-height: 1.3; color: var(--accent); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #status { font-size: 0.85rem; color: #aab6c0; margin-top: 4px; }
   #alerts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   #alerts[hidden] { display: none; }
@@ -126,7 +129,7 @@
   #ytBar #ytMine { margin-left: auto; }
   #ytBar #ytX { width: 36px; padding: 0; font-size: 1.2rem; }
   #ytView { height: 50vh; border-radius: 10px; background: #000; }
-  body.ytOn #artRow, body.ytOn #title, body.ytOn #artist, body.ytOn #startBtn { display: none !important; }
+  body.ytOn #artRow, body.ytOn #songInfo, body.ytOn #title, body.ytOn #artist, body.ytOn #startBtn { display: none !important; }
   #ytBtn.on { background: rgba(255,0,0,.22); }
   #sleepBtn { position: relative; color: #8a97a3; }
   #sleepBtn.on { color: #ffd77a; }
@@ -615,8 +618,8 @@
     body.split #volSlider { position: absolute; left: 50%; top: 50%; width: 200px; transform: translate(-50%, -50%) rotate(-90deg); }
     body.split #volLabel { min-width: 0; text-align: center; font-size: 0.95rem; }
     body.split #prog { display: flex; }
-    body.split #title { font-size: 1.9rem; font-weight: 700; line-height: 1.15; }
-    body.split #artist { font-size: 1.1rem; }
+    body.split #songInfo { --tfs: 1.9rem; --tlh: 1.15; --afs: 1.1rem; }
+    body.split #title { font-weight: 700; }
     body.split #lyrics { min-width: 0; text-align: left; padding: 34vh 4vw 34vh 2vw; }
     body.split #lyrics p { margin-left: 0; margin-right: 0; max-width: none; font-size: 2.1rem; font-size: clamp(1.5rem, 3vw, 2.7rem); }
     body.karaoke.split #artImg { box-shadow: 0 0 38px hsl(var(--hue) 100% 58% / .55); }
@@ -1434,9 +1437,11 @@
         <div id="volLabel">--</div>
       </div>
     </div>
-    <div id="title">Waiting for Spotify</div>
-    <button id="startBtn" hidden>Start Spotify</button>
-    <div id="artist"></div>
+    <div id="songInfo">
+      <div id="title">Waiting for Spotify</div>
+      <button id="startBtn" hidden>Start Spotify</button>
+      <div id="artist"></div>
+    </div>
     <div id="ytBox" hidden>
       <div id="ytBar"><button id="ytBack" aria-label="Back">&lsaquo; Back</button><button id="ytHome">Home</button><button id="ytMine" title="Your own YouTube, signed in, in Chrome">My YouTube</button><button id="ytX" aria-label="Close YouTube">&times;</button></div>
       <div id="ytView"></div>
@@ -9267,7 +9272,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Tune: balance, fader, presets";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Player stays put between songs";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
