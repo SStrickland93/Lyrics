@@ -24,6 +24,8 @@ Settings → **App version** shows which page version the radio is running (`PAG
 
 ## Features
 
+- **Dock layout (the default):** the lyrics fill the screen, centred, with the current line big and bold. The player is one bar along the bottom: the artwork, the song and artist, the song bar, like / previous / restart / play-pause / next, and four big buttons: **Map**, **Home**, **Truck** (Queue where there's no Truck tab) and **More**. **More** opens every other tab (Home, Queue, Liked, History, Top 10, Shows, Jam QR, Sports, Truck, Trips, YouTube, Google, Sleep) as a grid of big tiles; tapping one opens it and closes the grid (Sleep stays open so you can step through the times, and the More button shows the minutes left). The top bar has the Spotify search, a clock with the weather where you are, Sync, the lyrics editor and Settings. Tabs open on the right above the bar, the YouTube / Google window takes the lyrics' place, and on the map the bar shows the artwork, the current lyric, the song and previous / play-pause / next. Settings → **Layout** switches between Dock, Split (player on the left) and Centered; the page moves everyone to Dock once when this arrives.
+
 ### Lyrics
 - **Synced lyrics** from [LRCLIB](https://lrclib.net). Lyrics from a different-length version of the song are stretched to fit, and broken timed lyrics (every line squeezed into a few seconds) fall back to pacing.
 - **Lyrics for dead zones:** when a song starts, the lyrics for the next 3 songs in the queue are fetched too and kept (the last 40 songs' lyrics are cached), so they still show if the signal drops. It uses the queue the app already gets from Spotify, so it costs no extra Spotify requests while Keep the music going is on.
@@ -94,7 +96,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - the last play;
   - the score by quarter or inning;
   - the game's top players.
-- **During a game:** a score ticker shows in the left column under the buttons, clear of the lyrics and the map (tap it for the full card). On a narrow screen without the two-column layout it shows at the top. Optionally, each score is read out, like "Touchdown, Falcons! Falcons 14, Lions 10."
+- **During a game:** a score ticker shows in the left column under the buttons (at the top in the Dock and Centered layouts), clear of the lyrics and the map (tap it for the full card). On a narrow screen without the two-column layout it shows at the top. Optionally, each score is read out, like "Touchdown, Falcons! Falcons 14, Lions 10."
 - **Your teams can be changed** at the bottom of the panel: remove any, or **Add a team**. Pick a league (NFL, MLB, NBA, WNBA, NHL, MLS, college football, men's or women's college basketball), type a few letters and tap Add. The team list comes from each league's standings. The list is kept on the device.
 - The live updates setting (Ticker, Ticker + voice, Off) is there too.
 - Cards appear one by one as they load (three teams at a time, retrying once). A team that still can't load says why.
