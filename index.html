@@ -29,11 +29,19 @@
   #main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   #side { padding: 14px 28px 6px; text-shadow: 0 1px 10px rgba(0,0,0,.7); }
   #artWrap, #prog { display: none; }
-  /* The song name takes at most 2 lines (then "…") and the artist 1, and that space is always kept, so the
-     artwork and buttons stay in the same place from song to song (and the fit-to-screen size doesn't change). */
-  #songInfo { --tfs: 1.15rem; --tlh: 1.25; --afs: 0.95rem; min-height: calc(var(--tfs) * var(--tlh) * 2 + var(--afs) * 1.3 + 2px); }
-  #title { font-size: var(--tfs); line-height: var(--tlh); font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-  #artist { font-size: var(--afs); line-height: 1.3; color: var(--accent); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The song name and the artist each keep one line, so the artwork and buttons stay in the same place from
+     song to song. A name too long for its line scrolls slowly to its end and back, with a pause at each end.
+     The scroll is a CSS transform animation (run by the graphics chip, no script per frame), and only runs
+     while the name doesn't fit. */
+  #songInfo { --tfs: 1.15rem; --tlh: 1.25; --afs: 0.95rem; min-height: calc(var(--tfs) * var(--tlh) + var(--afs) * 1.3 + 4px); }
+  .mq { overflow: hidden; white-space: nowrap; }
+  .mq > div { display: inline-block; white-space: nowrap; }
+  .mq.on > div { animation: mqScroll var(--mqt, 10s) ease-in-out 2s infinite alternate; will-change: transform; }
+  .mq.on { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 18px), transparent 100%); }
+  @keyframes mqScroll { 0%, 18% { transform: translateX(0); } 82%, 100% { transform: translateX(var(--mqd, 0px)); } }
+  #title { font-size: var(--tfs); line-height: var(--tlh); font-weight: 600; }
+  #artist { font-size: var(--afs); line-height: 1.3; color: var(--accent); }
+  #artistMq { margin-top: 2px; }
   #status { font-size: 0.85rem; color: #aab6c0; margin-top: 4px; }
   #alerts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   #alerts[hidden] { display: none; }
@@ -739,7 +747,7 @@
       width: calc(18px * var(--k)); height: calc(18px * var(--k)); }
     body.split #volSide #volLabel { position: absolute; top: calc(100% + 6px * var(--k)); left: 50%; margin-left: calc(-2px * var(--k));
       font-size: calc(0.9rem * var(--k)); line-height: calc(22px * var(--k)); }
-    body.split #title, body.split #artist { padding-right: calc(64px * var(--k)); max-width: var(--rowW, none); box-sizing: border-box; }
+    body.split #songInfo .mq { margin-right: calc(64px * var(--k)); max-width: calc(var(--rowW, 100%) - 64px * var(--k)); }
     body.split #prog { max-width: var(--rowW, none); }          /* the song bar is exactly as wide as the artwork + volume above it */
   }
   /* Slider knobs and tracks follow the screen size too. */
@@ -1438,9 +1446,9 @@
       </div>
     </div>
     <div id="songInfo">
-      <div id="title">Waiting for Spotify</div>
+      <div class="mq" id="titleMq"><div id="title">Waiting for Spotify</div></div>
       <button id="startBtn" hidden>Start Spotify</button>
-      <div id="artist"></div>
+      <div class="mq" id="artistMq"><div id="artist"></div></div>
     </div>
     <div id="ytBox" hidden>
       <div id="ytBar"><button id="ytBack" aria-label="Back">&lsaquo; Back</button><button id="ytHome">Home</button><button id="ytMine" title="Your own YouTube, signed in, in Chrome">My YouTube</button><button id="ytX" aria-label="Close YouTube">&times;</button></div>
@@ -8712,6 +8720,27 @@ function fitScreen() {
     fitVol();
   }
 }
+// Song name / artist scrolling (see .mq in the styles): measured only when the text or the screen changes.
+let mqT = 0;
+function mqCheck() {
+  mqT = 0;
+  ["titleMq", "artistMq"].forEach(id => {
+    const w = $(id), t = w.firstElementChild, sig = t.textContent + "|" + w.clientWidth + "|" + getComputedStyle(t).fontSize;
+    if (w._mq === sig) return;                     // same name, same space: leave a running scroll alone
+    w._mq = sig;
+    w.classList.remove("on");
+    const d = t.scrollWidth - w.clientWidth;
+    if (d > 2 && w.clientWidth > 0) {
+      w.style.setProperty("--mqd", -(d + 18) + "px");
+      w.style.setProperty("--mqt", Math.max(4, (d + 18) / 60 / 0.64).toFixed(1) + "s");   // about 60 px a second while moving
+      void w.offsetWidth;                                                              // restart from the start
+      w.classList.add("on");
+    }
+  });
+}
+function mqSoon() { if (!mqT) mqT = setTimeout(mqCheck, 250); }
+if (window.MutationObserver) ["title", "artist"].forEach(id => new MutationObserver(mqSoon).observe($(id), { childList: true, characterData: true, subtree: true }));
+if (window.ResizeObserver) new ResizeObserver(mqSoon).observe($("songInfo"));
 function fitSoon() {
   if (fitPending) return;
   fitPending = true;
@@ -9272,7 +9301,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Player stays put between songs";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Long song names scroll";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
