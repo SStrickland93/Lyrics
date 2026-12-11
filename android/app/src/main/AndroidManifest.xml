@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <!-- The Tune button's equalizer on the radio's whole sound output. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Voice commands (the mic button). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- So Android 11+ lets the app see the speech recognizer. -->
