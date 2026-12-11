@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.media.audiofx.AudioEffect;
 import android.media.audiofx.BassBoost;
+import android.media.audiofx.DynamicsProcessing;
+import android.os.Build;
 import android.media.audiofx.Equalizer;
 
 import org.json.JSONArray;
@@ -24,7 +26,11 @@ import java.util.Map;
  *
  * Bass, Mid and Treble are gains in millibels (100 = 1 dB) at about 100 Hz, 1 kHz and 8 kHz; every band
  * of the radio's equalizer gets a gain drawn smoothly between those three points, so it works whatever
- * number of bands the radio has.
+ * number of bands the radio has. An imported preset adds its own curve ("curve": [[Hz, mB], ...]) under them.
+ *
+ * Balance (left / right) uses DynamicsProcessing, Android 9 and newer: the far side is turned down, by up to
+ * 30 dB at the end of the slider, and fully off at 100. Front / rear fade is done by the radio's amplifier and
+ * isn't reachable from apps.
  */
 final class Tune {
     private static final int PRIORITY = 100;
@@ -32,6 +38,9 @@ final class Tune {
     private final Context ctx;
     private final Map<Integer, Equalizer> eqs = new HashMap<>();
     private final Map<Integer, BassBoost> bbs = new HashMap<>();
+    private final Map<Integer, Object> dps = new HashMap<>();   // DynamicsProcessing, kept as Object for minSdk 21
+    private double[][] curve = new double[0][];
+    private int balance = 0;
     private boolean on = false, globalOk = false, registered = false;
     private int bass = 0, mid = 0, treble = 0, boost = 0;
     private String lastErr = "";
@@ -59,6 +68,12 @@ final class Tune {
             mid = clampMb(o.optInt("mid", 0));
             treble = clampMb(o.optInt("treble", 0));
             boost = Math.max(0, Math.min(1000, o.optInt("boost", 0)));
+            balance = Math.max(-100, Math.min(100, o.optInt("balance", 0)));
+            JSONArray c = o.optJSONArray("curve");
+            double[][] pts = new double[c == null ? 0 : c.length()][];
+            for (int i = 0; i < pts.length; i++) { JSONArray pt = c.getJSONArray(i); pts[i] = new double[] { Math.log10(Math.max(10, pt.getDouble(0))), pt.getDouble(1) }; }
+            java.util.Arrays.sort(pts, new java.util.Comparator<double[]>() { @Override public int compare(double[] a, double[] b) { return Double.compare(a[0], b[0]); } });
+            curve = pts;
         } catch (Exception e) { return; }
         if (on) start();
         apply();
@@ -77,6 +92,9 @@ final class Tune {
             o.put("global", globalOk);
             o.put("sessions", eqs.size() - (globalOk ? 1 : 0));
             o.put("boost", !bbs.isEmpty());
+            o.put("balance", Build.VERSION.SDK_INT >= 28);
+            o.put("balanceOk", !dps.isEmpty());
+            o.put("android", Build.VERSION.SDK_INT);
             o.put("err", lastErr);
             if (eq != null) {
                 JSONArray bands = new JSONArray();
@@ -127,6 +145,7 @@ final class Tune {
     private void detach(int session) {
         Equalizer eq = eqs.remove(session);
         BassBoost bb = bbs.remove(session);
+        dpRelease(session);
         try { if (eq != null) eq.release(); } catch (Throwable ignored) { }
         try { if (bb != null) bb.release(); } catch (Throwable ignored) { }
     }
@@ -150,6 +169,7 @@ final class Tune {
                 }
                 eq.setEnabled(true);
             } catch (Throwable ignored) { }
+            applyBalance(en.getKey());
             BassBoost bb = bbs.get(en.getKey());
             if (bb != null) try {
                 if (on && boost > 0 && bb.getStrengthSupported()) { bb.setStrength((short) boost); bb.setEnabled(true); }
@@ -158,8 +178,48 @@ final class Tune {
         }
     }
 
-    /** Gain for a band centred at hz: straight lines between 100 Hz, 1 kHz and 8 kHz on a log scale. */
+    private void applyBalance(int session) {
+        if (Build.VERSION.SDK_INT < 28) return;
+        if (!on || balance == 0) { dpRelease(session); return; }
+        try {
+            DynamicsProcessing dp = (DynamicsProcessing) dps.get(session);
+            if (dp == null) {
+                DynamicsProcessing.Config cfg = new DynamicsProcessing.Config.Builder(DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                        2, false, 0, false, 0, false, 0, false).build();
+                dp = new DynamicsProcessing(PRIORITY, session, cfg);
+                dps.put(session, dp);
+            }
+            float cut = Math.abs(balance) >= 100 ? -80f : -30f * Math.abs(balance) / 100f;
+            dp.setInputGainbyChannel(0, balance > 0 ? cut : 0f);   // left is turned down when balance leans right
+            dp.setInputGainbyChannel(1, balance < 0 ? cut : 0f);
+            dp.setEnabled(true);
+        } catch (Throwable t) { lastErr = String.valueOf(t.getMessage()); dpRelease(session); }
+    }
+
+    private void dpRelease(int session) {
+        Object dp = dps.remove(session);
+        if (dp != null && Build.VERSION.SDK_INT >= 28) try { ((DynamicsProcessing) dp).release(); } catch (Throwable ignored) { }
+    }
+
+    /** Gain for a band: the imported curve (if any) plus Bass / Mid / Treble. */
     private int gainAt(double hz) {
+        return (int) Math.round(curveAt(Math.log10(Math.max(20, hz)))) + bmtAt(hz);
+    }
+
+    private double curveAt(double x) {
+        double[][] c = curve;
+        if (c.length == 0) return 0;
+        if (x <= c[0][0]) return c[0][1];
+        if (x >= c[c.length - 1][0]) return c[c.length - 1][1];
+        for (int i = 1; i < c.length; i++) if (x <= c[i][0]) {
+            double f = c[i][0] == c[i - 1][0] ? 0 : (x - c[i - 1][0]) / (c[i][0] - c[i - 1][0]);
+            return c[i - 1][1] + (c[i][1] - c[i - 1][1]) * f;
+        }
+        return 0;
+    }
+
+    /** Bass / Mid / Treble: straight lines between 100 Hz, 1 kHz and 8 kHz on a log scale. */
+    private int bmtAt(double hz) {
         double x = Math.log10(Math.max(20, hz));
         double a = Math.log10(100), m = Math.log10(1000), t = Math.log10(8000);
         if (x <= a) return bass;

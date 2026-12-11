@@ -71,7 +71,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private static final int REQ_LOCATION = 7;
-    private static final int REQ_SAVE = 8, REQ_OPEN = 9, REQ_MIC = 10, REQ_TREE = 13;
+    private static final int REQ_SAVE = 8, REQ_OPEN = 9, REQ_MIC = 10, REQ_TREE = 13, REQ_FILE = 14;
     private VoiceInput voiceIn;
     private static final int REQ_BT = 11;
     private ObdLink obd;
@@ -488,6 +488,47 @@ public class MainActivity extends Activity implements Updater.Callback {
             return tune.info();
         }
 
+        /** Tune → Import: pick any file; it goes back to the page as base64 (presets can be binary, e.g. Winamp .eqf). */
+        @JavascriptInterface
+        public void openFileB64() {
+            handler.post(new Runnable() { @Override public void run() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try { startActivityForResult(i, REQ_FILE); }
+                catch (ActivityNotFoundException e) { runJs("window.lyricsFileResult&&lyricsFileResult('nopicker','','')"); }
+            } });
+        }
+
+        /** Tune → Fader: the radio's apps (name and package), so you can pick its sound / DSP app once. */
+        @JavascriptInterface
+        public String launcherApps() {
+            org.json.JSONArray out = new org.json.JSONArray();
+            try {
+                android.content.pm.PackageManager pm = getPackageManager();
+                Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+                for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(q, 0)) {
+                    String pkg = r.activityInfo.packageName;
+                    if (pkg.equals(getPackageName())) continue;
+                    org.json.JSONObject o = new org.json.JSONObject();
+                    o.put("pkg", pkg); o.put("cls", r.activityInfo.name); o.put("name", String.valueOf(r.loadLabel(pm)));
+                    out.put(o);
+                }
+            } catch (Exception ignored) { }
+            return out.toString();
+        }
+
+        /** Opens one of the radio's apps (from launcherApps). */
+        @JavascriptInterface
+        public boolean openApp(String pkg, String cls) {
+            try {
+                Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                        .setClassName(pkg, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i); return true;
+            } catch (Exception e) {
+                try { Intent i = getPackageManager().getLaunchIntentForPackage(pkg); if (i == null) return false; startActivity(i); return true; }
+                catch (Exception e2) { return false; }
+            }
+        }
+
         /** Opens the radio's own equalizer screen, if it has one. */
         @JavascriptInterface
         public boolean tuneSystem() {
@@ -603,6 +644,28 @@ public class MainActivity extends Activity implements Updater.Callback {
                 final boolean ok = AutoBackup.remember(MainActivity.this, tree);
                 final String name = ok ? AutoBackup.folderName(MainActivity.this) : "";
                 handler.post(new Runnable() { @Override public void run() { autoBackupResult("folder", ok ? "ok" : "error", name); } });
+            } }).start();
+            return;
+        }
+        if (requestCode == REQ_FILE) {
+            final Uri uri = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            if (uri == null) { runJs("window.lyricsFileResult&&lyricsFileResult('cancel','','')"); return; }
+            new Thread(new Runnable() { @Override public void run() {
+                String st = "ok", b64 = "", name = "";
+                try {
+                    InputStream in = getContentResolver().openInputStream(uri);
+                    if (in == null) throw new Exception("no stream");
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    try {
+                        byte[] b = new byte[8192]; int n;
+                        while ((n = in.read(b)) > 0) { buf.write(b, 0, n); if (buf.size() > 1024 * 1024) throw new Exception("too big"); }
+                    } finally { in.close(); }
+                    b64 = android.util.Base64.encodeToString(buf.toByteArray(), android.util.Base64.NO_WRAP);
+                    String last = uri.getLastPathSegment();
+                    name = last == null ? "" : last.replaceAll("^.*[/:]", "");
+                } catch (Exception e) { st = "error"; }
+                final String js = "window.lyricsFileResult&&lyricsFileResult(" + org.json.JSONObject.quote(st) + "," + org.json.JSONObject.quote(b64) + "," + org.json.JSONObject.quote(name) + ")";
+                handler.post(new Runnable() { @Override public void run() { runJs(js); } });
             } }).start();
             return;
         }
