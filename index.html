@@ -5033,7 +5033,7 @@ function renderJam() {
     $("jamChange").hidden = false;
   } else {
     $("jamForm").hidden = false;
-    jamMsg("On your phone: start a Jam in Spotify, tap Invite, then Share link, and pick \u201cSend Jam to car\u201d (needs the Lyrics app on the phone). Or copy the link and tap Paste link. The radio picks it up on its own.");
+    jamMsg("In Spotify on the radio: start a Jam, tap Invite, then Copy link (or Share and pick \u201cSend Jam to car\u201d). Come back here and it fills in by itself. From your phone: copy the link and paste it into this page there; the radio picks it up on its own.");
   }
   if (!link) return;
   try { drawQR(link); $("qrBox").hidden = false; $("qrCaption").textContent = caption; }
@@ -5051,7 +5051,7 @@ function setJam(open) {
   $("jamPanel").classList.toggle("show", open);
   $("jamBtn").setAttribute("aria-expanded", String(open));
   clearInterval(jamTimer); jamTimer = null;
-  if (open) { renderJam(); jamPull(); jamTimer = setInterval(() => { if (jamMode === "jam") jamPull(); }, 6000); }
+  if (open) { renderJam(); jamPull(); jamClipLast = ""; jamClipSoon(); jamTimer = setInterval(() => { if (jamMode === "jam") jamPull(); }, 6000); }
 }
 
 // Take the link from whatever was pasted: just the link, or a whole share message that contains it.
@@ -5096,6 +5096,27 @@ window.lyricsShared = text => {
   if (!jamOpen) setJam(true);
   jamAccept(jamExtract(text));
 };
+
+/* Copy the Jam link in Spotify (on the radio), come back here, and it fills in by itself: each time the app comes to
+   the front (and when the Jam tab opens) it looks at the clipboard through the Android app, and takes it only if it's a
+   Spotify Jam invite it doesn't already have. Nothing else on the clipboard is used or kept. */
+let jamClipLast = "";
+function jamClipCheck() {
+  if (!NATIVE || !NATIVE.clipText || document.visibilityState !== "visible") return;
+  let t = ""; try { t = String(NATIVE.clipText() || ""); } catch (e) { return; }
+  if (!t || t === jamClipLast) return;
+  jamClipLast = t;
+  const v = jamExtract(t);
+  if (!v || v === jamLink) return;
+  if (!/\/socialsession\//i.test(v) && !/\bjam\b/i.test(t)) return;          // a song or playlist link isn't a Jam
+  jamMode = "jam";
+  if (!jamOpen) setJam(true);
+  jamAccept(v);
+  tempStatus("Jam link picked up from the clipboard.", 4000);
+}
+function jamClipSoon() { setTimeout(jamClipCheck, 700); }   // after the window has focus, or Android hides the clipboard
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") jamClipSoon(); });
+window.addEventListener("focus", jamClipSoon);
 
 $("jamBtn").onclick = () => setJam(!jamOpen);
 $("jamClose").onclick = () => setJam(false);
@@ -9417,7 +9438,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · No scroll bars";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Jam link from the clipboard";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

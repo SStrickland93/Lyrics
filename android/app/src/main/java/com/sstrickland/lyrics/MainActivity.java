@@ -503,6 +503,20 @@ public class MainActivity extends Activity implements Updater.Callback {
             handler.post(new Runnable() { @Override public void run() { try { finishActivity(YouTubeLauncher.REQ_YT); } catch (Exception e) { } } });
         }
 
+        /** The text on the clipboard, or "" (Android lets an app read it only while it's in front). Used to pick up a
+         *  Jam invite link you copied in Spotify; the page only acts on Spotify Jam links. */
+        @JavascriptInterface
+        public String clipText() {
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm == null || !cm.hasPrimaryClip()) return "";
+                android.content.ClipData c = cm.getPrimaryClip();
+                if (c == null || c.getItemCount() == 0) return "";
+                CharSequence t = c.getItemAt(0).coerceToText(MainActivity.this);
+                return t == null ? "" : t.toString();
+            } catch (Exception e) { return ""; }
+        }
+
         /** The radio's media volume, the one the knob turns: {"cur":14,"max":40}. */
         @JavascriptInterface
         public String radioVolume() {
