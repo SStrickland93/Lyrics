@@ -1532,6 +1532,11 @@
   body.dayLook #status, body.dayLook #net { background: rgba(255,255,255,.94); color: #3a3046; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
   body.dayLook #ytBar button { background: rgba(0,0,0,.07); color: var(--dk); }
   body.dayLook #lyrics button { color: var(--dk); }
+
+  /* No scroll bars anywhere: it's a touchscreen, and everything still scrolls with a swipe (or a mouse wheel on a
+     computer). The bars only covered the bottom of rows like the Home tab's album shelves. */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 </style>
 </head>
 <body data-bg="fit">
@@ -9412,7 +9417,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Trip card without scroll bars";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · No scroll bars";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
