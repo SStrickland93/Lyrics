@@ -618,7 +618,8 @@
   /* ---------- Split layout: artwork and song info on the left, lyrics on the right ---------- */
   @media (min-aspect-ratio: 5/4) {
     body.split #main { flex-direction: row; align-items: stretch; }
-    body.split #side { width: 36%; flex: none; padding: 10px 10px 10px 36px; display: flex; flex-direction: column; justify-content: center; }
+    body.split #side { width: 36%; flex: none; padding: 10px 10px 10px 36px; display: flex; flex-direction: column; justify-content: center;
+      background: linear-gradient(to right, rgba(8,13,19,.82) 0%, rgba(8,13,19,.72) 80%, rgba(8,13,19,0) 100%); }
     body.split #artRow { display: flex; align-items: stretch; gap: 8px; margin-bottom: 18px; }
     body.split #artRow #artWrap { display: block; margin-bottom: 0; flex: 0 1 38vh; min-width: 0; }
     body.split #volSide { flex-direction: column; flex: none; width: 52px; min-height: 30vh; margin: 0; gap: 6px; align-items: center; }
@@ -723,9 +724,15 @@
   #prog { margin-top: calc(14px * var(--k)); max-width: calc(38vh * var(--k)); }
   #bar { height: calc(36px * var(--k)); }
   #actions { gap: calc(14px * var(--k)); margin-top: calc(14px * var(--k)); }
-  #actions button { width: calc(52px * var(--k)); height: calc(52px * var(--k)); }
-  #actions svg { transform: scale(var(--k)); }
-  #playBtn { width: calc(62px * var(--k)) !important; height: calc(62px * var(--k)) !important; }
+  /* The five main controls: big touch targets for driving, Play/Pause the biggest. They share the column's width,
+     so they always fit; on a big screen each tops out at
+     64 px (78 px for Play/Pause) times the screen scale. */
+  #actions { justify-content: space-between; gap: calc(10px * var(--k)); max-width: calc(420px * var(--k)); }
+  #actions button { flex: 1 1 0; min-width: 0; width: auto; height: auto; aspect-ratio: 1; max-width: calc(64px * var(--k)); }
+  #actions #playBtn { flex-grow: 1.22; max-width: calc(78px * var(--k)); }
+  #actions svg { transform: scale(calc(var(--k) * 1.25)); }
+  #actions #playBtn svg { transform: scale(calc(var(--k) * 1.4)); }
+  #playBtn { width: auto !important; height: auto !important; }
   #sideBtns { gap: calc(10px * var(--k)); margin-top: calc(12px * var(--k)); }
   #sideBtns button { min-height: calc(44px * var(--k)); padding: calc(8px * var(--k)) calc(16px * var(--k)); border-radius: calc(22px * var(--k)); }
   #sideBtns .brk { margin-top: calc(-10px * var(--k)); }
@@ -794,21 +801,23 @@
 
   /* Shortcuts under the player: icons with small labels, no boxes */
   #sideBtns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
-              gap: calc(4px * var(--k)); max-width: calc(460px * var(--k)); margin-top: calc(16px * var(--k)); }
+              gap: calc(4px * var(--k)); max-width: calc(480px * var(--k)); margin-top: calc(16px * var(--k)); }
   #sideBtns button {
     display: flex; flex-direction: column; align-items: center; gap: calc(3px * var(--k));
     min-height: 0; padding: calc(7px * var(--k)) 2px; border-radius: calc(12px * var(--k));
-    background: transparent; font-size: 0.72rem; font-weight: 600; color: #c9d2d9; text-shadow: none;
+    background: transparent; font-size: 0.8rem; font-weight: 650; color: #dbe2e8; text-shadow: 0 1px 4px rgba(0,0,0,.8); position: relative;
   }
   #sideBtns button:hover { background: rgba(255,255,255,.08); }
   #sideBtns button[aria-expanded="true"] { background: rgba(255,255,255,.16); color: var(--ink); }
-  #sideBtns svg { width: calc(24px * var(--k)); height: calc(24px * var(--k)); fill: currentColor; }
+  #sideBtns svg { width: calc(28px * var(--k)); height: calc(28px * var(--k)); fill: currentColor; }
+  #sideBtns #sleepLeft { right: auto; left: calc(50% + 8px * var(--k)); bottom: auto; top: calc(2px * var(--k)); }
   #sideBtns span { white-space: nowrap; overflow: visible; }
   #moreBody { min-height: 0; }
 
-  #actions button { background: rgba(255,255,255,.1); }
+  /* Solid buttons, so they stay easy to see over bright album art. */
+  #actions button { background: rgba(16,24,32,.88); border: 1px solid rgba(255,255,255,.2); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
   #actions #playBtn { background: var(--ink); color: #0b1219; }
-  #likeBtn[aria-pressed="true"] { background: rgba(30,215,96,.15); }
+  #likeBtn[aria-pressed="true"] { background: rgba(14,60,34,.92); border-color: #1ed760; }
   #status:empty { display: none; }
 
   /* Drawer headers and their small buttons */
@@ -1465,8 +1474,6 @@
       <button id="restartBtn" aria-label="Restart song"></button>
       <button id="playBtn" aria-label="Play"></button>
       <button id="nextBtn" aria-label="Next song"></button>
-      <button id="sleepBtn" aria-label="Sleep timer: off"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg><em id="sleepLeft" hidden></em></button>
-      <button id="tuneBtn" aria-label="Tune: bass and treble" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M6 3h2v6h2v3H4V9h2zm0 11h2v7H6zM11 3h2v2h2v3H9V5h2zm0 7h2v11h-2zm5-7h2v10h2v3h-6v-3h2zm0 15h2v3h-2z"/></svg></button>
     </div>
     <div id="sideBtns">
       <button id="homeBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span>Home</span></button>
@@ -1480,6 +1487,8 @@
       <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
       <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
       <button id="ytBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><span>YouTube</span></button>
+      <button id="sleepBtn" aria-label="Sleep timer: off"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg><span>Sleep</span><em id="sleepLeft" hidden></em></button>
+      <button id="tuneBtn" aria-label="Tune: bass and treble" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M6 3h2v6h2v3H4V9h2zm0 11h2v7H6zM11 3h2v2h2v3H9V5h2zm0 7h2v11h-2zm5-7h2v10h2v3h-6v-3h2zm0 15h2v3h-2z"/></svg><span>Tune</span></button>
     </div>
     <div id="alerts" hidden></div>
     <div id="status"></div>
@@ -9327,7 +9336,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Volume slider uses the radio volume";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Bigger player buttons";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
