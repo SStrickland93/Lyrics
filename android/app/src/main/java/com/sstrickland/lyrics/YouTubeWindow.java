@@ -30,7 +30,14 @@ final class YouTubeWindow {
     private View full;                                   // a video in full screen
     private WebChromeClient.CustomViewCallback fullDone;
 
-    YouTubeWindow(Activity act, FrameLayout root, Host host) { this.act = act; this.root = root; this.host = host; }
+    private final String home;
+    private final boolean anySite;                       // the Google window: results may go to any site
+
+    YouTubeWindow(Activity act, FrameLayout root, Host host) { this(act, root, host, "https://m.youtube.com/", false); }
+    /** The same window for general web browsing (the Google tab): any http(s) site, still signed out. */
+    YouTubeWindow(Activity act, FrameLayout root, Host host, String home, boolean anySite) {
+        this.act = act; this.root = root; this.host = host; this.home = home; this.anySite = anySite;
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     private void create() {
@@ -65,6 +72,7 @@ final class YouTubeWindow {
         String scheme = u.getScheme() == null ? "" : u.getScheme(), h = u.getHost() == null ? "" : u.getHost();
         if (!scheme.equals("https") && !scheme.equals("http")) return true;          // intent:, vnd.youtube: (the YouTube app)
         if (h.equals("accounts.google.com") || h.endsWith(".accounts.google.com")) { host.signIn(); return true; }
+        if (anySite) return false;
         return !(h.equals("youtube.com") || h.endsWith(".youtube.com") || h.equals("youtu.be")
                  || h.endsWith(".google.com") || h.equals("google.com"));         // consent pages live on google.com
     }
@@ -103,7 +111,7 @@ final class YouTubeWindow {
     void nav(String what) {
         if (view == null) return;
         if ("back".equals(what)) { if (view.canGoBack()) view.goBack(); }
-        else if ("home".equals(what)) view.loadUrl("https://m.youtube.com/");
+        else if ("home".equals(what)) view.loadUrl(home);
     }
 
     /** The radio's Back button: leave full screen, else go back a page. true if it did something. */

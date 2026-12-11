@@ -60,7 +60,7 @@ public class MainActivity extends Activity implements Updater.Callback {
 
     private WebView web;
     private FrameLayout rootView;
-    private YouTubeWindow ytWin;
+    private YouTubeWindow ytWin, webWin;   // webWin: the Google tab's window
     private Voice voice;
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
@@ -465,6 +465,32 @@ public class MainActivity extends Activity implements Updater.Callback {
         @JavascriptInterface
         public void ytHide() {
             handler.post(new Runnable() { @Override public void run() { if (ytWin != null) ytWin.hide(); } });
+        }
+
+        // Google search in the same kind of window (any site, signed out); the page's Google tab.
+        @JavascriptInterface
+        public void webShow(final String url, final double x, final double y, final double w, final double h, final double dpr) {
+            handler.post(new Runnable() { @Override public void run() {
+                if (webWin == null) webWin = new YouTubeWindow(MainActivity.this, rootView, new YouTubeWindow.Host() {
+                    @Override public void signIn() { runJs("window.lyricsWebSignIn&&lyricsWebSignIn()"); }
+                }, "https://www.google.com/", true);
+                webWin.show(url, (float) x, (float) y, (float) w, (float) h, (float) dpr);
+            } });
+        }
+
+        @JavascriptInterface
+        public void webMove(final double x, final double y, final double w, final double h, final double dpr) {
+            handler.post(new Runnable() { @Override public void run() { if (webWin != null) webWin.move((float) x, (float) y, (float) w, (float) h, (float) dpr); } });
+        }
+
+        @JavascriptInterface
+        public void webHide() {
+            handler.post(new Runnable() { @Override public void run() { if (webWin != null) webWin.hide(); } });
+        }
+
+        @JavascriptInterface
+        public void webNav(final String what) {
+            handler.post(new Runnable() { @Override public void run() { if (webWin != null) webWin.nav(what); } });
         }
 
         @JavascriptInterface
@@ -1024,6 +1050,8 @@ public class MainActivity extends Activity implements Updater.Callback {
             web.getWebChromeClient().onHideCustomView();
         } else if (ytWin != null && ytWin.back()) {
             // stepped back inside the YouTube window
+        } else if (webWin != null && webWin.back()) {
+            // stepped back inside the Google window
         } else {
             moveTaskToBack(true);
         }
@@ -1063,6 +1091,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         if (obd != null) { obd.stop(); obd = null; }
         if (tune != null) { tune.release(); tune = null; }
         if (ytWin != null) { ytWin.destroy(); ytWin = null; }
+        if (webWin != null) { webWin.destroy(); webWin = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
     }
