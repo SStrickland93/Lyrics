@@ -4893,15 +4893,33 @@ $("jamDumpCopy").onclick = async () => {
 
 /* ---------- Volume ---------- */
 
-// Spotify only lets apps change the volume of some devices. Phones usually refuse (their volume is the
-// phone's own buttons), so this panel checks first and says so instead of pretending to work.
+// In the Android app the slider is the radio's own volume, the one the knob turns (and the number in the
+// radio's status bar): it works whatever is playing, an iPhone over Bluetooth included, and follows the knob.
+// In a browser it's Spotify's volume. Spotify only lets apps change the volume of some devices (phones
+// usually refuse), so then it checks first and says so instead of pretending to work.
 let volTimer = null, volOK = false, volWhy = "Start a song first, then try again.";
+const VOL = { radio: false, max: 100 };
+function volRadioInit() {
+  let j = null;
+  try { if (NATIVE && NATIVE.radioVolume && NATIVE.setRadioVolume) j = JSON.parse(NATIVE.radioVolume() || "null"); } catch (e) {}
+  if (!j || !(j.max > 0)) return false;
+  VOL.radio = true; VOL.max = j.max;
+  $("volSlider").max = String(j.max);
+  volEnable(true); volSet(j.cur);
+  $("volSide").title = "Radio volume";
+  return true;
+}
+window.lyricsRadioVol = (cur, max) => {                 // the knob (or anything else) changed the radio's volume
+  if (!VOL.radio || volTimer) return;                  // you're dragging the slider: it wins
+  if (max > 0 && max !== VOL.max) { VOL.max = max; $("volSlider").max = String(max); }
+  volSet(cur);
+};
 
 function volMsg(text) { if (text) tempStatus(text, 6000); }
 function volSet(v) {
-  v = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
-  $("volSlider").value = v; $("volLabel").textContent = v + "%";
-  $("volSlider").style.setProperty("--vp", v + "%");                // the filled part of the track
+  v = Math.max(0, Math.min(VOL.max, Math.round(Number(v) || 0)));
+  $("volSlider").value = v; $("volLabel").textContent = VOL.radio ? String(v) : v + "%";
+  $("volSlider").style.setProperty("--vp", (v / VOL.max * 100) + "%");   // the filled part of the track
   return v;
 }
 function volEnable(on, why) {
@@ -4925,6 +4943,7 @@ fitVol();
 
 async function loadVolume() {
   if (volTimer) return;                                       // you're mid-adjustment
+  if (VOL.radio || volRadioInit()) { try { const j = JSON.parse(NATIVE.radioVolume() || "null"); if (j) window.lyricsRadioVol(j.cur, j.max); } catch (e) {} return; }
   try {
     const r = await api("GET", "/me/player");
     if (!r) return;
@@ -4943,6 +4962,7 @@ async function loadVolume() {
 }
 
 async function sendVolume(v) {
+  if (VOL.radio) { try { NATIVE.setRadioVolume(v); } catch (e) {} return; }
   try {
     const r = await api("PUT", "/me/player/volume", { volume_percent: String(v) });
     if (!r) return;
@@ -4956,10 +4976,15 @@ async function sendVolume(v) {
   } catch (e) { volMsg("No connection. Volume wasn't changed."); }
 }
 
-function queueVolume(v) { clearTimeout(volTimer); volTimer = setTimeout(() => { volTimer = null; sendVolume(v); }, 250); }
+function queueVolume(v) {
+  clearTimeout(volTimer);
+  if (VOL.radio) { sendVolume(v); volTimer = setTimeout(() => { volTimer = null; }, 400); return; }   // the radio answers at once; just hold off the knob echo
+  volTimer = setTimeout(() => { volTimer = null; sendVolume(v); }, 250);
+}
 
 $("volSlider").addEventListener("input", () => queueVolume(volSet($("volSlider").value)));
 $("volSide").addEventListener("click", () => { if (!volOK && volWhy) volMsg(volWhy); });
+volRadioInit();
 
 /* ---------- History ---------- */
 
@@ -9182,7 +9207,8 @@ const VC_CMDS = [
   [/^(?:(?:turn (?:the )?)?volume (up|down)|turn it (up|down)|(louder)|(quieter|softer))$/, m => {
     if (!volOK) return volWhy || "I can't change the volume on this device.";
     const up = !!(m[1] === "up" || m[2] === "up" || m[3]);
-    sendVolume(volSet(Number($("volSlider").value) + (up ? 10 : -10))); return ""; }],
+    const step = Math.max(1, Math.round(VOL.max / 10));
+    sendVolume(volSet(Number($("volSlider").value) + (up ? step : -step))); return ""; }],
   [/^(?:how (?:far|many miles) (?:can i go|until empty|to empty|left)|(?:miles|range) (?:to empty|left)|what(?:'s| is) my range|range|how much (?:gas|fuel) (?:do i have|is left))/, () => {
     const d = TR.st === "connected" ? TR.d : null;
     if (!d || typeof d.fuel !== "number") return "Connect the truck adapter first.";
@@ -9301,7 +9327,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Long song names scroll";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Volume slider uses the radio volume";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
