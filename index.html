@@ -881,7 +881,15 @@
   #tripCard { position: absolute; top: 70px; left: 12px; z-index: 500; width: 330px; max-width: calc(100% - 24px);
               max-height: max(150px, calc(100% - 70px - var(--mlH, 0px) - 22px - var(--msH, 78px) - 12px)); overflow-y: auto; overscroll-behavior: contain; background: rgba(14,21,28,.94);
             border-radius: 14px; padding: 10px 14px; line-height: 1.35; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
-  #etaTime { display: block; font-size: 1.4rem; color: #7ee2a8; }
+  #etaTime { display: block; font-size: 1.4rem; color: #7ee2a8; padding-right: 76px; }
+  /* The trip card folds down to the ETA and the next turn (tap it or "More" to open it). Open, it sits above the
+     speed signs and may use the map's full height; folded, it stops above them. It opens by itself for a new
+     route and folds by itself once you've been driving for 20 s, so the map stays clear. */
+  #tripMore { position: absolute; top: 8px; right: 10px; min-height: 40px; padding: 0 14px; border-radius: 20px; font-size: .9rem; font-weight: 650;
+    background: rgba(255,255,255,.12); color: #e6edf3; }
+  #tripCard.mini #rwStrip, #tripCard.mini #stopList, #tripCard.mini #aheadBtns, #tripCard.mini #tripBtns { display: none; }
+  #tripCard.mini { cursor: pointer; }
+  #tripCard:not(.mini) { z-index: 515; max-height: max(150px, calc(100% - 70px - var(--mlH, 0px) - 24px)); background: rgb(14,21,28); }
   #etaInfo { color: #c9d2d9; font-size: .95rem; }
   #etaTurn { margin-top: 6px; font-weight: 650; }
   #etaTurn:empty { display: none; }
@@ -974,6 +982,26 @@
   #mapStack #perfBadge { position: static; pointer-events: none; }
   #speedBox { display: flex; align-items: flex-end; gap: 10px; pointer-events: none; }
   #speedBox[hidden], #limSign[hidden] { display: none; }
+  /* Short screens (car radios at 960×540 and the like): smaller map overlays so the map itself stays visible. */
+  @media (max-height: 640px) {
+    #mapTop { top: 8px; left: 8px; right: 8px; }
+    #destInput { height: 42px; font-size: .98rem; }
+    #navBtn, #mapClose { height: 42px; }
+    #mapClose { width: 42px; }
+    #tripCard { top: 58px; left: 8px; padding: 8px 12px; }
+    #tripCard:not(.mini) { max-height: max(150px, calc(100% - 58px - var(--mlH, 0px) - 16px)); }
+    #etaTime { font-size: 1.2rem; }
+    #etaInfo, #etaSrc { font-size: .85rem; }
+    #wxChip { top: 58px; right: 8px; }
+    #mapStack { left: 8px; bottom: calc(var(--mlH, 0px) + 14px); gap: 6px; }
+    #limSign { width: 54px; height: 68px; }
+    #limSign small { font-size: 10px; } #limSign b { font-size: 28px; }
+    #spdNow { width: 58px; height: 58px; } #spdNow b { font-size: 24px; } #spdNow small { font-size: 11px; }
+    #compassBox { height: 44px; min-width: 60px; margin-bottom: 7px; }
+    #mapLyric { left: 8px; right: 8px; bottom: 8px; padding: 6px 12px; }
+    #mlNow { font-size: 1.1rem; } #mlNext { font-size: .82rem; }
+    #mapCtrls { right: 8px; bottom: calc(var(--mlH, 0px) + 14px); gap: 8px; }
+  }
   #limSign { width: 66px; height: 84px; box-sizing: border-box; background: #fff; border: 3px solid #111; border-radius: 8px;
     box-shadow: 0 0 0 3px #fff, 0 4px 14px rgba(0,0,0,.45); display: flex; flex-direction: column; align-items: center; justify-content: center;
     color: #111; line-height: 1; font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif; text-shadow: none; }
@@ -1510,6 +1538,7 @@
       <button id="mapClose" aria-label="Close the map" title="Close the map">&times;</button>
     </div>
     <div id="tripCard" hidden>
+      <button id="tripMore" aria-expanded="true">Less</button>
       <b id="etaTime"></b><span id="etaInfo"></span>
       <div id="etaTurn"></div>
       <div id="etaSrc"></div>
@@ -3049,6 +3078,20 @@ function startLocation() {
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
 }
 
+// The trip card: open (everything) or folded (ETA and next turn). See #tripCard.mini in the styles.
+const TCARD = { open: true, at: 0 };
+function tcOpen(open) {
+  TCARD.open = open; TCARD.at = Date.now();
+  $("tripCard").classList.toggle("mini", !open);
+  $("tripMore").textContent = open ? "Less" : "More";
+  $("tripMore").setAttribute("aria-expanded", String(open));
+  if (open) $("tripCard").scrollTop = 0;
+}
+$("tripMore").onclick = e => { e.stopPropagation(); tcOpen(!TCARD.open); };
+$("tripCard").addEventListener("click", e => {
+  if (!TCARD.open && !e.target.closest("button")) tcOpen(true);      // tap the folded card to open it
+  else TCARD.at = Date.now();                                         // using it: don't fold it under your finger
+});
 function onPosition(p) {
   mapNote("");
   // Indoors (or with a weak signal) Android mixes in rough Wi-Fi / cell-tower fixes that can be 50-100 m
@@ -3057,6 +3100,7 @@ function onPosition(p) {
   if (MAP.me && MAP.acc && acc > Math.max(MAP.acc * 2, 25) && now - MAP.accAt < 90000 && !moving) return;
   MAP.acc = acc; MAP.accAt = now;
   MAP.speed = p.coords.speed > 0 ? p.coords.speed : 0;
+  if (TCARD.open && MAP.speed > 2 && now - TCARD.at > 20000 && !$("tripCard").hidden) tcOpen(false);   // driving: fold the trip card
   const prev = MAP.me;
   MAP.me = [p.coords.latitude, p.coords.longitude];
   // Which way the car is pointing: from the GPS when it says, otherwise from the last fix (if we've moved enough
@@ -3485,6 +3529,7 @@ function tripChanged(restoring) {
   applyMapStyle();
   $("navBtn").textContent = n ? "Navigate in Google Maps" : "Open Google Maps";
   $("tripCard").hidden = !n;
+  if (n) tcOpen(true);
   try { if (!n) { RW.pts = []; RW.key = ""; rwRender(); } } catch (e) {}
   MAP.follow = true; $("recenterBtn").hidden = true;
   if (!n) { if (MAP.me && MAP.map) MAP.map.setView(MAP.me, 15); return; }
@@ -9351,7 +9396,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Map card clear of the speed signs";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Map: folding trip card, compact on short screens";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
