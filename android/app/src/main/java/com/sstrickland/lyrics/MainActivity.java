@@ -744,6 +744,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     @Override
     protected void onStart() {
         super.onStart();
+        stopped = false;
         handler.removeCallbacks(overlayTick);
         if (overlay != null) overlay.hide();
     }
@@ -808,10 +809,41 @@ public class MainActivity extends Activity implements Updater.Callback {
         } catch (Exception e) { wakeWatch = null; }
     }
 
+    /* Start-up guard: the radio's own start-up list (Spotify, say) can open other apps a few seconds after
+       this one, and the last to open ends up on top. For 30 s after the truck starts, come back to the front
+       if something else takes over (up to 4 times), unless you touched this app first: then switching away
+       is your choice and it's left alone. */
+    private long guardUntil = 0;
+    private boolean stopped = true;
+    private int guardLeft = 0;
+    private final Runnable guardFront = new Runnable() {
+        @Override public void run() {
+            if (resumed || !stopped || guardLeft <= 0 || System.currentTimeMillis() > guardUntil) return;
+            if (!BootReceiver.canOpenItself(MainActivity.this)) return;
+            guardLeft--;
+            try {
+                startActivity(new Intent(MainActivity.this, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            } catch (Exception ignored) { }
+        }
+    };
+    private void startGuard() {
+        guardUntil = System.currentTimeMillis() + 30000;
+        guardLeft = 4;
+        handler.removeCallbacks(guardFront);
+        handler.postDelayed(guardFront, 6000);     // in case the other app came up before this one did
+    }
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        if (guardUntil != 0) { guardUntil = 0; handler.removeCallbacks(guardFront); }
+        return super.dispatchTouchEvent(ev);
+    }
+
     private void takeBoot(Intent intent) {
         if (intent == null || !intent.getBooleanExtra(BootReceiver.EXTRA_BOOT, false)) return;
         intent.removeExtra(BootReceiver.EXTRA_BOOT);                       // not again after a rotation
         bootAt = System.currentTimeMillis();
+        startGuard();
         runJs("window.lyricsBooted&&lyricsBooted()");                    // already open (radio woke): tell the page
     }
 
@@ -890,6 +922,11 @@ public class MainActivity extends Activity implements Updater.Callback {
     @Override
     protected void onStop() {
         super.onStop();
+        stopped = true;
+        if (guardLeft > 0 && System.currentTimeMillis() < guardUntil) {   // another app covered this one right after start-up
+            handler.removeCallbacks(guardFront);                          // (not a permission box: that only pauses it)
+            handler.postDelayed(guardFront, 2000);
+        }
         if (overlay != null && overlay.enabled() && !isFinishing()) {
             runJs("window.lyricsResync&&lyricsResync()");
             overlay.show();
