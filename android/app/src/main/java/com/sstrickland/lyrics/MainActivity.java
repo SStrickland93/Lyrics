@@ -76,6 +76,8 @@ public class MainActivity extends Activity implements Updater.Callback {
     private static final int REQ_BT = 11;
     private ObdLink obd;
     private Tune tune;
+    // The radio's own media volume (the knob): the page's volume slider follows it and sets it.
+    private android.content.BroadcastReceiver volWatch;
     private String pendingBackup;
     private static final long TICK_MS = 2000;
     private String sharedText = null;   // a Jam link shared from Spotify, waiting to go to the page
@@ -472,6 +474,26 @@ public class MainActivity extends Activity implements Updater.Callback {
         @JavascriptInterface
         public void youtubeClose() {
             handler.post(new Runnable() { @Override public void run() { try { finishActivity(YouTubeLauncher.REQ_YT); } catch (Exception e) { } } });
+        }
+
+        /** The radio's media volume, the one the knob turns: {"cur":14,"max":40}. */
+        @JavascriptInterface
+        public String radioVolume() {
+            try {
+                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                watchVolume();
+                return "{\"cur\":" + am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) + ",\"max\":" + am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) + "}";
+            } catch (Exception e) { return ""; }
+        }
+
+        /** Sets the radio's media volume (0 to max from radioVolume). */
+        @JavascriptInterface
+        public void setRadioVolume(int level) {
+            try {
+                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+                am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, Math.max(0, Math.min(max, level)), 0);
+            } catch (Exception ignored) { }
         }
 
         /** Tune button: Bass / Mid / Treble / Bass boost for the radio's sound. JSON from the page. */
@@ -923,8 +945,32 @@ public class MainActivity extends Activity implements Updater.Callback {
         }
     }
 
+    /** Tells the page whenever the radio's media volume changes (the knob, steering-wheel buttons, the slider). */
+    private void watchVolume() {
+        if (volWatch != null) return;
+        handler.post(new Runnable() { @Override public void run() {
+            if (volWatch != null) return;
+            volWatch = new android.content.BroadcastReceiver() {
+                @Override public void onReceive(android.content.Context c, Intent i) {
+                    if (i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1) != android.media.AudioManager.STREAM_MUSIC) return;
+                    try {
+                        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                        runJs("window.lyricsRadioVol&&lyricsRadioVol(" + am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) + ","
+                                + am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) + ")");
+                    } catch (Exception ignored) { }
+                }
+            };
+            android.content.IntentFilter f = new android.content.IntentFilter("android.media.VOLUME_CHANGED_ACTION");
+            try {
+                if (Build.VERSION.SDK_INT >= 33) registerReceiver(volWatch, f, android.content.Context.RECEIVER_EXPORTED);
+                else registerReceiver(volWatch, f);
+            } catch (Exception e) { volWatch = null; }
+        } });
+    }
+
     @Override
     protected void onDestroy() {
+        if (volWatch != null) { try { unregisterReceiver(volWatch); } catch (Exception ignored) { } volWatch = null; }
         handler.removeCallbacksAndMessages(null);
         if (overlay != null) overlay.hide();
         if (voice != null) { voice.shutdown(); voice = null; }
