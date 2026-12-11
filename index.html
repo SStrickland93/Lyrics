@@ -32,6 +32,10 @@
   #title { font-size: 1.15rem; font-weight: 600; }
   #artist { font-size: 0.95rem; color: var(--accent); margin-top: 2px; }
   #status { font-size: 0.85rem; color: #aab6c0; margin-top: 4px; }
+  #alerts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #alerts[hidden] { display: none; }
+  .alr { min-height: 34px; padding: 2px 12px; border-radius: 17px; font-size: .85rem; font-weight: 700; border: 0; }
+  .alr.lv1 { background: #1f3326; color: #8fd9a8; } .alr.lv2 { background: #4a3a12; color: #ffd166; } .alr.lv3 { background: #5a1f1a; color: #ff8a7a; }
   #net { font-size: 0.85rem; color: var(--err); margin-top: 4px; min-height: 1.2em; }
   #artImg {
     display: block; width: 100%; max-width: 38vh; height: auto; border-radius: 14px;
@@ -1362,6 +1366,7 @@
     <div class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
     <div class="setRow" id="dimRow" hidden><span class="lbl">Screen at night<small style="display:block;font-size:.78rem;color:#7f8e9b">Lowers the screen brightness from dusk</small></span><button id="dimBtn">On</button></div>
     <div class="setRow" id="dimLvlRow" hidden><span class="lbl">Night brightness<small style="display:block;font-size:.78rem;color:#7f8e9b">Dusk is halfway between this and full</small></span><span style="display:flex;align-items:center;gap:10px"><input type="range" id="dimLvl" min="5" max="90" step="5" value="35" style="width:220px"><b id="dimLvlTxt" style="min-width:3.2em">35%</b></span></div>
+    <div class="setRow"><span class="lbl">Start-of-drive briefing<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather, fuel and anything that needs attention, spoken when you set off</small></span><button id="brfBtn">On</button></div>
     <div class="setRow"><span class="lbl">Parked clock screen<small style="display:block;font-size:.78rem;color:#7f8e9b">After 3 minutes untouched while parked; tap to come back</small></span><button id="clockBtn">On</button></div>
     <div class="setRow" id="bootRow" hidden><span class="lbl">Open when the truck starts<small id="bootNote" style="display:block;font-size:.78rem;color:#7f8e9b">Opens the app when the radio starts up</small></span><button id="bootBtn">On</button></div>
     <div class="setRow" id="resumeRow" hidden><span class="lbl">Resume Spotify on start<small style="display:block;font-size:.78rem;color:#7f8e9b">If nothing is playing, carry on where you left off</small></span><button id="resumeBtn">On</button></div>
@@ -1424,6 +1429,7 @@
       <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
       <button id="ytBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><span>YouTube</span></button>
     </div>
+    <div id="alerts" hidden></div>
     <div id="status"></div>
     <div id="net"></div>
     <div id="sportsTicker" hidden aria-live="polite"></div>
@@ -5783,6 +5789,7 @@ window.lyricsObd = json => {
     tcCleared(d);
     tireWatch(d);
     transWatch(d);
+    if (d.rpm > 400) brfMaybe();
     if (d.nCodes !== undefined) tcSeen(d.codes || [], d.pending || []);
     if (typeof d.odoKm === "number" && d.odoKm > 0) mtOdo(d.odoKm * 0.621371, "obd");
     (d.codes || []).forEach(c => trAlert("code:" + c, (DTC_TPMS(c) ? "Tire pressure system" : "Check engine light") + ": code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".") +
@@ -5944,7 +5951,7 @@ function tripFix(p) {
       if (sp > 1) cur.moveS += dt;
     }
     cur.maxMs = Math.max(cur.maxMs || 0, sp);
-    if (sp > 1) trailRecord(cur, pt);
+    if (sp > 1) { trailRecord(cur, pt); if (!(TR.st === "connected")) brfMaybe(); }
     cur.last = pt; cur.lastAt = now;
     if (sp < .7) {
       TRIP.stillSince = TRIP.stillSince || now;
@@ -6123,7 +6130,7 @@ function mtOdo(mi, src) {
 }
 function mtCheck() {
   const m = mtGet(), day = new Date().toDateString();
-  if (LS.getItem("mtSaid") === day) return;
+  if (LS.getItem("mtSaid") === day || (typeof brfOn === "function" && brfOn())) return;   // the briefing covers it
   const rank = d => { const l = mtLeft(m, d), dy = mtDays(m, d); return Math.min(l === null ? 1e9 : l / 300, dy === null ? 1e9 : dy / 14); };
   const due = MT_DEF.filter(d => mtDue(m, d)).sort((a, b) => rank(a) - rank(b))[0];
   const reg = m.reg ? (new Date(m.reg + "T12:00").getTime() - Date.now()) / 86400e3 : null;
@@ -8631,6 +8638,105 @@ if (bkaOk()) {
     if ((l.at > (l.ok || 0) && l.why && l.why !== "ok") || (l.ok && Date.now() - l.ok > 14 * 86400e3)) { LS.setItem("bkaWarned", day); tempStatus("Backups haven’t been saving. Check the USB stick (Settings → Automatic backup).", 10000); }
   }, 90000);
 }
+/* ---------- Things to know: the warning row and the start-of-drive briefing ----------
+   alertList() gathers what currently needs attention: trouble codes, a low tire, a hot transmission or engine, a
+   battery that isn't charging, low fuel, maintenance due, the registration, a "don't drive" recall, backups that
+   stopped. The row under the player shows them as small chips (tap one for the details) and is rebuilt only when
+   something changes, every 10 s. The briefing, about 20 s after a start (the engine was off, or you were parked,
+   for 30+ minutes), says the weather, fuel and anything on that list in one go; things it mentions aren't
+   repeated by the separate one-off warnings. */
+function alertList() {
+  const out = [], conn = TR.st === "connected" && TR.d && Date.now() - (TR.d.at || 0) < 30000, d = conn ? TR.d : {};
+  const lvl = (codes) => Math.max(...codes.map(c => dtcUrg(c)[0]));
+  const codes = d.codes || [];
+  if (conn && (codes.length || d.mil)) {
+    const eng = codes.filter(c => !DTC_TPMS(c)), tp = codes.filter(c => DTC_TPMS(c));
+    if (eng.length || d.mil) out.push({ k: "cel", lv: eng.length ? lvl(eng) : 2, txt: "Check engine" + (eng.length ? " · " + eng[0] : ""), go: "truck",
+      say: (eng.length === 1 ? "There's a trouble code, " + eng[0] + ": " + dtcText(eng[0]).split(" · ")[0].toLowerCase() + ". " + dtcUrg(eng[0])[1] + "." : eng.length ? "There are " + eng.length + " trouble codes; the most urgent says: " + dtcUrg(eng.sort((a, b) => dtcUrg(b)[0] - dtcUrg(a)[0])[0])[1].toLowerCase() + "." : "The check-engine light is on."), mark: eng.map(c => "code:" + c) });
+    if (tp.length) out.push({ k: "tpc", lv: 1, txt: "Tire sensor · " + tp[0], go: "truck", say: "There's a tire pressure sensor code, " + tp[0] + ".", mark: tp.map(c => "code:" + c) });
+  }
+  const p = conn && Array.isArray(d.tirePsi) ? d.tirePsi : null;
+  if (p) for (let i = 0; i < 4; i++) {
+    const x = p[i], mate = p[i ^ 1];
+    if (typeof x === "number" && (x < 24 || (typeof mate === "number" && mate - x >= 5))) {
+      out.push({ k: "tire" + i, lv: x < 20 ? 3 : 2, txt: TIRE_POS[i].replace("Front ", "F").replace("Rear ", "R").replace("left", "L").replace("right", "R") + " tire " + Math.round(x) + " psi", go: "truck",
+        say: TIRE_POS[i] + " tire is at " + Math.round(x) + " psi" + (typeof mate === "number" && mate - x >= 3 ? ", " + Math.round(mate - x) + " lower than the other side" : "") + ".", mark: ["tireLow" + i] });
+    }
+  }
+  if (conn && d.atfF >= 230) out.push({ k: "atf", lv: d.atfF >= 240 ? 3 : 2, txt: "Transmission " + Math.round(d.atfF) + "°", go: "truck", say: "The transmission is at " + Math.round(d.atfF) + " degrees.", mark: ["atfHot"] });
+  if (conn && d.coolC >= 108) out.push({ k: "hot", lv: 3, txt: "Engine " + trF(d.coolC) + "°", go: "truck", say: "The engine is running hot.", mark: ["hot"] });
+  if (conn && TR.warned.volts) out.push({ k: "volts", lv: 3, txt: "Not charging", go: "truck", say: "The battery isn't charging.", mark: [] });
+  if (conn && typeof d.fuel === "number" && d.fuel < 15) { const r = rangeMi(d); out.push({ k: "fuel", lv: d.fuel < 8 ? 3 : 2, txt: "Fuel " + Math.round(d.fuel) + "%" + (r ? " · " + r + " mi" : ""), go: "truck", say: "" }); }
+  try {
+    const m = mtGet();
+    MT_DEF.filter(x => mtDue(m, x)).forEach(x => {
+      const l = mtLeft(m, x), dy = mtDays(m, x), over = (l !== null && l < 0) || (dy !== null && dy < 0);
+      out.push({ k: "mt" + x.k, lv: over ? 2 : 1, txt: x.name + (over ? " overdue" : " due"), go: "trips",
+        say: x.name + (over ? " is overdue." : l !== null && l <= 300 ? " is due in about " + Math.max(0, Math.round(l / 10) * 10) + " miles." : " is due in " + Math.max(1, Math.round(dy)) + " days.") });
+    });
+    const reg = m.reg ? Math.round((new Date(m.reg + "T12:00").getTime() - Date.now()) / 86400e3) : null;
+    if (reg !== null && reg <= 14) out.push({ k: "reg", lv: reg < 0 ? 3 : 1, txt: reg < 0 ? "Registration expired" : "Registration in " + reg + "d", go: "trips", say: reg < 0 ? "Your registration has expired." : "Your registration renews in " + Math.max(1, reg) + " days." });
+  } catch (e) {}
+  try { const rd = rcData(); (rd && rd.list || []).filter(x => x.park).slice(0, 1).forEach(x => out.push({ k: "rc", lv: 3, txt: "Recall: park it", go: "trips", say: "There's a recall that says not to drive until it's fixed. Check the Trips tab." })); } catch (e) {}
+  try {
+    if (bkaOk() && String(NATIVE.backupFolder() || "")) { const l = bkaLast();
+      if ((l.why && l.why !== "ok" && l.at > (l.ok || 0)) || (l.ok && Date.now() - l.ok > 14 * 86400e3)) out.push({ k: "bk", lv: 1, txt: "Backup not saving", go: "setup", say: "Backups haven't been saving." }); }
+  } catch (e) {}
+  return out.sort((a, b) => b.lv - a.lv);
+}
+const ALR = { html: "" };
+function alertRender() {
+  const list = alertList();
+  const h = list.map(a => '<button class="alr lv' + a.lv + '" data-go="' + a.go + '">' + esc(a.txt) + "</button>").join("");
+  if (h !== ALR.html) { ALR.html = h; $("alerts").innerHTML = h; $("alerts").hidden = !h; }
+}
+$("alerts").addEventListener("click", e => {
+  const b = e.target.closest("button[data-go]"); if (!b) return;
+  if (b.dataset.go === "truck") setTruck(true); else if (b.dataset.go === "trips") setTrips(true); else showSetup();
+});
+setInterval(alertRender, 10000);
+setTimeout(alertRender, 5000);
+
+const BRF = { t: 0 };
+function brfOn() { return LS.getItem("briefing") !== "0"; }
+/* Called while the engine runs or the truck moves: a briefing if it was off / parked for 30+ minutes before. */
+function brfMaybe() {
+  const now = Date.now(), seen = Number(LS.getItem("brfSeen")) || 0;
+  if (now - seen > 60000) LS.setItem("brfSeen", String(now));       // written at most once a minute
+  if (!brfOn() || now - seen < 30 * 60e3 || BRF.t) return;
+  BRF.t = setTimeout(() => { BRF.t = 0; brfSay(); }, 20000);
+}
+async function brfSay() {
+  const parts = [], h = new Date().getHours();
+  parts.push(h < 5 ? "Hi." : h < 12 ? "Good morning." : h < 17 ? "Good afternoon." : "Good evening.");
+  const at = clkWhere();
+  if (at) try {
+    const r = await fetchT("https://api.open-meteo.com/v1/forecast?latitude=" + at[0].toFixed(2) + "&longitude=" + at[1].toFixed(2) +
+      "&current=temperature_2m,weather_code,is_day&hourly=precipitation_probability,weather_code&forecast_hours=8&timezone=auto" + (wxF ? "&temperature_unit=fahrenheit" : ""), null, 8000);
+    if (r.ok) {
+      const j = await r.json(), c = j.current || {}, hr = j.hourly || {};
+      let s = Math.round(c.temperature_2m) + " degrees and " + (wxDesc(c.weather_code, !c.is_day)[1] || "").toLowerCase();
+      const wetNow = c.weather_code >= 51;
+      if (!wetNow && hr.time) {
+        const i = (hr.precipitation_probability || []).findIndex((pp, k) => k > 0 && (pp >= 50 || hr.weather_code[k] >= 61));
+        if (i > 0) { const code = hr.weather_code[i], when = new Date(hr.time[i]).toLocaleTimeString([], { hour: "numeric" });
+          s += ", " + (code >= 71 && code <= 77 || code === 85 || code === 86 ? "snow" : code >= 95 ? "storms" : "rain") + " likely around " + when; }
+      }
+      if (c.temperature_2m <= (wxF ? 34 : 1) && wetNow) s += ". Watch for ice";
+      parts.push(s.replace(/\s+/g, " ").trim() + ".");
+    }
+  } catch (e) {}
+  const conn = TR.st === "connected" && TR.d;
+  if (conn && typeof TR.d.fuel === "number") { const rg = rangeMi(TR.d); parts.push("Fuel's at " + Math.round(TR.d.fuel) + " percent" + (rg ? ", about " + rg + " miles" : "") + "."); }
+  const list = alertList().filter(a => a.say && !(a.mark || []).some(k => TR.warned[k] && Date.now() - TR.warned[k] < 10 * 60e3));   // just said
+  list.slice(0, 4).forEach(a => { parts.push(a.say); (a.mark || []).forEach(k => { TR.warned[k] = Date.now(); }); });
+  if (list.length > 4) parts.push("And " + (list.length - 4) + " more on the screen.");
+  if (list.some(a => a.k.startsWith("mt") || a.k === "reg")) LS.setItem("mtSaid", new Date().toDateString());   // don't repeat at trip start
+  LS.setItem("brfAt", String(Date.now()));
+  vcSay(parts.join(" "));
+}
+$("brfBtn").textContent = brfOn() ? "On" : "Off";
+$("brfBtn").onclick = () => { LS.setItem("briefing", brfOn() ? "0" : "1"); $("brfBtn").textContent = brfOn() ? "On" : "Off"; };
 $("bkSave").onclick = bkSave;
 $("bkOpen").onclick = () => { if (NATIVE && NATIVE.openBackup) NATIVE.openBackup(); else $("bkFile").click(); };
 $("bkFile").onchange = () => {
@@ -8823,7 +8929,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Automatic backup";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 10 · Briefing and warnings";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
