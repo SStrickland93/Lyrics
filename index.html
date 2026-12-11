@@ -133,6 +133,28 @@
   #sleepLeft { position: absolute; right: -4px; bottom: -4px; min-width: 22px; padding: 1px 4px; border-radius: 10px; background: #ffd77a; color: #111;
     font: 800 11px/16px system-ui, sans-serif; font-style: normal; text-align: center; }
   #sleepLeft[hidden] { display: none; }
+  #tuneBtn { color: #8a97a3; }
+  #tuneBtn.on { color: #8fd3ff; }
+  #tuneBox { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 66; width: min(640px, 94vw); padding: 14px 20px 16px;
+    background: rgba(14,21,28,.98); border: 2px solid #2f6fed; border-radius: 18px; box-shadow: 0 14px 40px rgba(0,0,0,.6); text-shadow: none; }
+  #tuneBox[hidden] { display: none; }
+  #tuneBox .tHead { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  #tuneBox h2 { margin: 0; font-size: 1.25rem; flex: 1; }
+  #tuneBox .tHead button { min-height: 44px; min-width: 64px; padding: 0 14px; border-radius: 22px; }
+  #tuneOn[aria-pressed="true"] { background: #1db954; color: #0b1219; }
+  #tuneBox .x { min-width: 44px !important; width: 44px; padding: 0 !important; font-size: 1.4rem; }
+  #tunePre { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  #tunePre button { min-height: 44px; padding: 0 14px; border-radius: 22px; background: rgba(255,255,255,.1); font-size: .95rem; }
+  #tunePre button[aria-pressed="true"] { background: #2f6fed; }
+  #tuneBox .tRow { display: flex; align-items: center; gap: 14px; min-height: 56px; }
+  #tuneBox .tRow span { width: 96px; font-weight: 650; }
+  #tuneBox .tRow input { flex: 1; height: 40px; accent-color: #8fd3ff; }
+  #tuneBox .tRow b { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+  #tuneBox.off .tRow { opacity: .45; }
+  #tuneNote { display: block; color: #8fa3b3; margin: 6px 0 10px; }
+  #tuneBox .tFoot { display: flex; gap: 10px; }
+  #tuneBox .tFoot button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(255,255,255,.1); }
+  #tuneBox .tFoot button[hidden] { display: none; }
   #sideBtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   #sideBtns button { min-height: 44px; padding: 8px 16px; border-radius: 22px; }
   #sideBtns .brk { flex-basis: 100%; height: 0; margin: -10px 0 0; }
@@ -1415,6 +1437,7 @@
       <button id="playBtn" aria-label="Play"></button>
       <button id="nextBtn" aria-label="Next song"></button>
       <button id="sleepBtn" aria-label="Sleep timer: off"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg><em id="sleepLeft" hidden></em></button>
+      <button id="tuneBtn" aria-label="Tune: bass and treble" aria-expanded="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M6 3h2v6h2v3H4V9h2zm0 11h2v7H6zM11 3h2v2h2v3H9V5h2zm0 7h2v11h-2zm5-7h2v10h2v3h-6v-3h2zm0 15h2v3h-2z"/></svg></button>
     </div>
     <div id="sideBtns">
       <button id="homeBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span>Home</span></button>
@@ -1528,6 +1551,16 @@
 </aside>
 <div id="clockScr" hidden><div id="clkInner"><div id="clkTime"></div><div id="clkDate"></div><div id="clkWx"></div><div id="clkMore"></div></div></div>
 <div id="recap" role="dialog" aria-label="Drive recap" hidden></div>
+<div id="tuneBox" role="dialog" aria-label="Tune" hidden>
+  <div class="tHead"><h2>Tune</h2><button id="tuneOn" aria-pressed="false">Off</button><button class="x" id="tuneX" aria-label="Close">&times;</button></div>
+  <div id="tunePre"></div>
+  <div class="tRow"><span>Bass</span><input type="range" id="tuneBass" min="-12" max="12" step="1" value="0"><b id="tuneBassV">0 dB</b></div>
+  <div class="tRow"><span>Mid</span><input type="range" id="tuneMid" min="-12" max="12" step="1" value="0"><b id="tuneMidV">0 dB</b></div>
+  <div class="tRow"><span>Treble</span><input type="range" id="tuneTreble" min="-12" max="12" step="1" value="0"><b id="tuneTrebleV">0 dB</b></div>
+  <div class="tRow" id="tuneBoostRow"><span>Bass boost</span><input type="range" id="tuneBoost" min="0" max="100" step="5" value="0"><b id="tuneBoostV">Off</b></div>
+  <small id="tuneNote"></small>
+  <div class="tFoot"><button id="tuneFlat">Reset to flat</button><button id="tuneSys" hidden>Radio's own equalizer</button></div>
+</div>
 <aside id="truckPanel" aria-label="Truck gauges">
   <div id="truckHead">
     <h2>Truck</h2>
@@ -6680,6 +6713,80 @@ $("sleepBtn").onclick = () => {
   tempStatus(next ? "Sleep timer: pausing " + sleepLabel() + "." : "Sleep timer off.", 2500);
 };
 
+/* ---------- Tune: bass, mid, treble and bass boost ----------
+   The Tune button under the player. In the Android app the radio's own sound effects do the work (Tune.java):
+   they're put on the radio's whole output, and on any player that announces itself (Spotify does), so it
+   reaches Bluetooth and the radio's Spotify alike where the radio allows. Settings are kept, and sent to the
+   app again whenever the page loads. Slider moves are sent at most every 80 ms. */
+const TUNE_PRESETS = [
+  ["Flat", 0, 0, 0, 0], ["Bass", 6, 0, 1, 40], ["Road", 5, -1, 3, 30], ["Rock", 4, -1, 4, 20],
+  ["Vocals", -2, 3, 1, 0], ["Treble", 0, 0, 5, 0], ["Night", -3, 2, -2, 0]
+];
+const TUNE = { s: { on: false, bass: 0, mid: 0, treble: 0, boost: 0 }, t: 0, info: null };
+try { Object.assign(TUNE.s, JSON.parse(LS.getItem("tune") || "{}")); } catch (e) {}
+function tuneSend() {
+  const v = TUNE.s;
+  try { if (NATIVE && NATIVE.tuneSet) NATIVE.tuneSet(JSON.stringify({ on: !!v.on, bass: v.bass * 100, mid: v.mid * 100, treble: v.treble * 100, boost: v.boost * 10 })); } catch (e) {}
+}
+function tuneSoon() { if (!TUNE.t) TUNE.t = setTimeout(() => { TUNE.t = 0; tuneSend(); }, 80); }
+function tuneSave() { try { LS.setItem("tune", JSON.stringify(TUNE.s)); } catch (e) {} }
+function tuneDb(n) { return (n > 0 ? "+" : "") + n + " dB"; }
+function tuneRender() {
+  const v = TUNE.s;
+  $("tuneBtn").classList.toggle("on", !!v.on);
+  $("tuneBtn").setAttribute("aria-label", "Tune: " + (v.on ? "on" : "off"));
+  if ($("tuneBox").hidden) return;
+  $("tuneOn").textContent = v.on ? "On" : "Off"; $("tuneOn").setAttribute("aria-pressed", String(!!v.on));
+  $("tuneBox").classList.toggle("off", !v.on);
+  [["Bass", "bass"], ["Mid", "mid"], ["Treble", "treble"]].forEach(([n, k]) => { $("tune" + n).value = v[k]; $("tune" + n + "V").textContent = tuneDb(v[k]); });
+  $("tuneBoost").value = v.boost; $("tuneBoostV").textContent = v.boost ? v.boost + "%" : "Off";
+  $("tunePre").querySelectorAll("button").forEach((b, i) => { const p = TUNE_PRESETS[i];
+    b.setAttribute("aria-pressed", String(!!v.on && p[1] === v.bass && p[2] === v.mid && p[3] === v.treble && p[4] === v.boost)); });
+}
+function tuneOpen(open) {
+  $("tuneBox").hidden = !open; $("tuneBtn").setAttribute("aria-expanded", String(open));
+  if (!open) return;
+  let note = "", inf = null;
+  if (!NATIVE || !NATIVE.tuneInfo) note = "Tune works in the Lyrics app on the radio. Here it only keeps your settings.";
+  else {
+    try { inf = JSON.parse(NATIVE.tuneInfo()); } catch (e) {}
+    if (!inf) note = "Update the Lyrics app (Settings → App version) to use Tune.";
+    else if (!inf.ok) note = "This radio didn't allow the app to change its sound. Try the radio's own equalizer.";
+    else {
+      const lo = Math.round(inf.min / 100), hi = Math.round(inf.max / 100);
+      ["tuneBass", "tuneMid", "tuneTreble"].forEach(id => { $(id).min = Math.max(-12, lo); $(id).max = Math.min(12, hi); });
+      $("tuneBoostRow").hidden = !inf.boost && TUNE.s.on;
+      note = !TUNE.s.on ? "Turn it on, then pick a preset or move the sliders. " + inf.bands.length + "-band equalizer, " + lo + " to +" + hi + " dB."
+        : inf.global ? "Shaping all of the radio's sound (" + inf.bands.length + " bands)."
+        : inf.sessions ? "Shaping the music player that's playing now. This radio doesn't allow changing all of its sound."
+        : "Waiting for a player. Start the music; if nothing changes, this radio may only allow its own equalizer.";
+    }
+  }
+  TUNE.info = inf;
+  $("tuneNote").textContent = note;
+  $("tuneSys").hidden = !(NATIVE && NATIVE.tuneSystem);
+  tuneRender();
+}
+$("tunePre").innerHTML = TUNE_PRESETS.map((p, i) => '<button data-i="' + i + '">' + esc(p[0]) + "</button>").join("");
+$("tunePre").onclick = e => {
+  const b = e.target.closest && e.target.closest("button"); if (!b) return;
+  const p = TUNE_PRESETS[+b.dataset.i];
+  Object.assign(TUNE.s, { on: true, bass: p[1], mid: p[2], treble: p[3], boost: p[4] });
+  tuneSend(); tuneSave(); tuneOpen(true);
+};
+[["tuneBass", "bass"], ["tuneMid", "mid"], ["tuneTreble", "treble"], ["tuneBoost", "boost"]].forEach(([id, k]) => {
+  $(id).addEventListener("input", () => { TUNE.s[k] = Number($(id).value); if (!TUNE.s.on) TUNE.s.on = true; tuneRender(); tuneSoon(); });
+  $(id).addEventListener("change", tuneSave);                      // saved when the finger lifts, not on every step
+});
+$("tuneOn").onclick = () => { TUNE.s.on = !TUNE.s.on; tuneSend(); tuneSave(); tuneOpen(true); };
+$("tuneFlat").onclick = () => { Object.assign(TUNE.s, { bass: 0, mid: 0, treble: 0, boost: 0 }); tuneSend(); tuneSave(); tuneRender(); };
+$("tuneSys").onclick = () => { let ok = false; try { ok = NATIVE.tuneSystem(); } catch (e) {} if (!ok) $("tuneNote").textContent = "This radio doesn't have an equalizer screen apps can open."; };
+$("tuneBtn").onclick = () => tuneOpen($("tuneBox").hidden);
+$("tuneX").onclick = () => tuneOpen(false);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("tuneBox").hidden) tuneOpen(false); });
+if (TUNE.s.on) tuneSend();
+tuneRender();
+
 /* ---------- YouTube: your YouTube Home in a panel beside the app (parked only) ----------
    In the Android app it opens in Chrome's side panel, signed in with your Chrome account (Google doesn't allow
    signing in inside the app's own web view). It opens only while parked, then stays open when you drive off
@@ -6695,7 +6802,7 @@ function ytMoving() {
    that box's position whenever it may have moved (resize, scrolling, tabs opening): never per frame. It steps
    out of sight while something covers the player (a tab on a narrow screen, the problem log). */
 const YW = { on: false, shown: false, raf: 0, last: "", tick: 0 };
-const YW_OVER = ["plBox", "plBig", "lyrEd", "recap", "setup", "clockScr"];   // dialogs that can sit over the player
+const YW_OVER = ["plBox", "plBig", "lyrEd", "recap", "setup", "clockScr", "tuneBox"];   // dialogs that can sit over the player
 function ywCovered() {
   const b = document.body.classList;
   return document.hidden || (b.contains("panelOpen") && !b.contains("split")) || YW_OVER.some(id => { const el = $(id); return el && !el.hidden && el.getClientRects().length > 0; });
@@ -8951,7 +9058,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 11 · Top 10 artists open their page";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Tune (bass and treble)";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

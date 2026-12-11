@@ -75,6 +75,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     private VoiceInput voiceIn;
     private static final int REQ_BT = 11;
     private ObdLink obd;
+    private Tune tune;
     private String pendingBackup;
     private static final long TICK_MS = 2000;
     private String sharedText = null;   // a Jam link shared from Spotify, waiting to go to the page
@@ -473,6 +474,30 @@ public class MainActivity extends Activity implements Updater.Callback {
             handler.post(new Runnable() { @Override public void run() { try { finishActivity(YouTubeLauncher.REQ_YT); } catch (Exception e) { } } });
         }
 
+        /** Tune button: Bass / Mid / Treble / Bass boost for the radio's sound. JSON from the page. */
+        @JavascriptInterface
+        public void tuneSet(String json) {
+            synchronized (MainActivity.this) { if (tune == null) tune = new Tune(MainActivity.this); }
+            tune.set(json);
+        }
+
+        /** What the radio's equalizer supports (bands, range, whether it reaches all sound). */
+        @JavascriptInterface
+        public String tuneInfo() {
+            synchronized (MainActivity.this) { if (tune == null) tune = new Tune(MainActivity.this); }
+            return tune.info();
+        }
+
+        /** Opens the radio's own equalizer screen, if it has one. */
+        @JavascriptInterface
+        public boolean tuneSystem() {
+            Intent i = new Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL);
+            i.putExtra(android.media.audiofx.AudioEffect.EXTRA_AUDIO_SESSION, 0);
+            i.putExtra(android.media.audiofx.AudioEffect.EXTRA_PACKAGE_NAME, getPackageName());
+            i.putExtra(android.media.audiofx.AudioEffect.EXTRA_CONTENT_TYPE, android.media.audiofx.AudioEffect.CONTENT_TYPE_MUSIC);
+            try { startActivity(i); return true; } catch (Exception e) { return false; }
+        }
+
         /** Screen brightness for this app's window, 0.01-1, or below 0 to follow the system setting. */
         @JavascriptInterface
         public void setBrightness(final float level) {
@@ -842,6 +867,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         if (voice != null) { voice.shutdown(); voice = null; }
         if (voiceIn != null) { voiceIn.destroy(); voiceIn = null; }
         if (obd != null) { obd.stop(); obd = null; }
+        if (tune != null) { tune.release(); tune = null; }
         if (ytWin != null) { ytWin.destroy(); ytWin = null; }
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
