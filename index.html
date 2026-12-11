@@ -3764,7 +3764,12 @@ const VOICES = {
     reroute: () => "By my beard, that was the wrong path. I will find us another.",
     faster: x => "The road ahead is choked with travelers. I know a swifter path. It saves " + x + ".",
     took: () => "The swifter path is ours. Onward.",
-    test: () => "I am your guide on this road. In half a mile, turn left onto Main Street. Steady your shield." },
+    test: () => "I am your guide on this road. In half a mile, turn left onto Main Street. Steady your shield.",
+    // The start-of-drive briefing in his own words.
+    brief: { hi: ["The night is deep, traveler.", "The sun rises, traveler. A good day for a journey.", "Hail, traveler. The day is half won.", "The sun sinks, traveler. We ride by torchlight."],
+      wx: s => "The skies speak: " + s + ".", ice: "Beware the ice, it is treacherous as Loki.",
+      fuel: (p, rg) => "The beast's belly is " + p + " percent full" + (rg ? ", enough for " + rg + " miles of road" : "") + ".",
+      warn: "Heed these omens.", more: n => "And " + n + " more, written on the screen.", bye: "Now, we ride." } },
   anime: { label: "Anime", pitch: 1.75, rate: 1.2, after: ["You can do it!", "Let's go!", "Ganbatte!", "Yosh!", ""],
     start: (t, to) => "Yay! Adventure time! " + t + " to " + to + "! Let's go!",
     arrive: to => "Yatta! We made it to " + to + "! You did amazing!",
@@ -3772,7 +3777,11 @@ const VOICES = {
     reroute: () => "Eh?! Wrong way! Don't worry, I'll find a new route!",
     faster: x => "Sugoi! I found a faster route! It saves " + x + "!",
     took: () => "Faster route, activated! Yosh!",
-    test: () => "Konnichiwa! In half a mile, turn left onto Main Street! You can do it!" }
+    test: () => "Konnichiwa! In half a mile, turn left onto Main Street! You can do it!",
+    brief: { hi: ["Eh?! You're up so late! Hi hi!", "Ohayo! Good morning!", "Konnichiwa! Good afternoon!", "Konbanwa! Good evening!"],
+      wx: s => "Weather check! " + s + "!", ice: "Careful, it might be icy! Be safe, okay?",
+      fuel: (p, rg) => "Fuel is at " + p + " percent" + (rg ? ", that's about " + rg + " miles" : "") + "! Yosh!",
+      warn: "Ah, a few things to know!", more: n => "And " + n + " more on the screen!", bye: "Let's have a fun drive! Ikuzo!" } }
 };
 // Times read aloud in full ("12 min" could be read as "12 minimum").
 function spokenMins(sec) {
@@ -8707,8 +8716,12 @@ function brfMaybe() {
   BRF.t = setTimeout(() => { BRF.t = 0; brfSay(); }, 20000);
 }
 async function brfSay() {
-  const parts = [], h = new Date().getHours();
-  parts.push(h < 5 ? "Hi." : h < 12 ? "Good morning." : h < 17 ? "Good afternoon." : "Good evening.");
+  // Viking and Anime say it in their own words; Normal (or voice directions off) keeps it plain.
+  const parts = [], h = new Date().getHours(), hi = h < 5 ? 0 : h < 12 ? 1 : h < 17 ? 2 : 3;
+  const B = (VOICES[voiceStyle] || {}).brief || { hi: ["Hi.", "Good morning.", "Good afternoon.", "Good evening."],
+    wx: s => s + ".", ice: "Watch for ice.", fuel: (p, rg) => "Fuel's at " + p + " percent" + (rg ? ", about " + rg + " miles" : "") + ".",
+    warn: "", more: n => "And " + n + " more on the screen.", bye: "" };
+  parts.push(B.hi[hi]);
   const at = clkWhere();
   if (at) try {
     const r = await fetchT("https://api.open-meteo.com/v1/forecast?latitude=" + at[0].toFixed(2) + "&longitude=" + at[1].toFixed(2) +
@@ -8722,15 +8735,17 @@ async function brfSay() {
         if (i > 0) { const code = hr.weather_code[i], when = new Date(hr.time[i]).toLocaleTimeString([], { hour: "numeric" });
           s += ", " + (code >= 71 && code <= 77 || code === 85 || code === 86 ? "snow" : code >= 95 ? "storms" : "rain") + " likely around " + when; }
       }
-      if (c.temperature_2m <= (wxF ? 34 : 1) && wetNow) s += ". Watch for ice";
-      parts.push(s.replace(/\s+/g, " ").trim() + ".");
+      parts.push(B.wx(s.replace(/\s+/g, " ").trim()));
+      if (c.temperature_2m <= (wxF ? 34 : 1) && wetNow) parts.push(B.ice);
     }
   } catch (e) {}
   const conn = TR.st === "connected" && TR.d;
-  if (conn && typeof TR.d.fuel === "number") { const rg = rangeMi(TR.d); parts.push("Fuel's at " + Math.round(TR.d.fuel) + " percent" + (rg ? ", about " + rg + " miles" : "") + "."); }
+  if (conn && typeof TR.d.fuel === "number") { const rg = rangeMi(TR.d); parts.push(B.fuel(Math.round(TR.d.fuel), rg)); }
   const list = alertList().filter(a => a.say && !(a.mark || []).some(k => TR.warned[k] && Date.now() - TR.warned[k] < 10 * 60e3));   // just said
+  if (list.length && B.warn) parts.push(B.warn);
   list.slice(0, 4).forEach(a => { parts.push(a.say); (a.mark || []).forEach(k => { TR.warned[k] = Date.now(); }); });
-  if (list.length > 4) parts.push("And " + (list.length - 4) + " more on the screen.");
+  if (list.length > 4) parts.push(B.more(list.length - 4));
+  if (B.bye) parts.push(B.bye);
   if (list.some(a => a.k.startsWith("mt") || a.k === "reg")) LS.setItem("mtSaid", new Date().toDateString());   // don't repeat at trip start
   LS.setItem("brfAt", String(Date.now()));
   vcSay(parts.join(" "));
@@ -8929,7 +8944,7 @@ $("plCopy").onclick = async () => {
 };
 
 $("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 10 · Briefing and warnings";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 11 · Briefings in character";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
