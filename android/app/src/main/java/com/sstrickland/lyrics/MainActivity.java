@@ -214,6 +214,7 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         web.loadUrl(START_URL);
         handler.postDelayed(periodicCheck, UPDATE_CHECK_MS);
+        handler.postDelayed(new Runnable() { @Override public void run() { cacheCheck(false); } }, 30000);   // after start-up has settled
         takeShare(getIntent());
         takeBoot(getIntent());
     }
@@ -246,6 +247,62 @@ public class MainActivity extends Activity implements Updater.Callback {
     }
 
     /* ---------- Lyrics over other apps ---------- */
+
+    /* ---------- Web cache ----------
+       The WebView keeps map tiles, album art and the YouTube / Google pages on disk. When that cache passes
+       CACHE_LIMIT it is emptied: checked 30 s after start-up and whenever the app goes to the background
+       (at most every 6 hours). Emptying it changes nothing on screen: things are just fetched again
+       the next time they're needed. Saved settings, keys, your lyrics and
+       sign-ins are separate and are never touched. */
+    private static final long CACHE_LIMIT = 150L * 1024 * 1024;
+    private static final long CACHE_EVERY_MS = 6 * 3600 * 1000L;
+    private long cacheCheckedAt = 0;
+    private volatile boolean cacheBusy = false;
+
+    private static long dirSize(File f, int depth) {
+        if (f == null || !f.exists()) return 0;
+        if (f.isFile()) return f.length();
+        if (depth > 12) return 0;
+        File[] kids = f.listFiles();
+        long n = 0;
+        if (kids != null) for (File k : kids) n += dirSize(k, depth + 1);
+        return n;
+    }
+
+    /** Bytes in the app's caches: its cache folder (where newer WebViews keep theirs) and older WebViews' folders. */
+    private long cacheBytes() {
+        File data = new File(getApplicationInfo().dataDir);
+        return dirSize(getCacheDir(), 0) + dirSize(new File(data, "app_webview/Cache"), 0)
+                + dirSize(new File(data, "app_webview/Default/HTTP Cache"), 0) + dirSize(new File(data, "app_webview/GPUCache"), 0);
+    }
+
+    /** Measures the cache off the main thread; empties it if it's over the limit (or always, when force). */
+    private void cacheCheck(final boolean force) {
+        if (cacheBusy) return;
+        cacheBusy = true;
+        cacheCheckedAt = System.currentTimeMillis();
+        new Thread(new Runnable() { @Override public void run() {
+            final long before = cacheBytes();
+            if (!force && before < CACHE_LIMIT) {
+                cacheBusy = false;
+                handler.post(new Runnable() { @Override public void run() { reportCache(before, false); } });
+                return;
+            }
+            handler.post(new Runnable() { @Override public void run() {
+                try { if (web != null) web.clearCache(true); } catch (Exception ignored) { }   // the whole app's web cache
+                new Thread(new Runnable() { @Override public void run() {
+                    try { Thread.sleep(1500); } catch (InterruptedException ignored) { }       // let the WebView finish
+                    final long after = cacheBytes();
+                    cacheBusy = false;
+                    handler.post(new Runnable() { @Override public void run() { reportCache(after, true); } });
+                } }).start();
+            } });
+        } }).start();
+    }
+
+    private void reportCache(long bytes, boolean cleared) {
+        runJs("window.lyricsCacheInfo&&lyricsCacheInfo(" + bytes + "," + cleared + "," + (CACHE_LIMIT) + ")");
+    }
 
     private void runJs(String js) {
         if (web != null) web.evaluateJavascript(js, null);
@@ -649,6 +706,13 @@ public class MainActivity extends Activity implements Updater.Callback {
             return b;
         }
 
+        /** Settings: how big the web cache is (reported to lyricsCacheInfo), or empty it now. */
+        @JavascriptInterface
+        public void cacheInfo() { handler.post(new Runnable() { @Override public void run() { cacheCheck(false); } }); }
+
+        @JavascriptInterface
+        public void cacheClear() { handler.post(new Runnable() { @Override public void run() { cacheCheck(true); } }); }
+
         @JavascriptInterface
         public String overlay() {
             if (!overlay.enabled()) return "off";
@@ -974,6 +1038,7 @@ public class MainActivity extends Activity implements Updater.Callback {
             handler.postDelayed(overlayTick, TICK_MS);
         }
         maybeInstallUpdate(true);
+        if (System.currentTimeMillis() - cacheCheckedAt > CACHE_EVERY_MS) cacheCheck(false);
     }
 
     /** Returns true if the app handled the URL itself (the WebView should not load it). */

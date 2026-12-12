@@ -1632,7 +1632,7 @@
     <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
     <div class="setRow"><span class="lbl">Backup<small id="bkNote" style="display:block;font-size:.78rem;color:#7f8e9b">Settings, keys and your own lyrics, to a file</small></span><button id="bkSave">Save</button><button id="bkOpen">Restore</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
     <div class="setRow" id="bkaRow" hidden><span class="lbl">Automatic backup<small id="bkaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="bkaPick">Choose folder</button><button id="bkaNow" hidden>Back up now</button><button id="bkaLocal" hidden>Restore the app’s copy</button></div>
-    <div class="setRow"><span class="lbl">Saved data<small style="display:block;font-size:.78rem;color:#7f8e9b">Tidies itself; your typed lyrics are kept</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
+    <div class="setRow"><span class="lbl">Cache<small style="display:block;font-size:.78rem;color:#7f8e9b">Clears itself before it gets full. Settings and your lyrics are kept.</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
     <div class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
     <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
   </div>
@@ -2057,15 +2057,24 @@ function lsTidy() {
   if (pk.length > 1500) pk.sort((x, y) => (paceAt[y.slice(5)] || 0) - (paceAt[x.slice(5)] || 0)).slice(1500)
     .forEach(k => { LS.removeItem(k); delete paceAt[k.slice(5)]; });
   LS.setItem("paceAt", JSON.stringify(paceAt));
+  // Getting full (over about 70% of the 5 MB): free the re-fetchable caches now, before a save has to wait for it.
+  for (let level = 0; level <= 1 && lsSize() > 3.5 * 1048576; level++) lsFree(level);
   storageNote();
 }
 function lsSize() { let n = 0; lsKeys().forEach(k => { n += k.length + (LSraw.getItem(k) || "").length; }); return n * 2; }   // bytes (UTF-16)
+/* The Android app's web cache (map tiles, album art, the YouTube / Google window) is watched by the app itself:
+   it's emptied whenever it passes its limit (see cacheCheck in MainActivity). It reports the size here. */
+const WEBC = { bytes: -1, at: 0 };
+window.lyricsCacheInfo = (bytes, cleared) => { WEBC.bytes = bytes; WEBC.at = Date.now(); if (cleared) WEBC.clearedAt = Date.now(); storageNote(); };
 function storageNote() {
   const el = document.getElementById("storeUse"); if (!el) return;
-  const mb = lsSize() / 1048576;
-  el.textContent = (mb < 0.1 ? "<0.1" : mb.toFixed(1)) + " MB of about 5 MB";
+  const mb = lsSize() / 1048576, fmt = m => (m < 0.1 ? "<0.1" : m < 10 ? m.toFixed(1) : Math.round(m)) + " MB";
+  const N = window.LyricsNative;
+  if (N && N.cacheInfo && Date.now() - WEBC.at > 60000) { WEBC.at = Date.now(); try { N.cacheInfo(); } catch (e) {} }   // answers lyricsCacheInfo
+  el.textContent = fmt(mb + Math.max(0, WEBC.bytes) / 1048576);   // saved data plus the web cache
 }
 setTimeout(lsTidy, 20000);
+setInterval(lsTidy, 6 * 3600e3);   // and every 6 hours for a radio that stays on
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
 const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read playlist-read-private playlist-modify-private user-follow-read";
 const POLL_MS = 5000;
@@ -9475,8 +9484,12 @@ $("plCopy").onclick = async () => {
   b.textContent = ok ? "Copied" : "Couldn't copy"; setTimeout(() => { b.textContent = "Copy"; }, 2000);
 };
 
-$("storeClear").onclick = () => { lsFree(0); lsFree(1); storageNote(); };
-const PAGE_BUILD = "Dec 12 · Simulation fixes";   // bump on each change, so you can tell which page the radio has
+$("storeClear").onclick = () => {
+  lsFree(0); lsFree(1);
+  const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
+  storageNote(); tempStatus("Cache cleared.", 3000);
+};
+const PAGE_BUILD = "Dec 12 · Auto cache clean";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
