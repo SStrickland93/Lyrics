@@ -2757,7 +2757,7 @@ async function poll() {
         S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing; S.ctx = j.context || null; renderPlay();
         S.duration = j.item.duration_ms / 1000;
         if (S.recenter) { S.recenter = false; S.idx = -2; }
-        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) { loadLyrics(j.item); kgTrack(j.item); tripSong(j.item); sleepSongChanged(j.item); lyrCtx(); }
+        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) { loadLyrics(j.item); kgTrack(j.item); tripSong(j.item); sleepSongChanged(j.item); lyrCtx(); try { gmSongChanged(j.item, S.ctx); } catch (e) {} }
       }
     } else $("status").textContent = r.status >= 500 ? "Spotify isn't answering right now. Retrying…" : "Spotify error " + r.status + ". Retrying…";
   } catch (e) {
@@ -8183,16 +8183,65 @@ setInterval(() => fyMake(false).finally(() => gmMake(false)), 60 * 60 * 1000);
    MusicBrainz, the free public music encyclopedia (its community tags each artist), saved on the device
    for a month. Each mix is about half songs by your artists in that style and half by others in it. */
 const GM_PREFIX = "Genre Mix · ", GM_MAX = 5, GM_SIZE = 25;
-const GM_FAMILIES = [   // tag words → mix, checked in this order ("country rock" is Country, "pop punk" is Punk)
-  ["Country", /country|americana|red dirt|bluegrass|honky|outlaw|texas/], ["Hip-Hop", /hip.?hop|\brap\b|trap|drill|grime/],
-  ["R&B & Soul", /r&b|r ?n ?b|rhythm and blues|soul|funk|motown/], ["Metal", /metal|metalcore|djent/],
-  ["Punk & Emo", /punk|emo\b|hardcore|screamo/], ["Christian", /christian|gospel|worship|ccm/],
-  ["Latin", /latin|reggaeton|salsa|cumbia|bachata|regional mexican|corrido|banda/], ["Electronic", /electronic|edm|house|techno|trance|dubstep|drum and bass|dance|synthwave|electro/],
-  ["Jazz", /jazz|swing|bebop/], ["Blues", /blues/], ["Reggae", /reggae|ska|dancehall/],
-  ["Classical & Score", /classical|orchestra|soundtrack|film score|opera/], ["Folk", /folk|singer.songwriter|acoustic/],
-  ["Indie & Alternative", /indie|alternative|shoegaze|lo.fi/], ["Rock", /rock|grunge/], ["Pop", /pop/]
+// Whole tags that the word rules below would put in the wrong mix.
+const GM_EXACT = {
+  "dance-pop": "Pop", "dance pop": "Pop", "electropop": "Pop", "synthpop": "Pop", "synth-pop": "Pop", "pop rock": "Rock", "soft rock": "Rock",
+  "pop rap": "Hip-Hop", "country rap": "Country", "country hip hop": "Country", "country rock": "Country", "country pop": "Country",
+  "country blues": "Blues", "texas blues": "Blues", "delta blues": "Blues", "blues rock": "Blues",
+  "funk metal": "Metal", "rap metal": "Metal", "nu metal": "Metal", "rap rock": "Rock", "funk rock": "Rock",
+  "pop punk": "Punk & Emo", "folk punk": "Punk & Emo", "folk rock": "Folk", "indie pop": "Indie & Alternative", "indie rock": "Indie & Alternative",
+  "christian rock": "Christian", "christian hip hop": "Christian", "hardcore techno": "Electronic", "hardcore hip hop": "Hip-Hop",
+  "blue-eyed soul": "R&B & Soul", "jazz fusion": "Jazz", "western swing": "Country", "southern rock": "Rock"
+};
+const GM_FAMILIES = [   // tag words → mix, checked in this order (whole words, so "rockabilly" isn't Rock)
+  ["Country", /\bcountry\b|americana|red dirt|bluegrass|honky.?tonk|outlaw/], ["Hip-Hop", /hip.?hop|\brap\b|\btrap\b|\bdrill\b|\bgrime\b/],
+  ["R&B & Soul", /r&b|\br ?n ?b\b|rhythm and blues|\bsoul\b|\bfunk\b|motown/], ["Metal", /metal|djent/],
+  ["Punk & Emo", /punk|\bemo\b|hardcore|screamo/], ["Christian", /christian|gospel|worship|\bccm\b/],
+  ["Latin", /latin|reggaeton|salsa|cumbia|bachata|regional mexican|corrido|banda\b/],
+  ["Electronic", /electronic|\bedm\b|\bhouse\b|techno|trance|dubstep|drum and bass|\bdnb\b|synthwave|\belectro\b|\bidm\b/],
+  ["Jazz", /jazz|bebop/], ["Blues", /\bblues\b/], ["Reggae", /reggae|\bska\b|dancehall/],
+  ["Classical & Score", /classical|orchestra|soundtrack|film score|\bopera\b/], ["Folk", /\bfolk\b|singer.songwriter/],
+  ["Indie & Alternative", /\bindie\b|alternative|shoegaze|lo.?fi/], ["Rock", /\brock\b|grunge/], ["Pop", /\bpop\b/]
 ];
-const gmFamily = tag => { const t = String(tag).toLowerCase(); const f = GM_FAMILIES.find(x => x[1].test(t)); return f ? f[0] : null; };
+const gmFamily = tag => { const t = String(tag).toLowerCase().trim(); if (GM_EXACT[t]) return GM_EXACT[t]; const f = GM_FAMILIES.find(x => x[1].test(t)); return f ? f[0] : null; };
+// An artist's styles from their tags, strongest first: [[family, score], ...]
+function gmScores(tags) {
+  const score = {};
+  tags.forEach(t => { const f = gmFamily(t.name); if (f) score[f] = (score[f] || 0) + Math.max(1, t.count); });
+  return Object.keys(score).sort((x, y) => score[y] - score[x]).map(f => [f, score[f]]);
+}
+// Does a (new to you) artist belong in this mix? Only if it's their main style, or nearly as strong as it.
+// Unknown (no tags anywhere): no, rather than guess.
+async function gmFits(artist, fam) {
+  const sc = gmScores(await artistTags(artist));
+  if (!sc.length) return false;
+  const mine = sc.find(x => x[0] === fam);
+  return !!mine && (sc[0][0] === fam || mine[1] >= sc[0][1] * 0.75);
+}
+// Not the real thing: karaoke, tributes, covers, lullabies, sped-up and other knock-off versions.
+const GM_JUNK = /karaoke|tribute|in the style of|made famous|originally performed|cover version|(acoustic|piano|guitar|rock|metal|country|pop|punk) cover\b|[(\[-]\s*cover\b|\bcovers\b|covered by|instrumental|8.?bit|lullab|sped.?up|slowed|nightcore|reverb(ed)?\b|piano version|workout|kidz bop|music box|ringtone/i;
+const GM_JUNK_ARTIST = /karaoke|tribute|kidz bop|string quartet|rockabye|lullab|hit crew|cover band|8.?bit|piano players|music box|workout|cover/i;
+function gmJunk(t, fam) {
+  const words = (t.name || "") + " " + ((t.album && t.album.name) || "");
+  if (GM_JUNK.test(words) || (t.artists || []).some(a => GM_JUNK_ARTIST.test(a.name || ""))) return true;
+  if (fam !== "Electronic" && /\bremix\b|\bmix\)|\bedit\)/i.test(t.name || "")) return true;   // remixes only in the Electronic mix
+  return false;
+}
+/* Songs you skip within 30 s while playing a genre mix aren't picked for one again; a new-to-you artist
+   skipped twice isn't suggested again. Kept on the device. */
+const GMS = { id: "", at: 0, ctx: "", artist: "" };
+function gmNo() { try { return JSON.parse(LS.getItem("gmNo") || "null") || { t: {}, a: {} }; } catch (e) { return { t: {}, a: {} }; } }
+function gmSongChanged(item, ctx) {
+  const now = Date.now(), uri = ctx && ctx.uri || "", prev = GMS;
+  if (prev.id && prev.ctx && prev.ctx === uri && now - prev.at < 30000 && item.id !== prev.id) {
+    const no = gmNo();
+    no.t[prev.id] = now; no.a[prev.artist] = (no.a[prev.artist] || 0) + 1;
+    const ks = Object.keys(no.t); if (ks.length > 400) ks.sort((x, y) => no.t[x] - no.t[y]).slice(0, ks.length - 400).forEach(k => delete no.t[k]);
+    LS.setItem("gmNo", JSON.stringify(no));
+  }
+  const inMix = uri && Object.values(gmIds()).indexOf(idOf(uri)) >= 0;
+  Object.assign(GMS, { id: item.id, at: now, ctx: inMix ? uri : "", artist: (item.artists && item.artists[0] && item.artists[0].id) || "" });
+}
 let gmBusy = false, gmFailAt = 0, gmErr = "", gmStep = "";
 function gmSay(t) { gmStep = t; const n = document.getElementById("gmNote"); if (n) n.textContent = t; }
 // A change to your Spotify (new playlist, new songs), retried when Spotify says to slow down.
@@ -8283,19 +8332,20 @@ async function gmMake(force) {
     const fams = {};
     let tagged = 0;
     for (let i = 0; i < favs.length; i++) {
-      const a = favs[i], score = {};
+      const a = favs[i];
       gmSay("Finding your genres… " + (i + 1) + " of " + favs.length + " artists");
       const tags = await artistTags(a); if (tags.length) tagged++;
-      tags.forEach(t => { const f = gmFamily(t.name); if (f) score[f] = (score[f] || 0) + t.count; });
-      const ranked = Object.keys(score).sort((x, y) => score[y] - score[x]);
-      ranked.slice(0, 2).forEach((f, k) => {
-        if (k === 1 && score[f] < score[ranked[0]] / 2) return;            // a second style only if it's strong
+      const ranked = gmScores(tags);
+      ranked.slice(0, 2).forEach(([f, sc], k) => {
+        if (k === 1 && sc < ranked[0][1] * 0.75) return;                  // a second style only if it's nearly as strong
         const tag = (tags.find(t => gmFamily(t.name) === f) || {}).name;
-        (fams[f] = fams[f] || { w: 0, artists: [], tags: {} }).w += favs.length - i;
-        fams[f].artists.push(a); if (tag) fams[f].tags[tag] = 1;
+        const F = fams[f] = fams[f] || { w: 0, artists: [], main: [], tags: {} };
+        F.w += (favs.length - i) * (k ? 0.5 : 1);
+        F.artists.push(a); if (k === 0) F.main.push(a);                   // main: it's their first style
+        if (tag && k === 0) F.tags[tag] = 1;
       });
     }
-    const chosen = Object.keys(fams).filter(f => fams[f].artists.length >= 2).sort((x, y) => fams[y].w - fams[x].w).slice(0, GM_MAX);
+    const chosen = Object.keys(fams).filter(f => fams[f].main.length >= 2).sort((x, y) => fams[y].w - fams[x].w).slice(0, GM_MAX);
     if (!chosen.length) throw jamErr(tagged ? "styles" : "tags");
     const skip = new Set();
     ((recent && recent.items) || []).forEach(x => x && x.track && skip.add(x.track.id));
@@ -8310,34 +8360,50 @@ async function gmMake(force) {
     for (const f of chosen) {
       const F = fams[f], picks = [];
       gmSay("Making your " + f + " Mix…");
-      const mine = fyShuffle(F.artists.slice(0, 12), rnd).slice(0, 6);
-      const disc = fyShuffle(F.artists.slice(0, 12), rnd).slice(0, 4).map(a => ({ q: a.name, fresh: true }))
+      // Your songs come from artists whose main style this is; an artist only partly in it adds a song at most.
+      const mine = fyShuffle(F.main.slice(0, 12), rnd).slice(0, 6);
+      const disc = fyShuffle(F.main.slice(0, 12), rnd).slice(0, 4).map(a => ({ q: a.name, fresh: true }))
         .concat(Object.keys(F.tags).slice(0, 2).map(g => ({ q: 'genre:"' + g + '"', fresh: true })))
         .concat([{ q: 'genre:"' + f.split(" ")[0].toLowerCase() + '"', fresh: true }]);
       const searches = disc.concat(mine.map(a => ({ q: 'artist:"' + a.name + '"', fresh: false, artist: a.id })));
       const res = await Promise.all(searches.map(x => spFind(x.q, Math.floor(rnd() * (x.fresh ? 3 : 2)) * 10).then(j => ({ x: x, j: j }))));
+      const no = gmNo(), famIds = new Set(F.artists.map(a => a.id)), mainIds = new Set(F.main.map(a => a.id));
+      const cand = [];
       res.forEach(({ x, j }) => ((j && j.tracks && j.tracks.items) || []).forEach(t => {
-        if (!t || !t.uri || t.is_local) return;
-        const main = t.artists && t.artists[0] && t.artists[0].id;
-        if (x.fresh && favIds.has(main) && !F.artists.some(a => a.id === main)) return;   // keep discovery inside this style
-        if (!x.fresh && main !== x.artist) return;
-        picks.push({ t: t, fresh: x.fresh && !favIds.has(main) });
+        if (!t || !t.uri || t.is_local || no.t[t.id] || gmJunk(t, f)) return;
+        const main = t.artists && t.artists[0];
+        if (!main || !main.id) return;
+        if (favIds.has(main.id)) { if (famIds.has(main.id) && (x.fresh || main.id === x.artist)) picks.push({ t: t, fresh: false, part: !mainIds.has(main.id) }); return; }
+        if (!x.fresh || (no.a[main.id] || 0) >= 2) return;                       // a new artist you've skipped twice
+        if (typeof t.popularity === "number" && t.popularity < 15) return;      // hardly anyone plays it
+        cand.push({ t: t, a: main });
       }));
-      // Your library's songs by this style's artists (any of a song's artists counts).
-      const famIds = new Set(F.artists.map(a => a.id));
-      lib.forEach(t => { if ((t.artists || []).some(a => famIds.has(a.id))) picks.push({ t: t, fresh: false }); });
+      // New-to-you songs only from artists whose own genre tags put them in this style (checked one artist at a
+      // time on MusicBrainz, saved for a month), until there are enough.
+      const byArtist = new Map();
+      fyShuffle(cand, rnd).forEach(c => { if (!byArtist.has(c.a.id)) byArtist.set(c.a.id, []); byArtist.get(c.a.id).push(c.t); });
+      let freshN = 0, checked = 0;
+      for (const [aid, ts] of byArtist) {
+        if (freshN >= GM_SIZE || checked >= 18) break;
+        checked++;
+        gmSay("Making your " + f + " Mix… checking new artists (" + checked + ")");
+        if (!(await gmFits(ts[0].artists[0], f))) continue;
+        ts.forEach(t => picks.push({ t: t, fresh: true })); freshN += ts.length;
+      }
+      // Your library's songs by this style's main artists (the song's own artist, not a guest on it).
+      lib.forEach(t => { const a = t.artists && t.artists[0]; if (a && mainIds.has(a.id) && !no.t[t.id] && !gmJunk(t, f)) picks.push({ t: t, fresh: false }); });
       let seen, per, fresh, known;
       const sift = cap => {
         seen = new Set(); per = {}; fresh = []; known = [];
-        fyShuffle(picks.slice(), rnd).forEach(({ t, fresh: fr }) => {
+        fyShuffle(picks.slice(), rnd).forEach(({ t, fresh: fr, part }) => {
           const a = t.artists && t.artists[0] && t.artists[0].id || "", key = (t.name || "").toLowerCase() + "|" + a;
-          if (skip.has(t.id) || used.has(t.id) || seen.has(t.id) || seen.has(key) || (per[a] || 0) >= cap) return;
+          if (skip.has(t.id) || used.has(t.id) || seen.has(t.id) || seen.has(key) || (per[a] || 0) >= (part ? 1 : cap)) return;
           seen.add(t.id); seen.add(key); per[a] = (per[a] || 0) + 1;
           (fr ? fresh : known).push(t);
         });
       };
       sift(2);
-      if (fresh.length + known.length < GM_SIZE) sift(F.artists.length <= 3 ? 8 : 4);   // few artists in this style: more songs each
+      if (fresh.length + known.length < GM_SIZE) sift(F.main.length <= 3 ? 8 : 4);   // few artists in this style: more songs each
       const nFresh = Math.min(fresh.length, Math.max(GM_SIZE - known.length, Math.round(GM_SIZE / 2)));
       const tracks = fyShuffle(fresh.slice(0, nFresh).concat(known.slice(0, GM_SIZE - nFresh)), rnd);
       if (tracks.length < 5) { lastErr = lastErr || jamErr("few"); continue; }
@@ -8351,7 +8417,7 @@ async function gmMake(force) {
       delete homePageCache["pl:spotify:playlist:" + id];
       const img = (tracks.find(t => t.album && t.album.images && t.album.images.length) || {}).album;
       mixes.push({ fam: f, id: id, uri: "spotify:playlist:" + id, n: uris.length, img: img ? (img.images[1] || img.images[0]).url : "",
-        who: F.artists.slice(0, 3).map(a => a.name).join(", ") });
+        who: F.main.slice(0, 3).map(a => a.name).join(", ") });
     }
     if (!mixes.length) throw lastErr || jamErr("few");
     LS.setItem("gmInfo", JSON.stringify({ day: day, mixes: mixes, at: Date.now() }));
@@ -9570,7 +9636,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 12 · Keyboard and fixes";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 12 · Better genre mixes";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
