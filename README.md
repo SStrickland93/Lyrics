@@ -40,7 +40,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **Untimed lyrics are paced to the song.** Tap the line being sung to lock it; the lines around it follow your pace, and the locks are remembered per song.
 - **Add your own lyrics** with the **Lyrics** button, or **Add lyrics** when a song has none:
   - Paste or type the words. They're saved on the device for that song and used instead of LRCLIB. Pasted `[mm:ss]` lyrics keep their timing.
-  - **Time them (tap along):** the song restarts and you tap as each outlined line starts, with Undo and Stop (in the Dock layout the tap bar sits above the dock, so Play and Next stay reachable).
+  - **Time them (tap along):** the song restarts and you tap as each outlined line starts, with Undo and Stop (in the Dock layout the tap bar sits above the dock, so Play and Next stay reachable). While timing, the lyrics end above the tap bar and the outlined next line is kept centred, so nothing you need to read is hidden behind it.
   - **Share to LRCLIB** (Android app only): publishes them so they work everywhere. The app solves LRCLIB's proof-of-work anti-spam puzzle natively (`LrclibPublisher.java`).
 - **Karaoke lights:** a neon glow coloured by the song's energy, with the sung part sweeping across the current line.
 - **Lyrics over Google Maps:** a floating strip with the current line, shown over other apps (Android app only). The app asks once, the first time you tap **Navigate in Google Maps**, then carries on to Google Maps. It doesn't ask while you're picking a destination. You can change it later in Settings.

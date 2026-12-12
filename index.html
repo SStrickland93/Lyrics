@@ -526,6 +526,7 @@
     display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 40px;
     background: rgba(12,20,28,.94); box-shadow: 0 8px 30px rgba(0,0,0,.6); color: #e8eef3; }
   #taBar[hidden] { display: none; }
+  body.dayLook #lyrics.tapalong p[data-next] { color: #a3600a; outline-color: rgba(163,96,10,.65); }   /* readable on the light look */
   body.dock #taBar { bottom: calc(var(--bpad, 0px) + var(--dockH) + var(--dockGap) * 2 + 40px * var(--k)); }   /* sit above the dock, not on its buttons */
   #taBar button { min-height: 60px; padding: 10px 22px; font-size: 1.1rem; border-radius: 30px; border: 0;
     background: #2a3a48; color: #fff; font-weight: 600; touch-action: manipulation; }
@@ -2626,6 +2627,7 @@ function taStart() {
   renderLines(); S.idx = -2;
   $("lyrics").className = "tapalong";
   $("taBar").hidden = false;
+  taRoom();
   taMark();
   seekTo(0);
   if (!S.playing) togglePlay();
@@ -2659,7 +2661,18 @@ function taUndo() {
 }
 function taEnd() {
   TA.on = false; $("taBar").hidden = true; $("lyrics").classList.remove("tapalong");
+  $("lyrics").style.marginBottom = "";
 }
+// The tap bar floats over the bottom of the screen: while timing, the lyrics end above it, so no line you need
+// to see (or tap) is under it. Measured when timing starts and when the screen changes size.
+function taRoom() {
+  const ly = $("lyrics"), bar = $("taBar");
+  ly.style.marginBottom = "";
+  if (!TA.on || bar.hidden) return;
+  const over = ly.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 10;
+  if (over > 0) ly.style.marginBottom = Math.round(over) + "px";
+}
+window.addEventListener("resize", () => { if (TA.on) setTimeout(taRoom, 100); });
 function taFinish() {
   const id = TA.id, m = mineGet(id);
   const synced = S.lines.map((l, i) => lrcStamp(TA.stamps[i]) + l.text).join("\n");
@@ -2842,7 +2855,8 @@ function frame() {
         const d = Math.abs(i - idx);
         ps[i].className = i === idx ? "current" : d === 1 ? "d1" : d === 2 ? "d2" : d === 3 ? "d3" : "";
       }
-      const el = idx >= 0 ? ps[idx] : null;
+      // While timing (tap along), keep the outlined line to tap next in the middle, not the one just tapped.
+      const el = (TA.on && $("lyrics").querySelector("p[data-next]")) || (idx >= 0 ? ps[idx] : null);
       if (performance.now() < LYR.holdUntil) { /* you're scrolling through the lyrics: don't pull them back yet */ }
       else if (!el) $("lyrics").scrollTop = 0;
       else {
@@ -8860,7 +8874,7 @@ lyr.addEventListener("wheel", () => lyrResume(4000), { passive: true });
 // When the lyrics box changes size (screen rotated or resized, a layout or panel change, a long title wrapping),
 // put the current line back in the middle at once instead of waiting for the next line.
 if (window.ResizeObserver) new ResizeObserver(() => {
-  const el = lyr.querySelector("p.current");
+  const el = (TA.on && lyr.querySelector("p[data-next]")) || lyr.querySelector("p.current");
   if (!el || performance.now() < LYR.holdUntil) return;
   const br = lyr.getBoundingClientRect(), er = el.getBoundingClientRect();
   lyr.scrollTop += (er.top + er.height / 2) - (br.top + br.height / 2);
@@ -9636,7 +9650,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 12 · Better genre mixes";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 12 · Time-them room";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
