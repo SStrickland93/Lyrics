@@ -851,6 +851,8 @@
   #destResults .hwSet button { width: auto; min-height: 44px; padding: 6px 14px; margin-left: auto; border-radius: 10px; background: rgba(255,255,255,.08); }
   #navBtn { flex: none; height: 48px; min-height: 0; padding: 0 18px; border-radius: 24px; background: #1a73e8; color: #fff; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
   #navBtn:hover { background: #2b7ff0; }
+  #gmFall { display: block; margin-top: 8px; min-height: 48px; padding: 0 18px; border-radius: 24px; border: 0; background: #1a73e8; color: #fff; font-weight: 700; }
+  #gmFall[hidden] { display: none; }
   #mapClose { flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; font-size: 1.7rem; line-height: 1;
               background: rgba(14,21,28,.94); box-shadow: 0 4px 16px rgba(0,0,0,.4); }
   #mapClose:hover { background: rgba(40,52,64,.97); }
@@ -1713,6 +1715,7 @@
       <button id="tripMore" aria-expanded="true">Less</button>
       <b id="etaTime"></b><span id="etaInfo"></span>
       <div id="etaTurn"></div>
+      <button id="gmFall" hidden>Use Google Maps instead</button>
       <div id="etaSrc"></div>
       <div id="rwStrip" hidden></div>
       <div id="fasterCard" hidden><span id="fasterTxt"></span><div><button id="fasterTake">Take it</button><button id="fasterKeep">Keep route</button></div></div>
@@ -3744,6 +3747,7 @@ function tripChanged(restoring) {
   MAP.follow = true; $("recenterBtn").hidden = true;
   if (!n) { if (MAP.me && MAP.map) mapShowMe(15); return; }
   $("etaTime").textContent = "Finding the route…"; $("etaInfo").textContent = ""; $("etaTurn").textContent = "";
+  gmFallShow(false);
   if (MAP.me) getRoute();
   else if (MAP.map && !restoring) MAP.map.fitBounds(L.latLngBounds(MAP.stops.map(s => [s.lat, s.lon])).pad(0.3), { maxZoom: 14 });
 }
@@ -4026,6 +4030,7 @@ async function getRoute() {
     if (!rt) rt = await routeOSRM(from, stops);
     if (JSON.stringify(MAP.stops) !== key) return;        // the trip changed while we were asking
     setRoute(rt, from);
+    gmFallShow(false);
     if (!MAP.fitted) { MAP.map.fitBounds(MAP.routeLine.getBounds(), { paddingTopLeft: [360, 80], paddingBottomRight: [30, 90] }); MAP.fitted = true; }
     if (recheck && rt.traffic && prevDelay !== null && rt.delay - prevDelay >= 180) trafficNote = "Traffic ahead: now +" + mins(rt.delay) + " delay" + (alt ? "." : ". No faster route right now.");
     if (recheck && before && rt.traffic && !alt && rt.duration - before >= 180 && !trafficNote) trafficNote = "Slowdown ahead: " + mins(rt.duration - before) + " added.";
@@ -4037,6 +4042,9 @@ async function getRoute() {
     if (JSON.stringify(MAP.stops) === key && !MAP.route) {
       $("etaTime").textContent = "No route yet"; $("etaInfo").textContent = "Couldn't get directions. Trying again shortly."; $("etaTurn").textContent = "";
     }
+    // No directions at all, or you've left the route and a new one can't be found: offer the hand-off right on
+    // the card (the free route server has no uptime promise). A failed traffic re-check while on the route doesn't count.
+    if (JSON.stringify(MAP.stops) === key && (!MAP.route || offRoute() > offLimit())) gmFallShow(true);
   } finally { routeBusy = false; }
 }
 function remainingSec() {
@@ -4475,6 +4483,8 @@ setInterval(() => { if (MAP.open && WX.radarOn && document.visibilityState !== "
 setInterval(() => wxCheck(), 60000);
 
 /* Hand the trip to Google Maps */
+function gmFallShow(on) { const b = $("gmFall"); if (b && b.hidden === on) b.hidden = !on; }
+$("gmFall").onclick = () => $("navBtn").click();
 $("navBtn").onclick = () => {
   const inApp = /LyricsApp\//.test(navigator.userAgent);
   const st = MAP.stops, n = st.length;
@@ -9489,7 +9499,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 12 · Auto cache clean";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 12 · Google Maps fallback";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
