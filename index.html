@@ -812,6 +812,11 @@
   .setRow .lbl { flex: 1; min-width: 7.5em; color: #c9d2d9; }   /* the name keeps its line; a long value wraps instead */
   .setRow button { min-height: 44px; padding: 6px 18px; border-radius: 22px; }
   .setRow button.step { width: 44px; padding: 0; font-size: 1.3rem; }
+  .keyRow { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 6px 10px; align-items: end; padding: 8px 0 12px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .keyRow b { grid-column: 1 / -1; font-weight: 600; }
+  .keyRow label { display: flex; flex-direction: column; gap: 3px; font-size: .78rem; color: #7f8e9b; min-width: 0; }
+  .keyRow select { min-height: 44px; font-size: 1rem; background: #0f1922; color: #dfe7ee; border: 1px solid #2a3846; border-radius: 8px; padding: 4px 8px; width: 100%; }
+  .keyRow button { min-height: 44px; border-radius: 22px; padding: 0; }
   .setRow .val { min-width: 4.4em; text-align: center; color: #aab6c0; font-variant-numeric: tabular-nums; }
   .setRow .val.wide { min-width: 0; text-align: right; font-size: .85rem; }
   .setRow button.danger { color: var(--err); }
@@ -1625,6 +1630,8 @@
       <span id="padLabel" class="val">0 px</span>
       <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
     <div class="setRow"><span class="lbl">Keep the music going<small style="display:block;font-size:.78rem;color:#7f8e9b">When Spotify starts repeating songs, play new ones picked for you</small></span><button id="kgBtn">On</button></div>
+    <div class="setRow" id="keyRow" hidden><span class="lbl">Steering-wheel buttons<small id="keyNote" style="display:block;font-size:.78rem;color:#7f8e9b">Give a button an action, and another for holding it</small></span><button id="keyAdd">Add a button</button></div>
+    <div id="keyList"></div>
     <div class="setRow"><span class="lbl">Map style</span><button id="mapStyleBtn">Standard</button></div>
     <div class="setRow"><span class="lbl">Weather effects</span><button id="wxFxBtn">On</button></div>
     <div class="setRow"><span class="lbl">Save data<small id="dsNote" style="display:block;font-size:.78rem;color:#7f8e9b">Checks Spotify, traffic and scores less often</small></span><button id="dsBtn">Auto</button></div>
@@ -9525,7 +9532,8 @@ $("bkFile").onchange = () => {
    Tap the mic (or the steering-wheel voice button, if the radio passes it on) and say:
    "play <song / artist>", "next", "previous", "pause", "play", "like this song", "what's playing",
    "volume up / down", "navigate to <place>", "add a stop at <place>", "cancel the route",
-   "how long until I get there", "what's the speed limit", "open / close the map".
+   "how long until I get there", "what's the speed limit", "open / close the map", "more like this",
+   "never play this again", "play my daily mix" / "play my <genre> mix".
    The radio's Android speech recognizer does the listening (LyricsNative.listen → lyricsVoice);
    in desktop Chrome its own recognizer is used. Answers are shown at the top and spoken. */
 const VC = { on: false, hideT: 0, web: null };
@@ -9582,6 +9590,9 @@ const VC_CMDS = [
   [/^(?:previous|back|go back|last song|previous song|play (?:the )?(?:previous|last) song)$/, () => { prevSong(); return ""; }],
   [/^(?:pause|stop)(?: (?:the )?(?:music|song|spotify))?$/, () => { if (S.playing) togglePlay(); return ""; }],
   [/^(?:play|resume|unpause|start)(?: (?:the )?(?:music|song|spotify))?$/, () => { if (!S.playing) (S.id ? togglePlay() : startSpotify()); return ""; }],
+  [/^(?:(?:play )?(?:more|something|songs|music) like (?:this|that|it)(?: song| one| artist)?|play (?:something )?similar|more of this)$/, () => moreLikeThis()],
+  [/^(?:never play (?:this|that|it)(?: song)?(?: again)?|don't play (?:this|that|it)(?: song)? again|i (?:don't|do not) like (?:this|that)(?: song)?|i hate (?:this|that)(?: song)?)$/, () => neverAgain()],
+  [/^play (?:my |the )?(daily mix|daily|for you(?: mix)?|.+? mix)$/, m => vcMix(m[1])],
   [/^(?:like|love|save|heart)(?: (?:this|the|it))?(?: song| track)?$/, () => { if (!S.item) return "Nothing is playing."; if (!S.liked) toggleLike(); return "Saved to your Liked Songs."; }],
   [/^(?:what(?:'s| is)? (?:this|playing|the song|this song|song is this)|what song is (?:this|playing)|who (?:sings|is singing) (?:this|it)|who(?:'s| is) this)/, () =>
     S.item ? S.item.name + ", by " + S.item.artists.map(a => a.name).join(" and ") + "." : "Nothing is playing."],
@@ -9641,6 +9652,46 @@ async function vcPlay(q) {
   playUri(t.uri);
   return "Playing " + t.name + " by " + (t.artists || []).map(a => a.name).slice(0, 2).join(" and ") + ".";
 }
+// "More like this": three songs by artists similar to the one playing (as Keep the music going picks them),
+// queued, then skips to the first.
+async function moreLikeThis() {
+  if (!LS.getItem("refresh")) return "Log in to Spotify first.";
+  const item = S.item;
+  if (!item || !item.id) return "Nothing is playing.";
+  if (KG.busy) return "Still picking songs. Try again in a moment.";
+  KG.busy = true;
+  try {
+    const list = kgPlayed(), picks = [];
+    KG.pool = [];                                                       // fresh picks for this song
+    for (let i = 0; i < 3; i++) { const t = await kgPick(item, picks, list); if (t) picks.push(t); }
+    if (!picks.length) return "I couldn't find songs like this right now.";
+    let ok = 0;
+    for (const t of picks) if (await kgQueue(t)) ok++;
+    if (!ok) return "Spotify didn't let me queue songs.";
+    await api("POST", "/me/player/next");
+    schedulePoll(1200);
+    return "More like " + ((item.artists && item.artists[0] && item.artists[0].name) || "this") + ": " + picks[0].name + " by " + picks[0].artists[0].name + ".";
+  } catch (e) { return "Couldn't reach Spotify."; }
+  finally { KG.busy = false; }
+}
+// Never pick this song again for the mixes or Keep the music going, and skip it.
+function neverAgain() {
+  const it = S.item;
+  if (!it || !it.id) return "Nothing is playing.";
+  const no = gmNo(); no.t[it.id] = Date.now(); LS.setItem("gmNo", JSON.stringify(no));
+  skipNext();
+  return "OK, I won't pick that song again.";
+}
+async function vcMix(name) {
+  const fy = /^(daily|daily mix|for you|for you mix)$/.test(name), key = simKey(name.replace(/ mix$/, ""));
+  const fi = fyInfo(), mix = fy ? (fi && fi.uri ? { uri: fi.uri, fam: "daily" } : null)
+    : ((gmInfo() || {}).mixes || []).find(m => simKey(m.fam) === key || simKey(m.fam).split(" ")[0] === key);
+  if (!mix) return fy ? "Your daily mix isn't made yet." : vcPlay(name);
+  const r = await api("PUT", "/me/player/play", null, { context_uri: mix.uri });
+  if (!r || !r.ok) return "Spotify couldn't start the mix.";
+  schedulePoll(1200);
+  return "Playing your " + (fy ? "daily mix." : mix.fam + " mix.");
+}
 async function vcPlace(q, asStop) {
   const hw = /^(?:my )?(home|house|place)$/.test(q) ? "home" : /^(?:my )?(work|job|office|the office)$/.test(q) ? "work" : "";
   if (hw) {
@@ -9665,6 +9716,73 @@ async function vcPlace(q, asStop) {
 }
 if (vcCan()) { $("micBtn").hidden = false; $("searchWrap").classList.add("hasMic"); }
 $("micBtn").onclick = vcStart;
+
+/* ---------- Steering-wheel buttons ----------
+   Settings → Steering-wheel buttons → Add a button, then press it: if the radio passes that button to the
+   app (many pass some, e.g. voice, mode or the phone keys), it's listed with an action for a press and one
+   for holding it. The app only takes over buttons listed here; the rest keep doing what they did. Only
+   while the app is on screen. Saved on the device. */
+const KEY_ACTS = [["next", "Next song"], ["prev", "Previous song"], ["play", "Play / pause"], ["like", "Like song"],
+  ["more", "More like this"], ["never", "Never play this again"], ["voice", "Voice command"], ["map", "Open / close map"], ["none", "Nothing"]];
+const KEYS = { learn: false, learnT: 0 };
+function keyList() { try { return JSON.parse(LS.getItem("wheelKeys") || "[]"); } catch (e) { return []; } }
+function keySend() {
+  const N = window.LyricsNative;
+  try { if (N && N.setKeys) N.setKeys(keyList().map(k => k.c).join(","), KEYS.learn); } catch (e) {}
+}
+const keyName = n => { n = (n || "").replace(/^KEYCODE_/, "").replace(/_/g, " ").toLowerCase().replace(/^./, c => c.toUpperCase()); return /^\d+$/.test(n) ? "Button " + n : n; };
+function keyDefaults(c) {                                  // a sensible start for buttons that say what they are
+  return c === 87 ? ["next", "more"] : c === 88 ? ["prev", "none"] : (c === 85 || c === 126 || c === 127) ? ["play", "like"]
+    : (c === 231 || c === 84) ? ["voice", "more"] : ["like", "more"];
+}
+function keyRender() {
+  const sel = (k, w) => '<select data-kc="' + k.c + '" data-w="' + w + '">' + KEY_ACTS.map(([v, t]) =>
+    '<option value="' + v + '"' + (k[w] === v ? " selected" : "") + ">" + t + "</option>").join("") + "</select>";
+  $("keyList").innerHTML = keyList().map(k => '<div class="keyRow"><b>' + esc(k.n) + '</b><label>Press' + sel(k, "s") + '</label><label>Hold' + sel(k, "l") +
+    '</label><button data-kdel="' + k.c + '" aria-label="Remove ' + esc(k.n) + '">✕</button></div>').join("");
+  $("keyAdd").textContent = KEYS.learn ? "Press it now…" : "Add a button";
+}
+function keyLearn(on, msg) {
+  KEYS.learn = on; clearTimeout(KEYS.learnT);
+  if (on) KEYS.learnT = setTimeout(() => keyLearn(false, "No button reached the app in 15 seconds. The radio handles that one itself."), 15000);
+  keySend(); keyRender();
+  if (msg) tempStatus(msg, 5000);
+}
+function keyDo(a) {
+  const say = t => { if (t) vcSay(t); };
+  if (a === "next") skipNext();
+  else if (a === "prev") prevSong();
+  else if (a === "play") { if (S.id) togglePlay(); else startSpotify(); }
+  else if (a === "like") { if (!S.item) say("Nothing is playing."); else if (S.liked) vcBar("Already in your Liked Songs.", "", 2500); else { toggleLike(); vcBar("Liked.", S.item.name, 2500); } }
+  else if (a === "more") { vcBar("Finding more like this…"); moreLikeThis().then(say); }
+  else if (a === "never") say(neverAgain());
+  else if (a === "voice") vcStart();
+  else if (a === "map") setMapOpen(!MAP.open);
+}
+window.lyricsKey = (code, name, held) => {
+  if (KEYS.learn) {
+    const l = keyList();
+    if (!l.some(k => k.c === code)) { const d = keyDefaults(code); l.push({ c: code, n: keyName(name), s: d[0], l: d[1] }); LS.setItem("wheelKeys", JSON.stringify(l)); }
+    keyLearn(false, keyName(name) + " added. Pick what it does.");
+    return;
+  }
+  const k = keyList().find(x => x.c === code);
+  if (k) keyDo(held && k.l !== "none" ? k.l : k.s);
+};
+if (window.LyricsNative && window.LyricsNative.setKeys) {
+  $("keyRow").hidden = false;
+  $("keyAdd").onclick = () => keyLearn(!KEYS.learn, KEYS.learn ? "" : "Press the steering-wheel button you want to use.");
+  $("keyList").addEventListener("change", e => {
+    const t = e.target; if (!t.dataset || !t.dataset.kc) return;
+    const l = keyList(), k = l.find(x => x.c === Number(t.dataset.kc)); if (!k) return;
+    k[t.dataset.w] = t.value; LS.setItem("wheelKeys", JSON.stringify(l));
+  });
+  $("keyList").addEventListener("click", e => {
+    const b = e.target.closest ? e.target.closest("[data-kdel]") : null; if (!b) return;
+    LS.setItem("wheelKeys", JSON.stringify(keyList().filter(x => x.c !== Number(b.dataset.kdel)))); keySend(); keyRender();
+  });
+  keySend(); keyRender();
+}
 
 function plText(max) {
   const l = plLoad().slice().sort((a, b) => b.t - a.t);
@@ -9713,7 +9831,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 12 · Similar artists";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 12 · Wheel buttons";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
