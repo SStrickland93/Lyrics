@@ -8376,7 +8376,14 @@ async function gmMake(force) {
       gmSay("Making your " + f + " Mix…");
       // Your songs come from artists whose main style this is; an artist only partly in it adds a song at most.
       const mine = fyShuffle(F.main.slice(0, 12), rnd).slice(0, 6);
-      const disc = fyShuffle(F.main.slice(0, 12), rnd).slice(0, 4).map(a => ({ q: a.name, fresh: true }))
+      // New artists: mostly ones similar to your artists in this style (Deezer's related artists, see
+      // similarArtists), then plain searches for your artists' names and the style's genre tags.
+      gmSay("Making your " + f + " Mix… finding similar artists");
+      const favNames = new Set(favs.map(a => simKey(a.name))), simNames = new Set();
+      for (const a of fyShuffle(F.main.slice(0, 8), rnd).slice(0, 3))
+        fyShuffle((await similarArtists(a.name).catch(() => [])).slice(0, 10), rnd).forEach(n => { if (!favNames.has(simKey(n))) simNames.add(n); });
+      const simQ = [...simNames].slice(0, 5).map(n => ({ q: 'artist:"' + n + '"', fresh: true, by: n }));
+      const disc = simQ.concat(fyShuffle(F.main.slice(0, 12), rnd).slice(0, simQ.length >= 3 ? 2 : 4).map(a => ({ q: a.name, fresh: true })))
         .concat(Object.keys(F.tags).slice(0, 2).map(g => ({ q: 'genre:"' + g + '"', fresh: true })))
         .concat([{ q: 'genre:"' + f.split(" ")[0].toLowerCase() + '"', fresh: true }]);
       const searches = disc.concat(mine.map(a => ({ q: 'artist:"' + a.name + '"', fresh: false, artist: a.id })));
@@ -8390,12 +8397,14 @@ async function gmMake(force) {
         if (favIds.has(main.id)) { if (famIds.has(main.id) && (x.fresh || main.id === x.artist)) picks.push({ t: t, fresh: false, part: !mainIds.has(main.id) }); return; }
         if (!x.fresh || (no.a[main.id] || 0) >= 2) return;                       // a new artist you've skipped twice
         if (typeof t.popularity === "number" && t.popularity < 15) return;      // hardly anyone plays it
-        cand.push({ t: t, a: main });
+        if (x.by && simKey(main.name) !== simKey(x.by)) return;                 // similar-artist search: really by them
+        cand.push({ t: t, a: main, sim: !!x.by });
       }));
       // New-to-you songs only from artists whose own genre tags put them in this style (checked one artist at a
       // time on MusicBrainz, saved for a month), until there are enough.
       const byArtist = new Map();
-      fyShuffle(cand, rnd).forEach(c => { if (!byArtist.has(c.a.id)) byArtist.set(c.a.id, []); byArtist.get(c.a.id).push(c.t); });
+      fyShuffle(cand, rnd).sort((p, q) => q.sim - p.sim)                     // similar artists are checked first
+        .forEach(c => { if (!byArtist.has(c.a.id)) byArtist.set(c.a.id, []); byArtist.get(c.a.id).push(c.t); });
       let freshN = 0, checked = 0;
       for (const [aid, ts] of byArtist) {
         if (freshN >= GM_SIZE || checked >= 18) break;
@@ -8454,7 +8463,8 @@ async function gmMake(force) {
    When a playlist or album ends, Spotify's autoplay carries on with "similar" songs, but for apps it often
    gets stuck playing the same few over and over. Each time a song changes the app looks at what's next:
    if it's a song you heard in the last half hour (or nothing), it queues a new song you haven't heard,
-   picked like the For You mix: by the artist playing now, by others like them, and by your favourites.
+   picked mostly from artists similar to the one playing now (see similarArtists), plus the artist itself,
+   and your favourites when nothing else turns up. Covers, karaoke and songs you've skipped are left out.
    If a loop starts anyway (two repeats in a row, with repeat off), it queues a new song and skips to it.
    Songs you start yourself in the app are never skipped. */
 const KG = { appAt: 0, pool: [], busy: false, lastFor: "", repeats: 0 };
@@ -8501,23 +8511,76 @@ async function kgQueue(t) {
   if (r && r.ok && queueOpen) setTimeout(refreshQueue, 800);
   return !!(r && r.ok);
 }
-// A song you haven't heard lately: alternate between artists like the one playing now and your favourites.
+/* Similar artists. Spotify no longer gives new apps its related artists or recommendations, so Deezer's
+   public "related artists" list is used instead (no key or sign-in; only the artist's name is sent).
+   Deezer doesn't allow normal browser requests from other sites, so it's loaded as a script (JSONP),
+   which its API offers. Kept on the device for 2 weeks per artist. */
+let jpSeq = 0;
+function jsonp(url, ms) {
+  return new Promise(resolve => {
+    const cb = "jp" + (++jpSeq) + "_" + Date.now(), el = document.createElement("script");
+    let done = false;
+    const finish = v => { if (done) return; done = true; delete window[cb]; el.remove(); resolve(v); };
+    window[cb] = j => finish(j);
+    el.onerror = () => finish(null);
+    setTimeout(() => finish(null), ms || 9000);
+    el.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + "output=jsonp&callback=" + cb;
+    document.head.appendChild(el);
+  });
+}
+const simKey = n => (n || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, " ").trim();
+function simCache() { try { return JSON.parse(LS.getItem("simA") || "{}") || {}; } catch (e) { return {}; } }
+// Names of artists like this one, most similar first ([] if none are known or Deezer can't be reached).
+async function similarArtists(name) {
+  const k = simKey(name);
+  if (!k) return [];
+  const c = simCache();
+  if (c[k] && Date.now() - c[k].at < (c[k].n.length ? 14 : 2) * 864e5) return c[k].n;
+  const s = await jsonp("https://api.deezer.com/search/artist?limit=5&q=" + encodeURIComponent(name));
+  if (!s || !Array.isArray(s.data)) return [];                       // not reached: try again next time
+  const hit = s.data.find(a => a && simKey(a.name) === k);
+  let names = [];
+  if (hit) {
+    const r = await jsonp("https://api.deezer.com/artist/" + encodeURIComponent(hit.id) + "/related?limit=25");
+    if (!r || !Array.isArray(r.data)) return [];
+    names = r.data.map(a => a && a.name).filter(n => n && simKey(n) !== k).slice(0, 25);
+  }
+  c[k] = { at: Date.now(), n: names };
+  const ks = Object.keys(c);
+  if (ks.length > 150) ks.sort((x, y) => c[x].at - c[y].at).slice(0, ks.length - 150).forEach(x => delete c[x]);
+  LS.setItem("simA", JSON.stringify(c));
+  return names;
+}
+
+// A song you haven't heard lately, mostly by artists like the one playing now.
 async function kgPick(item, next, list) {
   const avoid = new Set(list.map(x => x[0]).concat(next.map(t => t.id)));
   const lastArtists = new Set((item.artists || []).slice(0, 1).map(a => a.id));
   KG.pool = KG.pool.filter(t => !avoid.has(t.id));
   if (KG.pool.length < 4) {
     const rnd = fyRand("kg" + Date.now()), main = (item.artists || [])[0];
-    const reads = [spPaced("/me/player/recently-played", { limit: "50" })];
+    const no = gmNo(), remixy = /\bremix\b|\bmix\)/i.test(item.name || "");
+    Object.keys(no.t).forEach(id => avoid.add(id));
+    const ok = t => t && t.uri && !t.is_local && !gmJunk(t, remixy ? "Electronic" : "")
+      && (no.a[(t.artists && t.artists[0] && t.artists[0].id) || ""] || 0) < 2;
+    const reads = [spPaced("/me/player/recently-played", { limit: "50" }).then(j => ({ j: j }))];
     if (main) {
-      reads.push(spFind(main.name, Math.floor(rnd() * 4) * 10));
-      reads.push(spFind('artist:"' + main.name + '"', Math.floor(rnd() * 3) * 10));
+      reads.push(spFind('artist:"' + main.name + '"', Math.floor(rnd() * 3) * 10).then(j => ({ j: j, by: main.name })));
+      // 3 of the 12 closest similar artists; only songs where they're the main artist count
+      const sims = fyShuffle((await similarArtists(main.name).catch(() => [])).slice(0, 12), rnd).slice(0, 3);
+      sims.forEach(n => reads.push(spFind('artist:"' + n + '"').then(j => ({ j: j, by: n, sim: true }))));
     }
     const [rec, ...found] = await Promise.all(reads);
-    ((rec && rec.items) || []).forEach(x => x && x.track && avoid.add(x.track.id));
-    let cands = [];
-    found.forEach(j => ((j && j.tracks && j.tracks.items) || []).forEach(t => t && t.uri && !t.is_local && cands.push(t)));
-    if (cands.filter(t => !avoid.has(t.id)).length < 4) { try { cands = cands.concat(await fyPick("kg" + Date.now())); } catch (e) {} }
+    ((rec.j && rec.j.items) || []).forEach(x => x && x.track && avoid.add(x.track.id));
+    let cands = [], simN = 0;
+    found.forEach(f => ((f.j && f.j.tracks && f.j.tracks.items) || []).forEach(t => {
+      if (!ok(t) || simKey(t.artists && t.artists[0] && t.artists[0].name) !== simKey(f.by)) return;
+      cands.push(t); if (f.sim && !avoid.has(t.id)) simN++;
+    }));
+    // the artist playing now gets at most about a quarter of the new songs once similar artists are found
+    const cur = cands.filter(t => simKey(t.artists[0].name) === simKey(main && main.name));
+    cands = fyShuffle(cands.filter(t => cur.indexOf(t) < 0), rnd).concat(fyShuffle(cur, rnd).slice(0, simN ? Math.max(2, Math.ceil(simN / 3)) : 10));
+    if (cands.filter(t => !avoid.has(t.id)).length < 4) { try { cands = cands.concat((await fyPick("kg" + Date.now())).filter(ok)); } catch (e) {} }
     const seen = new Set(KG.pool.map(t => t.id));
     fyShuffle(cands, rnd).forEach(t => { if (!avoid.has(t.id) && !seen.has(t.id)) { seen.add(t.id); KG.pool.push(t); } });
   }
@@ -9650,7 +9713,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 12 · Time-them room";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 12 · Similar artists";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
