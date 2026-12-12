@@ -8836,6 +8836,9 @@ function fitsAt(k) {
 }
 function fitScreen() {
   fitPending = false;
+  // The player is hidden (the full-screen map): there's nothing to measure, and "fitting" it would pick full size,
+  // which would show for a moment, too big, when the map closes. Keep the size; closing the map re-checks it.
+  if (!$("side").getClientRects().length) return;
   // Trying sizes reflows the page, and a size that makes the lyrics box taller clips its scroll position for
   // good (the current line would end up off the bottom). Put the scroll positions back afterwards.
   const ly = $("lyrics"), sd = $("side"), lyTop = ly.scrollTop, sdTop = sd.scrollTop;
@@ -9518,7 +9521,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 12 · Minimize trip card";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 12 · Simulator in repo";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

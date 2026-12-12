@@ -189,6 +189,10 @@ Settings → **App version** shows which page version the radio is running (`PAG
 
 **Settings sync:** your TomTom key is shared between devices through a private "Lyrics App Settings" playlist in your Spotify account. The Jam link uses "Lyrics Jam Link" the same way. These helper playlists are hidden in Home.
 
+## Testing
+
+`tools/sim` is a randomized simulator that drives the real page in a headless browser, with every outside service faked. It runs dozens of random sessions (screen sizes, layouts, songs, Spotify failures, offline, GPS driving, resizes) and writes an issue list to `tools/sim/out/report.md`. See [tools/sim/README.md](tools/sim/README.md). Run `npm run sim:quick` there after a change, and `npm run sim` (50 runs) before a bigger one.
+
 ## Updating
 
 - **Page changes** (`index.html`, `sw.js`) go live on GitHub Pages a minute or two after merging to `main`. The radio picks them up on its next check, or when the app is reopened.
