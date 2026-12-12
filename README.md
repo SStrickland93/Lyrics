@@ -33,11 +33,12 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **Lyrics for dead zones:** when a song starts, the lyrics for the next 3 songs in the queue are fetched too and kept (the last 40 songs' lyrics are cached), so they still show if the signal drops. It uses the queue the app already gets from Spotify, so it costs no extra Spotify requests while Keep the music going is on.
 - **Lyrics for the whole playlist:** when a playlist or album starts, the lyrics for up to 80 of its songs are saved on the device in the background (one every 2 seconds, 5 on Save data; up to 150 songs kept), so they still show in dead zones. Map tiles aren't downloaded ahead of time because the free map servers don't allow bulk downloading; tiles you've already seen are kept (see Tile cache).
 - **Tap a line** to jump the song to that line. Holding or scrolling never jumps, and the lyrics glide back to the current line a few seconds after you let go.
+- **Current line stays in view:** the lyrics box always fits between the player and the bottom of the screen, even with a long song name or the button grid above it. The current line re-centres right away when the screen or layout changes size. Only the lyrics scroll, never the whole app, so the top buttons can't slide off screen.
 - **Sync:** refresh the position, then tap the line being sung to line the lyrics up. Use Earlier or Later in Settings to fine-tune.
 - **Untimed lyrics are paced to the song.** Tap the line being sung to lock it; the lines around it follow your pace, and the locks are remembered per song.
 - **Add your own lyrics** with the **Lyrics** button, or **Add lyrics** when a song has none:
   - Paste or type the words. They're saved on the device for that song and used instead of LRCLIB. Pasted `[mm:ss]` lyrics keep their timing.
-  - **Time them (tap along):** the song restarts and you tap as each outlined line starts, with Undo and Stop.
+  - **Time them (tap along):** the song restarts and you tap as each outlined line starts, with Undo and Stop (in the Dock layout the tap bar sits above the dock, so Play and Next stay reachable).
   - **Share to LRCLIB** (Android app only): publishes them so they work everywhere. The app solves LRCLIB's proof-of-work anti-spam puzzle natively (`LrclibPublisher.java`).
 - **Karaoke lights:** a neon glow coloured by the song's energy, with the sung part sweeping across the current line.
 - **Lyrics over Google Maps:** a floating strip with the current line, shown over other apps (Android app only).
