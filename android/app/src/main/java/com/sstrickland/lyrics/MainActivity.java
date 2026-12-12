@@ -73,6 +73,10 @@ public class MainActivity extends Activity implements Updater.Callback {
     private static final int REQ_LOCATION = 7;
     private static final int REQ_SAVE = 8, REQ_OPEN = 9, REQ_MIC = 10, REQ_TREE = 13, REQ_FILE = 14;
     private VoiceInput voiceIn;
+    /** Steering-wheel buttons the page has given an action (key code), and whether it's learning a new one. */
+    private final java.util.HashSet<Integer> keysMapped = new java.util.HashSet<Integer>();
+    private boolean keyLearn = false;
+    private final android.util.SparseArray<Long> keyDownAt = new android.util.SparseArray<Long>();
     private static final int REQ_BT = 11;
     private ObdLink obd;
     private Tune tune;
@@ -476,6 +480,19 @@ public class MainActivity extends Activity implements Updater.Callback {
         public boolean canListen() { return VoiceInput.available(MainActivity.this); }
 
         /** Listen once; asks for the microphone the first time. Results go to window.lyricsVoice. */
+        /** Steering-wheel buttons: the key codes the page handles (comma-separated) and whether to report any
+         *  button pressed (learning). Every other button keeps doing what it did before. */
+        @JavascriptInterface
+        public void setKeys(final String codes, final boolean learn) {
+            handler.post(new Runnable() { @Override public void run() {
+                keysMapped.clear();
+                for (String c : (codes == null ? "" : codes).split(",")) {
+                    try { if (c.trim().length() > 0) keysMapped.add(Integer.valueOf(c.trim())); } catch (NumberFormatException ignored) { }
+                }
+                keyLearn = learn;
+            } });
+        }
+
         @JavascriptInterface
         public void listen() { handler.post(new Runnable() { @Override public void run() { startListening(); } }); }
 
@@ -768,6 +785,25 @@ public class MainActivity extends Activity implements Updater.Callback {
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
         int k = e.getKeyCode();
+        // Buttons given an action in Settings → Steering-wheel buttons (never Back or the volume keys):
+        // the page gets the press on release, with whether it was held (0.6 s or more).
+        boolean reserved = k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_DOWN
+                || k == KeyEvent.KEYCODE_VOLUME_MUTE || k == KeyEvent.KEYCODE_HOME || k == KeyEvent.KEYCODE_POWER || k == KeyEvent.KEYCODE_UNKNOWN
+                // typing keys stay with the keyboard
+                || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_NUMPAD_ENTER || k == KeyEvent.KEYCODE_DEL || k == KeyEvent.KEYCODE_FORWARD_DEL
+                || k == KeyEvent.KEYCODE_TAB || k == KeyEvent.KEYCODE_SPACE || k == KeyEvent.KEYCODE_ESCAPE
+                || (k >= KeyEvent.KEYCODE_0 && k <= KeyEvent.KEYCODE_9) || (k >= KeyEvent.KEYCODE_A && k <= KeyEvent.KEYCODE_Z);
+        if (!reserved && (keyLearn || keysMapped.contains(k))) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                if (e.getRepeatCount() == 0) keyDownAt.put(k, e.getEventTime());
+            } else if (e.getAction() == KeyEvent.ACTION_UP) {
+                Long d = keyDownAt.get(k);
+                keyDownAt.remove(k);
+                boolean held = d != null && e.getEventTime() - d >= 600;
+                runJs("window.lyricsKey&&lyricsKey(" + k + "," + JSONObject.quote(KeyEvent.keyCodeToString(k)) + "," + held + ")");
+            }
+            return true;
+        }
         if (k == KeyEvent.KEYCODE_VOICE_ASSIST || k == KeyEvent.KEYCODE_SEARCH) {
             if (e.getAction() == KeyEvent.ACTION_UP && VoiceInput.available(this)) startListening();
             return true;
