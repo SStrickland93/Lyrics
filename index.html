@@ -859,11 +859,20 @@
   #tripCard { position: absolute; top: 70px; left: 12px; z-index: 500; width: 330px; max-width: calc(100% - 24px);
               max-height: max(150px, calc(100% - 70px - var(--mlH, 0px) - 22px - var(--msH, 78px) - 12px)); overflow-y: auto; overscroll-behavior: contain; background: rgba(14,21,28,.94);
             border-radius: 14px; padding: 10px 14px; line-height: 1.35; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
-  #etaTime { display: block; font-size: 1.4rem; color: #7ee2a8; padding-right: 76px; }
+  #etaTime { display: block; font-size: 1.4rem; color: #7ee2a8; padding-right: 130px; }
   /* The trip card folds down to the ETA and the next turn (tap it or "More" to open it). Open, it sits above the
      speed signs and may use the map's full height; folded, it stops above them. It opens by itself for a new
      route and folds by itself once you've been driving for 20 s, so the map stays clear. */
-  #tripMore { position: absolute; top: 8px; right: 10px; min-height: 40px; padding: 0 14px; border-radius: 20px; font-size: .9rem; font-weight: 650;
+  #tripTop { position: absolute; top: 8px; right: 10px; display: flex; gap: 8px; }
+  #tripMin { min-width: 44px; min-height: 40px; padding: 0; border-radius: 20px; font-size: 1.4rem; font-weight: 700; line-height: 1;
+    background: rgba(255,255,255,.12); color: #e6edf3; }
+  /* Minimized (the − button): just the time left and a + to bring the card back. Turns are still spoken. */
+  #tripCard.tiny { width: auto; padding: 8px 10px 8px 14px; cursor: pointer; }
+  #tripCard.tiny > :not(#etaTime):not(#tripTop) { display: none !important; }
+  #tripCard.tiny #tripMore { display: none; }
+  #tripCard.tiny #etaTime { padding-right: 56px; font-size: 1.2rem; line-height: 40px; }
+  #tripCard.tiny #tripTop { top: 8px; right: 8px; }
+  #tripMore { min-height: 40px; padding: 0 14px; border-radius: 20px; font-size: .9rem; font-weight: 650;
     background: rgba(255,255,255,.12); color: #e6edf3; }
   #tripCard.mini #rwStrip, #tripCard.mini #stopList, #tripCard.mini #aheadBtns, #tripCard.mini #tripBtns { display: none; }
   #tripCard.mini { cursor: pointer; }
@@ -1161,7 +1170,7 @@
   body[data-mapstyle="medieval"] #tripCard { border-radius: 4px; }
   body[data-mapstyle="medieval"] .rwHead, body[data-mapstyle="medieval"] .rwPt small { color: #6b5236; }
   body[data-mapstyle="medieval"] .rwPt { background: rgba(107,74,43,.1); }
-  body[data-mapstyle="medieval"] #tripMore { background: linear-gradient(#7a5a36, #4f3820); color: #f4e6c6; border: 2px solid #3e2a17; border-radius: 6px; }
+  body[data-mapstyle="medieval"] #tripMore, body[data-mapstyle="medieval"] #tripMin { background: linear-gradient(#7a5a36, #4f3820); color: #f4e6c6; border: 2px solid #3e2a17; border-radius: 6px; }
   body[data-mapstyle="medieval"] #destInput { border-radius: 6px; font-style: italic; }
   body[data-mapstyle="medieval"] #destInput::placeholder { color: #7a5c3a; }
   body[data-mapstyle="medieval"] #etaInfo, body[data-mapstyle="medieval"] .stopTile small,
@@ -1197,7 +1206,7 @@
   body[data-mapstyle="dark"] #mapLyric, body[data-mapstyle="dark"] #alertPanel, body[data-mapstyle="dark"] #mapNote, body[data-mapstyle="dark"] #overlayAsk {
     background: linear-gradient(#1c1512, #0e0a09); color: #e8dcc4; border: 1px solid #5a3a2a; box-shadow: inset 0 0 0 3px rgba(90,40,25,.35), 0 0 18px rgba(0,0,0,.8), 0 0 2px rgba(255,80,30,.4); }
   body[data-mapstyle="dark"] #tripCard { border-radius: 4px; }
-  body[data-mapstyle="dark"] #tripMore { background: linear-gradient(#3a2e28, #1a1411); color: #e8dcc4; border: 1px solid #8a6a50; border-radius: 6px; }
+  body[data-mapstyle="dark"] #tripMore, body[data-mapstyle="dark"] #tripMin { background: linear-gradient(#3a2e28, #1a1411); color: #e8dcc4; border: 1px solid #8a6a50; border-radius: 6px; }
   body[data-mapstyle="dark"] #destInput { border-radius: 4px; font-style: italic; }
   body[data-mapstyle="dark"] #destInput::placeholder { color: #8a7a66; }
   body[data-mapstyle="dark"] #etaInfo, body[data-mapstyle="dark"] .stopTile small, body[data-mapstyle="dark"] #mlNext, body[data-mapstyle="dark"] #destResults button small { color: #9c8c76; }
@@ -1712,7 +1721,7 @@
       <button id="mapClose" aria-label="Close the map" title="Close the map">&times;</button>
     </div>
     <div id="tripCard" hidden>
-      <button id="tripMore" aria-expanded="true">Less</button>
+      <div id="tripTop"><button id="tripMin" aria-label="Minimize the trip card">&minus;</button><button id="tripMore" aria-expanded="true">Less</button></div>
       <b id="etaTime"></b><span id="etaInfo"></span>
       <div id="etaTurn"></div>
       <button id="gmFall" hidden>Use Google Maps instead</button>
@@ -3261,8 +3270,17 @@ function startLocation() {
 }
 
 // The trip card: open (everything) or folded (ETA and next turn). See #tripCard.mini in the styles.
-const TCARD = { open: true, at: 0 };
+const TCARD = { open: true, at: 0, tiny: false };
+// Minimized by the − button: a small pill with the time left. A new trip, a tap on the pill or + brings it back.
+function tcTiny(on) {
+  TCARD.tiny = on; TCARD.at = Date.now();
+  $("tripCard").classList.toggle("tiny", on);
+  $("tripMin").innerHTML = on ? "+" : "&minus;";
+  $("tripMin").setAttribute("aria-label", on ? "Show the trip card" : "Minimize the trip card");
+}
+$("tripMin").onclick = e => { e.stopPropagation(); tcTiny(!TCARD.tiny); };
 function tcOpen(open) {
+  if (open && TCARD.tiny) tcTiny(false);
   TCARD.open = open; TCARD.at = Date.now();
   $("tripCard").classList.toggle("mini", !open);
   $("tripMore").textContent = open ? "Less" : "More";
@@ -3271,7 +3289,8 @@ function tcOpen(open) {
 }
 $("tripMore").onclick = e => { e.stopPropagation(); tcOpen(!TCARD.open); };
 $("tripCard").addEventListener("click", e => {
-  if (!TCARD.open && !e.target.closest("button")) tcOpen(true);      // tap the folded card to open it
+  if (TCARD.tiny && !e.target.closest("button")) tcTiny(false);    // tap the minimized pill to bring the card back
+  else if (!TCARD.open && !e.target.closest("button")) tcOpen(true);      // tap the folded card to open it
   else TCARD.at = Date.now();                                         // using it: don't fold it under your finger
 });
 /* Your position goes in the open part of the map, not its geometric middle (which on a car radio sits under the
@@ -4483,7 +4502,7 @@ setInterval(() => { if (MAP.open && WX.radarOn && document.visibilityState !== "
 setInterval(() => wxCheck(), 60000);
 
 /* Hand the trip to Google Maps */
-function gmFallShow(on) { const b = $("gmFall"); if (b && b.hidden === on) b.hidden = !on; }
+function gmFallShow(on) { const b = $("gmFall"); if (b && b.hidden === on) b.hidden = !on; if (on && TCARD.tiny) tcTiny(false); }   // no route: show the card
 $("gmFall").onclick = () => $("navBtn").click();
 $("navBtn").onclick = () => {
   const inApp = /LyricsApp\//.test(navigator.userAgent);
@@ -9499,7 +9518,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 12 · Google Maps fallback";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 12 · Minimize trip card";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
