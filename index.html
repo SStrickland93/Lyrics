@@ -812,6 +812,11 @@
   .setRow .lbl { flex: 1; min-width: 7.5em; color: #c9d2d9; }   /* the name keeps its line; a long value wraps instead */
   .setRow button { min-height: 44px; padding: 6px 18px; border-radius: 22px; }
   .setRow button.step { width: 44px; padding: 0; font-size: 1.3rem; }
+  .keyRow { display: grid; grid-template-columns: 1fr 1fr 44px; gap: 6px 10px; align-items: end; padding: 8px 0 12px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .keyRow b { grid-column: 1 / -1; font-weight: 600; }
+  .keyRow label { display: flex; flex-direction: column; gap: 3px; font-size: .78rem; color: #7f8e9b; min-width: 0; }
+  .keyRow select { min-height: 44px; font-size: 1rem; background: #0f1922; color: #dfe7ee; border: 1px solid #2a3846; border-radius: 8px; padding: 4px 8px; width: 100%; }
+  .keyRow button { min-height: 44px; border-radius: 22px; padding: 0; }
   .setRow .val { min-width: 4.4em; text-align: center; color: #aab6c0; font-variant-numeric: tabular-nums; }
   .setRow .val.wide { min-width: 0; text-align: right; font-size: .85rem; }
   .setRow button.danger { color: var(--err); }
@@ -9725,7 +9730,7 @@ function keySend() {
   const N = window.LyricsNative;
   try { if (N && N.setKeys) N.setKeys(keyList().map(k => k.c).join(","), KEYS.learn); } catch (e) {}
 }
-const keyName = n => (n || "").replace(/^KEYCODE_/, "").replace(/_/g, " ").toLowerCase().replace(/^./, c => c.toUpperCase());
+const keyName = n => { n = (n || "").replace(/^KEYCODE_/, "").replace(/_/g, " ").toLowerCase().replace(/^./, c => c.toUpperCase()); return /^\d+$/.test(n) ? "Button " + n : n; };
 function keyDefaults(c) {                                  // a sensible start for buttons that say what they are
   return c === 87 ? ["next", "more"] : c === 88 ? ["prev", "none"] : (c === 85 || c === 126 || c === 127) ? ["play", "like"]
     : (c === 231 || c === 84) ? ["voice", "more"] : ["like", "more"];
@@ -9733,8 +9738,8 @@ function keyDefaults(c) {                                  // a sensible start f
 function keyRender() {
   const sel = (k, w) => '<select data-kc="' + k.c + '" data-w="' + w + '">' + KEY_ACTS.map(([v, t]) =>
     '<option value="' + v + '"' + (k[w] === v ? " selected" : "") + ">" + t + "</option>").join("") + "</select>";
-  $("keyList").innerHTML = keyList().map(k => '<div class="setRow"><span class="lbl">' + esc(k.n) + '</span><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
-    "Press " + sel(k, "s") + " Hold " + sel(k, "l") + ' <button data-kdel="' + k.c + '" aria-label="Remove">✕</button></span></div>').join("");
+  $("keyList").innerHTML = keyList().map(k => '<div class="keyRow"><b>' + esc(k.n) + '</b><label>Press' + sel(k, "s") + '</label><label>Hold' + sel(k, "l") +
+    '</label><button data-kdel="' + k.c + '" aria-label="Remove ' + esc(k.n) + '">✕</button></div>').join("");
   $("keyAdd").textContent = KEYS.learn ? "Press it now…" : "Add a button";
 }
 function keyLearn(on, msg) {
