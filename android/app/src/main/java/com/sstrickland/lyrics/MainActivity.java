@@ -109,6 +109,7 @@ public class MainActivity extends Activity implements Updater.Callback {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         layOutBehindBars();
         watchWake();
+        watchKeyboard(root);
         root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override
             @SuppressWarnings("deprecation")
@@ -302,6 +303,29 @@ public class MainActivity extends Activity implements Updater.Callback {
 
     private void reportCache(long bytes, boolean cleared) {
         runJs("window.lyricsCacheInfo&&lyricsCacheInfo(" + bytes + "," + cleared + "," + (CACHE_LIMIT) + ")");
+    }
+
+    /* ---------- On-screen keyboard ----------
+       The app is laid out behind the system bars, so Android doesn't shrink the page when the keyboard opens:
+       the keyboard just covers the bottom of it (and the Spotify search results with it). So the app measures
+       how much of the page the keyboard covers and tells the page (lyricsKeyboard, in CSS pixels), which keeps
+       its lists and the box you're typing in above it. Measured on layout changes only, sent only when it changes. */
+    private int kbLast = -1;
+
+    private void watchKeyboard(final View root) {
+        root.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override public void onGlobalLayout() {
+                if (web == null) return;
+                android.graphics.Rect vis = new android.graphics.Rect();
+                root.getWindowVisibleDisplayFrame(vis);          // the part of the screen the keyboard leaves free
+                int[] at = new int[2];
+                web.getLocationOnScreen(at);
+                int covered = at[1] + web.getHeight() - vis.bottom; // how much of the page is under the keyboard
+                float density = getResources().getDisplayMetrics().density;
+                int css = covered > 80 * density ? Math.round(covered / density) : 0;   // smaller: a bar, not a keyboard
+                if (css != kbLast) { kbLast = css; runJs("window.lyricsKeyboard&&lyricsKeyboard(" + css + ")"); }
+            }
+        });
     }
 
     private void runJs(String js) {
