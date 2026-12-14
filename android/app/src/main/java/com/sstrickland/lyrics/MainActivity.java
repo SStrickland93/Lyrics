@@ -128,6 +128,7 @@ public class MainActivity extends Activity implements Updater.Callback {
                     }
                 }
                 v.setPadding(l, t, r, b);
+                handler.post(new Runnable() { @Override public void run() { kbCheck(false); } });   // the keyboard opening or closing
                 return insets;
             }
         });
@@ -316,20 +317,42 @@ public class MainActivity extends Activity implements Updater.Callback {
        its lists and the box you're typing in above it. Measured on layout changes only, sent only when it changes. */
     private int kbLast = -1;
 
+    private View kbRoot;
     private void watchKeyboard(final View root) {
+        kbRoot = root;
         root.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override public void onGlobalLayout() {
-                if (web == null) return;
-                android.graphics.Rect vis = new android.graphics.Rect();
-                root.getWindowVisibleDisplayFrame(vis);          // the part of the screen the keyboard leaves free
-                int[] at = new int[2];
-                web.getLocationOnScreen(at);
-                int covered = at[1] + web.getHeight() - vis.bottom; // how much of the page is under the keyboard
-                float density = getResources().getDisplayMetrics().density;
-                int css = covered > 80 * density ? Math.round(covered / density) : 0;   // smaller: a bar, not a keyboard
-                if (css != kbLast) { kbLast = css; runJs("window.lyricsKeyboard&&lyricsKeyboard(" + css + ")"); }
-            }
+            @Override public void onGlobalLayout() { kbCheck(false); }
         });
+    }
+
+    /** How much of the page the on-screen keyboard covers, sent to the page when it changes (or always when
+     *  asked). Two ways, the larger wins: the part of the window the keyboard leaves free, and on Android 11+
+     *  the keyboard's own size. Full-screen apps on some radios get only one of them. */
+    private void kbCheck(boolean always) {
+        View root = kbRoot;
+        if (web == null || root == null) return;
+        android.graphics.Rect vis = new android.graphics.Rect();
+        root.getWindowVisibleDisplayFrame(vis);
+        int[] at = new int[2];
+        web.getLocationOnScreen(at);
+        int webBottom = at[1] + web.getHeight();
+        int covered = webBottom - vis.bottom;
+        int ime = 0;
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsets wi = root.getRootWindowInsets();
+            if (wi != null) {
+                ime = wi.getInsets(WindowInsets.Type.ime()).bottom;
+                int[] r = new int[2];
+                root.getLocationOnScreen(r);
+                covered = Math.max(covered, webBottom - (r[1] + root.getHeight() - ime));
+            }
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int css = covered > 80 * density ? Math.round(covered / density) : 0;   // smaller: a bar, not a keyboard
+        if (css != kbLast || always) {
+            kbLast = css;
+            runJs("window.lyricsKeyboard&&lyricsKeyboard(" + css + "," + Math.round((vis.bottom - vis.top) / density) + "," + Math.round(ime / density) + ")");
+        }
     }
 
     private void runJs(String js) {
@@ -482,6 +505,12 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Listen once; asks for the microphone the first time. Results go to window.lyricsVoice. */
         /** Steering-wheel buttons: the key codes the page handles (comma-separated) and whether to report any
          *  button pressed (learning). Every other button keeps doing what it did before. */
+        /** The page asks again how much the keyboard covers (when a search box is tapped). */
+        @JavascriptInterface
+        public void keyboardCheck() {
+            handler.post(new Runnable() { @Override public void run() { kbCheck(true); } });
+        }
+
         @JavascriptInterface
         public void setKeys(final String codes, final boolean learn) {
             handler.post(new Runnable() { @Override public void run() {
