@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  * intake air, battery voltage and the check-engine light / trouble codes, and sends them to the page
  * about once a second (window.lyricsObd(json)). Only reads: it never clears codes or changes anything.
  * If the adapter can't be reached (truck off, adapter asleep), it tries again after 15 s, then waits longer
- * each time (30 s, 1, 2, then 5 minutes): each try makes the radio's Bluetooth search for the adapter, and on
+ * each time (30 s, then 1, 2, 4 and 5 minutes): each try makes the radio's Bluetooth search for the adapter, and on
  * many radios that briefly interrupts Bluetooth music from the phone. When the adapter answers but the truck
  * doesn't (key off), the link is kept and the truck is asked again every 20 s instead of reconnecting.
  */
