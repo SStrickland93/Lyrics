@@ -3115,6 +3115,7 @@ async function runSearch() {
     const j = await r.json();
     if (seq !== searchSeq) return;
     renderResults((j.tracks && j.tracks.items) || []);
+    kbIdleHide();
   } catch (e) { if (seq === searchSeq) showResultsMsg("No connection. Try again in a moment."); }
 }
 
@@ -3148,7 +3149,7 @@ $("searchInput").addEventListener("input", () => {
   searchTimer = setTimeout(runSearch, 450);
 });
 $("searchInput").addEventListener("keydown", e => {
-  if (e.key === "Enter") { clearTimeout(searchTimer); runSearch(); }
+  if (e.key === "Enter") { clearTimeout(searchTimer); runSearch(); $("searchInput").blur(); }   // the keyboard's Search key closes it, so all results show
   if (e.key === "Escape") closeResults();
 });
 $("searchClear").onclick = () => { $("searchInput").value = ""; $("searchClear").hidden = true; closeResults(); $("searchInput").focus(); };
@@ -3163,15 +3164,31 @@ document.addEventListener("click", e => { if (!$("searchWrap").contains(e.target
    closes). In a browser the visual viewport says the same. The Spotify search results and the map's place list
    are then cut to end above the keyboard (they scroll), and a box you type in further down (a setting, the Jam
    link) is scrolled up into view, with room added under it while the keyboard is open. */
-const KB = { h: 0, padded: [] };
+const KB = { h: 0, padded: [], idleT: 0, logged: false, focusAt: 0 };
 function kbLists() {
   [["results", "searchInput"], ["destResults", "destInput"]].forEach(([id, inp]) => {
     const el = $(id), box = $(inp); if (!el || !box) return;
     if (!KB.h) { el.style.maxHeight = ""; return; }
     const top = box.getBoundingClientRect().bottom + 10;
-    el.style.maxHeight = Math.max(110, innerHeight - KB.h - top - 8) + "px";
+    el.style.maxHeight = Math.max(64, innerHeight - KB.h - top - 8) + "px";      // at least one row
   });
 }
+// On the radio: once results are in and you've stopped typing for 2.5 s, the keyboard closes so you can see
+// and tap them (some radios don't say how much the keyboard covers). Tap the box to type more.
+function kbIdleHide() {
+  clearTimeout(KB.idleT);
+  if (!window.LyricsNative || document.activeElement !== $("searchInput") || $("results").hidden) return;
+  KB.idleT = setTimeout(() => {
+    if (document.activeElement === $("searchInput") && !$("results").hidden && $("results").querySelector(".res")) $("searchInput").blur();
+  }, 2500);
+}
+$("searchInput").addEventListener("input", () => clearTimeout(KB.idleT));
+// Tapping a search box: ask the app again how much the keyboard covers (it may not say on its own).
+["searchInput", "destInput"].forEach(id => $(id) && $(id).addEventListener("focus", () => {
+  const N = window.LyricsNative;
+  KB.focusAt = Date.now();
+  if (N && N.keyboardCheck) [350, 900].forEach(ms => setTimeout(() => { try { N.keyboardCheck(); } catch (e) {} }, ms));
+}));
 function kbReveal() {
   const a = document.activeElement;
   if (!KB.h || !a || !/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.id === "searchInput" || a.id === "destInput") return;
@@ -3183,8 +3200,12 @@ function kbReveal() {
   if (!KB.padded.includes(sc)) { KB.padded.push(sc); sc.dataset.kbPad = sc.style.paddingBottom; sc.style.paddingBottom = KB.h + "px"; }
   sc.scrollTop += r.bottom - lim;
 }
-window.lyricsKeyboard = h => {
+window.lyricsKeyboard = (h, vis, ime) => {
   KB.h = Math.max(0, Math.round(+h || 0));
+  // once per session, what the radio said while typing in search: helps if results still end up under the keyboard
+  if (!KB.logged && vis !== undefined && Date.now() - KB.focusAt > 800 && document.activeElement && /^(searchInput|destInput)$/.test(document.activeElement.id)) {
+    KB.logged = true; plog("info", "Keyboard: covers " + KB.h + " px, free " + vis + " px, ime " + ime + " px, page " + innerHeight + " px");
+  }
   document.body.classList.toggle("kbOn", KB.h > 0);
   if (!KB.h) { KB.padded.forEach(el => { el.style.paddingBottom = el.dataset.kbPad || ""; delete el.dataset.kbPad; }); KB.padded = []; }
   kbLists(); kbReveal();
@@ -9831,7 +9852,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 12 · Wheel buttons";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 14 · Search above keyboard";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
