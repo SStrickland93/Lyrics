@@ -19,7 +19,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Warn when the fuel range is shorter than the route left, and suggest a gas stop on the way (#PRNUM).
-- [x] Heads-up about 15 minutes before your teams play: matchup and TV channel, shown and spoken (#PRNUM).
-- [x] "Sunset in X minutes" on the trip card on long drives (#PRNUM).
+- [x] Warn when the fuel range is shorter than the route left, and suggest a gas stop on the way (#147).
+- [x] Heads-up about 15 minutes before your teams play: matchup and TV channel, shown and spoken (#147).
+- [x] "Sunset in X minutes" on the trip card on long drives (#147).
 - [x] Keep the other typing screens clear of the on-screen keyboard (#142).
