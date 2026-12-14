@@ -215,11 +215,11 @@ Settings → **App version** shows which page version the radio is running (`PAG
 
 ## Task list
 
-[TODO.md](TODO.md) keeps a running list of open and finished work.
+[TODO.md](TODO.md) keeps a running list of open and finished work. [HANDOFF.md](HANDOFF.md) is where Claude sessions leave notes for each other: what's in progress, what was found, and what to do next. A start-up hook (`.claude/hooks/session-start.sh`) shows its **Pick up here** section, the open tasks and the latest merges to every new session, so it carries on where the last one stopped. In cloud sessions the hook also installs the simulator.
 
 ## Testing
 
-`tools/sim` is a randomized simulator that drives the real page in a headless browser, with every outside service faked. It runs dozens of random sessions (screen sizes, layouts, songs, Spotify failures, offline, GPS driving, resizes) and writes an issue list to `tools/sim/out/report.md`. See [tools/sim/README.md](tools/sim/README.md). Run `npm run sim:quick` there after a change, and `npm run sim` (50 runs) before a bigger one.
+`tools/sim` is a randomized simulator that drives the real page in a headless browser, with every outside service faked. It runs dozens of random sessions (screen sizes, layouts, songs, Spotify failures, offline, GPS driving, resizes) and writes an issue list to `tools/sim/out/report.md`. See [tools/sim/README.md](tools/sim/README.md). Run `npm run sim:quick` there after a change, and `npm run sim` (50 runs) before a bigger one. `tools/sim/month.js` is a longer test: 30 different people use the app for a simulated month each (about 2 hours).
 
 ## Updating
 

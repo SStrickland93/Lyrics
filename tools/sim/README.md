@@ -41,6 +41,17 @@ node run.js 100 8 51   # 100 runs, 8 browsers, starting at seed 51
 - `STEPS=60 npm run sim` makes each run longer.
 - `CHROMIUM=/path/to/chrome` uses a Chrome you already have instead of Playwright's own download.
 
+## A month with 30 people
+
+`month.js` is a slower, longer test. 30 people (commuter, karaoke singer, sports fan, truck owner, podcast listener, night shift, low-tech and others) each use the app for a month on a fake clock. Each one has their own browser, storage, screen size and layout. Each drive has goals (start a song, search, lyrics, Time them, home, navigation, stops, gas, voice, settings, sports, weather, offline, parked, steering-wheel buttons), and the test records every pain point it hits along the way.
+
+```bash
+node month.js 1 8 out/month/w1.json     # people 1–8 (first, count, output file); SHOT=1 saves a screenshot per new pain point
+node month-report.js                    # combines out/month/w*.json into out/month/report.md
+```
+
+Run four of them side by side (1 8, 9 8, 17 7, 24 7) for all 30; that takes about 2 hours. Some pain points are the test's own, not the app's; HANDOFF.md lists them.
+
 ## Chasing an issue
 
 Each issue in the report lists the seeds that hit it. The same seed replays the same choices, though the order can drift a little with timing.
