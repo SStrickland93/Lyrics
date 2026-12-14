@@ -17,11 +17,9 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] Find lyrics for more songs: when LRCLIB has none, try lyrics.ovh and pace them to the song.
 - [ ] Show the next song in the bottom bar for the last 15–20 seconds of a track.
 
-### Useful info on screen
-- [ ] Warn when the fuel range is shorter than the route left, and suggest a gas stop on the way.
-- [ ] Heads-up about 15 minutes before your teams play: matchup and TV channel, shown and spoken.
-- [ ] "Sunset in X minutes" on the trip card on long drives.
-
 ## Done
 
+- [x] Warn when the fuel range is shorter than the route left, and suggest a gas stop on the way (#147).
+- [x] Heads-up about 15 minutes before your teams play: matchup and TV channel, shown and spoken (#147).
+- [x] "Sunset in X minutes" on the trip card on long drives (#147).
 - [x] Keep the other typing screens clear of the on-screen keyboard (#142).
