@@ -8,12 +8,10 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] Refine the lyric speed: lyrics run early. *In progress.*
 - [ ] On the truck radio: open the app with no signal, and send a photo of the speed line at the top of Settings → Problem log after a drive. *Needs Stephen.*
 
-### In-car experience
-- [ ] Find lyrics for more songs: when LRCLIB has none, try lyrics.ovh and pace them to the song.
-- [ ] Show the next song in the bottom bar for the last 15–20 seconds of a track.
-
 ## Done
 
+- [x] Find lyrics for more songs: lyrics.ovh when LRCLIB has none, paced to the song (#PR).
+- [x] Show the next song in the bottom bar for the last 20 seconds of a track (#PR).
 - [x] Let the app start with no signal: the page itself is saved on the radio (service worker) (#148).
 - [x] Stop redrawing 60 times a second when nothing moves, and slide the song bar instead of resizing it (#148).
 - [x] Lighten the karaoke glow: the sweep updates about 15 times a second (#148).
