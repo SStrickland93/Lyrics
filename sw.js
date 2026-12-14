@@ -4,7 +4,10 @@
    radar, Spotify, lyrics and the app itself always come from the network as before.
    Tiles are only stored as you view them; nothing is bulk-downloaded (OpenStreetMap's usage policy forbids that).
    Team logos for the Sports panel (from ESPN's image server) are kept the same way, in their own small cache,
-   so they show at once and still appear in dead zones. */
+   so they show at once and still appear in dead zones.
+   The app itself (this page) is kept too, so it opens with no signal (a garage, a dead zone) instead of the
+   radio's "no connection" screen. Opening the app always tries the network first and saves what it gets;
+   only when there's no answer within a few seconds does it fall back to the saved copy. */
 const TILE_CACHE = "map-tiles-v1";
 const MAX_TILES = 4000;                 // roughly 60-80 MB at most; the oldest tiles are dropped first
 const REFRESH_AFTER = 14 * 86400000;    // tiles older than two weeks are shown, then quietly refreshed
@@ -12,19 +15,30 @@ const TILE_HOSTS = /^https:\/\/(tile\.openstreetmap\.org|server\.arcgisonline\.c
 const LOGO_CACHE = "team-logos-v1";
 const MAX_LOGOS = 300;                  // a few KB each: about 1.5 MB at most
 const LOGO_REFRESH = 30 * 86400000;     // logos rarely change: re-check monthly
+const PAGE_CACHE = "app-page-v1";
+const PAGE_KEY = new URL("./", self.location).href;   // one saved copy of the app, whatever the address's ?query
+const PAGE_WAIT = 4000;                 // weak signal: after this long, open the saved copy instead of waiting
 const LOGO_URLS = /^https:\/\/a\.espncdn\.com\/(combiner\/i\?img=\/)?i\/teamlogos\//;
 
-self.addEventListener("install", () => self.skipWaiting());
+// Save the app straight away, so the very next start can already happen offline.
+self.addEventListener("install", e => e.waitUntil((async () => {
+  try {
+    const res = await fetch(PAGE_KEY, { cache: "no-store" });
+    if (isPage(res)) await (await caches.open(PAGE_CACHE)).put(PAGE_KEY, res);
+  } catch (err) { /* offline: it's saved on the next start instead */ }
+  await self.skipWaiting();
+})()));
 self.addEventListener("activate", e => e.waitUntil((async () => {
   const names = await caches.keys();
-  await Promise.all(names.filter(n => (n.startsWith("map-tiles-") && n !== TILE_CACHE) || (n.startsWith("team-logos-") && n !== LOGO_CACHE)).map(n => caches.delete(n)));
+  await Promise.all(names.filter(n => (n.startsWith("map-tiles-") && n !== TILE_CACHE) || (n.startsWith("app-page-") && n !== PAGE_CACHE) || (n.startsWith("team-logos-") && n !== LOGO_CACHE)).map(n => caches.delete(n)));
   await self.clients.claim();
 })()));
 
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
-  if (TILE_HOSTS.test(req.url)) e.respondWith(tile(e, req, TILE_CACHE, MAX_TILES, REFRESH_AFTER));
+  if (req.mode === "navigate" && req.url.startsWith(PAGE_KEY) && new URL(req.url).pathname === new URL(PAGE_KEY).pathname) e.respondWith(page(e, req));
+  else if (TILE_HOSTS.test(req.url)) e.respondWith(tile(e, req, TILE_CACHE, MAX_TILES, REFRESH_AFTER));
   else if (LOGO_URLS.test(req.url)) e.respondWith(tile(e, req, LOGO_CACHE, MAX_LOGOS, LOGO_REFRESH));
   // everything else: untouched
 });
@@ -53,4 +67,27 @@ async function tile(e, req, name, max, refresh) {
     return hit;
   }
   try { return await net(); } catch (err) { return Response.error(); }
+}
+
+function isPage(res) {
+  return res && res.ok && res.type === "basic" && /text\/html/i.test(res.headers.get("content-type") || "");
+}
+// Opening the app: the network's copy when it answers (and save it), otherwise the saved copy.
+async function page(e, req) {
+  const cache = await caches.open(PAGE_CACHE);
+  const net = fetch(req).then(res => {
+    if (isPage(res)) e.waitUntil(cache.put(PAGE_KEY, res.clone()).catch(() => {}));
+    return res;
+  });
+  net.catch(() => {});                                             // (it may lose the race and fail later)
+  const saved = () => cache.match(PAGE_KEY);
+  // Wait for the network, but not forever on a weak signal; if there's no saved copy yet, keep waiting.
+  const late = new Promise(ok => setTimeout(ok, PAGE_WAIT)).then(async () => (await saved()) || net);
+  try {
+    const res = await Promise.race([net, late]);
+    if (res.ok) return res;
+    return (await saved()) || res;                                 // a server error: the saved copy is better
+  } catch (err) {
+    return (await saved()) || Response.error();                    // no connection at all
+  }
 }
