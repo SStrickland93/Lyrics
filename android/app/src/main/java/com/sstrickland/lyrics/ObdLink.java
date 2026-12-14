@@ -20,7 +20,10 @@ import java.util.regex.Pattern;
  * in Android's Bluetooth settings first). Reads engine speed, road speed, coolant, fuel level, load,
  * intake air, battery voltage and the check-engine light / trouble codes, and sends them to the page
  * about once a second (window.lyricsObd(json)). Only reads: it never clears codes or changes anything.
- * If the adapter can't be reached (truck off), it keeps trying every 15 s until stopped.
+ * If the adapter can't be reached (truck off, adapter asleep), it tries again after 15 s, then waits longer
+ * each time (30 s, then 1, 2, 4 and 5 minutes): each try makes the radio's Bluetooth search for the adapter, and on
+ * many radios that briefly interrupts Bluetooth music from the phone. When the adapter answers but the truck
+ * doesn't (key off), the link is kept and the truck is asked again every 20 s instead of reconnecting.
  */
 final class ObdLink {
     interface Out { void js(String script); }
@@ -94,8 +97,12 @@ final class ObdLink {
         out.js("window.lyricsObd&&lyricsObd(" + JSONObject.quote(o.toString()) + ")");
     }
 
+    private volatile boolean linked;
+
     private void loop(String addr) {
+        int misses = 0;
         while (run) {
+            linked = false;
             try {
                 noEcu = false;
                 state("connecting", null);
@@ -110,7 +117,9 @@ final class ObdLink {
             } finally {
                 closeSock();
             }
-            try { Thread.sleep(15000); } catch (InterruptedException e) { break; }
+            misses = linked ? 0 : misses + 1;                 // couldn't reach the adapter: wait longer each time
+            long wait = Math.min(300000L, 15000L << Math.min(5, Math.max(0, misses - 1)));
+            try { Thread.sleep(wait); } catch (InterruptedException e) { break; }
         }
         run = false;
         state("off", null);
@@ -139,15 +148,20 @@ final class ObdLink {
         }
         in = s.getInputStream();
         os = s.getOutputStream();
+        linked = true;
 
         cmd("ATZ", 4000);
         cmd("ATE0", 1500); cmd("ATL0", 1500); cmd("ATS0", 1500); cmd("ATH0", 1500); cmd("ATSP0", 1500);
         String probe = cmd("0100", 12000);
-        if (!clean(probe).contains("4100")) {
+        while (!clean(probe).contains("4100")) {
+            // adapter is there, truck isn't answering (ignition off?): keep the link and ask again in 20 s
             noEcu = true;
-            state("noecu", null);                         // adapter is there, truck isn't answering (ignition off?)
-            throw new IOException("no answer from the truck");
+            state("noecu", null);
+            Thread.sleep(20000);
+            if (!run) throw new InterruptedException();
+            probe = cmd("0100", 12000);
         }
+        noEcu = false;
         String dpn = clean(cmd("ATDPN", 1500)).replace("A", "");
         boolean can = dpn.length() > 0 && "6789".indexOf(dpn.charAt(dpn.length() - 1)) >= 0;
 
@@ -159,13 +173,17 @@ final class ObdLink {
         // times a second (the adapter answers that itself), so the dip while the starter cranks is caught. When the
         // engine starts, the lowest reading of the last 8 s goes out as crankV, and the voltage before it as restV.
         boolean engineOff = false;
+        long offSince = 0;
         java.util.ArrayDeque<double[]> volts = new java.util.ArrayDeque<>();
         while (run) {
             long t0 = System.currentTimeMillis();
             if (cycle % 10 == 0) { fails[0x0C] = 0; fails[0x0D] = 0; }    // speed and rpm can drop out while cranking: keep asking
             pid(v, "0C", "rpm", fails);
             int rpm = v.has("rpm") ? v.optInt("rpm", -1) : -1;
-            if (rpm < 300) {
+            if (rpm < 300 && engineOff && t0 - offSince > 180000) {
+                Thread.sleep(4000);                       // key on for a while without starting: ask less often
+            } else if (rpm < 300) {
+                if (!engineOff) offSince = t0;
                 engineOff = true;
                 long until = t0 + 800;
                 while (run && System.currentTimeMillis() < until) {
