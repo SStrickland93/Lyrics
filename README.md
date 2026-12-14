@@ -36,7 +36,8 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **Lyrics for the whole playlist:** when a playlist or album starts, the lyrics for up to 80 of its songs are saved on the device in the background (one every 2 seconds, 5 on Save data; up to 150 songs kept), so they still show in dead zones. Map tiles aren't downloaded ahead of time because the free map servers don't allow bulk downloading; tiles you've already seen are kept (see Tile cache).
 - **Tap a line** to jump the song to that line. Holding or scrolling never jumps, and the lyrics glide back to the current line a few seconds after you let go.
 - **Current line stays in view:** the lyrics box always fits between the player and the bottom of the screen, even with a long song name or the button grid above it. The current line re-centres right away when the screen or layout changes size. Only the lyrics scroll, never the whole app, so the top buttons can't slide off screen.
-- **Sync:** refresh the position, then tap the line being sung to line the lyrics up. Use Earlier or Later in Settings to fine-tune.
+- **Lyrics timing allows for the Bluetooth delay:** the music reaches the speakers about 0.4 s after the position Spotify reports, so the lyrics are held back by that much and each line lights up as it's sung, not before.
+- **Sync:** refresh the position, then tap the line being sung to line the lyrics up. Settings → **Lyrics timing** fine-tunes on top of that in 0.1 s steps (− shows lines earlier, + later); it reads "On time", or how much earlier or later.
 - **Untimed lyrics are paced to the song.** Tap the line being sung to lock it; the lines around it follow your pace, and the locks are remembered per song.
 - **Add your own lyrics** with the **Lyrics** button, or **Add lyrics** when a song has none:
   - Paste or type the words. They're saved on the device for that song and used instead of LRCLIB. Pasted `[mm:ss]` lyrics keep their timing.

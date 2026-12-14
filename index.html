@@ -552,7 +552,7 @@
   body.kbOn #lyrEd .edBox { height: 100%; overflow-y: auto; }
   body.kbOn #edNote { display: none; }
   body.kbOn #edText { min-height: 90px; }
-  #offsetLabel { min-width: 5.5em; text-align: center; color: #aab6c0; }
+  #offsetLabel { min-width: 8em; text-align: center; color: #aab6c0; }
 
   #setup {
     position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--bg); z-index: 5;
@@ -1625,7 +1625,7 @@
     <div class="setRow"><span class="lbl">Light look by day</span><button id="dayLookBtn">On</button></div>
     <div class="setRow"><span class="lbl">Lyrics timing</span>
       <button id="earlier" class="step" title="Show lines earlier" aria-label="Show lines earlier">&minus;</button>
-      <span id="offsetLabel" class="val">0.00 s</span>
+      <span id="offsetLabel" class="val">On time</span>
       <button id="later" class="step" title="Show lines later" aria-label="Show lines later">+</button></div>
     <div class="setRow"><span class="lbl">Top margin</span>
       <button id="tpadLess" class="step" title="Use more of the screen" aria-label="Smaller top margin">&minus;</button>
@@ -2659,7 +2659,7 @@ function taTap() {
   if (!TA.on || now - TA.last < 250) return;           // one tap can arrive as two events on some radios
   TA.last = now;
   const k = TA.stamps.length, prev = k ? TA.stamps[k - 1] : -1;
-  const t = Math.max(prev + .2, rawSec() + S.offset - .2, 0);   // ~0.2 s: how long a tap takes after you hear it
+  const t = Math.max(prev + .2, lyrBase() - .2, 0);   // ~0.2 s: how long a tap takes after you hear it
   TA.stamps.push(+t.toFixed(2));
   S.lines[k].t = t; S.idx = -2;
   taMark();
@@ -2670,7 +2670,7 @@ function taUndo() {
   const t = TA.stamps.pop();
   S.lines[TA.stamps.length].t = 1e9; S.idx = -2;
   taMark();
-  if (S.duration) seekTo(Math.max(0, t - S.offset - 4) / S.duration);   // rewind to just before that line
+  if (S.duration) seekTo(Math.max(0, t - S.offset + AUDIO_LAG - 4) / S.duration);   // rewind to just before that line
 }
 function taEnd() {
   TA.on = false; $("taBar").hidden = true; $("lyrics").classList.remove("tapalong");
@@ -2835,7 +2835,12 @@ function rawSec() {
   const ms = S.progress + (S.playing ? performance.now() - S.fetchedAt : 0);
   return S.duration ? Math.min(ms / 1000, S.duration) : ms / 1000;
 }
-function positionSec() { return rawSec() + S.offset + (S.adj || 0); }
+/* The music reaches the speakers a little after the position Spotify reports: the phone's audio pipeline and the
+   Bluetooth link to the radio add roughly 0.4 s. Without allowing for it every line lit up before it was sung.
+   Earlier / Later in Settings fine-tune on top of this. */
+const AUDIO_LAG = 0.4;
+function lyrBase() { return rawSec() + S.offset - AUDIO_LAG; }   // song time as heard, plus your fine-tune
+function positionSec() { return lyrBase() + (S.adj || 0); }
 
 const fmtTime = t => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 
@@ -8942,7 +8947,7 @@ $("lyrics").addEventListener("click", e => {
   const line = S.lines[Number(row.getAttribute("data-i"))];
   if (!line) return;
   if (S.est) { paceAnchor(Number(row.getAttribute("data-i"))); armTap(false); return; }
-  S.adj = line.t - (rawSec() + S.offset);    // make the tapped line the current one
+  S.adj = line.t - lyrBase();    // make the tapped line the current one
   S.idx = -2;
   armTap(false);
   tempStatus("Synced to that line. Use Earlier or Later to fine-tune.", 4000);
@@ -9005,7 +9010,7 @@ function lyrRelease(e, cancelled) {
     row.classList.remove("jump"); void row.offsetWidth; row.classList.add("jump");
     paceAnchor(Number(row.getAttribute("data-i"))); return;
   }
-  const raw = Math.max(0, line.t - S.offset - (S.adj || 0) + .03);   // song time where this line starts
+  const raw = Math.max(0, line.t - S.offset - (S.adj || 0) + AUDIO_LAG + .03);   // song time where this line starts
   row.classList.remove("jump"); void row.offsetWidth; row.classList.add("jump");
   seekTo(Math.min(1, raw / S.duration));
 }
@@ -9233,10 +9238,11 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && moreOpen) 
 function setOffset(v) {
   S.offset = Math.round(v * 100) / 100;
   LS.setItem("offset", String(S.offset));
-  $("offsetLabel").textContent = (S.offset > 0 ? "+" : "") + S.offset.toFixed(2) + " s";
+  // Said in words, so the number never looks backwards next to the − / + buttons.
+  $("offsetLabel").textContent = !S.offset ? "On time" : +Math.abs(S.offset).toFixed(2) + " s " + (S.offset > 0 ? "earlier" : "later");
 }
-$("earlier").onclick = () => setOffset(S.offset + 0.25);  // lines appear sooner
-$("later").onclick = () => setOffset(S.offset - 0.25);
+$("earlier").onclick = () => setOffset(S.offset + 0.1);  // lines appear sooner
+$("later").onclick = () => setOffset(S.offset - 0.1);
 $("fullscreen").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $("logout").onclick = () => { ["access", "refresh", "expires"].forEach(k => LS.removeItem(k)); location.reload(); };
 $("loginBtn").onclick = login;
@@ -9869,7 +9875,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 14 · All screens above keyboard";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 14 · Lyrics no longer early";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
