@@ -183,6 +183,7 @@ async function runPersona(P, browser, out) {
       return r.fulfill({ json: u.includes('/search') ? [o] : o, headers: cors });
     }
     if (u.includes('musicbrainz.org')) { const nm = (/artist:"([^"]+)"/.exec(u.replace(/\+/g, ' ')) || [])[1] || ''; const tags = MBTAG(nm); return r.fulfill({ json: { artists: tags.length ? [{ name: nm, score: 100, tags }] : [] }, headers: cors }); }
+    if (u.includes('api.lyrics.ovh')) return r.fulfill({ status: 404, json: { error: 'No lyrics found' }, headers: cors });
     if (u.includes('api.deezer.com')) {
       const cb = (/callback=([^&]+)/.exec(u) || [])[1] || 'cb';
       const q = (/q=([^&]+)/.exec(u.replace(/\+/g, ' ')) || [])[1];

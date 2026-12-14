@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const FIRST = +process.argv[2] || 1, COUNT = +process.argv[3] || 1, OUT = process.argv[4] || 'sim-out.json';
-const STEPS = +process.env.STEPS || 40;
+const STEPS = process.env.STEPS ? +process.env.STEPS : 40;
 const PAGE = 'file://' + path.resolve(__dirname, '../../index.html');
 const SHOTS = process.env.SIM_OUT || path.join(__dirname, 'out');
 const LEAFLET = path.dirname(require.resolve('leaflet/dist/leaflet.js'));
@@ -26,6 +26,7 @@ const TRACKS = [
   { id: 't6', name: 'Short', artist: 'X', dur: 45000, lyr: 'synced' },
   { id: 'e1', name: 'Episode 212: Talking About Trucks', artist: 'Truck Talk', dur: 3600000, lyr: 'none', episode: true },
   { id: 't7', name: 'Ünïcödé "Quotes" <b>&amp;</b>', artist: "O'Brien & Sons", dur: 222000, lyr: 'slow' },
+  { id: 't8', name: 'Only On Lyrics.ovh', artist: 'Back Road Band', dur: 198000, lyr: 'ovh' },
 ];
 const WORDS = ['Headlights painting lines across the dark', 'Radio humming every word I know', 'Miles of quiet, nowhere left to go', 'Keep on rolling till the morning glow', 'a', 'This is a much longer lyric line that should wrap onto more than one line on a small screen to test layout'];
 function lrcFor(t) {
@@ -47,6 +48,7 @@ async function runOne(seed, browser, issues) {
   ctx.on('page', pg => { if (pg !== p) pg.close().catch(() => {}); });
   const trail = [];
   const st = { mode: 'ok', track: pick(TRACKS), playing: R() < .8, pos: Math.floor(R() * 60000), at: Date.now(), net: true, slowSp: false, shuffle: false, vol: 50 };
+  if (process.env.TRACK) { st.track = TRACKS.find(t => t.id === process.env.TRACK) || st.track; st.playing = true; st.pos = +(process.env.POS || 0); }   // start on one song
   const layout = pick(['dock', 'dock', 'dock', 'split', 'centered']);
   const store = { refresh: 'x', access: 'x', expires: String(Date.now() + 3600e3), layout, layoutDock: '1' };
   if (R() < .3) store.mapStyle = pick(['standard', 'satellite', 'medieval', 'dark']);
@@ -147,9 +149,14 @@ async function runOne(seed, browser, issues) {
     if (u.includes('lrclib.net')) {
       const t = st.track;
       if (t.lyr === 'slow') await new Promise(f => setTimeout(f, 3000));
-      if (t.lyr === 'none' || t.episode) return r.fulfill({ status: 404, json: { code: 404, message: 'Failed to find specified track' }, headers: cors });
+      if (t.lyr === 'none' || t.lyr === 'ovh' || t.episode) return r.fulfill({ status: 404, json: { code: 404, message: 'Failed to find specified track' }, headers: cors });
       const o = { id: 1, trackName: t.name, artistName: t.artist, albumName: 'Album', duration: t.dur / 1000, instrumental: false, syncedLyrics: t.lyr === 'plain' ? null : lrcFor(t), plainLyrics: lrcFor(t).replace(/\[[^\]]*\]/g, '') };
       return r.fulfill({ json: u.includes('/search') ? [o] : o, headers: cors });
+    }
+    if (u.includes('api.lyrics.ovh')) {   // words only, in its messy shape: Windows line ends, French heading, a blank after every line
+      if (st.track.lyr !== 'ovh') return r.fulfill({ status: 404, json: { error: 'No lyrics found' }, headers: cors });
+      const words = ['Paroles de la chanson Only On Lyrics.ovh par Back Road Band'].concat(Array.from({ length: 24 }, (_, i) => ['Gravel under tires', 'Radio low and warm', 'Fields go by in silver', 'Riding out the storm'][i % 4] + (i % 8 === 7 ? '\r\n' : '')));
+      return r.fulfill({ json: { lyrics: words.join('\r\n\r\n') }, headers: cors });
     }
     if (u.includes('open-meteo.com')) return r.fulfill({ json: meteo(u), headers: cors });
     if (u.includes('photon.komoot.io')) return r.fulfill({ json: photon(u), headers: cors });
@@ -197,7 +204,7 @@ async function runOne(seed, browser, issues) {
     [5, 'closeAll', async () => { await p.evaluate(() => { for (const id of ['moreClose', 'queueClose', 'homeClose', 'histClose', 'likedClose', 'topClose', 'showClose', 'jamClose', 'sportsClose', 'tripsClose', 'truckClose', 'gridX', 'ytX', 'mapClose', 'edClose', 'alertClose']) { const b = document.getElementById(id); if (b && b.getClientRects().length) b.click(); } }); return ''; }],
     [4, 'drive', async () => { const sp = pick([0, 0, 5, 15, 28]); const hd = R() * 360; for (let i = 0; i < 4; i++) { geo.lat += sp * 1e-5 * Math.cos(hd * Math.PI / 180); geo.lon += sp * 1e-5 * Math.sin(hd * Math.PI / 180); await p.evaluate(([a, b, s, h]) => window.__geo(a, b, s, h), [geo.lat, geo.lon, sp, hd]); await p.waitForTimeout(250); } return 'speed ' + sp; }],
     [4, 'destination', async () => { if (!(await p.isVisible('#destInput'))) { if (await p.isVisible('#dkMap')) await p.click('#dkMap'); else return 'no map'; await p.waitForTimeout(600); } if (!(await p.isVisible('#destInput'))) return 'no dest box'; await p.fill('#destInput', pick(['Shell', 'Kroger', 'home', 'zzzz', '123 Main St'])); await p.press('#destInput', 'Enter'); await p.waitForTimeout(900); const res = await p.$$('#destResults button, .destRes, #destList button'); if (res.length) await res[0].click().catch(() => {}); return 'results ' + res.length; }],
-    [3, 'track', async () => { st.track = pick(TRACKS); st.pos = Math.floor(R() * 30000); st.at = Date.now(); st.playing = R() < .85; return st.track.id; }],
+    [3, 'track', async () => { st.track = pick(TRACKS); st.pos = R() < .3 ? Math.max(0, st.track.dur - 25000 + Math.floor(R() * 8000)) : Math.floor(R() * 30000); st.at = Date.now(); st.playing = R() < .85; return st.track.id + (st.pos > 30000 ? ' near end' : ''); }],
     [3, 'spotify', async () => { st.mode = pick(['ok', 'ok', 'ok', '401', '429', '500', 'idle']); st.slowSp = R() < .2; return st.mode + (st.slowSp ? ' slow' : ''); }],
     [2, 'net', async () => { st.net = !st.net; await ctx.setOffline(!st.net); return st.net ? 'online' : 'offline'; }],
     [3, 'resize', async () => { [W, H] = pick(VP); await p.setViewportSize({ width: W, height: H }); return W + 'x' + H; }],
