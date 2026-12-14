@@ -3582,5 +3582,286 @@
    ]
   ],
   "playlistsMade": []
+ },
+ {
+  "persona": 6,
+  "kind": "low-tech",
+  "screen": "1280x720",
+  "layout": "dock",
+  "native": true,
+  "drives": 25,
+  "goals": {
+   "see song on start": {
+    "tries": 25,
+    "ok": 21,
+    "ms": [
+     15134,
+     15141,
+     15140,
+     15146,
+     15127,
+     15127,
+     15145,
+     15151,
+     15130,
+     15155,
+     15141,
+     15149,
+     15139,
+     15137,
+     15149,
+     15143,
+     15128,
+     15126,
+     15134,
+     15129,
+     15136
+    ],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 33,
+    "ok": 28,
+    "ms": [],
+    "notes": [
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next"
+    ]
+   },
+   "pause": {
+    "tries": 11,
+    "ok": 10,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 10,
+    "ok": 10,
+    "ms": [],
+    "notes": []
+   },
+   "like a song": {
+    "tries": 13,
+    "ok": 11,
+    "ms": [],
+    "notes": [
+     "heart did not fill",
+     "heart did not fill"
+    ]
+   },
+   "lyrics show on start": {
+    "tries": 22,
+    "ok": 19,
+    "ms": [
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     2,
+     3,
+     1,
+     1,
+     2,
+     1,
+     1,
+     1
+    ],
+    "notes": []
+   },
+   "play a song by searching": {
+    "tries": 3,
+    "ok": 3,
+    "ms": [
+     6087,
+     5674,
+     6815
+    ],
+    "notes": [
+     "2 taps",
+     "2 taps",
+     "2 taps"
+    ]
+   }
+  },
+  "pain": [
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 13,
+    "at": "2027-01-16T13:23",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 15,
+    "at": "2027-01-18T13:46",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 19,
+    "at": "2027-01-22T13:40",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 23,
+    "at": "2027-01-26T13:35",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 30,
+   "status: No lyrics found for this song": 5,
+   "status: Synced lyrics from LRCLIB, pace: chill": 43,
+   "status: Spotify isn't answering right now. Retrying…": 2,
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 2
+  },
+  "storage": [
+   [
+    1,
+    14,
+    672
+   ],
+   [
+    2,
+    20,
+    687
+   ],
+   [
+    3,
+    28,
+    672
+   ],
+   [
+    4,
+    30,
+    670
+   ],
+   [
+    5,
+    33,
+    678
+   ],
+   [
+    7,
+    35,
+    720
+   ],
+   [
+    8,
+    38,
+    687
+   ],
+   [
+    9,
+    41,
+    683
+   ],
+   [
+    10,
+    45,
+    689
+   ],
+   [
+    11,
+    45,
+    641
+   ],
+   [
+    12,
+    47,
+    708
+   ],
+   [
+    13,
+    48,
+    670
+   ],
+   [
+    15,
+    48,
+    637
+   ],
+   [
+    16,
+    54,
+    676
+   ],
+   [
+    17,
+    57,
+    672
+   ],
+   [
+    18,
+    60,
+    680
+   ],
+   [
+    19,
+    60,
+    637
+   ],
+   [
+    21,
+    63,
+    687
+   ],
+   [
+    22,
+    67,
+    641
+   ],
+   [
+    23,
+    114,
+    716
+   ],
+   [
+    24,
+    117,
+    687
+   ],
+   [
+    25,
+    117,
+    672
+   ],
+   [
+    26,
+    78,
+    687
+   ],
+   [
+    29,
+    80,
+    678
+   ],
+   [
+    30,
+    84,
+    689
+   ]
+  ],
+  "playlistsMade": []
  }
 ]

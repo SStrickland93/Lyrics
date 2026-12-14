@@ -1,6 +1,6 @@
 # Month test progress
 
-Updated Dec 14 23:40 UTC · **19 of 30 people done** · still running (4 workers)
+Updated Dec 14 23:45 UTC · **20 of 30 people done** · still running (4 workers)
 
 Each line: person, kind, screen, layout, simulated drives, pain points, script errors, real time.
 
@@ -10,6 +10,7 @@ persona 2 delivery driver 1280x720 split drives 43 pain 9 errors 0 646s
 persona 3 road tripper 960x540 split drives 30 pain 29 errors 0 870s
 persona 4 night shift 1280x720 split drives 47 pain 34 errors 0 1694s
 persona 5 tinkerer 960x540 dock drives 27 pain 3 errors 0 434s
+persona 6 low-tech 1280x720 dock drives 25 pain 4 errors 0 562s
 persona 9 karaoke singer 960x540 dock drives 29 pain 30 errors 0 650s
 persona 10 truck owner 1280x720 dock drives 28 pain 3 errors 0 651s
 persona 11 commuter 960x540 dock drives 46 pain 27 errors 0 1103s
