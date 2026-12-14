@@ -10,8 +10,8 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Find lyrics for more songs: lyrics.ovh when LRCLIB has none, paced to the song (#PR).
-- [x] Show the next song in the bottom bar for the last 20 seconds of a track (#PR).
+- [x] Find lyrics for more songs: lyrics.ovh when LRCLIB has none, paced to the song (#149).
+- [x] Show the next song in the bottom bar for the last 20 seconds of a track (#149).
 - [x] Let the app start with no signal: the page itself is saved on the radio (service worker) (#148).
 - [x] Stop redrawing 60 times a second when nothing moves, and slide the song bar instead of resizing it (#148).
 - [x] Lighten the karaoke glow: the sweep updates about 15 times a second (#148).
