@@ -1,0 +1,2084 @@
+[
+ {
+  "persona": 1,
+  "kind": "commuter",
+  "screen": "960x540",
+  "layout": "centered",
+  "native": true,
+  "drives": 46,
+  "goals": {
+   "see song on start": {
+    "tries": 46,
+    "ok": 42,
+    "ms": [
+     15201,
+     15182,
+     15159,
+     15177,
+     15183,
+     15193,
+     15166,
+     15155,
+     15146,
+     15157,
+     15151,
+     15131,
+     15133,
+     15142,
+     15135,
+     15149,
+     15154,
+     15130,
+     15170,
+     15140,
+     15149,
+     15137,
+     15140,
+     15128,
+     15135,
+     15130,
+     15142,
+     15144,
+     15140,
+     15136,
+     15151,
+     15158,
+     15145,
+     15147,
+     15154,
+     15155,
+     15133,
+     15155,
+     15134,
+     15148,
+     15138,
+     15164
+    ],
+    "notes": []
+   },
+   "start a route": {
+    "tries": 10,
+    "ok": 10,
+    "ms": [
+     1939,
+     1537,
+     826,
+     985,
+     922,
+     946,
+     826,
+     1132,
+     930,
+     1107
+    ],
+    "notes": [
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps"
+    ]
+   },
+   "skip a song on the map": {
+    "tries": 10,
+    "ok": 9,
+    "ms": [],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 29,
+    "ok": 25,
+    "ms": [],
+    "notes": [
+     "calls: ",
+     "calls: ",
+     "calls: ",
+     "calls: "
+    ]
+   },
+   "like a song": {
+    "tries": 17,
+    "ok": 13,
+    "ms": [],
+    "notes": [
+     "heart did not fill",
+     "heart did not fill",
+     "heart did not fill",
+     "heart did not fill"
+    ]
+   },
+   "lyrics show on start": {
+    "tries": 45,
+    "ok": 43,
+    "ms": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     1,
+     7,
+     2,
+     2,
+     1,
+     0,
+     2,
+     1,
+     1,
+     2,
+     2,
+     3,
+     1,
+     1,
+     0,
+     1,
+     2,
+     0,
+     1,
+     1,
+     1,
+     2,
+     1,
+     1,
+     1
+    ],
+    "notes": []
+   },
+   "follow lyrics": {
+    "tries": 26,
+    "ok": 26,
+    "ms": [],
+    "notes": []
+   },
+   "play a song by searching": {
+    "tries": 32,
+    "ok": 29,
+    "ms": [
+     3055,
+     3629,
+     2992,
+     7178,
+     3545,
+     3773,
+     3906,
+     3553,
+     3484,
+     2446,
+     3826,
+     3509,
+     3361,
+     3782,
+     5922,
+     3654,
+     3344,
+     5306,
+     4676,
+     3632,
+     3826,
+     4982,
+     2100,
+     3658,
+     2137,
+     4442,
+     4073,
+     2574,
+     3533
+    ],
+    "notes": [
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps"
+    ]
+   },
+   "pause": {
+    "tries": 11,
+    "ok": 11,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 11,
+    "ok": 11,
+    "ms": [],
+    "notes": []
+   },
+   "play from Home": {
+    "tries": 21,
+    "ok": 21,
+    "ms": [
+     508,
+     367,
+     409,
+     212,
+     420,
+     396,
+     377,
+     196,
+     413,
+     176,
+     388,
+     405,
+     402,
+     175,
+     381,
+     388,
+     326,
+     389,
+     218,
+     413,
+     370
+    ],
+    "notes": []
+   },
+   "change a setting": {
+    "tries": 3,
+    "ok": 3,
+    "ms": [],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "lyrics",
+    "detail": "no lyrics and nothing explains why",
+    "day": 1,
+    "at": "2027-01-04T13:46",
+    "minor": true
+   },
+   {
+    "cat": "lyrics",
+    "detail": "no lyrics and nothing explains why",
+    "day": 1,
+    "at": "2027-01-04T13:46",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "results hidden under the keyboard; had to press Search",
+    "day": 5,
+    "at": "2027-01-08T22:11"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Candy Static\"",
+    "day": 6,
+    "at": "2027-01-09T13:03"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Long Way Home 1\"",
+    "day": 9,
+    "at": "2027-01-12T23:44"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Back Roads 1\"",
+    "day": 11,
+    "at": "2027-01-14T12:24"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 12,
+    "at": "2027-01-15T13:03",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Candy Static\"",
+    "day": 14,
+    "at": "2027-01-17T13:22"
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 15,
+    "at": "2027-01-19T00:47",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Candy Static\"",
+    "day": 15,
+    "at": "2027-01-19T00:47"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Neon Hearts\"",
+    "day": 17,
+    "at": "2027-01-20T21:42"
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 17,
+    "at": "2027-01-20T21:42",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 17,
+    "at": "2027-01-20T21:42",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Candy Static\"",
+    "day": 17,
+    "at": "2027-01-20T21:42"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 18,
+    "at": "2027-01-21T23:39",
+    "title": "Long Way Home",
+    "status": "Synced lyrics from LRCLIB, pace: chill"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Rearview\" (shown: No connection. Try again in a moment.)",
+    "day": 22,
+    "at": "2027-01-25T12:01"
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 23,
+    "at": "2027-01-26T22:20",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Candy Static\"",
+    "day": 24,
+    "at": "2027-01-27T13:42"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 26,
+    "at": "2027-01-29T12:26",
+    "title": "Long Way Home",
+    "status": "Synced lyrics from LRCLIB, pace: chill"
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 26,
+    "at": "2027-01-29T21:48",
+    "minor": true
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 29,
+    "at": "2027-02-01T21:21",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Gasoline Heart 1\"",
+    "day": 29,
+    "at": "2027-02-01T21:21"
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 39,
+   "status: No lyrics found for this song": 3,
+   "mapNote: Finding where you are…": 9,
+   "status: Synced lyrics from LRCLIB, pace: chill": 75,
+   "gmNote: Reading your listening…": 33,
+   "net: No connection. Couldn't skip.": 4,
+   "net: No connection. Couldn't start the song.": 1,
+   "gmNote: Finding your genres… # of # artists": 1,
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 1,
+   "status: Can't reach Spotify right now. Retrying…": 6,
+   "net: Connection lost. Lyrics keep running and will resync when it returns.": 1,
+   "gmNote: Making your Rock Mix… finding similar artists": 1,
+   "gmNote: Reading your liked songs…": 1,
+   "homeNote: Some parts didn't load. Try Refresh.": 1,
+   "status: Couldn't reach the lyrics service, retrying…": 1,
+   "status: Spotify isn't answering right now. Retrying…": 2
+  },
+  "storage": [
+   [
+    1,
+    8,
+    743
+   ],
+   [
+    1,
+    11,
+    718
+   ],
+   [
+    2,
+    16,
+    669
+   ],
+   [
+    2,
+    23,
+    699
+   ],
+   [
+    3,
+    30,
+    674
+   ],
+   [
+    3,
+    36,
+    724
+   ],
+   [
+    4,
+    36,
+    720
+   ],
+   [
+    4,
+    39,
+    680
+   ],
+   [
+    5,
+    52,
+    676
+   ],
+   [
+    5,
+    99,
+    776
+   ],
+   [
+    6,
+    102,
+    720
+   ],
+   [
+    8,
+    48,
+    742
+   ],
+   [
+    8,
+    51,
+    667
+   ],
+   [
+    9,
+    54,
+    687
+   ],
+   [
+    9,
+    66,
+    734
+   ],
+   [
+    10,
+    72,
+    719
+   ],
+   [
+    10,
+    72,
+    683
+   ],
+   [
+    11,
+    117,
+    744
+   ],
+   [
+    11,
+    117,
+    680
+   ],
+   [
+    12,
+    121,
+    813
+   ],
+   [
+    12,
+    121,
+    719
+   ],
+   [
+    14,
+    136,
+    734
+   ],
+   [
+    15,
+    138,
+    717
+   ],
+   [
+    15,
+    138,
+    720
+   ],
+   [
+    16,
+    138,
+    670
+   ],
+   [
+    16,
+    78,
+    739
+   ],
+   [
+    17,
+    78,
+    764
+   ],
+   [
+    17,
+    113,
+    691
+   ],
+   [
+    18,
+    117,
+    692
+   ],
+   [
+    18,
+    151,
+    733
+   ],
+   [
+    19,
+    154,
+    749
+   ],
+   [
+    19,
+    172,
+    686
+   ],
+   [
+    22,
+    159,
+    697
+   ],
+   [
+    22,
+    163,
+    667
+   ],
+   [
+    23,
+    163,
+    681
+   ],
+   [
+    23,
+    207,
+    799
+   ],
+   [
+    24,
+    172,
+    733
+   ],
+   [
+    24,
+    176,
+    809
+   ],
+   [
+    25,
+    179,
+    695
+   ],
+   [
+    25,
+    125,
+    728
+   ],
+   [
+    26,
+    128,
+    694
+   ],
+   [
+    26,
+    128,
+    730
+   ],
+   [
+    29,
+    143,
+    745
+   ],
+   [
+    29,
+    145,
+    739
+   ],
+   [
+    30,
+    158,
+    743
+   ],
+   [
+    30,
+    164,
+    774
+   ]
+  ],
+  "small": {
+   "#mapsBtn": 40,
+   "#searchInput": 40,
+   "#moreBtn": 40
+  },
+  "mixSeen": 1,
+  "reloadCheck": [
+   [
+    "#kgBtn",
+    "Off"
+   ],
+   [
+    "#kgBtn",
+    "On"
+   ],
+   [
+    "#kgBtn",
+    "Off"
+   ]
+  ],
+  "playlistsMade": [
+   "For You · Daily Mix"
+  ]
+ },
+ {
+  "persona": 2,
+  "kind": "delivery driver",
+  "screen": "1280x720",
+  "layout": "dock",
+  "native": true,
+  "drives": 43,
+  "goals": {
+   "see song on start": {
+    "tries": 43,
+    "ok": 41,
+    "ms": [
+     5052,
+     5059,
+     5059,
+     5049,
+     5045,
+     5049,
+     5057,
+     5047,
+     5053,
+     5060,
+     5053,
+     5065,
+     5047,
+     5050,
+     5057,
+     5052,
+     5085,
+     5055,
+     5052,
+     5050,
+     5058,
+     5071,
+     5064,
+     5063,
+     5075,
+     5061,
+     5071,
+     5071,
+     5064,
+     5077,
+     5072,
+     5080,
+     5081,
+     5065,
+     5083,
+     5092,
+     5073,
+     5073,
+     5081,
+     5060,
+     5069
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 38,
+    "ok": 36,
+    "ms": [
+     1,
+     2,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     6,
+     2,
+     7,
+     1,
+     1,
+     1,
+     1,
+     3,
+     1,
+     1,
+     6,
+     8,
+     1,
+     4,
+     4,
+     5,
+     1,
+     1,
+     6,
+     7,
+     6,
+     7,
+     5,
+     1,
+     1,
+     4,
+     2,
+     0
+    ],
+    "notes": []
+   },
+   "start a route": {
+    "tries": 58,
+    "ok": 58,
+    "ms": [
+     1325,
+     1550,
+     982,
+     940,
+     1134,
+     809,
+     1413,
+     1450,
+     1015,
+     799,
+     944,
+     935,
+     1351,
+     1075,
+     1003,
+     948,
+     936,
+     1611,
+     984,
+     1720,
+     833,
+     1042,
+     819,
+     1131,
+     951,
+     929,
+     1429,
+     1075,
+     1512,
+     1078,
+     998,
+     1117,
+     1058,
+     1145,
+     1403,
+     1052,
+     951,
+     939,
+     1486,
+     1112,
+     1718,
+     925,
+     1534,
+     876,
+     919,
+     1119,
+     992,
+     927,
+     1637,
+     1077,
+     938,
+     936,
+     1109,
+     914,
+     1108,
+     1122,
+     850,
+     972
+    ],
+    "notes": [
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps"
+    ]
+   },
+   "skip a song on the map": {
+    "tries": 58,
+    "ok": 54,
+    "ms": [],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 27,
+    "ok": 24,
+    "ms": [],
+    "notes": [
+     "calls: POST /me/player/next",
+     "calls: ",
+     "calls: POST /me/player/next"
+    ]
+   },
+   "change a setting": {
+    "tries": 5,
+    "ok": 5,
+    "ms": [],
+    "notes": []
+   },
+   "like a song": {
+    "tries": 12,
+    "ok": 11,
+    "ms": [],
+    "notes": [
+     "heart did not fill"
+    ]
+   },
+   "pause": {
+    "tries": 8,
+    "ok": 8,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 8,
+    "ok": 8,
+    "ms": [],
+    "notes": []
+   },
+   "play a song by searching": {
+    "tries": 7,
+    "ok": 7,
+    "ms": [
+     2467,
+     3197,
+     2086,
+     3632,
+     3350,
+     2900,
+     3352
+    ],
+    "notes": [
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps"
+    ]
+   },
+   "find gas": {
+    "tries": 14,
+    "ok": 12,
+    "ms": [],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 3,
+    "at": "2027-01-06T12:34",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Neon Hearts\"",
+    "day": 12,
+    "at": "2027-01-15T12:19"
+   },
+   {
+    "cat": "nav",
+    "detail": "Gas showed no stations: No gas found along the next part of your route.",
+    "day": 23,
+    "at": "2027-01-26T13:15"
+   },
+   {
+    "cat": "nav",
+    "detail": "Gas showed no stations: No gas found along the next part of your route.",
+    "day": 23,
+    "at": "2027-01-26T22:21"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 24,
+    "at": "2027-01-27T12:37",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "tap",
+    "detail": "skip on map: #mlSkip not shown",
+    "day": 24,
+    "at": "2027-01-27T12:37"
+   },
+   {
+    "cat": "tap",
+    "detail": "skip on map: #mlSkip not shown",
+    "day": 24,
+    "at": "2027-01-27T12:37"
+   },
+   {
+    "cat": "tap",
+    "detail": "skip on map: #mlSkip not shown",
+    "day": 24,
+    "at": "2027-01-27T12:37"
+   },
+   {
+    "cat": "tap",
+    "detail": "skip song: #nextBtn covered by H2",
+    "day": 25,
+    "at": "2027-01-28T12:47"
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 43,
+   "status: Synced lyrics from LRCLIB, pace: chill": 59,
+   "mapNote: Finding where you are…": 39,
+   "status: Spotify isn't answering right now. Retrying…": 1,
+   "status: No lyrics found for this song": 11,
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 1,
+   "spoken: Good morning. # degrees and rain.": 1,
+   "vcBar: Good morning. # degrees and rain.": 1
+  },
+  "storage": [
+   [
+    1,
+    12,
+    746
+   ],
+   [
+    1,
+    20,
+    667
+   ],
+   [
+    2,
+    20,
+    736
+   ],
+   [
+    3,
+    26,
+    806
+   ],
+   [
+    3,
+    34,
+    743
+   ],
+   [
+    4,
+    37,
+    737
+   ],
+   [
+    5,
+    37,
+    710
+   ],
+   [
+    5,
+    41,
+    739
+   ],
+   [
+    6,
+    44,
+    749
+   ],
+   [
+    7,
+    47,
+    745
+   ],
+   [
+    7,
+    53,
+    674
+   ],
+   [
+    8,
+    53,
+    743
+   ],
+   [
+    9,
+    58,
+    672
+   ],
+   [
+    9,
+    61,
+    769
+   ],
+   [
+    10,
+    66,
+    749
+   ],
+   [
+    11,
+    73,
+    792
+   ],
+   [
+    11,
+    75,
+    732
+   ],
+   [
+    12,
+    79,
+    824
+   ],
+   [
+    14,
+    89,
+    762
+   ],
+   [
+    15,
+    93,
+    689
+   ],
+   [
+    15,
+    93,
+    774
+   ],
+   [
+    16,
+    95,
+    738
+   ],
+   [
+    17,
+    95,
+    762
+   ],
+   [
+    17,
+    102,
+    710
+   ],
+   [
+    18,
+    108,
+    807
+   ],
+   [
+    19,
+    110,
+    739
+   ],
+   [
+    19,
+    110,
+    731
+   ],
+   [
+    20,
+    116,
+    787
+   ],
+   [
+    21,
+    116,
+    761
+   ],
+   [
+    21,
+    122,
+    821
+   ],
+   [
+    22,
+    125,
+    794
+   ],
+   [
+    23,
+    128,
+    848
+   ],
+   [
+    23,
+    128,
+    790
+   ],
+   [
+    24,
+    129,
+    757
+   ],
+   [
+    25,
+    130,
+    823
+   ],
+   [
+    25,
+    133,
+    840
+   ],
+   [
+    26,
+    136,
+    885
+   ],
+   [
+    27,
+    140,
+    850
+   ],
+   [
+    27,
+    146,
+    839
+   ],
+   [
+    28,
+    149,
+    761
+   ],
+   [
+    29,
+    149,
+    774
+   ],
+   [
+    29,
+    149,
+    794
+   ],
+   [
+    30,
+    153,
+    766
+   ]
+  ],
+  "reloadCheck": [
+   [
+    "#tempBtn",
+    "°C"
+   ],
+   [
+    "#tempBtn",
+    "°F"
+   ],
+   [
+    "#layoutBtn",
+    "Split"
+   ],
+   [
+    "#mapStyleBtn",
+    "Satellite"
+   ],
+   [
+    "#mapStyleBtn",
+    "Medieval"
+   ]
+  ],
+  "playlistsMade": [
+   "Lyrics App Settings"
+  ]
+ },
+ {
+  "persona": 3,
+  "kind": "road tripper",
+  "screen": "960x540",
+  "layout": "split",
+  "native": false,
+  "drives": 30,
+  "goals": {
+   "start music by pressing play": {
+    "tries": 3,
+    "ok": 0,
+    "ms": [],
+    "notes": [
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: ",
+     "play did nothing visible; calls: PUT /me/player/play"
+    ]
+   },
+   "see song on start": {
+    "tries": 30,
+    "ok": 27,
+    "ms": [
+     10105,
+     10128,
+     10129,
+     10124,
+     10120,
+     5097,
+     10124,
+     5138,
+     10177,
+     10139,
+     10132,
+     10133,
+     10138,
+     10138,
+     5107,
+     10142,
+     10140,
+     5131,
+     10138,
+     5126,
+     5116,
+     5140,
+     10119,
+     5129,
+     10135,
+     5096,
+     10136
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 27,
+    "ok": 19,
+    "ms": [
+     0,
+     1,
+     1,
+     1,
+     152,
+     4,
+     38,
+     1,
+     6,
+     1,
+     162,
+     1,
+     9,
+     6,
+     7,
+     7,
+     8,
+     5,
+     0
+    ],
+    "notes": []
+   },
+   "recover after a dead zone": {
+    "tries": 17,
+    "ok": 13,
+    "ms": [
+     156,
+     155,
+     3,
+     154,
+     154,
+     153,
+     153,
+     153,
+     153,
+     153,
+     5028,
+     153,
+     154
+    ],
+    "notes": []
+   },
+   "voice: sleep": {
+    "tries": 3,
+    "ok": 3,
+    "ms": [
+     1810,
+     1810,
+     1809
+    ],
+    "notes": []
+   },
+   "voice: prev": {
+    "tries": 3,
+    "ok": 2,
+    "ms": [
+     1810,
+     1807
+    ],
+    "notes": []
+   },
+   "voice: like": {
+    "tries": 3,
+    "ok": 3,
+    "ms": [
+     1810,
+     1810,
+     1809
+    ],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 9,
+    "ok": 8,
+    "ms": [],
+    "notes": [
+     "calls: POST /me/player/next"
+    ]
+   },
+   "pause": {
+    "tries": 5,
+    "ok": 4,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 4,
+    "ok": 4,
+    "ms": [],
+    "notes": []
+   },
+   "start a route": {
+    "tries": 43,
+    "ok": 43,
+    "ms": [
+     1274,
+     921,
+     1550,
+     989,
+     953,
+     964,
+     1556,
+     1507,
+     939,
+     957,
+     948,
+     1488,
+     1530,
+     956,
+     1058,
+     1531,
+     963,
+     927,
+     774,
+     989,
+     1116,
+     978,
+     918,
+     1504,
+     1123,
+     920,
+     805,
+     1509,
+     940,
+     1371,
+     923,
+     1061,
+     954,
+     1521,
+     1517,
+     1002,
+     921,
+     1531,
+     955,
+     818,
+     1568,
+     1522,
+     1553
+    ],
+    "notes": [
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps"
+    ]
+   },
+   "skip a song on the map": {
+    "tries": 43,
+    "ok": 34,
+    "ms": [],
+    "notes": []
+   },
+   "like a song": {
+    "tries": 5,
+    "ok": 3,
+    "ms": [],
+    "notes": [
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved"
+    ]
+   },
+   "play from Home": {
+    "tries": 13,
+    "ok": 13,
+    "ms": [
+     489,
+     171,
+     362,
+     353,
+     380,
+     377,
+     347,
+     386,
+     385,
+     358,
+     188,
+     405,
+     369
+    ],
+    "notes": []
+   },
+   "voice: pause": {
+    "tries": 3,
+    "ok": 2,
+    "ms": [
+     1808,
+     1808
+    ],
+    "notes": []
+   },
+   "voice: next": {
+    "tries": 4,
+    "ok": 3,
+    "ms": [
+     1807,
+     1807,
+     1809
+    ],
+    "notes": []
+   },
+   "voice: playSong": {
+    "tries": 4,
+    "ok": 3,
+    "ms": [
+     1811,
+     1808,
+     1806
+    ],
+    "notes": []
+   },
+   "voice: vol": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [
+     1807,
+     1808
+    ],
+    "notes": []
+   },
+   "voice: nav": {
+    "tries": 1,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "voice: play": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [
+     1806
+    ],
+    "notes": []
+   },
+   "voice: eta": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [
+     1806,
+     1807
+    ],
+    "notes": []
+   },
+   "voice: more": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [
+     1807
+    ],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 1,
+    "at": "2027-01-04T13:02",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Spotify asked the app to slow down. Trying again in a minute.\")",
+    "day": 1,
+    "at": "2027-01-04T13:02",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Spotify asked the app to slow down. Trying again in a minute.\")",
+    "day": 1,
+    "at": "2027-01-04T13:02",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 2,
+    "at": "2027-01-05T12:05",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"No lyrics found for this song\")",
+    "day": 2,
+    "at": "2027-01-05T12:05",
+    "minor": true
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 3,
+    "at": "2027-01-06T12:07",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Spotify asked the app to slow down. Trying again in a minute.\")",
+    "day": 3,
+    "at": "2027-01-06T12:07",
+    "minor": true
+   },
+   {
+    "cat": "tap",
+    "detail": "skip on map: #mlSkip not shown",
+    "day": 3,
+    "at": "2027-01-06T12:07"
+   },
+   {
+    "cat": "tap",
+    "detail": "skip on map: #mlSkip not shown",
+    "day": 3,
+    "at": "2027-01-06T12:07"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 7,
+    "at": "2027-01-10T12:35",
+    "minor": true
+   },
+   {
+    "cat": "tap",
+    "detail": "skip on map: #mlSkip not shown",
+    "day": 8,
+    "at": "2027-01-11T13:25"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 9,
+    "at": "2027-01-12T12:19",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "tap",
+    "detail": "skip on map: #mlSkip not shown",
+    "day": 9,
+    "at": "2027-01-12T12:19"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Spotify asked the app to slow down. Trying again in a minute.\")",
+    "day": 9,
+    "at": "2027-01-12T12:19",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 11,
+    "at": "2027-01-14T13:00",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 12,
+    "at": "2027-01-15T12:27",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 14,
+    "at": "2027-01-17T13:07",
+    "minor": true
+   },
+   {
+    "cat": "voice",
+    "detail": "\"take me to walmart\" → I need your location first. Try again in a moment.“take me to walmart”",
+    "day": 15,
+    "at": "2027-01-18T12:32",
+    "intent": "nav"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"hold on pause it\" → Sorry, I can't do that yet.“hold on pause it” · try play, next, pause, navigate to…",
+    "day": 18,
+    "at": "2027-01-21T12:48",
+    "intent": "pause"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"No lyrics found for this song\")",
+    "day": 19,
+    "at": "2027-01-22T13:28",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 21,
+    "at": "2027-01-24T13:39",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 21,
+    "at": "2027-01-24T13:39",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 21,
+    "at": "2027-01-24T13:39",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 22,
+    "at": "2027-01-25T13:46",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 24,
+    "at": "2027-01-27T12:45",
+    "minor": true
+   },
+   {
+    "cat": "voice",
+    "detail": "\"change the song\" → Sorry, I can't do that yet.“change the song” · try play, next, pause, navigate to…",
+    "day": 26,
+    "at": "2027-01-29T13:22",
+    "intent": "next"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"back one song\" → Sorry, I can't do that yet.“back one song” · try play, next, pause, navigate to…",
+    "day": 27,
+    "at": "2027-01-30T13:27",
+    "intent": "prev"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"play some voltage saints\" → No connection.“play some voltage saints”",
+    "day": 27,
+    "at": "2027-01-30T13:27",
+    "intent": "playSong"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 29,
+    "at": "2027-02-01T13:09",
+    "minor": true
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 6,
+   "net: Spotify is busy, try again in a moment.": 2,
+   "vcBar: Listening…\nTry “play Thunderstruck”, “next” or “navigate to Walmart”": 27,
+   "vcBar: I need the microphone for voice commands.\nAllow it in Android settings for Lyrics": 27,
+   "vcBar: “stop the music in # minutes”": 3,
+   "vcBar: OK, I'll pause the music in # minutes.\n“stop the music in # minutes”": 3,
+   "vcBar: “play that again”": 1,
+   "vcBar: Spotify is busy. Try again in a minute.\n“play that again”": 1,
+   "vcBar: “like this song”": 1,
+   "vcBar: Nothing is playing.\n“like this song”": 1,
+   "status: Looking for lyrics…": 35,
+   "status: Synced lyrics from LRCLIB, pace: chill": 47,
+   "status: No lyrics found for this song": 7,
+   "net: No connection. Couldn't reach Spotify.": 1,
+   "mapNote: Finding where you are…": 24,
+   "status: Can't reach Spotify right now. Retrying…": 6,
+   "gmNote: Reading your listening…": 23,
+   "vcBar: “pause”": 1,
+   "vcBar: “skip this song”": 3,
+   "vcBar: “play dusty miles”": 1,
+   "vcBar: Playing Night Drive by Dusty Miles.\n“play dusty miles”": 1,
+   "homeNote: Some parts didn't load. Try Refresh.": 1,
+   "status: Couldn't reach the lyrics service, retrying…": 1,
+   "net: No connection. Couldn't skip.": 4,
+   "vcBar: “like it”": 2,
+   "vcBar: Saved to your Liked Songs.\n“like it”": 2,
+   "net: No connection. Couldn't update Liked Songs.": 1,
+   "vcBar: “turn the volume up”": 1,
+   "vcBar: Spotify doesn't let apps change iPhone's volume. Use the radio's knob or the phone's volume buttons.\n“turn the volume up”": 1,
+   "vcBar: “take me to walmart”": 1,
+   "vcBar: I need your location first. Try again in a moment.\n“take me to walmart”": 1,
+   "vcBar: “play”": 1,
+   "vcBar: “what's my eta”": 1,
+   "vcBar: There's no route right now.\n“what's my eta”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“hold on pause it” · try play, next, pause, navigate to…": 1,
+   "vcBar: “go back”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“change the song” · try play, next, pause, navigate to…": 1,
+   "vcBar: “when will i get there”": 1,
+   "vcBar: There's no route right now.\n“when will i get there”": 1,
+   "vcBar: “play rearview”": 1,
+   "vcBar: Playing Rearview by Prairie Line.\n“play rearview”": 1,
+   "vcBar: “play the long roads”": 1,
+   "vcBar: Playing Back Roads by Cody Range.\n“play the long roads”": 1,
+   "vcBar: “louder”": 1,
+   "vcBar: Spotify doesn't let apps change iPhone's volume. Use the radio's knob or the phone's volume buttons.\n“louder”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“back one song” · try play, next, pause, navigate to…": 1,
+   "vcBar: “play some voltage saints”": 1,
+   "vcBar: No connection.\n“play some voltage saints”": 1,
+   "vcBar: “stop”": 1,
+   "vcBar: “play something like this”": 1,
+   "vcBar: More like Prairie Line: Mile Marker by Gravel Road Band.\n“play something like this”": 1
+  },
+  "storage": [
+   [
+    1,
+    1,
+    638
+   ],
+   [
+    2,
+    9,
+    683
+   ],
+   [
+    3,
+    10,
+    711
+   ],
+   [
+    4,
+    26,
+    773
+   ],
+   [
+    5,
+    36,
+    767
+   ],
+   [
+    6,
+    36,
+    797
+   ],
+   [
+    7,
+    33,
+    737
+   ],
+   [
+    8,
+    57,
+    772
+   ],
+   [
+    9,
+    57,
+    702
+   ],
+   [
+    10,
+    111,
+    764
+   ],
+   [
+    11,
+    115,
+    739
+   ],
+   [
+    12,
+    126,
+    745
+   ],
+   [
+    13,
+    110,
+    741
+   ],
+   [
+    14,
+    142,
+    757
+   ],
+   [
+    15,
+    177,
+    741
+   ],
+   [
+    16,
+    160,
+    744
+   ],
+   [
+    17,
+    162,
+    744
+   ],
+   [
+    18,
+    169,
+    641
+   ],
+   [
+    19,
+    100,
+    743
+   ],
+   [
+    20,
+    106,
+    771
+   ],
+   [
+    21,
+    111,
+    687
+   ],
+   [
+    22,
+    211,
+    766
+   ],
+   [
+    23,
+    224,
+    729
+   ],
+   [
+    24,
+    224,
+    703
+   ],
+   [
+    25,
+    224,
+    734
+   ],
+   [
+    26,
+    197,
+    750
+   ],
+   [
+    27,
+    197,
+    690
+   ],
+   [
+    28,
+    197,
+    734
+   ],
+   [
+    29,
+    197,
+    785
+   ],
+   [
+    30,
+    189,
+    761
+   ]
+  ],
+  "small": {
+   "#micBtn": 31,
+   "#mapsBtn": 36
+  },
+  "mixSeen": 1,
+  "playlistsMade": [
+   "For You · Daily Mix",
+   "Genre Mix · Country"
+  ]
+ }
+]

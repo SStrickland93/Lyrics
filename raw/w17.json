@@ -1,0 +1,2351 @@
+[
+ {
+  "persona": 17,
+  "kind": "sports fan",
+  "screen": "960x540",
+  "layout": "split",
+  "native": false,
+  "drives": 49,
+  "goals": {
+   "see song on start": {
+    "tries": 49,
+    "ok": 47,
+    "ms": [
+     5124,
+     5083,
+     5098,
+     5092,
+     5128,
+     5178,
+     5078,
+     5301,
+     5112,
+     5083,
+     5073,
+     5122,
+     5127,
+     5121,
+     5076,
+     5096,
+     5050,
+     5103,
+     5094,
+     5117,
+     5070,
+     5100,
+     5132,
+     5083,
+     5126,
+     5103,
+     5089,
+     5103,
+     5078,
+     5115,
+     5117,
+     5087,
+     5099,
+     5080,
+     5046,
+     5117,
+     5085,
+     5115,
+     5086,
+     5099,
+     5081,
+     5082,
+     5084,
+     5052,
+     5087,
+     5118,
+     5113
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 43,
+    "ok": 38,
+    "ms": [
+     164,
+     4,
+     1,
+     3,
+     1,
+     3,
+     2,
+     2,
+     6,
+     3,
+     1,
+     28,
+     1,
+     5,
+     32,
+     5,
+     6,
+     1,
+     1,
+     8,
+     2,
+     5,
+     6,
+     5,
+     1,
+     7,
+     2,
+     5,
+     3,
+     11,
+     5,
+     155,
+     6,
+     7,
+     5,
+     22,
+     22,
+     8
+    ],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 42,
+    "ok": 41,
+    "ms": [],
+    "notes": [
+     "calls: POST /me/player/next"
+    ]
+   },
+   "like a song": {
+    "tries": 27,
+    "ok": 23,
+    "ms": [],
+    "notes": [
+     "heart did not fill",
+     "heart did not fill",
+     "heart did not fill",
+     "heart did not fill"
+    ]
+   },
+   "pause": {
+    "tries": 19,
+    "ok": 19,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 19,
+    "ok": 19,
+    "ms": [],
+    "notes": []
+   },
+   "open Sports": {
+    "tries": 61,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "start music by pressing play": {
+    "tries": 2,
+    "ok": 0,
+    "ms": [],
+    "notes": [
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play"
+    ]
+   },
+   "play from Home": {
+    "tries": 23,
+    "ok": 21,
+    "ms": [
+     511,
+     355,
+     385,
+     388,
+     390,
+     386,
+     352,
+     367,
+     335,
+     388,
+     391,
+     346,
+     342,
+     418,
+     167,
+     343,
+     167,
+     351,
+     340,
+     166,
+     357
+    ],
+    "notes": []
+   },
+   "play a song by searching": {
+    "tries": 24,
+    "ok": 24,
+    "ms": [
+     3212,
+     3224,
+     3517,
+     3689,
+     3200,
+     3793,
+     3324,
+     3756,
+     3191,
+     1837,
+     6857,
+     7407,
+     4079,
+     2901,
+     3498,
+     3639,
+     7411,
+     3369,
+     2401,
+     3192,
+     7108,
+     3343,
+     3209,
+     3309
+    ],
+    "notes": [
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps"
+    ]
+   }
+  },
+  "pain": [
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 1,
+    "at": "2027-01-04T21:31",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 11,
+    "at": "2027-01-14T22:39",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "search",
+    "detail": "results hidden under the keyboard; had to press Search",
+    "day": 17,
+    "at": "2027-01-21T00:10"
+   },
+   {
+    "cat": "search",
+    "detail": "results hidden under the keyboard; had to press Search",
+    "day": 17,
+    "at": "2027-01-21T00:10"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Back Roads 1\"",
+    "day": 17,
+    "at": "2027-01-21T00:10"
+   },
+   {
+    "cat": "search",
+    "detail": "results hidden under the keyboard; had to press Search",
+    "day": 22,
+    "at": "2027-01-25T12:25"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Comedy Hour\"",
+    "day": 25,
+    "at": "2027-01-28T13:02"
+   },
+   {
+    "cat": "search",
+    "detail": "results hidden under the keyboard; had to press Search",
+    "day": 27,
+    "at": "2027-01-30T13:18"
+   },
+   {
+    "cat": "home",
+    "detail": "Home stayed empty: ",
+    "day": 30,
+    "at": "2027-02-02T12:19"
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 61,
+   "status: Synced lyrics from LRCLIB, pace: chill": 84,
+   "status: Spotify isn't answering right now. Retrying…": 2,
+   "net: Spotify isn't answering right now. Try again in a moment.": 2,
+   "gmNote: Reading your listening…": 35,
+   "status: No lyrics found for this song": 13
+  },
+  "storage": [
+   [
+    1,
+    12,
+    676
+   ],
+   [
+    1,
+    16,
+    687
+   ],
+   [
+    2,
+    31,
+    688
+   ],
+   [
+    2,
+    31,
+    688
+   ],
+   [
+    3,
+    37,
+    678
+   ],
+   [
+    3,
+    37,
+    653
+   ],
+   [
+    4,
+    43,
+    692
+   ],
+   [
+    4,
+    47,
+    689
+   ],
+   [
+    5,
+    52,
+    733
+   ],
+   [
+    5,
+    52,
+    683
+   ],
+   [
+    7,
+    55,
+    690
+   ],
+   [
+    8,
+    59,
+    641
+   ],
+   [
+    8,
+    63,
+    672
+   ],
+   [
+    9,
+    66,
+    718
+   ],
+   [
+    9,
+    66,
+    726
+   ],
+   [
+    10,
+    72,
+    684
+   ],
+   [
+    10,
+    80,
+    729
+   ],
+   [
+    11,
+    83,
+    690
+   ],
+   [
+    11,
+    88,
+    724
+   ],
+   [
+    12,
+    89,
+    694
+   ],
+   [
+    12,
+    89,
+    680
+   ],
+   [
+    13,
+    91,
+    674
+   ],
+   [
+    14,
+    95,
+    687
+   ],
+   [
+    15,
+    95,
+    739
+   ],
+   [
+    15,
+    98,
+    680
+   ],
+   [
+    16,
+    112,
+    745
+   ],
+   [
+    16,
+    117,
+    724
+   ],
+   [
+    17,
+    123,
+    739
+   ],
+   [
+    17,
+    134,
+    730
+   ],
+   [
+    18,
+    138,
+    723
+   ],
+   [
+    18,
+    138,
+    681
+   ],
+   [
+    19,
+    143,
+    672
+   ],
+   [
+    19,
+    144,
+    732
+   ],
+   [
+    22,
+    144,
+    738
+   ],
+   [
+    22,
+    144,
+    641
+   ],
+   [
+    23,
+    150,
+    641
+   ],
+   [
+    23,
+    150,
+    653
+   ],
+   [
+    24,
+    154,
+    682
+   ],
+   [
+    24,
+    154,
+    676
+   ],
+   [
+    25,
+    159,
+    734
+   ],
+   [
+    25,
+    164,
+    686
+   ],
+   [
+    26,
+    169,
+    676
+   ],
+   [
+    26,
+    169,
+    738
+   ],
+   [
+    27,
+    223,
+    726
+   ],
+   [
+    28,
+    223,
+    674
+   ],
+   [
+    29,
+    223,
+    717
+   ],
+   [
+    29,
+    223,
+    681
+   ],
+   [
+    30,
+    150,
+    800
+   ],
+   [
+    30,
+    150,
+    667
+   ]
+  ],
+  "mixSeen": 0,
+  "small": {
+   "#searchInput": 36
+  },
+  "playlistsMade": []
+ },
+ {
+  "persona": 18,
+  "kind": "podcast listener",
+  "screen": "1280x720",
+  "layout": "dock",
+  "native": true,
+  "drives": 44,
+  "goals": {
+   "see song on start": {
+    "tries": 44,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "play a song by searching": {
+    "tries": 43,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 58,
+    "ok": 0,
+    "ms": [],
+    "notes": [
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next"
+    ]
+   },
+   "play from Home": {
+    "tries": 31,
+    "ok": 31,
+    "ms": [
+     496,
+     354,
+     343,
+     350,
+     170,
+     363,
+     171,
+     353,
+     352,
+     351,
+     170,
+     348,
+     339,
+     351,
+     355,
+     170,
+     354,
+     340,
+     353,
+     349,
+     356,
+     349,
+     349,
+     344,
+     171,
+     365,
+     361,
+     169,
+     346,
+     173,
+     348
+    ],
+    "notes": []
+   },
+   "like a song": {
+    "tries": 24,
+    "ok": 0,
+    "ms": [],
+    "notes": [
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved"
+    ]
+   },
+   "pause": {
+    "tries": 26,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 1,
+    "at": "2027-01-04T13:32",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Sports Pod\" (shown: No songs found.)",
+    "day": 1,
+    "at": "2027-01-04T13:32"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"History Hour\" (shown: No songs found.)",
+    "day": 1,
+    "at": "2027-01-04T13:32"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 1,
+    "at": "2027-01-04T22:09",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Truck Talk\" (shown: No songs found.)",
+    "day": 1,
+    "at": "2027-01-04T22:09"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 2,
+    "at": "2027-01-05T13:24",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 109: Rearview\" (shown: No songs found.)",
+    "day": 2,
+    "at": "2027-01-05T13:24"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 107: Static Love\" (shown: No songs found.)",
+    "day": 2,
+    "at": "2027-01-05T13:24"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 2,
+    "at": "2027-01-05T22:42",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 107: Static Love\" (shown: No songs found.)",
+    "day": 2,
+    "at": "2027-01-05T22:42"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"True Crime Daily\" (shown: No songs found.)",
+    "day": 2,
+    "at": "2027-01-05T22:42"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 3,
+    "at": "2027-01-06T13:09",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 3,
+    "at": "2027-01-07T00:01",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"History Hour\" (shown: No songs found.)",
+    "day": 3,
+    "at": "2027-01-07T00:01"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 109: Rearview\" (shown: No songs found.)",
+    "day": 3,
+    "at": "2027-01-07T00:01"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 4,
+    "at": "2027-01-07T13:20",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 104: Mile Marker\" (shown: Search failed (Spotify error 429).)",
+    "day": 4,
+    "at": "2027-01-07T13:20"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 110: Open Road 1\" (shown: No songs found.)",
+    "day": 4,
+    "at": "2027-01-07T13:20"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 4,
+    "at": "2027-01-07T21:01",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 103: Gasoline Heart\" (shown: No songs found.)",
+    "day": 4,
+    "at": "2027-01-07T21:01"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Comedy Hour\" (shown: No songs found.)",
+    "day": 4,
+    "at": "2027-01-07T21:01"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 5,
+    "at": "2027-01-08T13:12",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 5,
+    "at": "2027-01-08T21:27",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"History Hour\" (shown: No songs found.)",
+    "day": 5,
+    "at": "2027-01-08T21:27"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 8,
+    "at": "2027-01-11T12:01",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 109: Rearview\" (shown: No songs found.)",
+    "day": 8,
+    "at": "2027-01-11T12:01"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 8,
+    "at": "2027-01-11T22:27",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 9,
+    "at": "2027-01-12T13:07",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Sports Pod\" (shown: No songs found.)",
+    "day": 9,
+    "at": "2027-01-12T13:07"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 9,
+    "at": "2027-01-12T23:17",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 10,
+    "at": "2027-01-13T13:49",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 102: Hometown\" (shown: No songs found.)",
+    "day": 10,
+    "at": "2027-01-13T13:49"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 10,
+    "at": "2027-01-13T21:06",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 11,
+    "at": "2027-01-14T13:45",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Tech Weekly\" (shown: No songs found.)",
+    "day": 11,
+    "at": "2027-01-14T13:45"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Truck Talk\" (shown: No songs found.)",
+    "day": 11,
+    "at": "2027-01-14T13:45"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 11,
+    "at": "2027-01-14T22:03",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"History Hour\" (shown: No songs found.)",
+    "day": 11,
+    "at": "2027-01-14T22:03"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Sports Pod\" (shown: No songs found.)",
+    "day": 11,
+    "at": "2027-01-14T22:03"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 12,
+    "at": "2027-01-15T12:41",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"History Hour\" (shown: No songs found.)",
+    "day": 12,
+    "at": "2027-01-15T12:41"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 12,
+    "at": "2027-01-15T22:45",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Sports Pod\" (shown: No songs found.)",
+    "day": 12,
+    "at": "2027-01-15T22:45"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 15,
+    "at": "2027-01-18T13:27",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 15,
+    "at": "2027-01-18T21:42",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 108: Long Way Home\" (shown: No songs found.)",
+    "day": 15,
+    "at": "2027-01-18T21:42"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 105: Back Roads\" (shown: No songs found.)",
+    "day": 15,
+    "at": "2027-01-18T21:42"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 16,
+    "at": "2027-01-19T13:40",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 110: Open Road 1\" (shown: No songs found.)",
+    "day": 16,
+    "at": "2027-01-19T13:40"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 16,
+    "at": "2027-01-19T21:24",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 107: Static Love\" (shown: No songs found.)",
+    "day": 16,
+    "at": "2027-01-19T21:24"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 17,
+    "at": "2027-01-20T13:19",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 17,
+    "at": "2027-01-20T23:14",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Comedy Hour\" (shown: No songs found.)",
+    "day": 17,
+    "at": "2027-01-20T23:14"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"True Crime Daily\" (shown: No songs found.)",
+    "day": 17,
+    "at": "2027-01-20T23:14"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 18,
+    "at": "2027-01-21T12:42",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 18,
+    "at": "2027-01-21T22:43",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 106: Neon Sky\" (shown: No songs found.)",
+    "day": 18,
+    "at": "2027-01-21T22:43"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"History Hour\" (shown: No songs found.)",
+    "day": 18,
+    "at": "2027-01-21T22:43"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 19,
+    "at": "2027-01-22T12:33",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 106: Neon Sky\" (shown: No songs found.)",
+    "day": 19,
+    "at": "2027-01-22T12:33"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 19,
+    "at": "2027-01-22T22:33",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Sports Pod\" (shown: No songs found.)",
+    "day": 19,
+    "at": "2027-01-22T22:33"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 22,
+    "at": "2027-01-25T13:25",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 22,
+    "at": "2027-01-25T22:04",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 106: Neon Sky\" (shown: No songs found.)",
+    "day": 22,
+    "at": "2027-01-25T22:04"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 23,
+    "at": "2027-01-26T13:31",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 23,
+    "at": "2027-01-26T22:17",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 24,
+    "at": "2027-01-27T12:09",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 110: Open Road 1\" (shown: No songs found.)",
+    "day": 24,
+    "at": "2027-01-27T12:09"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 103: Gasoline Heart\" (shown: No songs found.)",
+    "day": 24,
+    "at": "2027-01-27T12:09"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 24,
+    "at": "2027-01-28T00:24",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 25,
+    "at": "2027-01-28T13:49",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 103: Gasoline Heart\" (shown: No songs found.)",
+    "day": 25,
+    "at": "2027-01-28T13:49"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 25,
+    "at": "2027-01-28T23:13",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 102: Hometown\" (shown: No songs found.)",
+    "day": 25,
+    "at": "2027-01-28T23:13"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Sports Pod\" (shown: No songs found.)",
+    "day": 25,
+    "at": "2027-01-28T23:13"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 26,
+    "at": "2027-01-29T13:32",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 110: Open Road 1\" (shown: No songs found.)",
+    "day": 26,
+    "at": "2027-01-29T13:32"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 109: Rearview\" (shown: No songs found.)",
+    "day": 26,
+    "at": "2027-01-29T13:32"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 26,
+    "at": "2027-01-30T00:05",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"History Hour\" (shown: No songs found.)",
+    "day": 26,
+    "at": "2027-01-30T00:05"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 29,
+    "at": "2027-02-01T12:07",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 29,
+    "at": "2027-02-01T21:33",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 30,
+    "at": "2027-02-02T12:18",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"True Crime Daily\" (shown: No songs found.)",
+    "day": 30,
+    "at": "2027-02-02T12:18"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 30,
+    "at": "2027-02-03T00:31",
+    "title": "Not a song",
+    "status": ""
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "gmNote: Reading your listening…": 29,
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 2
+  },
+  "storage": [
+   [
+    1,
+    51,
+    638
+   ],
+   [
+    1,
+    52,
+    650
+   ],
+   [
+    2,
+    63,
+    650
+   ],
+   [
+    2,
+    63,
+    638
+   ],
+   [
+    3,
+    63,
+    637
+   ],
+   [
+    3,
+    61,
+    638
+   ],
+   [
+    4,
+    62,
+    650
+   ],
+   [
+    4,
+    69,
+    638
+   ],
+   [
+    5,
+    71,
+    649
+   ],
+   [
+    5,
+    71,
+    650
+   ],
+   [
+    8,
+    53,
+    650
+   ],
+   [
+    8,
+    53,
+    637
+   ],
+   [
+    9,
+    67,
+    638
+   ],
+   [
+    9,
+    67,
+    649
+   ],
+   [
+    10,
+    56,
+    638
+   ],
+   [
+    10,
+    64,
+    649
+   ],
+   [
+    11,
+    61,
+    650
+   ],
+   [
+    11,
+    61,
+    638
+   ],
+   [
+    12,
+    66,
+    638
+   ],
+   [
+    12,
+    63,
+    650
+   ],
+   [
+    15,
+    56,
+    637
+   ],
+   [
+    15,
+    56,
+    638
+   ],
+   [
+    16,
+    69,
+    650
+   ],
+   [
+    16,
+    69,
+    638
+   ],
+   [
+    17,
+    69,
+    649
+   ],
+   [
+    17,
+    69,
+    638
+   ],
+   [
+    18,
+    80,
+    649
+   ],
+   [
+    18,
+    67,
+    650
+   ],
+   [
+    19,
+    74,
+    650
+   ],
+   [
+    19,
+    74,
+    650
+   ],
+   [
+    22,
+    22,
+    649
+   ],
+   [
+    22,
+    46,
+    650
+   ],
+   [
+    23,
+    51,
+    637
+   ],
+   [
+    23,
+    55,
+    649
+   ],
+   [
+    24,
+    71,
+    638
+   ],
+   [
+    24,
+    63,
+    637
+   ],
+   [
+    25,
+    69,
+    650
+   ],
+   [
+    25,
+    69,
+    650
+   ],
+   [
+    26,
+    76,
+    638
+   ],
+   [
+    26,
+    76,
+    650
+   ],
+   [
+    29,
+    56,
+    637
+   ],
+   [
+    29,
+    56,
+    649
+   ],
+   [
+    30,
+    65,
+    650
+   ],
+   [
+    30,
+    65,
+    637
+   ]
+  ],
+  "mixSeen": 0,
+  "playlistsMade": []
+ },
+ {
+  "persona": 19,
+  "kind": "karaoke singer",
+  "screen": "960x540",
+  "layout": "dock",
+  "native": true,
+  "drives": 27,
+  "goals": {
+   "see song on start": {
+    "tries": 27,
+    "ok": 26,
+    "ms": [
+     10089,
+     10094,
+     10098,
+     10097,
+     10101,
+     10117,
+     10082,
+     10102,
+     10098,
+     10099,
+     10088,
+     10087,
+     10096,
+     10087,
+     10092,
+     10098,
+     10091,
+     10097,
+     10082,
+     10090,
+     10094,
+     10096,
+     10095,
+     10093,
+     10080,
+     10084
+    ],
+    "notes": []
+   },
+   "play a song by searching": {
+    "tries": 18,
+    "ok": 18,
+    "ms": [
+     3660,
+     3657,
+     2920,
+     3656,
+     3655,
+     3333,
+     2430,
+     5752,
+     3488,
+     3620,
+     3463,
+     4518,
+     3366,
+     2009,
+     3188,
+     3348,
+     6234,
+     3211
+    ],
+    "notes": [
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps"
+    ]
+   },
+   "follow lyrics": {
+    "tries": 37,
+    "ok": 35,
+    "ms": [],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 25,
+    "ok": 24,
+    "ms": [
+     0,
+     1,
+     1,
+     1,
+     3,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     1,
+     1,
+     0,
+     1,
+     1,
+     2,
+     2,
+     1,
+     1
+    ],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 9,
+    "ok": 9,
+    "ms": [],
+    "notes": []
+   },
+   "like a song": {
+    "tries": 6,
+    "ok": 4,
+    "ms": [],
+    "notes": [
+     "heart did not fill",
+     "heart did not fill"
+    ]
+   },
+   "pause": {
+    "tries": 6,
+    "ok": 6,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 6,
+    "ok": 6,
+    "ms": [],
+    "notes": []
+   },
+   "time lyrics (tap along)": {
+    "tries": 16,
+    "ok": 15,
+    "ms": [],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "lyrics",
+    "detail": "no lyrics and nothing explains why",
+    "day": 1,
+    "at": "2027-01-04T12:27",
+    "minor": true
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 4,
+    "at": "2027-01-07T13:25"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Static Love 1\"",
+    "day": 5,
+    "at": "2027-01-08T13:33"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 7,
+    "at": "2027-01-10T12:49"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 9,
+    "at": "2027-01-12T12:24"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Static Love 1\"",
+    "day": 11,
+    "at": "2027-01-14T12:49"
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 11,
+    "at": "2027-01-14T12:49",
+    "minor": true
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 12,
+    "at": "2027-01-15T13:05"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "no lyrics and nothing explains why",
+    "day": 13,
+    "at": "2027-01-16T12:25",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 16,
+    "at": "2027-01-19T13:20",
+    "minor": true
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 17,
+    "at": "2027-01-20T12:32",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "tap",
+    "detail": "start Time them: #edTime not shown",
+    "day": 17,
+    "at": "2027-01-20T12:32"
+   },
+   {
+    "cat": "tap",
+    "detail": "tap along: #taTap not shown",
+    "day": 22,
+    "at": "2027-01-25T12:20"
+   },
+   {
+    "cat": "tap",
+    "detail": "tap along: #taTap not shown",
+    "day": 22,
+    "at": "2027-01-25T12:20"
+   },
+   {
+    "cat": "tap",
+    "detail": "tap along: #taTap not shown",
+    "day": 22,
+    "at": "2027-01-25T12:20"
+   },
+   {
+    "cat": "tap",
+    "detail": "tap along: #taTap not shown",
+    "day": 22,
+    "at": "2027-01-25T12:20"
+   },
+   {
+    "cat": "tap",
+    "detail": "tap along: #taTap not shown",
+    "day": 22,
+    "at": "2027-01-25T12:20"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "Time them: no next line marked",
+    "day": 22,
+    "at": "2027-01-25T12:20"
+   },
+   {
+    "cat": "tap",
+    "detail": "stop timing: #taStop not shown",
+    "day": 22,
+    "at": "2027-01-25T12:20"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 24,
+    "at": "2027-01-27T12:44"
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 25,
+    "at": "2027-01-28T13:49",
+    "minor": true
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 22,
+   "status: No lyrics found for this song": 4,
+   "status: Synced lyrics from LRCLIB, pace: chill": 33,
+   "edMsg: These are LRCLIB's words. Edit and save to use your own version.": 7,
+   "status: Tap as each outlined line starts. The song started over from the top.": 15,
+   "status: Stopped. The # tapped lines are locked; the rest follow their pace.": 14,
+   "edMsg: Saved. Not timed yet: tap Time them while the song plays.": 6,
+   "status: Your lyrics, timing estimated. Tap the line being sung to lock it, or tap Lyrics, then Time them.": 16,
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 1,
+   "status: Play a song first, then add its lyrics.": 1
+  },
+  "storage": [
+   [
+    1,
+    9,
+    726
+   ],
+   [
+    2,
+    14,
+    724
+   ],
+   [
+    3,
+    17,
+    683
+   ],
+   [
+    4,
+    21,
+    737
+   ],
+   [
+    5,
+    83,
+    720
+   ],
+   [
+    6,
+    86,
+    728
+   ],
+   [
+    7,
+    86,
+    678
+   ],
+   [
+    8,
+    30,
+    720
+   ],
+   [
+    9,
+    61,
+    670
+   ],
+   [
+    10,
+    63,
+    670
+   ],
+   [
+    11,
+    66,
+    716
+   ],
+   [
+    12,
+    36,
+    681
+   ],
+   [
+    13,
+    40,
+    689
+   ],
+   [
+    15,
+    43,
+    718
+   ],
+   [
+    16,
+    46,
+    722
+   ],
+   [
+    17,
+    46,
+    637
+   ],
+   [
+    18,
+    50,
+    719
+   ],
+   [
+    19,
+    50,
+    669
+   ],
+   [
+    20,
+    53,
+    678
+   ],
+   [
+    22,
+    54,
+    718
+   ],
+   [
+    23,
+    58,
+    712
+   ],
+   [
+    24,
+    58,
+    672
+   ],
+   [
+    25,
+    77,
+    707
+   ],
+   [
+    26,
+    80,
+    680
+   ],
+   [
+    27,
+    80,
+    712
+   ],
+   [
+    29,
+    80,
+    676
+   ],
+   [
+    30,
+    101,
+    680
+   ]
+  ],
+  "playlistsMade": [
+   "For You · Daily Mix"
+  ]
+ },
+ {
+  "persona": 20,
+  "kind": "truck owner",
+  "screen": "1280x720",
+  "layout": "split",
+  "native": true,
+  "drives": 30,
+  "goals": {
+   "see song on start": {
+    "tries": 30,
+    "ok": 28,
+    "ms": [
+     6815,
+     6574,
+     7320,
+     6553,
+     6554,
+     6811,
+     6321,
+     6848,
+     6329,
+     6308,
+     6811,
+     6577,
+     6814,
+     6317,
+     6824,
+     7323,
+     7065,
+     6562,
+     7343,
+     6573,
+     6321,
+     7064,
+     6557,
+     6816,
+     7070,
+     6817,
+     6817,
+     7064
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 29,
+    "ok": 28,
+    "ms": [
+     156,
+     3,
+     0,
+     1,
+     1,
+     1,
+     3,
+     10,
+     1,
+     1,
+     1,
+     6,
+     153,
+     153,
+     1,
+     1,
+     1,
+     1,
+     3,
+     5,
+     3,
+     1,
+     1,
+     1,
+     5,
+     1,
+     1,
+     160
+    ],
+    "notes": []
+   },
+   "start a route": {
+    "tries": 7,
+    "ok": 7,
+    "ms": [
+     1330,
+     948,
+     1003,
+     1539,
+     909,
+     977,
+     788
+    ],
+    "notes": [
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps"
+    ]
+   },
+   "skip a song on the map": {
+    "tries": 7,
+    "ok": 7,
+    "ms": [],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 30,
+    "ok": 29,
+    "ms": [],
+    "notes": [
+     "calls: POST /me/player/next"
+    ]
+   },
+   "like a song": {
+    "tries": 15,
+    "ok": 13,
+    "ms": [],
+    "notes": [
+     "heart did not fill"
+    ]
+   },
+   "open Truck": {
+    "tries": 42,
+    "ok": 42,
+    "ms": [],
+    "notes": []
+   },
+   "play from Home": {
+    "tries": 9,
+    "ok": 9,
+    "ms": [
+     2620,
+     2182,
+     198,
+     2053,
+     2381,
+     184,
+     1592,
+     2395,
+     178
+    ],
+    "notes": []
+   },
+   "pause": {
+    "tries": 10,
+    "ok": 10,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 10,
+    "ok": 10,
+    "ms": [],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 13,
+    "at": "2027-01-16T12:10",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 30,
+    "at": "2027-02-02T13:28",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 31,
+   "status: Synced lyrics from LRCLIB, pace: chill": 52,
+   "mapNote: Finding where you are…": 6,
+   "gmNote: Reading your listening…": 8,
+   "status: No lyrics found for this song": 3,
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 1,
+   "homeNote: Spotify asked the app to slow down. Trying again in a minute.": 1,
+   "status: Spotify isn't answering right now. Retrying…": 1
+  },
+  "storage": [
+   [
+    1,
+    15,
+    773
+   ],
+   [
+    2,
+    21,
+    678
+   ],
+   [
+    3,
+    27,
+    705
+   ],
+   [
+    4,
+    27,
+    693
+   ],
+   [
+    5,
+    33,
+    682
+   ],
+   [
+    6,
+    39,
+    691
+   ],
+   [
+    7,
+    81,
+    701
+   ],
+   [
+    8,
+    81,
+    699
+   ],
+   [
+    9,
+    85,
+    692
+   ],
+   [
+    10,
+    88,
+    751
+   ],
+   [
+    11,
+    87,
+    688
+   ],
+   [
+    12,
+    91,
+    687
+   ],
+   [
+    13,
+    53,
+    659
+   ],
+   [
+    14,
+    57,
+    690
+   ],
+   [
+    15,
+    72,
+    696
+   ],
+   [
+    16,
+    72,
+    684
+   ],
+   [
+    17,
+    72,
+    686
+   ],
+   [
+    18,
+    75,
+    686
+   ],
+   [
+    19,
+    75,
+    686
+   ],
+   [
+    20,
+    78,
+    679
+   ],
+   [
+    21,
+    80,
+    761
+   ],
+   [
+    22,
+    84,
+    699
+   ],
+   [
+    23,
+    87,
+    678
+   ],
+   [
+    24,
+    91,
+    768
+   ],
+   [
+    25,
+    94,
+    690
+   ],
+   [
+    26,
+    97,
+    757
+   ],
+   [
+    27,
+    97,
+    732
+   ],
+   [
+    28,
+    103,
+    709
+   ],
+   [
+    29,
+    110,
+    651
+   ],
+   [
+    30,
+    126,
+    683
+   ]
+  ],
+  "mixSeen": 0,
+  "playlistsMade": []
+ }
+]
