@@ -1,6 +1,6 @@
 # Month test progress
 
-Updated Dec 14 23:50 UTC · **21 of 30 people done** · still running (4 workers)
+Updated Dec 14 23:55 UTC · **23 of 30 people done** · still running (4 workers)
 
 Each line: person, kind, screen, layout, simulated drives, pain points, script errors, real time.
 
@@ -16,6 +16,7 @@ persona 10 truck owner 1280x720 dock drives 28 pain 3 errors 0 651s
 persona 11 commuter 960x540 dock drives 46 pain 27 errors 0 1103s
 persona 12 delivery driver 1280x720 split drives 42 pain 52 errors 0 1353s
 persona 13 road tripper 960x540 dock drives 30 pain 15 errors 0 828s
+persona 14 night shift 1280x720 split drives 48 pain 42 errors 0 1471s
 persona 17 sports fan 960x540 split drives 49 pain 9 errors 0 692s
 persona 18 podcast listener 1280x720 dock drives 44 pain 87 errors 0 1795s
 persona 19 karaoke singer 960x540 dock drives 27 pain 21 errors 0 534s
@@ -26,6 +27,7 @@ persona 24 night shift 1024x600 dock drives 46 pain 17 errors 0 1677s
 persona 25 tinkerer 960x540 split drives 27 pain 14 errors 0 514s
 persona 26 low-tech 1280x720 dock drives 28 pain 44 errors 0 951s
 persona 27 sports fan 960x540 dock drives 49 pain 9 errors 0 1149s
+persona 28 podcast listener 1280x720 centered drives 44 pain 83 errors 0 1691s
 ```
 
 Raw results are in raw/ (combine them with tools/sim/month-report.js). The verified report will be merged to main and summarized in HANDOFF.md.

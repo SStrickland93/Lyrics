@@ -3443,5 +3443,1101 @@
   "playlistsMade": [
    "For You · Daily Mix"
   ]
+ },
+ {
+  "persona": 14,
+  "kind": "night shift",
+  "screen": "1280x720",
+  "layout": "dock",
+  "native": true,
+  "drives": 48,
+  "goals": {
+   "see song on start": {
+    "tries": 48,
+    "ok": 43,
+    "ms": [
+     6810,
+     7324,
+     7318,
+     6807,
+     6572,
+     7328,
+     7066,
+     6309,
+     6805,
+     6556,
+     6559,
+     6808,
+     7062,
+     7312,
+     6560,
+     6559,
+     6070,
+     7340,
+     7069,
+     7574,
+     7059,
+     7066,
+     6297,
+     7315,
+     6803,
+     7059,
+     7084,
+     7062,
+     6554,
+     6568,
+     6805,
+     7058,
+     6798,
+     6315,
+     7312,
+     7062,
+     6551,
+     6329,
+     7067,
+     7311,
+     6565,
+     7308,
+     6819
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 44,
+    "ok": 39,
+    "ms": [
+     2,
+     2,
+     0,
+     1,
+     1,
+     5,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     1,
+     1,
+     1,
+     1,
+     30,
+     0,
+     3,
+     1,
+     1,
+     5,
+     1,
+     1,
+     2,
+     3,
+     1,
+     1,
+     1,
+     3,
+     1,
+     0,
+     1,
+     1,
+     1
+    ],
+    "notes": []
+   },
+   "parked clock appears": {
+    "tries": 30,
+    "ok": 0,
+    "ms": [],
+    "notes": [
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s",
+     "not within 15 s"
+    ]
+   },
+   "skip a song": {
+    "tries": 34,
+    "ok": 32,
+    "ms": [],
+    "notes": [
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next"
+    ]
+   },
+   "like a song": {
+    "tries": 20,
+    "ok": 18,
+    "ms": [],
+    "notes": [
+     "heart did not fill"
+    ]
+   },
+   "pause": {
+    "tries": 14,
+    "ok": 12,
+    "ms": [],
+    "notes": []
+   },
+   "follow lyrics": {
+    "tries": 27,
+    "ok": 27,
+    "ms": [],
+    "notes": []
+   },
+   "voice: pause": {
+    "tries": 8,
+    "ok": 6,
+    "ms": [
+     1807,
+     1808,
+     1808,
+     1808,
+     1807,
+     1813
+    ],
+    "notes": []
+   },
+   "voice: speed": {
+    "tries": 5,
+    "ok": 5,
+    "ms": [
+     1807,
+     1808,
+     1807,
+     1807,
+     1806
+    ],
+    "notes": []
+   },
+   "voice: playSong": {
+    "tries": 11,
+    "ok": 3,
+    "ms": [
+     1807,
+     1805,
+     1806
+    ],
+    "notes": []
+   },
+   "voice: prev": {
+    "tries": 16,
+    "ok": 8,
+    "ms": [
+     1807,
+     1807,
+     1805,
+     1807,
+     1805,
+     1807,
+     1807,
+     1806
+    ],
+    "notes": []
+   },
+   "voice: what": {
+    "tries": 3,
+    "ok": 3,
+    "ms": [
+     1806,
+     1807,
+     1806
+    ],
+    "notes": []
+   },
+   "voice: vol": {
+    "tries": 5,
+    "ok": 5,
+    "ms": [
+     1807,
+     1808,
+     1806,
+     1808,
+     1807
+    ],
+    "notes": []
+   },
+   "voice: play": {
+    "tries": 6,
+    "ok": 5,
+    "ms": [
+     1808,
+     1805,
+     1810,
+     1807,
+     1806
+    ],
+    "notes": []
+   },
+   "voice: like": {
+    "tries": 9,
+    "ok": 6,
+    "ms": [
+     1808,
+     1807,
+     1809,
+     1806,
+     1813,
+     1807
+    ],
+    "notes": []
+   },
+   "voice: eta": {
+    "tries": 10,
+    "ok": 10,
+    "ms": [
+     1808,
+     1808,
+     1808,
+     1806,
+     1808,
+     1807,
+     1807,
+     1806,
+     1807,
+     1808
+    ],
+    "notes": []
+   },
+   "voice: mix": {
+    "tries": 7,
+    "ok": 7,
+    "ms": [
+     1807,
+     1808,
+     1806,
+     1808,
+     1806,
+     1808,
+     1813
+    ],
+    "notes": []
+   },
+   "voice: more": {
+    "tries": 9,
+    "ok": 9,
+    "ms": [
+     1812,
+     1807,
+     1808,
+     1809,
+     1810,
+     1809,
+     1808,
+     1810,
+     1806
+    ],
+    "notes": []
+   },
+   "resume": {
+    "tries": 12,
+    "ok": 12,
+    "ms": [],
+    "notes": []
+   },
+   "voice: sleep": {
+    "tries": 16,
+    "ok": 16,
+    "ms": [
+     1809,
+     1808,
+     1806,
+     1807,
+     1805,
+     1808,
+     1814,
+     1809,
+     1808,
+     1809,
+     1808,
+     1808,
+     1806,
+     1809,
+     1807,
+     1808
+    ],
+    "notes": []
+   },
+   "voice: next": {
+    "tries": 5,
+    "ok": 2,
+    "ms": [
+     1812,
+     1807
+    ],
+    "notes": []
+   },
+   "change a setting": {
+    "tries": 6,
+    "ok": 6,
+    "ms": [],
+    "notes": []
+   },
+   "voice: gas": {
+    "tries": 6,
+    "ok": 6,
+    "ms": [
+     1814,
+     1814,
+     1811,
+     1812,
+     1813,
+     1812
+    ],
+    "notes": []
+   },
+   "voice: nav": {
+    "tries": 10,
+    "ok": 1,
+    "ms": [
+     1811
+    ],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "voice",
+    "detail": "\"hold on pause it\" → Sorry, I can't do that yet.",
+    "day": 1,
+    "at": "2027-01-05T04:02",
+    "intent": "pause"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"i want to hear mile marker\" → Sorry, I can't do that yet.",
+    "day": 1,
+    "at": "2027-01-05T04:02",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"i want to hear mile marker\" → Sorry, I can't do that yet.",
+    "day": 2,
+    "at": "2027-01-06T03:01",
+    "intent": "playSong"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 3,
+    "at": "2027-01-06T10:00"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "no lyrics and nothing explains why",
+    "day": 7,
+    "at": "2027-01-11T03:32",
+    "minor": true
+   },
+   {
+    "cat": "lyrics",
+    "detail": "no lyrics and nothing explains why",
+    "day": 7,
+    "at": "2027-01-11T03:32",
+    "minor": true
+   },
+   {
+    "cat": "voice",
+    "detail": "\"replay that song\" → Sorry, I can't do that yet.",
+    "day": 9,
+    "at": "2027-01-13T03:36",
+    "intent": "prev"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 9,
+    "at": "2027-01-12T10:23",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "voice",
+    "detail": "\"hold on pause it\" → Sorry, I can't do that yet.",
+    "day": 9,
+    "at": "2027-01-12T10:23",
+    "intent": "pause"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"go to home depot\" → I need your location first. Try again in a moment.",
+    "day": 10,
+    "at": "2027-01-13T10:21",
+    "intent": "nav"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"i want to hear night drive 1\" → Sorry, I can't do that yet.",
+    "day": 11,
+    "at": "2027-01-15T04:06",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"navigate to kroger\" → I need your location first. Try again in a moment.",
+    "day": 11,
+    "at": "2027-01-15T04:18",
+    "intent": "nav"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"take me to walmart\" → I need your location first. Try again in a moment.",
+    "day": 12,
+    "at": "2027-01-16T03:14",
+    "intent": "nav"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"i love this song\" → Sorry, I can't do that yet.",
+    "day": 12,
+    "at": "2027-01-16T03:14",
+    "intent": "like"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"replay that song\" → Sorry, I can't do that yet.",
+    "day": 12,
+    "at": "2027-01-16T03:14",
+    "intent": "prev"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"back one song\" → Sorry, I can't do that yet.",
+    "day": 14,
+    "at": "2027-01-18T03:35",
+    "intent": "prev"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"replay that song\" → Sorry, I can't do that yet.",
+    "day": 14,
+    "at": "2027-01-18T03:35",
+    "intent": "prev"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 15,
+    "at": "2027-01-18T11:27",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"keep playing\" → Sorry, I can't do that yet.",
+    "day": 15,
+    "at": "2027-01-18T11:27",
+    "intent": "play"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"replay that song\" → Sorry, I can't do that yet.",
+    "day": 16,
+    "at": "2027-01-19T11:42",
+    "intent": "prev"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"directions to the nearest gas station\" → I need your location first. Try again in a moment.",
+    "day": 17,
+    "at": "2027-01-21T04:44",
+    "intent": "nav"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"put on hometown 1\" → Sorry, I can't do that yet.",
+    "day": 17,
+    "at": "2027-01-20T11:02",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"go to home depot\" → I need your location first. Try again in a moment.",
+    "day": 18,
+    "at": "2027-01-21T11:35",
+    "intent": "nav"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"i love this song\" → Sorry, I can't do that yet.",
+    "day": 19,
+    "at": "2027-01-23T03:00",
+    "intent": "like"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"where is the closest walmart\" → Sorry, I can't do that yet.",
+    "day": 19,
+    "at": "2027-01-23T03:00",
+    "intent": "nav"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 19,
+    "at": "2027-01-23T03:28",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "voice",
+    "detail": "\"change the song\" → Sorry, I can't do that yet.",
+    "day": 19,
+    "at": "2027-01-23T03:28",
+    "intent": "next"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"put on night drive 1\" → Sorry, I can't do that yet.",
+    "day": 22,
+    "at": "2027-01-26T04:32",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"back one song\" → Sorry, I can't do that yet.",
+    "day": 22,
+    "at": "2027-01-26T04:32",
+    "intent": "prev"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 23,
+    "at": "2027-01-26T10:32",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"navigate to kroger\" → I need your location first. Try again in a moment.",
+    "day": 23,
+    "at": "2027-01-26T10:32",
+    "intent": "nav"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"i want to hear static love\" → Sorry, I can't do that yet.",
+    "day": 24,
+    "at": "2027-01-27T11:46",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"next track\" → Sorry, I can't do that yet.",
+    "day": 24,
+    "at": "2027-01-27T11:46",
+    "intent": "next"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"replay that song\" → Sorry, I can't do that yet.",
+    "day": 24,
+    "at": "2027-01-27T11:42",
+    "intent": "prev"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"navigate home\" → Your home isn't set yet. Search for the address and pick it.",
+    "day": 25,
+    "at": "2027-01-28T11:41",
+    "intent": "nav"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"replay that song\" → Sorry, I can't do that yet.",
+    "day": 25,
+    "at": "2027-01-28T11:41",
+    "intent": "prev"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 26,
+    "at": "2027-01-30T03:36",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"add this to my liked songs\" → Sorry, I can't do that yet.",
+    "day": 28,
+    "at": "2027-01-31T10:15",
+    "intent": "like"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"put on night drive 1\" → Sorry, I can't do that yet.",
+    "day": 29,
+    "at": "2027-02-01T11:27",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"take me to walmart\" → I need your location first. Try again in a moment.",
+    "day": 30,
+    "at": "2027-02-03T03:00",
+    "intent": "nav"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"put on rearview\" → Sorry, I can't do that yet.",
+    "day": 30,
+    "at": "2027-02-03T03:00",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"next track\" → Sorry, I can't do that yet.",
+    "day": 30,
+    "at": "2027-02-03T03:00",
+    "intent": "next"
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 26,
+   "status: Synced lyrics from LRCLIB, pace: chill": 63,
+   "vcBar: Listening…\nTry “play Thunderstruck”, “next” or “navigate to Walmart”": 120,
+   "spoken: Sorry, I can't do that yet.": 23,
+   "vcBar: Sorry, I can't do that yet.\n“hold on pause it” · try play, next, pause, navigate to…": 2,
+   "vcBar: “what's the speed limit”": 3,
+   "spoken: I don't know the speed limit here.": 5,
+   "vcBar: I don't know the speed limit here.\n“what's the speed limit”": 3,
+   "vcBar: Sorry, I can't do that yet.\n“i want to hear mile marker” · try play, next, pause, navigate to…": 2,
+   "vcBar: “pause”": 4,
+   "vcBar: “go back”": 4,
+   "vcBar: “what song is this”": 2,
+   "spoken: Gasoline Heart #, by Big Beat Boys.": 1,
+   "vcBar: Gasoline Heart #, by Big Beat Boys.\n“what song is this”": 1,
+   "vcBar: “louder”": 3,
+   "spoken: Use the radio's knob to turn it up.": 4,
+   "vcBar: Use the radio's knob to turn it up.\n“louder”": 3,
+   "vcBar: “resume”": 1,
+   "vcBar: “like this song”": 2,
+   "spoken: Saved to your Liked Songs.": 5,
+   "vcBar: Saved to your Liked Songs.\n“like this song”": 2,
+   "vcBar: “last song”": 2,
+   "vcBar: “what's my eta”": 3,
+   "spoken: There's no route right now.": 9,
+   "vcBar: There's no route right now.\n“what's my eta”": 3,
+   "vcBar: “play my daily mix”": 3,
+   "spoken: Your daily mix isn't made yet.": 1,
+   "vcBar: Your daily mix isn't made yet.\n“play my daily mix”": 1,
+   "vcBar: “play similar songs”": 2,
+   "spoken: I couldn't find similar songs.": 1,
+   "vcBar: I couldn't find similar songs.\n“play similar songs”": 1,
+   "vcBar: “stop the music in # minutes”": 6,
+   "spoken: OK, I'll pause the music in # minutes.": 14,
+   "vcBar: OK, I'll pause the music in # minutes.\n“stop the music in # minutes”": 6,
+   "vcBar: “what's this song called”": 1,
+   "spoken: Hometown #, by Lil Gravel.": 1,
+   "vcBar: Hometown #, by Lil Gravel.\n“what's this song called”": 1,
+   "vcBar: “next”": 1,
+   "status: No lyrics found for this song": 4,
+   "vcBar: “play my mix”": 3,
+   "spoken: I couldn't find my mix.": 3,
+   "vcBar: I couldn't find my mix.\n“play my mix”": 3,
+   "vcBar: “play something like this”": 6,
+   "vcBar: “play”": 2,
+   "vcBar: “play long way home by voltage saints”": 1,
+   "spoken: More like Static Kings: Long Way Home by Rust Belt.": 1,
+   "vcBar: More like Static Kings: Long Way Home by Rust Belt.\n“play something like this”": 1,
+   "spoken: Playing Hometown by Iron Grave.": 1,
+   "vcBar: Playing Hometown by Iron Grave.\n“play long way home by voltage saints”": 1,
+   "vcBar: “volume down”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“replay that song” · try play, next, pause, navigate to…": 6,
+   "vcBar: “find gas”": 3,
+   "spoken: I need your location first.": 4,
+   "vcBar: I need your location first.\n“find gas”": 3,
+   "mapNote: Finding where you are…": 12,
+   "vcBar: “turn it up”": 1,
+   "vcBar: Use the radio's knob to turn it up.\n“turn it up”": 1,
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 2,
+   "vcBar: “speed limit”": 2,
+   "vcBar: I don't know the speed limit here.\n“speed limit”": 2,
+   "vcBar: “save this song”": 2,
+   "spoken: Nothing is playing.": 1,
+   "vcBar: Nothing is playing.\n“save this song”": 1,
+   "spoken: Spotify is busy. Try again in a minute.": 1,
+   "vcBar: Spotify is busy. Try again in a minute.\n“play similar songs”": 1,
+   "vcBar: “set a sleep timer for # minutes”": 2,
+   "vcBar: OK, I'll pause the music in # minutes.\n“set a sleep timer for # minutes”": 2,
+   "spoken: More like Lil Gravel: Back Roads # by Concrete Poet.": 1,
+   "vcBar: More like Lil Gravel: Back Roads # by Concrete Poet.\n“play something like this”": 1,
+   "vcBar: “go to home depot”": 2,
+   "spoken: I need your location first. Try again in a moment.": 7,
+   "vcBar: I need your location first. Try again in a moment.\n“go to home depot”": 2,
+   "vcBar: “more like this”": 1,
+   "spoken: Still picking songs. Try again in a moment.": 1,
+   "vcBar: Still picking songs. Try again in a moment.\n“play something like this”": 1,
+   "vcBar: “how long until i get there”": 4,
+   "vcBar: There's no route right now.\n“how long until i get there”": 4,
+   "spoken: Night Drive #, by MC Asphalt.": 1,
+   "vcBar: Night Drive #, by MC Asphalt.\n“what song is this”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“i want to hear night drive #” · try play, next, pause, navigate to…": 2,
+   "vcBar: “navigate to kroger”": 2,
+   "vcBar: I need your location first. Try again in a moment.\n“navigate to kroger”": 2,
+   "vcBar: “stop”": 2,
+   "spoken: More like MC Asphalt: Back Roads # by DJ Exit #.": 1,
+   "vcBar: More like MC Asphalt: Back Roads # by DJ Exit #.\n“play something like this”": 1,
+   "vcBar: “take me to walmart”": 2,
+   "vcBar: I need your location first. Try again in a moment.\n“take me to walmart”": 2,
+   "vcBar: “sleep timer # minutes”": 6,
+   "vcBar: OK, I'll pause the music in # minutes.\n“sleep timer # minutes”": 6,
+   "vcBar: “play some brick & mortar”": 1,
+   "spoken: Playing Gasoline Heart by Brick & Mortar.": 1,
+   "vcBar: Playing Gasoline Heart by Brick & Mortar.\n“play some brick & mortar”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“i love this song” · try play, next, pause, navigate to…": 2,
+   "vcBar: Saved to your Liked Songs.\n“save this song”": 1,
+   "vcBar: “like it”": 2,
+   "vcBar: Saved to your Liked Songs.\n“like it”": 2,
+   "spoken: More like MC Asphalt: Gasoline Heart # by Concrete Poet.": 1,
+   "vcBar: More like MC Asphalt: Gasoline Heart # by Concrete Poet.\n“play something like this”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“back one song” · try play, next, pause, navigate to…": 2,
+   "status: Spotify isn't answering right now. Retrying…": 3,
+   "vcBar: Sorry, I can't do that yet.\n“keep playing” · try play, next, pause, navigate to…": 1,
+   "vcBar: “when will i get there”": 1,
+   "vcBar: There's no route right now.\n“when will i get there”": 1,
+   "vcBar: “play that again”": 2,
+   "spoken: I couldn't find that again.": 2,
+   "vcBar: I couldn't find that again.\n“play that again”": 2,
+   "vcBar: “directions to the nearest gas station”": 1,
+   "vcBar: I need your location first. Try again in a moment.\n“directions to the nearest gas station”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“put on hometown #” · try play, next, pause, navigate to…": 1,
+   "vcBar: “find food”": 2,
+   "spoken: Nearest food: Shell, under a mile away. Say “add it” to go there.": 1,
+   "vcBar: Nearest food: Shell, under a mile away. Say “add it” to go there.\n“find food”": 1,
+   "vcBar: I need your location first.\n“find food”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“where is the closest walmart” · try play, next, pause, navigate to…": 1,
+   "vcBar: Sorry, I can't do that yet.\n“change the song” · try play, next, pause, navigate to…": 1,
+   "vcBar: Sorry, I can't do that yet.\n“put on night drive #” · try play, next, pause, navigate to…": 1,
+   "spoken: Playing your daily mix.": 2,
+   "vcBar: Playing your daily mix.\n“play my daily mix”": 2,
+   "vcBar: “play my rock mix”": 1,
+   "spoken: Playing your Rock mix.": 1,
+   "vcBar: Playing your Rock mix.\n“play my rock mix”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“i want to hear static love” · try play, next, pause, navigate to…": 1,
+   "vcBar: “next track”": 2,
+   "vcBar: “navigate home”": 1,
+   "spoken: Your home isn't set yet. Search for the address and pick it.": 1,
+   "vcBar: Your home isn't set yet. Search for the address and pick it.\n“navigate home”": 1,
+   "vcBar: “coffee nearby”": 1,
+   "spoken: Nearest coffee: Shell, under a mile away. Say “add it” to go there.": 1,
+   "vcBar: Nearest coffee: Shell, under a mile away. Say “add it” to go there.\n“coffee nearby”": 1,
+   "vcBar: “find a gas station”": 1,
+   "spoken: Nearest gas: Shell, under a mile away. Say “add it” to go there.": 1,
+   "vcBar: Nearest gas: Shell, under a mile away. Say “add it” to go there.\n“find a gas station”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“put on rearview” · try play, next, pause, navigate to…": 1,
+   "vcBar: “how far is it”": 1,
+   "vcBar: There's no route right now.\n“how far is it”": 1,
+   "vcBar: “play music”": 2
+  },
+  "storage": [
+   [
+    1,
+    13,
+    667
+   ],
+   [
+    1,
+    13,
+    668
+   ],
+   [
+    2,
+    48,
+    689
+   ],
+   [
+    2,
+    48,
+    689
+   ],
+   [
+    3,
+    48,
+    690
+   ],
+   [
+    3,
+    56,
+    672
+   ],
+   [
+    4,
+    130,
+    672
+   ],
+   [
+    4,
+    145,
+    681
+   ],
+   [
+    5,
+    171,
+    641
+   ],
+   [
+    5,
+    196,
+    676
+   ],
+   [
+    6,
+    211,
+    641
+   ],
+   [
+    7,
+    92,
+    668
+   ],
+   [
+    8,
+    92,
+    667
+   ],
+   [
+    8,
+    92,
+    667
+   ],
+   [
+    9,
+    86,
+    739
+   ],
+   [
+    9,
+    86,
+    638
+   ],
+   [
+    10,
+    108,
+    740
+   ],
+   [
+    10,
+    110,
+    682
+   ],
+   [
+    11,
+    136,
+    740
+   ],
+   [
+    11,
+    206,
+    725
+   ],
+   [
+    12,
+    199,
+    747
+   ],
+   [
+    12,
+    232,
+    677
+   ],
+   [
+    14,
+    83,
+    668
+   ],
+   [
+    15,
+    83,
+    677
+   ],
+   [
+    15,
+    84,
+    676
+   ],
+   [
+    16,
+    87,
+    677
+   ],
+   [
+    16,
+    87,
+    676
+   ],
+   [
+    17,
+    97,
+    734
+   ],
+   [
+    17,
+    174,
+    667
+   ],
+   [
+    18,
+    173,
+    725
+   ],
+   [
+    18,
+    198,
+    667
+   ],
+   [
+    19,
+    143,
+    725
+   ],
+   [
+    19,
+    143,
+    668
+   ],
+   [
+    22,
+    75,
+    683
+   ],
+   [
+    22,
+    152,
+    728
+   ],
+   [
+    23,
+    152,
+    670
+   ],
+   [
+    23,
+    211,
+    736
+   ],
+   [
+    24,
+    230,
+    679
+   ],
+   [
+    24,
+    234,
+    684
+   ],
+   [
+    25,
+    240,
+    681
+   ],
+   [
+    25,
+    231,
+    724
+   ],
+   [
+    26,
+    231,
+    681
+   ],
+   [
+    26,
+    218,
+    689
+   ],
+   [
+    28,
+    219,
+    674
+   ],
+   [
+    29,
+    219,
+    637
+   ],
+   [
+    29,
+    221,
+    672
+   ],
+   [
+    30,
+    128,
+    778
+   ],
+   [
+    30,
+    159,
+    669
+   ]
+  ],
+  "reloadCheck": [
+   [
+    "#kgBtn",
+    "Off"
+   ],
+   [
+    "#layoutBtn",
+    "Split"
+   ],
+   [
+    "#dayNightBtn",
+    "Always day"
+   ],
+   [
+    "#mapStyleBtn",
+    "Satellite"
+   ],
+   [
+    "#tempBtn",
+    "°C"
+   ],
+   [
+    "#tempBtn",
+    "°F"
+   ]
+  ],
+  "small": {
+   "#micBtn": 38
+  },
+  "playlistsMade": [
+   "For You · Daily Mix",
+   "Genre Mix · Rock",
+   "Genre Mix · Hip-Hop"
+  ]
  }
 ]
