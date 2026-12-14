@@ -49,6 +49,7 @@ Each issue in the report lists the seeds that hit it. The same seed replays the 
 DBG=1 node sim.js 35 1 out/one.json                # print each action; screenshot at the end in out/
 SHOT=1 node sim.js 35 1 out/one.json               # screenshot when each issue is first seen
 PROBE=12 PROBE_JS='return S.idx' node sim.js 35 1 out/one.json   # run JS on the page after step 12
+TRACK=t8 POS=170000 DBG=1 node sim.js 35 1 out/one.json        # start on one song (t8: lyrics only on lyrics.ovh), at 2:50
 ```
 
 ## Adding to it
