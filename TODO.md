@@ -15,7 +15,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Check everything still works after translation: full simulator with Spanish and Japanese songs added; translation now retries after a dropped connection (#PR).
+- [x] Check everything still works after translation: full simulator with Spanish and Japanese songs added; translation now retries after a dropped connection (#154).
 - [x] Handoff notes between sessions (HANDOFF.md) and a start-up hook that shows them to every new session (#152).
 - [x] Lyrics translation: English under each line for songs in another language, with a Settings switch (#150, #151).
 - [x] Find lyrics for more songs: lyrics.ovh when LRCLIB has none, paced to the song (#149).
