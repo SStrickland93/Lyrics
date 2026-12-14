@@ -46,6 +46,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - Paste or type the words. They're saved on the device for that song and used instead of LRCLIB. Pasted `[mm:ss]` lyrics keep their timing.
   - **Time them (tap along):** the song restarts and you tap as each outlined line starts, with Undo and Stop (in the Dock layout the tap bar sits above the dock, so Play and Next stay reachable). While timing, the lyrics end above the tap bar and the outlined next line is kept centred, so nothing you need to read is hidden behind it.
   - **Share to LRCLIB** (Android app only): publishes them so they work everywhere. The app solves LRCLIB's proof-of-work anti-spam puzzle natively (`LrclibPublisher.java`).
+- **Translate lyrics** (Settings, on by default): for a song whose lyrics aren't in English, the English is shown in smaller text under each line. The language is recognised on the radio, by its alphabet (Japanese, Korean, Chinese, Russian, Arabic, Hebrew, Greek, Thai, Hindi) or, for Spanish, Portuguese, French, German and Italian, by their most common words; English songs are left alone. The translating is done by [MyMemory](https://mymemory.translated.net), free and without a key; only the song's lyric lines are sent (each different line once). Its free use is about 5,000 characters a day, roughly 3 to 6 songs, so the app counts what it sends and stops for the day before that ("used up for today" shows once). Each song's translation is kept on the radio (the last 60 songs), so replaying it costs nothing. It's machine translation: good for the gist, rough on poetry and slang. If the radio's browser can't reach MyMemory, the Android app fetches it instead.
 - **Karaoke lights:** a neon glow coloured by the song's energy, with the sung part sweeping across the current line (updated about 15 times a second, which looks the same and is a quarter of the work).
 - **Light on the radio:** the lyrics loop only runs as often as something can change: every frame while you tap along, about 15 times a second with karaoke on, at each new line, and otherwise 4 times a second while playing and twice a second when paused or on the parked clock screen. The song bar slides (a CSS transform) instead of changing width, so it never makes the page lay out again.
 - **Lyrics over Google Maps:** a floating strip with the current line, shown over other apps (Android app only). The app asks once, the first time you tap **Navigate in Google Maps**, then carries on to Google Maps. It doesn't ask while you're picking a destination. You can change it later in Settings.
@@ -200,6 +201,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - RainViewer (radar)
 - NWS (weather alerts)
 - Wikipedia (artist bios)
+- MyMemory (lyrics translation; no key, only lyric lines are sent)
 - MusicBrainz (artist styles for the genre mixes)
 - Deezer (similar artists for Keep the music going and the genre mixes; no key or sign-in, only the artist's name is sent, saved on the device for 2 weeks)
 
