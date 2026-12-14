@@ -1285,6 +1285,14 @@
   #fasterCard button { flex: 1; min-height: 42px; border-radius: 22px; font-weight: 700; }
   #fasterTake { background: #3ddc84; color: #06210f; }
   #etaSrc.slow { color: #ffb340; }
+  /* Sunset on long drives, and the fuel warning when the tank won't reach the end of the route */
+  #sunNote { margin-top: 4px; font-size: .85rem; color: #ffc98a; }
+  #sunNote[hidden], #fuelNote[hidden] { display: none; }
+  #fuelNote { margin-top: 8px; padding: 8px 10px; border-radius: 14px; background: rgba(255,179,64,.14); border: 1px solid rgba(255,179,64,.5); font-size: .92rem; color: #ffd9a0; }
+  #fuelNote button { display: block; width: 100%; margin-top: 6px; min-height: 42px; border-radius: 22px; font-weight: 700; background: #ffb340; color: #2a1800; }
+  #fuelNote button[hidden] { display: none; }
+  body[data-mapstyle="medieval"] #sunNote { color: #8a4a10; font-style: italic; }
+  body[data-mapstyle="medieval"] #fuelNote { background: rgba(154,90,0,.12); border-color: #9a5a00; color: #5a3500; }
   #etaSrc.warn { color: #ffb4ab; }
   #alertBtn { position: absolute; top: 70px; right: 12px; z-index: 510; min-height: 42px; padding: 0 16px; border-radius: 21px;
               background: rgba(14,21,28,.94); color: var(--sev, #ffd60a); font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.4); border: 2px solid var(--sev, #ffd60a); }
@@ -1743,6 +1751,8 @@
       <div id="etaTurn"></div>
       <button id="gmFall" hidden>Use Google Maps instead</button>
       <div id="etaSrc"></div>
+      <div id="sunNote" hidden></div>
+      <div id="fuelNote" hidden><span id="fuelTxt"></span><button id="fuelAdd">Add gas stop</button></div>
       <div id="rwStrip" hidden></div>
       <div id="fasterCard" hidden><span id="fasterTxt"></span><div><button id="fasterTake">Take it</button><button id="fasterKeep">Keep route</button></div></div>
       <div id="stopList"></div>
@@ -3864,6 +3874,8 @@ function tripChanged(restoring) {
   $("navBtn").textContent = n ? "Navigate in Google Maps" : "Open Google Maps";
   $("tripCard").hidden = !n;
   if (n) tcOpen(true);
+  $("sunNote").hidden = true; SUNN.at = 0; MAP.leftM = 0;
+  if (!n) $("fuelNote").hidden = true;
   try { if (!n) { RW.pts = []; RW.key = ""; rwRender(); } } catch (e) {}
   MAP.follow = true; $("recenterBtn").hidden = true;
   if (!n) { if (MAP.me && MAP.map) mapShowMe(15); return; }
@@ -4349,6 +4361,36 @@ function showTurn() {
   const delay = rt.delay ? Math.round(rt.delay / 60) : 0;
   $("etaSrc").textContent = trafficNote || (rt.traffic ? (delay >= 1 ? "Live traffic: +" + delay + " min delay" : "Live traffic: clear") : "");
   $("etaSrc").className = trafficNote ? (/^(Switched|Faster)/.test(trafficNote) ? "" : /^(Traffic ahead|Slowdown)/.test(trafficNote) ? "slow" : "warn") : (delay >= 5 ? "slow" : "");
+  MAP.leftM = left;
+  sunNote(sec, rt.duration);
+}
+
+/* ---------- Sunset on long drives ----------
+   On a route of an hour or more, the trip card says "Sunset in 42 min" when the sun sets before you arrive
+   (within the next 2 hours). Worked out where you are, at most once a minute. */
+const SUNN = { at: 0, key: "" };
+function sunsetAt(lat, lon, from, within) {
+  const H = -0.833;                                   // the sun's upper edge on the horizon, with refraction
+  let prev = sunAltitude(lat, lon, new Date(from));
+  if (prev <= H) return null;                         // already down
+  for (let s = 300; s <= within + 300; s += 300) {
+    const a = sunAltitude(lat, lon, new Date(from + s * 1000));
+    if (a <= H) { const t = from + (s - 300 + 300 * (prev - H) / (prev - a)) * 1000; return t <= from + within * 1000 ? t : null; }
+    prev = a;
+  }
+  return null;
+}
+function sunNote(sec, total) {
+  const now = Date.now(), el = $("sunNote");
+  if (now - SUNN.at < 60000 && SUNN.key === MAP.routeKey) return;
+  SUNN.at = now; SUNN.key = MAP.routeKey;
+  let txt = "";
+  if (total >= 3600 && MAP.me) {
+    const t = sunsetAt(MAP.me[0], MAP.me[1], now, Math.min(sec, 7200));
+    if (t) txt = "Sunset in " + mins((t - now) / 1000).trim() + " · " + new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  if (el.textContent !== txt) el.textContent = txt;
+  el.hidden = !txt;
 }
 
 /* ---------- Map style (Settings): Standard, Medieval, Dark fantasy ---------- */
@@ -6110,6 +6152,7 @@ async function spRefresh(force) {
   } finally { SP.busy = false; }
   spDraw();
   spTicker();
+  spHeadsUp();
 }
 // Score ticker while one of your teams is playing; reads out score changes if you chose Voice.
 function spTicker() {
@@ -6133,6 +6176,27 @@ function spTicker() {
     const lead = Number(me.score) > Number(them.score) ? me : them, trail = lead === me ? them : me;
     spSay((play ? play + ", " + scorer.name + "! " : scorer.name + " score! ") + (me.score === them.score ? "Tied at " + me.score : lead.name + " " + lead.score + ", " + trail.name + " " + trail.score) + ".");
   });
+}
+/* Heads-up about 15 minutes before one of your teams plays: the matchup and the TV channel, shown and spoken once
+   per game (unless live score updates are Off). Uses the schedule already loaded, so it costs nothing extra. */
+function spHeadsUp() {
+  if (spAlerts() === "off") return;
+  let done = []; try { done = JSON.parse(LS.getItem("spHeads") || "[]"); } catch (e) {}
+  const now = Date.now(), shown = [], spoken = [];
+  spOn().forEach(t => {
+    const d = SP.data[t.k], ev = d && d.ev;
+    if (!ev || ev.state !== "pre" || /TBD|TBA/.test(ev.detail) || done.indexOf(ev.id) >= 0) return;
+    const m = (Date.parse(ev.date) - now) / 60000;
+    if (!(m > 0 && m <= 15.5)) return;
+    done.push(ev.id);
+    const me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home, n = Math.max(1, Math.round(m));
+    shown.push(me.name + (ev.home.me || ev.neutral ? " vs " : " at ") + them.name + " in " + n + " min" + (ev.tv ? " · " + ev.tv : ""));
+    spoken.push(me.name + " play " + them.name + " in " + n + (n === 1 ? " minute" : " minutes") + (ev.tv ? ", on " + ev.tv.replace(/,/g, " and") : "") + ".");
+  });
+  if (!shown.length) return;
+  LS.setItem("spHeads", JSON.stringify(done.slice(-20)));
+  vcBar(shown.join("  ·  "), "Game time soon", 20000);
+  spSay("Heads-up: " + spoken.join(" "));
 }
 function spSay(text) {
   if (voiceOn()) { say(text); return; }
@@ -6331,6 +6395,7 @@ window.lyricsObd = json => {
     trEconomy(d);
     trHints(d);
     lowFuelCheck(d);
+    fuelRouteCheck(d);
     batCrank(d);
     fuelWatch(d);
     tcCleared(d);
@@ -7001,13 +7066,13 @@ const AHEAD = {
   rest: { q: 'nw[highway=rest_area]', q2: 'nw[highway=services]', word: "rest area", name: "Rest area", title: "Rest areas", tt: "7395", tq: "rest area" },
   coffee: { q: 'nw[amenity=cafe]', word: "coffee", name: "Coffee", title: "Coffee", tt: "9376", tq: "coffee" }
 };
-async function aheadFind(kind) {
+async function aheadFind(kind, reachM) {
   const k = AHEAD[kind];
   if (!MAP.me) return null;
   const me = MAP.me.slice(), around = [];
   let pts = null, cum = null;
   if (MAP.route && MAP.stops.length) {
-    const c = routeAhead(), reach = kind === "rest" ? 120000 : 60000;
+    const c = routeAhead(), reach = reachM || (kind === "rest" ? 120000 : 60000);
     pts = [c[0]]; cum = [0];
     let run = 0, since = 0;
     for (let i = 1; i < c.length && run < reach; i++) {
@@ -7156,6 +7221,57 @@ function lowFuelCheck(d) {
   })();
 }
 
+
+/* ---------- Fuel vs the route: when the range left is shorter than the route left, suggest gas on the way ----------
+   Needs the truck connected and the tank size set (for the range). Five readings in a row (about 5 s) short of the
+   route ahead, then it's said once for that destination: the gas station suggested is the furthest one on the route
+   within about three quarters of your range, so you aren't sent to fill up too early. The card on the trip card
+   stays until you've filled up or a gas stop is on the route. */
+const FR = { n: 0, dest: "", said: false, gas: null, txt: "" };
+function fuelRouteCheck(d) {
+  const rng = rangeMi(d), note = $("fuelNote");
+  if (!MAP.route || !MAP.stops.length || rng === null || !MAP.leftM) return;
+  const last = MAP.stops[MAP.stops.length - 1], dest = last.lat.toFixed(4) + "," + last.lon.toFixed(4);
+  if (FR.dest !== dest) { FR.dest = dest; FR.said = false; FR.n = 0; FR.gas = null; note.hidden = true; }
+  const left = tripMi(MAP.leftM);
+  if (rng > left * 1.15 + 10) { FR.n = 0; if (FR.said) { FR.said = false; FR.gas = null; note.hidden = true; } return; }   // filled up
+  const g = FR.gas, added = g && MAP.stops.some(s => Math.abs(s.lat - g.lat) < 1e-5 && Math.abs(s.lon - g.lon) < 1e-5);
+  if (FR.said) {
+    if (added) { note.hidden = true; return; }
+    if (FR.txt) frShow(rng, left);
+    return;
+  }
+  FR.n = rng < left ? FR.n + 1 : 0;
+  if (FR.n < 5) return;
+  FR.said = true; FR.txt = "";
+  (async () => {
+    const reach = Math.min(120000, Math.max(15000, rng * 0.75 * 1609.34));
+    const list = MAP.me ? await aheadFind("gas", reach).catch(() => null) : null;
+    if (!FR.said || FR.dest !== dest) return;
+    const ok = (list || []).filter(x => tripMi(x.along) <= rng * 0.75);
+    const pick = ok.length ? ok[ok.length - 1] : list && list.length ? list[0] : null;
+    FR.gas = pick; FR.txt = "1";
+    frShow(rng, left, true);
+    let line = "Heads-up: you have fuel for about " + rng + " miles, and " + Math.round(left) + " miles to go.";
+    if (pick) { aheadLast = pick; line += " " + pick.name + " is " + miSay(pick.along) + " ahead on your route. Say “add it” to stop there."; }
+    else line += " I couldn't find gas on the next part of the route yet.";
+    vcSay(line);
+  })();
+}
+function frShow(rng, left, force) {
+  const g = FR.gas;
+  const txt = "Fuel for about " + rng + " mi, " + Math.round(left) + " mi to go. " +
+    (g ? "Gas ahead: " + g.name + ", " + Math.max(1, Math.round(tripMi(g.along))) + " mi." : "No gas found on the next part of the route yet.");
+  if (!force && txt === FR.txt) return;               // the readings come every second: only touch the card when it changes
+  FR.txt = txt; $("fuelTxt").textContent = txt;
+  $("fuelAdd").hidden = !g; $("fuelNote").hidden = false;
+}
+$("fuelAdd").onclick = e => {
+  e.stopPropagation();
+  const g = FR.gas; if (!g) return;
+  addPlace({ name: g.name, sub: g.sub.replace(/^[^·]*·?\s*/, ""), lat: g.lat, lon: g.lon });
+  $("fuelNote").hidden = true;
+};
 
 /* ---------- Sleep timer: pause after 15–90 minutes or at the end of this song ----------
    Tap the moon to step through Off → 15 → 30 → 45 → 60 → 90 min → End of song → Off. Where Spotify lets the app
@@ -9875,7 +9991,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 14 · Lyrics no longer early";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 14 · Fuel, game and sunset heads-ups";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
