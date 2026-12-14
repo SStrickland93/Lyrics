@@ -87,7 +87,7 @@
   .plE { padding: 7px 0; border-bottom: 1px solid #1f2b36; }
   .plE time { color: #7f8e9b; margin-right: 8px; font-variant-numeric: tabular-nums; }
   .plE i { font-style: normal; font-size: .75rem; padding: 1px 6px; border-radius: 8px; background: #2a3846; margin-right: 6px; }
-  .plE i.crash { background: #6b1f1f; } .plE i.net { background: #3a3550; }
+  .plE i.crash { background: #6b1f1f; } .plE i.speed { background: #1f4a3a; } .plSpd { font-size: .85rem; color: #c9d4dc; } .plE i.net { background: #3a3550; }
   .plE small { color: #7f8e9b; margin-left: 6px; }
   #plQrWrap { display: flex; align-items: center; gap: 16px; padding: 10px 14px; border-bottom: 1px solid #2a3846; }
   #plQrWrap[hidden] { display: none; }
@@ -457,9 +457,12 @@
   /* The bar is tall so it's easy to hit with a finger; the visible track is the thin line inside it. */
   #bar { flex: 1; position: relative; height: 36px; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
   #bar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: rgba(255,255,255,.22); }
-  #barFill { display: block; position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; width: 0; border-radius: 3px; background: var(--ink); }
-  #barFill::after { content: ""; position: absolute; right: -9px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%; background: inherit; box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
-  #bar.drag #barFill::after { width: 24px; height: 24px; margin-top: -12px; right: -12px; }
+  /* Fill and knob are moved with transforms (see setBar), so the song bar never makes the page lay out again. */
+  #barFill { display: block; position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; width: 100%; border-radius: 3px; background: var(--ink);
+    transform: scaleX(0); transform-origin: 0 50%; will-change: transform; }
+  #barKnob { display: block; position: absolute; left: 0; top: 50%; width: 0; height: 0; background: var(--ink); transform: translateX(0); will-change: transform; pointer-events: none; }
+  #barKnob::after { content: ""; position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: inherit; box-shadow: 0 0 0 3px rgba(0,0,0,.25); }
+  #bar.drag #barKnob::after { width: 24px; height: 24px; top: -12px; left: -12px; }
 
   /* The space above the first line and below the last lets them scroll to the middle. It's a pair of spacers
      capped at 45% of the box, not padding: padding can't shrink, so when the player above takes more room
@@ -611,7 +614,7 @@
     body.split #lyrics { min-width: 0; text-align: left; --lyrPadV: 34vh; padding: 0 4vw 0 2vw; }
     body.split #lyrics p { margin-left: 0; margin-right: 0; max-width: none; font-size: 2.1rem; font-size: clamp(1.5rem, 3vw, 2.7rem); }
     body.karaoke.split #artImg { box-shadow: 0 0 38px hsl(var(--hue) 100% 58% / .55); }
-    body.karaoke.split #barFill { background: hsl(var(--hue) 100% 68%); }
+    body.karaoke.split #barFill, body.karaoke.split #barKnob { background: hsl(var(--hue) 100% 68%); }
     /* A tab open on the right (Queue, Home, Sports, ...): the lyrics move over to sit between the song and the
        tab instead of running underneath it. On smaller screens the tab narrows (never below 360 px) so the
        lyrics keep at least about 300 px. */
@@ -749,8 +752,8 @@
   body.karaoke #volSlider::-webkit-slider-runnable-track { background: linear-gradient(to right, hsl(var(--hue) 100% 68%) var(--vp, 50%), rgba(255,255,255,.22) var(--vp, 50%)); }
   #volSide { max-width: calc(460px * var(--k)); }
   #bar::before, #barFill { height: calc(6px * var(--k)); margin-top: calc(-3px * var(--k)); }
-  #barFill::after { width: calc(18px * var(--k)); height: calc(18px * var(--k)); margin-top: calc(-9px * var(--k)); right: calc(-9px * var(--k)); }
-  #bar.drag #barFill::after { width: calc(24px * var(--k)); height: calc(24px * var(--k)); margin-top: calc(-12px * var(--k)); right: calc(-12px * var(--k)); }
+  #barKnob::after { width: calc(18px * var(--k)); height: calc(18px * var(--k)); top: calc(-9px * var(--k)); left: calc(-9px * var(--k)); }
+  #bar.drag #barKnob::after { width: calc(24px * var(--k)); height: calc(24px * var(--k)); top: calc(-12px * var(--k)); left: calc(-12px * var(--k)); }
   /* Centred layout (and tall, narrow screens): the player sits above the lyrics and may use at most
      about half the height, so the lyrics always keep room. */
   body:not(.split) #side { max-height: 60%; }
@@ -1437,7 +1440,7 @@
   body.dock #startBtn { margin-top: calc(4px * var(--k)); min-height: calc(40px * var(--k)); padding: 0 calc(18px * var(--k)); }
   body.dock #prog { grid-area: prog; display: flex; max-width: none; margin: 0; align-self: start; gap: calc(8px * var(--k)); font-size: .75rem; }
   body.dock #bar { height: calc(30px * var(--k)); }
-  body.dock #barFill { background: #ffd1a6; }
+  body.dock #barFill, body.dock #barKnob { background: #ffd1a6; }
   body.dock #actions { grid-area: act; margin: 0; max-width: none; gap: calc(10px * var(--k)); justify-content: center; }
   body.dock #actions button { flex: none; width: calc(50px * var(--k)); height: calc(50px * var(--k)); max-width: none; aspect-ratio: auto;
     background: rgba(255,255,255,.1); border: 0; box-shadow: none; }
@@ -1558,7 +1561,7 @@
   body.dayLook #side { background: rgba(255,255,255,.88); border-color: rgba(0,0,0,.08); color: var(--dk); box-shadow: 0 10px 30px rgba(80,40,60,.18); }
   body.dayLook #artist, body.dayLook #prog { color: var(--dk2); }
   body.dayLook #bar::before { background: rgba(0,0,0,.12); }
-  body.dayLook #barFill { background: var(--warm); }
+  body.dayLook #barFill, body.dayLook #barKnob { background: var(--warm); }
   body.dayLook #actions button { background: rgba(0,0,0,.07); color: var(--dk); }
   body.dayLook #actions #playBtn { background: var(--dk); color: #fff; }
   body.dayLook #likeBtn[aria-pressed="true"] { background: #1db954; color: #fff; }
@@ -1695,7 +1698,7 @@
     </div>
     <div id="prog">
       <span id="tElapsed">0:00</span>
-      <div id="bar" role="slider" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barFill"></i></div>
+      <div id="bar" role="slider" aria-label="Song position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barFill"></i><i id="barKnob"></i></div>
       <span id="tTotal">0:00</span>
     </div>
     <div id="actions">
@@ -2025,6 +2028,51 @@ function plog(kind, msg, where) {
     PL.saveT = setTimeout(() => { try { LS.setItem("errLog", JSON.stringify(l)); } catch (e) {} }, 2000);
   } catch (e) { /* never let the log itself cause trouble */ }
 }
+/* Speed on the radio, shown at the top of the Problem log: how long start-up took (page loaded, app ready,
+   first lyrics on screen) and how often the screen stuttered. A stutter is a frame the radio took more than
+   50 ms to draw (Chrome's "long animation frame" report; older WebViews report long script tasks instead).
+   The browser collects these itself, so measuring costs nothing per frame. The last 5 starts are kept. */
+const SPD = { t0: Date.now() - Math.round(performance.now()), lyr: 0, ready: 0, n: 0, n200: 0, worst: 0, kind: "", since: Date.now(), saveT: 0 };
+(function () {
+  try {
+    const types = (window.PerformanceObserver && PerformanceObserver.supportedEntryTypes) || [];
+    SPD.kind = types.includes("long-animation-frame") ? "frames" : types.includes("longtask") ? "tasks" : "";
+    if (SPD.kind) new PerformanceObserver(list => {
+      for (const e of list.getEntries()) {
+        if (document.visibilityState === "hidden") continue;            // not on screen: nobody saw it
+        SPD.n++; if (e.duration > 200) SPD.n200++;
+        if (e.duration > SPD.worst) SPD.worst = Math.round(e.duration);
+      }
+      if (!SPD.saveT) SPD.saveT = setTimeout(spdSave, 60000);
+    }).observe({ type: SPD.kind === "frames" ? "long-animation-frame" : "longtask", buffered: true });
+  } catch (e) {}
+  addEventListener("DOMContentLoaded", () => { SPD.ready = Math.round(performance.now()); });
+  addEventListener("load", () => setTimeout(spdSave, 30000));
+})();
+function spdNow() {
+  const nav = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
+  return { t: SPD.t0, load: Math.round(nav.responseEnd || 0), ready: SPD.ready, lyr: SPD.lyr,
+    off: nav.transferSize === 0 && nav.workerStart > 0 ? 1 : 0,          // opened from the saved copy (no signal)
+    n: SPD.n, n200: SPD.n200, worst: SPD.worst, mins: Math.round((Date.now() - SPD.since) / 60000), kind: SPD.kind };
+}
+function spdSave() {
+  SPD.saveT = 0;
+  try {
+    const now = spdNow(), l = JSON.parse(LSraw.getItem("speedLog") || "[]").filter(x => x.t !== now.t);
+    l.unshift(now); LS.setItem("speedLog", JSON.stringify(l.slice(0, 5)));
+  } catch (e) {}
+}
+function spdLines() {
+  let l = []; try { l = JSON.parse(LSraw.getItem("speedLog") || "[]"); } catch (e) {}
+  const now = spdNow(); l = [now].concat(l.filter(x => x.t !== now.t)).slice(0, 5);
+  const sec = ms => ms ? (ms / 1000).toFixed(1) + " s" : "–";
+  const d = t => { const x = new Date(t); return (x.getMonth() + 1) + "/" + x.getDate() + " " + x.toTimeString().slice(0, 5); };
+  return l.map((x, i) => (i ? "Start " + d(x.t) : "This start " + d(x.t)) + ": page " + sec(x.load) + (x.off ? " (saved copy)" : "") +
+    ", ready " + sec(x.ready) + ", first lyrics " + sec(x.lyr) + " · " +
+    (x.kind ? (x.n ? x.n + " slow " + x.kind + " (" + x.n200 + " over 0.2 s, worst " + x.worst + " ms)" : "no slow " + x.kind) + " in " + x.mins + " min" : "slow frames not measured"));
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") spdSave(); });
+
 (function () {
   for (const k of ["error", "warn"]) {
     const orig = console[k].bind(console);
@@ -2865,13 +2913,58 @@ function updateProgress() {
     $("tTotal").textContent = fmtTime(S.duration);
   }
   const pct = Math.round(t / S.duration * 1000) / 10;
-  if (pct !== S.lastBar) { S.lastBar = pct; $("barFill").style.width = pct + "%"; }
+  if (pct !== S.lastBar) { S.lastBar = pct; setBar(pct / 100); }
+}
+/* The song bar slides (transform) instead of changing its width: a width change makes the radio lay out the
+   page again, a transform is only moved on screen. The fill is stretched from the left and the knob is moved
+   along; the bar's width in pixels is remembered and only measured again when the bar changes size. */
+const BAR = { w: 0, ro: null };
+function barWidth() {
+  if (BAR.w) return BAR.w;
+  if (!BAR.ro && window.ResizeObserver) {
+    BAR.ro = new ResizeObserver(() => { BAR.w = 0; if (S.lastBar != null) { const f = S.lastBar / 100; S.lastBar = null; setBar(f); } });
+    BAR.ro.observe($("bar"));
+  }
+  const w = $("bar").clientWidth;
+  if (BAR.ro) BAR.w = w;                                            // without ResizeObserver, measure every time
+  return w;
+}
+function setBar(f) {
+  f = Math.max(0, Math.min(1, f || 0));
+  $("barFill").style.transform = "scaleX(" + f.toFixed(4) + ")";
+  $("barKnob").style.transform = "translateX(" + Math.round(f * barWidth()) + "px)";
+}
+
+/* How often the display loop runs. It used to redraw 60 times a second all the time; now it wakes only as
+   often as something on screen can change: every frame while you tap along, about 15 times a second for the
+   karaoke glow, at each new lyric line, and otherwise 4 times a second while playing and twice a second when
+   paused or on the parked clock screen. wakeFrame() runs it at once (play/pause, leaving the clock screen). */
+let frameTimer = 0, frameRaf = 0;
+function frameAt(ms) {
+  if (ms <= 20) { frameRaf = requestAnimationFrame(frame); return; }
+  frameTimer = setTimeout(() => { frameTimer = 0; frameRaf = requestAnimationFrame(frame); }, ms - 8);
+}
+function wakeFrame() {
+  if (frameRaf) return;                                             // a frame is already on its way
+  clearTimeout(frameTimer); frameTimer = 0;
+  frameRaf = requestAnimationFrame(frame);
+}
+function frameDelay(pos) {
+  if (TA.on) return 0;
+  if (!S.playing || CLK.on || document.visibilityState === "hidden") return 500;
+  let ms = KARAOKE.on && S.idx >= 0 ? 66 : 250;                    // the glow sweeps at about 15 frames a second
+  const next = S.lines.length && S.lines[S.idx + 1];
+  if (next && pos != null) ms = Math.min(ms, Math.max(0, (next.t - pos) * 1000));   // land right on the next line
+  return ms;
 }
 
 function frame() {
+  frameRaf = 0;
   updateProgress();
+  let pos = null;
   if (S.lines.length) {
-    const pos = positionSec();
+    pos = positionSec();
+    if (!SPD.lyr && S.lines[0].t < 1e9) SPD.lyr = Math.round(performance.now());   // start-up: first lyrics on screen
     let idx = -1;
     for (let i = 0; i < S.lines.length; i++) { if (S.lines[i].t <= pos) idx = i; else break; }
     if (idx !== S.idx) {
@@ -2906,7 +2999,7 @@ function frame() {
       }
     }
   }
-  requestAnimationFrame(frame);
+  frameAt(frameDelay(pos));
 }
 
 /* ---------- Play/pause and Liked Songs ---------- */
@@ -2923,6 +3016,7 @@ const ICON = {
 };
 
 function renderPlay() {
+  wakeFrame();
   $("playBtn").innerHTML = S.playing ? ICON.pause : ICON.play;
   $("playBtn").setAttribute("aria-label", S.playing ? "Pause" : "Play");
   $("mlPlay").innerHTML = $("playBtn").innerHTML;
@@ -3068,7 +3162,7 @@ function seekFrac(e) {
   return Math.max(0, Math.min(1, f));
 }
 function seekPreview(f) {
-  $("barFill").style.width = (f * 100) + "%";
+  setBar(f);
   $("tElapsed").textContent = fmtTime(f * S.duration);
   $("bar").setAttribute("aria-valuenow", String(Math.round(f * 100)));
 }
@@ -7789,7 +7883,7 @@ function clkShow() {
 }
 function clkHide() {
   if (!CLK.on) return;
-  CLK.on = false; clearTimeout(CLK.tick);
+  CLK.on = false; clearTimeout(CLK.tick); wakeFrame();
   document.body.classList.remove("clockOn");
   $("clockScr").hidden = true;
   CLK.act = Date.now();
@@ -9948,6 +10042,7 @@ function plText(max) {
   const l = plLoad().slice().sort((a, b) => b.t - a.t);
   const d = t => { const x = new Date(t); return (x.getMonth() + 1) + "/" + x.getDate() + " " + x.toTimeString().slice(0, 8); };
   let out = "Lyrics problem log · " + ($("appVer").textContent || "") + " · " + screen.width + "x" + screen.height + " · " + navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 90) + "\n";
+  for (const t of spdLines().slice(0, max && max < 1200 ? 2 : 5)) out += "[speed] " + t + "\n";
   for (const e of l) {
     const line = d(e.t) + (e.n > 1 ? " x" + e.n : "") + " [" + e.k + "] " + e.m + (e.w ? " @" + e.w : "") + "\n";
     if (max && out.length + line.length > max) break;
@@ -9958,8 +10053,8 @@ function plText(max) {
 function plRender() {
   const l = plLoad().slice().sort((a, b) => b.t - a.t);
   const d = t => new Date(t).toLocaleString([], { month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
-  $("plList").innerHTML = l.length ? l.map(e => '<div class="plE"><time>' + d(e.t) + '</time><i class="' + e.k + '">' + esc(e.k) + (e.n > 1 ? " ×" + e.n : "") + '</i>' +
-    esc(e.m) + (e.w ? '<small>' + esc(e.w) + '</small>' : "") + '</div>').join("") : '<div class="plE">Nothing logged. 👍</div>';
+  $("plList").innerHTML = '<div class="plE plSpd"><i class="speed">speed</i>' + spdLines().map(esc).join("<br>") + '</div>' + (l.length ? l.map(e => '<div class="plE"><time>' + d(e.t) + '</time><i class="' + e.k + '">' + esc(e.k) + (e.n > 1 ? " ×" + e.n : "") + '</i>' +
+    esc(e.m) + (e.w ? '<small>' + esc(e.w) + '</small>' : "") + '</div>').join("") : '<div class="plE">Nothing logged. 👍</div>');
 }
 function plNoteUpdate() {
   const l = plLoad(), crashes = l.filter(e => e.k === "crash" || e.k === "error").length;
@@ -9991,7 +10086,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 14 · Fuel, game and sunset heads-ups";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 14 · Faster on the radio, opens offline";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
@@ -10031,7 +10126,7 @@ showVersion();
   await handleCallback();
   if (!LS.getItem("refresh")) { showSetup(); return; }
   poll();
-  requestAnimationFrame(frame);
+  wakeFrame();
 })();
 
 /* QR code generator: "QRCode for JavaScript" by Kazuhiko Arase (http://www.d-project.com/), MIT license

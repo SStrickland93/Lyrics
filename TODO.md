@@ -6,12 +6,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 - [ ] Test the Spotify search fix (#141), the other keyboard fixes (#142) and the lyric timing fix (#144) on the truck radio. *Needs Stephen.*
 - [ ] Refine the lyric speed: lyrics run early. *In progress.*
-
-### Speed on the radio
-- [ ] Let the app start with no signal: save the page itself on the radio (service worker), so it opens in a garage or dead zone instead of the offline screen.
-- [ ] Stop redrawing 60 times a second when nothing moves: slow the lyrics loop while paused or on the clock screen, and slide the song bar (transform) instead of resizing it.
-- [ ] Lighten the karaoke glow: update the sweep about 15 times a second instead of every frame.
-- [ ] Measure speed on the radio: add slow frames and start-up time to the Problem log.
+- [ ] On the truck radio: open the app with no signal, and send a photo of the speed line at the top of Settings → Problem log after a drive. *Needs Stephen.*
 
 ### In-car experience
 - [ ] Find lyrics for more songs: when LRCLIB has none, try lyrics.ovh and pace them to the song.
@@ -19,6 +14,10 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Let the app start with no signal: the page itself is saved on the radio (service worker) (#PR).
+- [x] Stop redrawing 60 times a second when nothing moves, and slide the song bar instead of resizing it (#PR).
+- [x] Lighten the karaoke glow: the sweep updates about 15 times a second (#PR).
+- [x] Measure speed on the radio: start-up times and slow frames at the top of the Problem log (#PR).
 - [x] Warn when the fuel range is shorter than the route left, and suggest a gas stop on the way (#147).
 - [x] Heads-up about 15 minutes before your teams play: matchup and TV channel, shown and spoken (#147).
 - [x] "Sunset in X minutes" on the trip card on long drives (#147).
