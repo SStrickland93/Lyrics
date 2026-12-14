@@ -14,10 +14,10 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Let the app start with no signal: the page itself is saved on the radio (service worker) (#PR).
-- [x] Stop redrawing 60 times a second when nothing moves, and slide the song bar instead of resizing it (#PR).
-- [x] Lighten the karaoke glow: the sweep updates about 15 times a second (#PR).
-- [x] Measure speed on the radio: start-up times and slow frames at the top of the Problem log (#PR).
+- [x] Let the app start with no signal: the page itself is saved on the radio (service worker) (#148).
+- [x] Stop redrawing 60 times a second when nothing moves, and slide the song bar instead of resizing it (#148).
+- [x] Lighten the karaoke glow: the sweep updates about 15 times a second (#148).
+- [x] Measure speed on the radio: start-up times and slow frames at the top of the Problem log (#148).
 - [x] Warn when the fuel range is shorter than the route left, and suggest a gas stop on the way (#147).
 - [x] Heads-up about 15 minutes before your teams play: matchup and TV channel, shown and spoken (#147).
 - [x] "Sunset in X minutes" on the trip card on long drives (#147).
