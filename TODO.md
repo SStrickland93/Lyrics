@@ -6,6 +6,8 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 - [ ] Test the Spotify search fix (#141), the other keyboard fixes (#142) and the lyric timing fix (#144) on the truck radio. *Needs Stephen.*
 - [ ] Refine the lyric speed: lyrics run early. *In progress.*
+- [ ] Month-long test as 30 different drivers (`tools/sim/month.js`): run it, list the issues and pain points, document the tool. *In progress.*
+- [ ] Check on the radio whether songs still pause for a second after the gentler truck-adapter reconnects (#146). *Needs Stephen.*
 
 ### Speed on the radio
 - [ ] Let the app start with no signal: save the page itself on the radio (service worker), so it opens in a garage or dead zone instead of the offline screen.
@@ -24,4 +26,5 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Gentler truck adapter reconnects, a likely cause of songs pausing for a second (#146).
 - [x] Keep the other typing screens clear of the on-screen keyboard (#142).
