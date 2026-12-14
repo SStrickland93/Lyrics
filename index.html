@@ -489,6 +489,9 @@
     transition: opacity 0.25s;
   }
   #lyrics p.d1 { opacity: 0.68; }
+  /* English under a line in another language (Settings → Translate lyrics) */
+  #lyrics p .tr { display: block; font-size: .5em; font-weight: 500; font-style: italic; line-height: 1.25; margin-top: .25em; opacity: .8; }
+  body.karaoke #lyrics p.current .tr { color: rgba(255,255,255,.82); -webkit-text-fill-color: rgba(255,255,255,.82); }
   #lyrics p.d2 { opacity: 0.45; filter: blur(1px); }
   #lyrics p.d3 { opacity: 0.32; filter: blur(2px); }
   #lyrics p.current { opacity: 1; }
@@ -1631,6 +1634,7 @@
   </div>
   <div id="moreBody">
     <div class="setRow"><span class="lbl">Karaoke lights</span><button id="karaoke">Off</button></div>
+    <div class="setRow"><span class="lbl">Translate lyrics<small id="trNote" style="display:block;font-size:.78rem;color:#7f8e9b">English under each line of songs in another language</small></span><button id="trBtn">On</button></div>
     <div class="setRow"><span class="lbl">Background</span><button id="bgMode">Fit to screen</button></div>
     <div class="setRow"><span class="lbl">Layout</span><button id="layoutBtn">Dock</button></div>
     <div class="setRow"><span class="lbl">Light look by day</span><button id="dayLookBtn">On</button></div>
@@ -2106,7 +2110,7 @@ function lsFree(level) {
   if (level === 0) keys.forEach(k => { if (/^(spc|bio):/.test(k)) drop(k); });      // re-fetched when needed
   else if (level === 1) {
     drop("homeCache");
-    trim("mbTags", 100, v => v.at); trim("lyricCache", 10, v => v.t);
+    trim("mbTags", 100, v => v.at); trim("lyricCache", 10, v => v.t); trim("trCache", 15, v => v.at);
   } else {                                                                           // oldest half of song timings
     if (!paceAt) { paceTouch("pace:"); delete paceAt[""]; }
     const pk = keys.filter(k => k.startsWith("pace:")).sort((x, y) => (paceAt[x.slice(5)] || 0) - (paceAt[y.slice(5)] || 0));
@@ -2517,6 +2521,7 @@ function showLyrics(item, data) {
       $("lyrics").className = "plain";
       $("lyrics").innerHTML = S.plain.split("\n").map(l => "<p>" + esc(l) + "</p>").join("");
       $("lyrics").scrollTop = 0;
+      trApply();
     }
   } else {
     $("status").textContent = "No lyrics found for this song";
@@ -2624,7 +2629,119 @@ const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&
 function renderLines() {
   $("lyrics").innerHTML = S.lines.map((l, i) => `<p data-i="${i}">${esc(l.text)}</p>`).join("");
   $("lyrics").scrollTop = 0;
+  trApply();
 }
+
+/* ---------- Lyrics translation ----------
+   Settings → Translate lyrics (on by default). For a song whose words aren't in English, the English is shown in
+   smaller text under each line. The language is recognised on the device: by its alphabet (Japanese, Korean,
+   Chinese, Russian, Arabic, Hebrew, Greek, Thai, Hindi) or, for Spanish, Portuguese, French, German and Italian,
+   by their most common words. The translating is done by MyMemory (mymemory.translated.net), which is free and
+   needs no key; only the song's lyric lines are sent, each different line once. Its free use is about 5,000
+   characters a day (roughly 3 to 6 songs); the app counts what it sends and stops for the day before that.
+   Each song's translation is kept on the device (the last 60 songs), so playing it again costs nothing. */
+const XL = { on: LS.getItem("trOn") !== "0", seq: 0, warned: "" };
+const TR_DAY_MAX = 4800;
+function trLang(lines) {
+  const t = lines.join(" "), n = t.replace(/\s/g, "").length || 1;
+  const share = re => (t.match(re) || []).length / n;
+  if (share(/[\u3040-\u30ff]/g) > .05) return "ja";
+  if (share(/[\uac00-\ud7af]/g) > .2) return "ko";
+  if (share(/[\u4e00-\u9fff]/g) > .2) return "zh-CN";
+  for (const [re, l] of [[/[\u0400-\u04ff]/g, "ru"], [/[\u0600-\u06ff]/g, "ar"], [/[\u0590-\u05ff]/g, "he"], [/[\u0370-\u03ff]/g, "el"], [/[\u0e00-\u0e7f]/g, "th"], [/[\u0900-\u097f]/g, "hi"]])
+    if (share(re) > .3) return l;
+  const w = t.toLowerCase().match(/[a-zà-öø-ÿ']+/g) || [];
+  if (w.length < 12) return "";
+  const SW = {
+    en: "the you and i to my me it a in is your that of on we be love all for no don't i'm just like oh",
+    es: "el la de que y en los te mi no me es por con las tu un una yo lo se mas quiero amor",
+    pt: "o a de que e não eu você do da me é com um uma meu se te na vou amor",
+    fr: "le la les de et je tu que est pas un une moi toi dans mon pour qui ne",
+    de: "ich du und die der das nicht ist mich mir ein eine zu es in mein dich wir",
+    it: "il la di che e non io ti mi un una per è sono tu con lo amore",
+  };
+  let best = "", bs = 0, en = 0;
+  for (const l in SW) { const set = new Set(SW[l].split(" ")); const sc = w.filter(x => set.has(x)).length / w.length; if (l === "en") en = sc; else if (sc > bs) { bs = sc; best = l; } }
+  return bs > .15 && bs > en * 1.3 ? best : "";
+}
+function trCache() { try { return JSON.parse(LS.getItem("trCache") || "{}") || {}; } catch (e) { return {}; } }
+function trUsed(add) {                                    // characters sent today
+  const d = new Date().toDateString(); let u = {}; try { u = JSON.parse(LS.getItem("trUsed") || "{}") || {}; } catch (e) {}
+  if (u.d !== d) u = { d: d, n: 0 };
+  if (add) { u.n += add; LS.setItem("trUsed", JSON.stringify(u)); }
+  return u.n;
+}
+const trDecode = s => { const x = document.createElement("textarea"); x.innerHTML = s; return x.value; };
+async function trFetch(text, lang) {
+  const url = "https://api.mymemory.translated.net/get?langpair=" + encodeURIComponent(lang + "|en") + "&q=" + encodeURIComponent(text);
+  let j;
+  try { const r = await fetchT(url, null, 12000); if (!r.ok) throw new Error("MyMemory " + r.status); j = await r.json(); }
+  catch (e) {
+    const nat = window.LyricsNative;                     // some radios' browsers can't reach it: the app fetches it instead
+    if (!nat || !nat.fetchText || /^MyMemory \d/.test(e.message || "")) throw e;
+    j = await espnViaApp(nat, url, "MyMemory");
+  }
+  const out = (j && j.responseData && j.responseData.translatedText) || "";
+  if (j && (j.quotaFinished || +j.responseStatus === 429 || /MYMEMORY WARNING/i.test(out))) { const e = new Error("quota"); e.quota = true; throw e; }
+  if (!j || +j.responseStatus !== 200) throw new Error((j && j.responseDetails) || "no translation");
+  return trDecode(out);
+}
+// Translate the lines in batches that fit one request (about 480 bytes); a batch that comes back with a different
+// number of lines is done a line at a time.
+async function trLines(lines, lang) {
+  const out = {}, bytes = x => new TextEncoder().encode(x).length;
+  const batches = []; let cur = [];
+  lines.forEach(l => { if (cur.length && bytes(cur.concat(l).join("\n")) > 480) { batches.push(cur); cur = []; } cur.push(l.slice(0, 160)); });
+  if (cur.length) batches.push(cur);
+  for (const b of batches) {
+    const text = b.join("\n");
+    if (trUsed() + text.length > TR_DAY_MAX) { const e = new Error("quota"); e.quota = true; throw e; }
+    trUsed(text.length);
+    const got = (await trFetch(text, lang)).split(/\n/).map(x => x.trim());
+    if (got.length === b.length) b.forEach((l, i) => { out[l] = got[i]; });
+    else for (const l of b) { trUsed(l.length); out[l] = (await trFetch(l, lang)).trim(); }
+  }
+  return out;
+}
+const trOrig = p => ((p.firstChild && p.firstChild.nodeType === 3 ? p.firstChild.nodeValue : p.textContent) || "").trim();   // the line itself, not its translation
+function trShow(map) {
+  let any = false;
+  $("lyrics").querySelectorAll("p").forEach(p => {
+    const old = p.querySelector(".tr"); if (old) old.remove();
+    if (!map) return;
+    const orig = trOrig(p), en = orig && map[orig];
+    if (!en || en.toLowerCase() === orig.toLowerCase()) return;
+    const s = document.createElement("span"); s.className = "tr"; s.textContent = en; p.appendChild(s); any = true;
+  });
+  if (any || !map) S.idx = -2;                           // line heights changed: centre the current line again
+}
+async function trApply() {
+  const id = S.id, seq = ++XL.seq;
+  if (!XL.on || !id) return;
+  const lines = [...new Set([...$("lyrics").querySelectorAll("p")].map(trOrig).filter(t => t && t !== "♪"))];
+  if (lines.length < 3) return;
+  const lang = trLang(lines);
+  if (!lang) return;
+  const c = trCache();
+  if (c[id] && c[id].lang === lang && lines.every(l => l in c[id].l)) { trShow(c[id].l); return; }
+  try {
+    const map = await trLines(lines.filter(l => !(c[id] && l in c[id].l)), lang);
+    if (seq !== XL.seq || S.id !== id) return;
+    const c2 = trCache(), all = Object.assign({}, c2[id] && c2[id].l, map);
+    c2[id] = { at: Date.now(), lang: lang, l: all };
+    const ks = Object.keys(c2); if (ks.length > 60) ks.sort((x, y) => c2[x].at - c2[y].at).slice(0, ks.length - 60).forEach(k => delete c2[k]);
+    try { LS.setItem("trCache", JSON.stringify(c2)); } catch (e) {}
+    trShow(all);
+  } catch (e) {
+    if (seq !== XL.seq) return;
+    const d = new Date().toDateString();
+    if (e.quota && XL.warned !== d) { XL.warned = d; tempStatus("Lyrics translation is used up for today (MyMemory's free limit). It starts again tomorrow.", 6000); }
+    else if (!e.quota) plog("net", "translation: " + (e.message || e));
+  }
+}
+function renderTr() { $("trBtn").textContent = XL.on ? "On" : "Off"; }
+$("trBtn").onclick = () => { XL.on = !XL.on; LS.setItem("trOn", XL.on ? "1" : "0"); renderTr(); if (XL.on) trApply(); else { XL.seq++; trShow(null); } };
+renderTr();
 
 /* ---------- Your own lyrics ----------
    For songs LRCLIB has no lyrics for (or wrong ones): paste or type the words and they're saved on this
@@ -10086,7 +10203,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 14 · Faster on the radio, opens offline";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 14 · Lyrics translation";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

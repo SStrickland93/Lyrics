@@ -14,6 +14,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Lyrics translation: English under each line for songs in another language, with a Settings switch (#PRNUM).
 - [x] Let the app start with no signal: the page itself is saved on the radio (service worker) (#148).
 - [x] Stop redrawing 60 times a second when nothing moves, and slide the song bar instead of resizing it (#148).
 - [x] Lighten the karaoke glow: the sweep updates about 15 times a second (#148).
