@@ -2830,9 +2830,15 @@ async function trApply() {
     if (seq !== XL.seq) return;
     const d = new Date().toDateString();
     if (e.quota && XL.warned !== d) { XL.warned = d; tempStatus("Lyrics translation is used up for today (MyMemory's free limit). It starts again tomorrow.", 6000); }
-    else if (!e.quota) plog("net", "translation: " + (e.message || e));
+    else if (!e.quota) {
+      plog("net", "translation: " + (e.message || e));
+      // A dropped connection or a hotspot blip: try again for this song a little later (3 tries), and when the connection returns
+      if (XL.failId !== id) { XL.failId = id; XL.failN = 0; }
+      if (XL.failN < 3) { XL.failN++; setTimeout(() => { if (S.id === id && XL.seq === seq) trApply(); }, 30000 * XL.failN); }
+    }
   }
 }
+window.addEventListener("online", () => { if (XL.on && S.id && XL.failId === S.id && !$("lyrics").querySelector(".tr")) trApply(); });
 function renderTr() { $("trBtn").textContent = XL.on ? "On" : "Off"; }
 $("trBtn").onclick = () => { XL.on = !XL.on; LS.setItem("trOn", XL.on ? "1" : "0"); renderTr(); if (XL.on) trApply(); else { XL.seq++; trShow(null); } };
 renderTr();
@@ -10304,7 +10310,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 14 · Translation + Up next";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 14 · Translation retries after a dropped connection";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

@@ -6,7 +6,7 @@ Each run picks a screen size (800×480, 960×540, 1024×600 or 1280×720), a lay
 - taps any button a finger could reach and uses the dock
 - closes panels
 - drives with fake GPS and searches for destinations
-- changes songs: long titles, Japanese, no artwork, no lyrics, plain lyrics, a podcast
+- changes songs: long titles, Japanese and Spanish (with translation faked), no artwork, no lyrics, plain lyrics, a podcast
 - makes Spotify fail (expired login, rate limit, server error, nothing playing, slow replies)
 - drops the internet, resizes the screen, sends the app to the background, reloads
 
@@ -20,6 +20,7 @@ After every action it checks for:
 - panels off screen or under the dock
 - the current lyric line off screen
 - the map not filling the screen
+- a Spanish or Japanese song with no English under its lines
 
 It re-checks moving things after a moment, so a glide in progress isn't counted.
 
@@ -59,7 +60,7 @@ Each issue in the report lists the seeds that hit it. The same seed replays the 
 ```bash
 DBG=1 node sim.js 35 1 out/one.json                # print each action; screenshot at the end in out/
 SHOT=1 node sim.js 35 1 out/one.json               # screenshot when each issue is first seen
-PROBE=12 PROBE_JS='return S.idx' node sim.js 35 1 out/one.json   # run JS on the page after step 12
+PROBE=12 PROBE_JS='return S.idx' node sim.js 35 1 out/one.json   # run JS on the page after step 12 (or after several: PROBE=12,13,14)
 TRACK=t8 POS=170000 DBG=1 node sim.js 35 1 out/one.json        # start on one song (t8: lyrics only on lyrics.ovh), at 2:50
 ```
 

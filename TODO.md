@@ -9,9 +9,13 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] On the truck radio: open the app with no signal, and send a photo of the speed line at the top of Settings → Problem log after a drive. *Needs Stephen.*
 - [ ] Month-long test with 30 people: finish the run, report the issues, fix the real ones. *In progress (see HANDOFF.md).*
 - [ ] Check on the radio whether songs still pause for a second after the app update with #146. *Needs Stephen.*
+- [ ] On the truck radio: try a Spanish or Japanese song for lyrics translation (#150). Needs the page update; the fallback for radios whose browser can't reach MyMemory needs the app update. *Needs Stephen.*
+- [ ] On the truck radio: try the steering-wheel buttons (#140): Settings → Steering-wheel buttons → Add a button. *Needs Stephen.*
+- [ ] Month-test fixes waiting on that run (don't start these until its report lands): Spotify search when the radio doesn't report the keyboard (Enter with results already shown just closes it; close it sooner), voice phrasings it misses ("add this to my liked songs", "hold on, pause it", "back one song", "change the song"), and the status toast overlapping Home.
 
 ## Done
 
+- [x] Check everything still works after translation: full simulator with Spanish and Japanese songs added; translation now retries after a dropped connection (#154).
 - [x] Handoff notes between sessions (HANDOFF.md) and a start-up hook that shows them to every new session (#152).
 - [x] Lyrics translation: English under each line for songs in another language, with a Settings switch (#150, #151).
 - [x] Find lyrics for more songs: lyrics.ovh when LRCLIB has none, paced to the song (#149).

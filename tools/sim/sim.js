@@ -1,7 +1,7 @@
 // Randomized full-app simulation of the Lyrics page: one worker. Normally started by run.js (see README.md here).
 // Usage: node sim.js <firstSeed> <count> <outJson>
 // Debug env: STEPS (actions per run, default 40), DBG=1 (print each action, screenshot the end),
-// SHOT=1 (screenshot when an issue is first seen), PROBE=<step> PROBE_JS=<js> (evaluate JS after that step),
+// SHOT=1 (screenshot when an issue is first seen), PROBE=<step[,step…]> PROBE_JS=<js> (evaluate JS after that step),
 // TRACE0=<js> TN=<count> TS=<ms> (evaluate JS repeatedly while the page starts).
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -20,16 +20,22 @@ function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>
 const TRACKS = [
   { id: 't1', name: 'Midnight Highway', artist: 'The Long Roads', dur: 234000, lyr: 'synced' },
   { id: 't2', name: 'A Very Long Song Title That Keeps Going (Live From The Old Barn Session, Remastered 2024 Deluxe Edition)', artist: 'Somebody & The Extremely Lengthy Band Name Orchestra', dur: 412000, lyr: 'synced' },
-  { id: 't3', name: '夜に駆ける', artist: 'YOASOBI', dur: 261000, lyr: 'plain' },
+  { id: 't3', name: '夜に駆ける', artist: 'YOASOBI', dur: 261000, lyr: 'plain', words: 'ja' },
   { id: 't4', name: 'Instrumental Thing', artist: 'Quiet Band', dur: 180000, lyr: 'none' },
   { id: 't5', name: 'No Art Here', artist: 'Plain Artist', dur: 200000, lyr: 'synced', noArt: true },
   { id: 't6', name: 'Short', artist: 'X', dur: 45000, lyr: 'synced' },
   { id: 'e1', name: 'Episode 212: Talking About Trucks', artist: 'Truck Talk', dur: 3600000, lyr: 'none', episode: true },
   { id: 't7', name: 'Ünïcödé "Quotes" <b>&amp;</b>', artist: "O'Brien & Sons", dur: 222000, lyr: 'slow' },
   { id: 't8', name: 'Only On Lyrics.ovh', artist: 'Back Road Band', dur: 198000, lyr: 'ovh' },
+  { id: 't9', name: 'Camino de Noche', artist: 'Los del Camino', dur: 210000, lyr: 'synced', words: 'es' },   // Spanish: translated under each line
 ];
-const WORDS = ['Headlights painting lines across the dark', 'Radio humming every word I know', 'Miles of quiet, nowhere left to go', 'Keep on rolling till the morning glow', 'a', 'This is a much longer lyric line that should wrap onto more than one line on a small screen to test layout'];
+const WORDS_DEF = ['Headlights painting lines across the dark', 'Radio humming every word I know', 'Miles of quiet, nowhere left to go', 'Keep on rolling till the morning glow', 'a', 'This is a much longer lyric line that should wrap onto more than one line on a small screen to test layout'];
+const WORDS_BY = {
+  es: ['Quiero ver la luz de la mañana', 'Tu amor es todo lo que tengo', 'No me dejes solo en el camino', 'Yo te espero en la noche', 'a', 'Por la carretera larga con las luces de la ciudad y mi corazón que no se cansa de cantar'],
+  ja: ['沈むように溶けてゆくように', '二人だけの空が広がる夜に', 'さよならだけだった', 'その一言で全てが分かった', 'a', '日が沈み出した空と君の姿 フェンス越しに重なっていた'],
+};
 function lrcFor(t) {
+  const WORDS = WORDS_BY[t.words] || WORDS_DEF;
   const n = Math.floor(t.dur / 1000 / 5); const out = [];
   for (let i = 0; i < n; i++) { const s = 3 + i * 5; out.push('[' + String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') + '.00]' + (i % 9 === 8 ? '' : WORDS[i % WORDS.length])); }
   return out.join('\n');
@@ -47,6 +53,7 @@ async function runOne(seed, browser, issues) {
   // Links that open a new window (Google Maps in a browser) would leave this tab in the background: close them
   ctx.on('page', pg => { if (pg !== p) pg.close().catch(() => {}); });
   const trail = [];
+  let trSeen = '';
   const st = { mode: 'ok', track: pick(TRACKS), playing: R() < .8, pos: Math.floor(R() * 60000), at: Date.now(), net: true, slowSp: false, shuffle: false, vol: 50 };
   if (process.env.TRACK) { st.track = TRACKS.find(t => t.id === process.env.TRACK) || st.track; st.playing = true; st.pos = +(process.env.POS || 0); }   // start on one song
   const layout = pick(['dock', 'dock', 'dock', 'split', 'centered']);
@@ -146,17 +153,23 @@ async function runOne(seed, browser, issues) {
       else if (/\/shuffle/.test(path)) st.shuffle = /state=true/.test(path);
       return r.fulfill({ status: 204, body: '', headers: cors });
     }
-    if (u.includes('lrclib.net')) {
-      const t = st.track;
+    if (u.includes('lrclib.net')) {   // the song asked for (the page also fetches the next songs' lyrics ahead of time)
+      const qn = new URL(u).searchParams.get('track_name') || '';
+      const t = TRACKS.find(x => x.name === qn) || TRACKS.find(x => qn && x.name.startsWith(qn)) || st.track;
       if (t.lyr === 'slow') await new Promise(f => setTimeout(f, 3000));
       if (t.lyr === 'none' || t.lyr === 'ovh' || t.episode) return r.fulfill({ status: 404, json: { code: 404, message: 'Failed to find specified track' }, headers: cors });
       const o = { id: 1, trackName: t.name, artistName: t.artist, albumName: 'Album', duration: t.dur / 1000, instrumental: false, syncedLyrics: t.lyr === 'plain' ? null : lrcFor(t), plainLyrics: lrcFor(t).replace(/\[[^\]]*\]/g, '') };
       return r.fulfill({ json: u.includes('/search') ? [o] : o, headers: cors });
     }
     if (u.includes('api.lyrics.ovh')) {   // words only, in its messy shape: Windows line ends, French heading, a blank after every line
-      if (st.track.lyr !== 'ovh') return r.fulfill({ status: 404, json: { error: 'No lyrics found' }, headers: cors });
+      const ot = TRACKS.find(x => u.includes(encodeURIComponent(x.name))) || st.track;
+      if (ot.lyr !== 'ovh') return r.fulfill({ status: 404, json: { error: 'No lyrics found' }, headers: cors });
       const words = ['Paroles de la chanson Only On Lyrics.ovh par Back Road Band'].concat(Array.from({ length: 24 }, (_, i) => ['Gravel under tires', 'Radio low and warm', 'Fields go by in silver', 'Riding out the storm'][i % 4] + (i % 8 === 7 ? '\r\n' : '')));
       return r.fulfill({ json: { lyrics: words.join('\r\n\r\n') }, headers: cors });
+    }
+    if (u.includes('api.mymemory.translated.net')) {   // lyric translation: one English line per line sent
+      const q = new URL(u).searchParams.get('q') || '';
+      return r.fulfill({ json: { responseStatus: 200, responseData: { translatedText: q.split('\n').map(l => 'EN ' + l.length + ' chars').join('\n') } }, headers: cors });
     }
     if (u.includes('open-meteo.com')) return r.fulfill({ json: meteo(u), headers: cors });
     if (u.includes('photon.komoot.io')) return r.fulfill({ json: photon(u), headers: cors });
@@ -223,7 +236,7 @@ async function runOne(seed, browser, issues) {
     try { what = await act[2](); } catch (e) { what = 'FAILED ' + e.message.split('\n')[0].slice(0, 120); }
     trail.push(act[1] + ' ' + what);
     if (process.env.DBG) console.log('  ', step, act[1], what);
-    if (process.env.PROBE && +process.env.PROBE === step) console.log('PROBE', await p.evaluate(new Function(process.env.PROBE_JS)));
+    if (process.env.PROBE && process.env.PROBE.split(',').some(x => +x === step)) console.log('PROBE', step, JSON.stringify(await p.evaluate(new Function(process.env.PROBE_JS))));
     await p.waitForTimeout(150 + Math.floor(R() * 350));
     for (const e of errs.splice(0)) add('error', e.replace(/file:\/\/\/home\/user\/lyrics\/index\.html/g, 'index.html'), {});
     let s;
@@ -309,6 +322,12 @@ async function runOne(seed, browser, issues) {
     for (const o of s.clip) add('layout', 'button text clipped: ' + o, { state: stS });
     if (s.mapLyricOff) add('map', 'map lyric strip off screen', { r: s.mapLyricOff });
     if (s.mapNotFull) add('map', 'map not full screen', { r: s.mapNotFull, state: stS });
+    // Translation: a Spanish or Japanese song whose lyrics have been up for a step should show English under its lines
+    const tr = await p.evaluate(id => { const ps = [...document.querySelectorAll('#lyrics p')]; return { id: S.id, on: XL.on, n: ps.length, tr: document.querySelectorAll('#lyrics p .tr').length, wrongSong: id !== S.id }; }, st.track.id).catch(() => null);
+    if (tr && st.track.words && st.net && tr.on && tr.id === st.track.id && tr.n > 6) {
+      if (trSeen === tr.id && !tr.tr) add('lyrics', 'no translation under a ' + st.track.words + ' song', { state: stS });
+      trSeen = tr.id;
+    } else trSeen = '';
   }
   if (process.env.DBG) { await p.screenshot({ path: path.join(SHOTS, 'sim-last-' + seed + '.png') }); console.log(await p.evaluate(() => [document.body.className, document.getElementById('title').textContent, S.lines.length, window.nat.slice(-5).join(' ')])); }
   await ctx.close();
