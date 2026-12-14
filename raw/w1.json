@@ -3120,5 +3120,467 @@
    "Genre Mix · Rock",
    "Genre Mix · Hip-Hop"
   ]
+ },
+ {
+  "persona": 5,
+  "kind": "tinkerer",
+  "screen": "960x540",
+  "layout": "dock",
+  "native": true,
+  "drives": 27,
+  "goals": {
+   "see song on start": {
+    "tries": 27,
+    "ok": 25,
+    "ms": [
+     7323,
+     6820,
+     7082,
+     6820,
+     6363,
+     6866,
+     7071,
+     7075,
+     7585,
+     6060,
+     6557,
+     6826,
+     6559,
+     7320,
+     7078,
+     7334,
+     7074,
+     6559,
+     7330,
+     7329,
+     6568,
+     6566,
+     6304,
+     6603,
+     7568
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 12,
+    "ok": 11,
+    "ms": [
+     1,
+     1,
+     1,
+     0,
+     5,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0
+    ],
+    "notes": []
+   },
+   "set up a wheel button": {
+    "tries": 10,
+    "ok": 10,
+    "ms": [],
+    "notes": []
+   },
+   "wheel button skips": {
+    "tries": 3,
+    "ok": 3,
+    "ms": [],
+    "notes": []
+   },
+   "open truckBtn": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [],
+    "notes": []
+   },
+   "open jamBtn": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [],
+    "notes": []
+   },
+   "play from Home": {
+    "tries": 7,
+    "ok": 7,
+    "ms": [
+     3710,
+     178,
+     1605,
+     2592,
+     1851,
+     2169,
+     1607
+    ],
+    "notes": []
+   },
+   "change a setting": {
+    "tries": 20,
+    "ok": 20,
+    "ms": [],
+    "notes": []
+   },
+   "play a song by searching": {
+    "tries": 8,
+    "ok": 8,
+    "ms": [
+     3045,
+     3509,
+     2597,
+     2872,
+     2890,
+     2712,
+     3324,
+     2914
+    ],
+    "notes": [
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps"
+    ]
+   },
+   "follow lyrics": {
+    "tries": 4,
+    "ok": 4,
+    "ms": [],
+    "notes": []
+   },
+   "open likedBtn": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [],
+    "notes": []
+   },
+   "open histBtn": {
+    "tries": 3,
+    "ok": 3,
+    "ms": [],
+    "notes": []
+   },
+   "open showBtn": {
+    "tries": 4,
+    "ok": 4,
+    "ms": [],
+    "notes": []
+   },
+   "time lyrics (tap along)": {
+    "tries": 7,
+    "ok": 7,
+    "ms": [],
+    "notes": []
+   },
+   "open sleepBtn": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [],
+    "notes": []
+   },
+   "open queueBtn": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [],
+    "notes": []
+   },
+   "open tripsBtn": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [],
+    "notes": []
+   },
+   "open topBtn": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [],
+    "notes": []
+   },
+   "open homeBtn": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 8,
+    "at": "2027-01-11T12:01",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Static Love 1\"",
+    "day": 8,
+    "at": "2027-01-11T12:01"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 30,
+    "at": "2027-02-02T12:28",
+    "title": "Waiting for Spotify",
+    "status": ""
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 15,
+   "status: Synced lyrics from LRCLIB, pace: chill": 15,
+   "status: Press the steering-wheel button you want to use.": 10,
+   "status: Media next added. Pick what it does.": 3,
+   "status: Unsynced lyrics: timing estimated. Tap the line being sung to lock in the pace.": 14,
+   "gmNote: Reading your listening…": 7,
+   "status: Voice assist added. Pick what it does.": 4,
+   "vcBar: Listening…\nTry “play Thunderstruck”, “next” or “navigate to Walmart”": 4,
+   "status: Spotify isn't answering right now. Retrying…": 1,
+   "status: Your lyrics, timing estimated. Tap the line being sung to lock it, or tap Lyrics, then Time them.": 9,
+   "status: Sleep timer: pausing in # minutes.": 2,
+   "edMsg: Saved. Not timed yet: tap Time them while the song plays.": 2,
+   "status: Tap as each outlined line starts. The song started over from the top.": 6,
+   "status: Stopped. The # tapped lines are locked; the rest follow their pace.": 6,
+   "status: No button reached the app in # seconds. The radio handles that one itself.": 1,
+   "edMsg: These are LRCLIB's words. Edit and save to use your own version.": 4,
+   "status: Call added. Pick what it does.": 2,
+   "vcBar: Liked.\nBack Roads #": 1,
+   "vcBar: Liked.\nHometown #": 1
+  },
+  "storage": [
+   [
+    1,
+    6,
+    702
+   ],
+   [
+    2,
+    22,
+    750
+   ],
+   [
+    3,
+    25,
+    719
+   ],
+   [
+    4,
+    38,
+    972
+   ],
+   [
+    5,
+    38,
+    748
+   ],
+   [
+    6,
+    39,
+    688
+   ],
+   [
+    8,
+    53,
+    891
+   ],
+   [
+    9,
+    53,
+    738
+   ],
+   [
+    10,
+    53,
+    840
+   ],
+   [
+    11,
+    27,
+    776
+   ],
+   [
+    12,
+    27,
+    688
+   ],
+   [
+    13,
+    29,
+    776
+   ],
+   [
+    14,
+    29,
+    783
+   ],
+   [
+    15,
+    21,
+    789
+   ],
+   [
+    16,
+    22,
+    748
+   ],
+   [
+    17,
+    25,
+    794
+   ],
+   [
+    18,
+    25,
+    754
+   ],
+   [
+    19,
+    29,
+    899
+   ],
+   [
+    20,
+    30,
+    765
+   ],
+   [
+    21,
+    49,
+    816
+   ],
+   [
+    22,
+    53,
+    763
+   ],
+   [
+    23,
+    55,
+    798
+   ],
+   [
+    24,
+    57,
+    761
+   ],
+   [
+    25,
+    59,
+    819
+   ],
+   [
+    26,
+    64,
+    823
+   ],
+   [
+    29,
+    64,
+    944
+   ],
+   [
+    30,
+    46,
+    764
+   ]
+  ],
+  "mixSeen": 0,
+  "small": {
+   "#moreClose": 39,
+   "#searchInput": 35,
+   "#moreBtn": 40,
+   "#edBtn": 36,
+   "#homeBtn": 39
+  },
+  "reloadCheck": [
+   [
+    "#layoutBtn",
+    "Split"
+   ],
+   [
+    "#tempBtn",
+    "°C"
+   ],
+   [
+    "#mapStyleBtn",
+    "Satellite"
+   ],
+   [
+    "#mapStyleBtn",
+    "Medieval"
+   ],
+   [
+    "#tempBtn",
+    "°F"
+   ],
+   [
+    "#dayNightBtn",
+    "Always day"
+   ],
+   [
+    "#kgBtn",
+    "Off"
+   ],
+   [
+    "#tempBtn",
+    "°C"
+   ],
+   [
+    "#dayNightBtn",
+    "Always night"
+   ],
+   [
+    "#kgBtn",
+    "On"
+   ],
+   [
+    "#kgBtn",
+    "Off"
+   ],
+   [
+    "#dayNightBtn",
+    "Auto (sunset)"
+   ],
+   [
+    "#mapStyleBtn",
+    "Dark fantasy"
+   ],
+   [
+    "#mapStyleBtn",
+    "Standard"
+   ],
+   [
+    "#tempBtn",
+    "°F"
+   ],
+   [
+    "#layoutBtn",
+    "Centered"
+   ],
+   [
+    "#mapStyleBtn",
+    "Satellite"
+   ],
+   [
+    "#layoutBtn",
+    "Dock"
+   ],
+   [
+    "#tempBtn",
+    "°C"
+   ],
+   [
+    "#dayNightBtn",
+    "Always day"
+   ]
+  ],
+  "playlistsMade": []
  }
 ]

@@ -2797,5 +2797,651 @@
    "Genre Mix · Hip-Hop",
    "Genre Mix · Pop"
   ]
+ },
+ {
+  "persona": 13,
+  "kind": "road tripper",
+  "screen": "960x540",
+  "layout": "dock",
+  "native": true,
+  "drives": 30,
+  "goals": {
+   "see song on start": {
+    "tries": 30,
+    "ok": 29,
+    "ms": [
+     15133,
+     15129,
+     15132,
+     15148,
+     15136,
+     15152,
+     15136,
+     15136,
+     15145,
+     15138,
+     15141,
+     15126,
+     15144,
+     15154,
+     15148,
+     15156,
+     15162,
+     15119,
+     15142,
+     15149,
+     15177,
+     15158,
+     15145,
+     15150,
+     15135,
+     15135,
+     15144,
+     15130,
+     15142
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 26,
+    "ok": 25,
+    "ms": [
+     2,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     1,
+     1,
+     1,
+     2,
+     2,
+     0,
+     1,
+     1,
+     1,
+     2,
+     1
+    ],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 18,
+    "ok": 18,
+    "ms": [],
+    "notes": []
+   },
+   "like a song": {
+    "tries": 8,
+    "ok": 7,
+    "ms": [],
+    "notes": [
+     "heart did not fill"
+    ]
+   },
+   "play from Home": {
+    "tries": 15,
+    "ok": 15,
+    "ms": [
+     516,
+     177,
+     341,
+     347,
+     352,
+     366,
+     366,
+     389,
+     175,
+     414,
+     182,
+     349,
+     351,
+     382,
+     347
+    ],
+    "notes": []
+   },
+   "start a route": {
+    "tries": 46,
+    "ok": 46,
+    "ms": [
+     1259,
+     974,
+     1529,
+     1542,
+     914,
+     1506,
+     1099,
+     920,
+     926,
+     941,
+     953,
+     975,
+     907,
+     951,
+     981,
+     980,
+     1385,
+     921,
+     1553,
+     785,
+     1372,
+     1002,
+     1556,
+     981,
+     1738,
+     925,
+     1359,
+     960,
+     937,
+     1137,
+     1508,
+     1116,
+     946,
+     1130,
+     943,
+     997,
+     935,
+     959,
+     1544,
+     1515,
+     1077,
+     1540,
+     967,
+     967,
+     961,
+     1369
+    ],
+    "notes": [
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps"
+    ]
+   },
+   "skip a song on the map": {
+    "tries": 46,
+    "ok": 44,
+    "ms": [],
+    "notes": []
+   },
+   "pause": {
+    "tries": 8,
+    "ok": 8,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 8,
+    "ok": 8,
+    "ms": [],
+    "notes": []
+   },
+   "recover after a dead zone": {
+    "tries": 12,
+    "ok": 12,
+    "ms": [
+     154,
+     152,
+     155,
+     153,
+     154,
+     153,
+     153,
+     152,
+     153,
+     154,
+     152,
+     1
+    ],
+    "notes": []
+   },
+   "voice: next": {
+    "tries": 2,
+    "ok": 1,
+    "ms": [
+     1808
+    ],
+    "notes": []
+   },
+   "voice: mix": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [
+     1807
+    ],
+    "notes": []
+   },
+   "voice: pause": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [
+     1807
+    ],
+    "notes": []
+   },
+   "voice: eta": {
+    "tries": 3,
+    "ok": 3,
+    "ms": [
+     1809,
+     1808,
+     1807
+    ],
+    "notes": []
+   },
+   "voice: gas": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [
+     1817,
+     1811
+    ],
+    "notes": []
+   },
+   "voice: vol": {
+    "tries": 2,
+    "ok": 1,
+    "ms": [
+     1811
+    ],
+    "notes": []
+   },
+   "voice: sleep": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [
+     1809
+    ],
+    "notes": []
+   },
+   "voice: speed": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [
+     1808
+    ],
+    "notes": []
+   },
+   "voice: like": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [
+     1808
+    ],
+    "notes": []
+   },
+   "voice: what": {
+    "tries": 1,
+    "ok": 1,
+    "ms": [
+     1809
+    ],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 7,
+    "at": "2027-01-10T13:19",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 9,
+    "at": "2027-01-12T12:25",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 12,
+    "at": "2027-01-15T13:25",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 13,
+    "at": "2027-01-16T13:25",
+    "minor": true
+   },
+   {
+    "cat": "voice",
+    "detail": "\"change the song\" → Sorry, I can't do that yet.",
+    "day": 13,
+    "at": "2027-01-16T13:25",
+    "intent": "next"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 14,
+    "at": "2027-01-17T13:04",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 15,
+    "at": "2027-01-18T12:12",
+    "minor": true
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 17,
+    "at": "2027-01-20T13:03",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 19,
+    "at": "2027-01-22T13:38",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 20,
+    "at": "2027-01-23T13:46",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 24,
+    "at": "2027-01-27T12:48",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 24,
+    "at": "2027-01-27T12:48",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 27,
+    "at": "2027-01-30T13:00",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 29,
+    "at": "2027-02-01T12:47",
+    "minor": true
+   },
+   {
+    "cat": "voice",
+    "detail": "\"turn it down a little\" → Sorry, I can't do that yet.",
+    "day": 30,
+    "at": "2027-02-02T13:10",
+    "intent": "vol"
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 33,
+   "status: Synced lyrics from LRCLIB, pace: chill": 48,
+   "gmNote: Reading your listening…": 24,
+   "mapNote: Finding where you are…": 28,
+   "gmNote: Finding your genres… # of # artists": 1,
+   "status: No lyrics found for this song": 8,
+   "vcBar: Listening…\nTry “play Thunderstruck”, “next” or “navigate to Walmart”": 15,
+   "spoken: Sorry, I can't do that yet.": 2,
+   "vcBar: Sorry, I can't do that yet.\n“change the song” · try play, next, pause, navigate to…": 1,
+   "vcBar: “play my country mix”": 1,
+   "spoken: I couldn't find country mix.": 1,
+   "vcBar: I couldn't find country mix.\n“play my country mix”": 1,
+   "vcBar: “stop”": 1,
+   "vcBar: “when will i get there”": 2,
+   "spoken: There's no route right now.": 3,
+   "vcBar: There's no route right now.\n“when will i get there”": 2,
+   "vcBar: “gas station”": 1,
+   "spoken: Nearest gas: Shell, under a mile away. Say “add it” to go there.": 1,
+   "vcBar: Nearest gas: Shell, under a mile away. Say “add it” to go there.\n“gas station”": 1,
+   "status: Spotify isn't answering right now. Retrying…": 1,
+   "vcBar: “louder”": 1,
+   "spoken: Use the radio's knob to turn it up.": 1,
+   "vcBar: Use the radio's knob to turn it up.\n“louder”": 1,
+   "vcBar: “stop the music in # minutes”": 1,
+   "spoken: OK, I'll pause the music in # minutes.": 1,
+   "vcBar: OK, I'll pause the music in # minutes.\n“stop the music in # minutes”": 1,
+   "vcBar: “skip this song”": 1,
+   "spoken: Good morning. # degrees and partly cloudy, rain likely around # AM.": 1,
+   "vcBar: Good morning. # degrees and partly cloudy, rain likely around # AM.": 1,
+   "gmNote: Making your Country Mix… finding similar artists": 1,
+   "vcBar: “speed limit”": 1,
+   "spoken: I don't know the speed limit here.": 1,
+   "vcBar: I don't know the speed limit here.\n“speed limit”": 1,
+   "vcBar: “find food”": 1,
+   "spoken: I need your location first.": 1,
+   "vcBar: I need your location first.\n“find food”": 1,
+   "vcBar: “like this song”": 1,
+   "spoken: Saved to your Liked Songs.": 1,
+   "vcBar: Saved to your Liked Songs.\n“like this song”": 1,
+   "vcBar: “what's this song called”": 1,
+   "spoken: Mile Marker, by Hay Bale.": 1,
+   "vcBar: Mile Marker, by Hay Bale.\n“what's this song called”": 1,
+   "vcBar: “what's my eta”": 1,
+   "vcBar: There's no route right now.\n“what's my eta”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“turn it down a little” · try play, next, pause, navigate to…": 1
+  },
+  "storage": [
+   [
+    1,
+    40,
+    766
+   ],
+   [
+    2,
+    44,
+    753
+   ],
+   [
+    3,
+    58,
+    781
+   ],
+   [
+    4,
+    86,
+    736
+   ],
+   [
+    5,
+    89,
+    746
+   ],
+   [
+    6,
+    86,
+    767
+   ],
+   [
+    7,
+    69,
+    751
+   ],
+   [
+    8,
+    70,
+    728
+   ],
+   [
+    9,
+    77,
+    761
+   ],
+   [
+    10,
+    115,
+    730
+   ],
+   [
+    11,
+    121,
+    744
+   ],
+   [
+    12,
+    124,
+    734
+   ],
+   [
+    13,
+    142,
+    753
+   ],
+   [
+    14,
+    150,
+    760
+   ],
+   [
+    15,
+    156,
+    676
+   ],
+   [
+    16,
+    154,
+    745
+   ],
+   [
+    17,
+    150,
+    731
+   ],
+   [
+    18,
+    101,
+    747
+   ],
+   [
+    19,
+    152,
+    739
+   ],
+   [
+    20,
+    213,
+    729
+   ],
+   [
+    21,
+    213,
+    686
+   ],
+   [
+    22,
+    213,
+    786
+   ],
+   [
+    23,
+    218,
+    761
+   ],
+   [
+    24,
+    155,
+    756
+   ],
+   [
+    25,
+    201,
+    788
+   ],
+   [
+    26,
+    190,
+    752
+   ],
+   [
+    27,
+    148,
+    739
+   ],
+   [
+    28,
+    188,
+    770
+   ],
+   [
+    29,
+    203,
+    780
+   ],
+   [
+    30,
+    172,
+    752
+   ]
+  ],
+  "mixSeen": 1,
+  "playlistsMade": [
+   "For You · Daily Mix"
+  ]
  }
 ]
