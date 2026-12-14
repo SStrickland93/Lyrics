@@ -4,7 +4,7 @@ Shared notes between Claude sessions working on this repo. Several sessions run 
 
 ## Pick up here
 <!-- Keep this section short (the hook prints it at every session start). Newest first. Format: date · who · state · next step. -->
-- **Dec 14 · month-test session · in progress:** 30-person month test (`tools/sim/month.js`) is running in that session's container; 12 of 30 done at 23:10 UTC. Results, ranked issues and fixes will land in a PR that updates this section and the *Findings* below. Until then, don't start fixes for the issues listed in *Findings*, so the two sessions don't make the same change twice.
+- **Dec 14 · month-test session · in progress:** 30-person month test (`tools/sim/month.js`) is running in that session's container. Live progress is pushed every 5 minutes to branch `claude/month-progress`: `git fetch origin claude/month-progress && git show FETCH_HEAD:PROGRESS.md` (raw results in its `raw/`). The verified results, ranked issues and fixes will land on main and update this section and the *Findings* below. Until then, don't start fixes for the issues listed in *Findings*, so the two sessions don't make the same change twice.
 - **Dec 14 · month-test session · done:** #137, #139, #140, #141, #146, #150, #151 (details below). #150 was merged with conflict markers in `index.html`; #151 fixed them. Before merging, check for leftover markers: `git grep -n '^<<<<<<<'`.
 - **Waiting on Stephen:** see the last section.
 
