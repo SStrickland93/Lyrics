@@ -547,6 +547,11 @@
   }
   button:hover { border-color: var(--accent); }
   button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* Keyboard open: the editor shrinks to fit above it (the box you type in gets shorter, the hint goes) */
+  body.kbOn #lyrEd { padding-bottom: calc(var(--kbh, 0px) + 8px); }
+  body.kbOn #lyrEd .edBox { height: 100%; overflow-y: auto; }
+  body.kbOn #edNote { display: none; }
+  body.kbOn #edText { min-height: 90px; }
   #offsetLabel { min-width: 5.5em; text-align: center; color: #aab6c0; }
 
   #setup {
@@ -554,6 +559,7 @@
     display: none; align-items: center; justify-content: center; padding: 24px;
   }
   #setup.show { display: flex; }
+  body.kbOn #setup { align-items: flex-start; overflow-y: auto; }   /* keyboard open: scrolls, so the Client ID box can come into view */
   #setup .box { max-width: 34rem; width: 100%; }
   #setup h1 { font-size: 1.6rem; margin: 0 0 12px; }
   #setup p { color: #b9c2ca; line-height: 1.5; }
@@ -1883,7 +1889,7 @@
   <div id="likedTools">
     <button id="likedPlay">Play all</button>
     <button id="likedShuffle">Shuffle</button>
-    <input id="likedFilter" type="search" placeholder="Filter your liked songs" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Filter liked songs">
+    <input id="likedFilter" type="search" enterkeyhint="search" placeholder="Filter your liked songs" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Filter liked songs">
   </div>
   <div id="likedNote"></div>
   <div id="likedList"></div>
@@ -3172,6 +3178,8 @@ function kbLists() {
     const top = box.getBoundingClientRect().bottom + 10;
     el.style.maxHeight = Math.max(64, innerHeight - KB.h - top - 8) + "px";      // at least one row
   });
+  const lk = $("likedList");                     // liked songs: the list under the filter ends above the keyboard too
+  if (lk) lk.style.maxHeight = KB.h && $("likedPanel").classList.contains("show") ? Math.max(64, innerHeight - KB.h - lk.getBoundingClientRect().top - 8) + "px" : "";
 }
 // On the radio: once results are in and you've stopped typing for 2.5 s, the keyboard closes so you can see
 // and tap them (some radios don't say how much the keyboard covers). Tap the box to type more.
@@ -3183,22 +3191,28 @@ function kbIdleHide() {
   }, 2500);
 }
 $("searchInput").addEventListener("input", () => clearTimeout(KB.idleT));
-// Tapping a search box: ask the app again how much the keyboard covers (it may not say on its own).
-["searchInput", "destInput"].forEach(id => $(id) && $(id).addEventListener("focus", () => {
+// Tapping any box you type in: ask the app again how much the keyboard covers (some radios don't say on their own).
+const kbTyping = el => el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit|file|color|date|time)$/.test(el.type)));
+document.addEventListener("focusin", e => {
+  if (!kbTyping(e.target)) return;
   const N = window.LyricsNative;
   KB.focusAt = Date.now();
   if (N && N.keyboardCheck) [350, 900].forEach(ms => setTimeout(() => { try { N.keyboardCheck(); } catch (e) {} }, ms));
-}));
+});
+/* The box you're typing in is scrolled up into view, with the button right after it (Save, Log in). A box with a
+   list of matches under it (class kbTop: the sports team finder) goes to the top instead, so the matches show. */
 function kbReveal() {
   const a = document.activeElement;
-  if (!KB.h || !a || !/^(INPUT|TEXTAREA)$/.test(a.tagName) || a.id === "searchInput" || a.id === "destInput") return;
-  const lim = innerHeight - KB.h - 12, r = a.getBoundingClientRect();
-  if (r.bottom <= lim) return;
+  if (!KB.h || !kbTyping(a) || a.id === "searchInput" || a.id === "destInput") return;
+  const lim = innerHeight - KB.h - 12, r = a.getBoundingClientRect(), top = a.classList.contains("kbTop");
+  const nx = a.nextElementSibling, bottom = nx && nx.tagName === "BUTTON" ? Math.max(r.bottom, nx.getBoundingClientRect().bottom) : r.bottom;
+  if (!top && bottom <= lim) return;
   let sc = a.parentElement;
   while (sc && sc !== document.body && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement;
   if (!sc || sc === document.body) return;
   if (!KB.padded.includes(sc)) { KB.padded.push(sc); sc.dataset.kbPad = sc.style.paddingBottom; sc.style.paddingBottom = KB.h + "px"; }
-  sc.scrollTop += r.bottom - lim;
+  if (top) sc.scrollTop += r.top - sc.getBoundingClientRect().top - 8;
+  else sc.scrollTop += Math.min(bottom - lim, r.top - sc.getBoundingClientRect().top - 8);   // never past the box's own top
 }
 window.lyricsKeyboard = (h, vis, ime) => {
   KB.h = Math.max(0, Math.round(+h || 0));
@@ -3207,6 +3221,7 @@ window.lyricsKeyboard = (h, vis, ime) => {
     KB.logged = true; plog("info", "Keyboard: covers " + KB.h + " px, free " + vis + " px, ime " + ime + " px, page " + innerHeight + " px");
   }
   document.body.classList.toggle("kbOn", KB.h > 0);
+  document.body.style.setProperty("--kbh", KB.h + "px");     // the lyrics editor and Spotify setup fit above it
   if (!KB.h) { KB.padded.forEach(el => { el.style.paddingBottom = el.dataset.kbPad || ""; delete el.dataset.kbPad; }); KB.padded = []; }
   kbLists(); kbReveal();
 };
@@ -6037,7 +6052,7 @@ function spRenderTeams() {
   if (!SP_ADD.lg) h += '<div class="spLgs">' + SP_LEAGUES.map((l, i) => '<button data-lg="' + i + '">' + esc(l.lg) + "</button>").join("") + "</div>";
   else {
     const L = SP_LEAGUES[SP_ADD.lg - 1];
-    h += '<div class="spAddBar"><button data-act="lgBack">&larr; ' + esc(L.lg) + '</button><input id="spFind" type="search" placeholder="Type a team or city" autocomplete="off" value="' + esc(SP_ADD.q) + '"></div><div id="spFound"></div>';
+    h += '<div class="spAddBar"><button data-act="lgBack">&larr; ' + esc(L.lg) + '</button><input id="spFind" class="kbTop" type="search" enterkeyhint="search" placeholder="Type a team or city" autocomplete="off" value="' + esc(SP_ADD.q) + '"></div><div id="spFound"></div>';
   }
   h += '<h3>During a game</h3><div class="setRow"><span class="lbl">Live score updates<small style="display:block;font-size:.78rem;color:#7f8e9b">A score ticker over the lyrics and map; Voice also reads out each score</small></span>' +
     '<button id="spAlertsBtn">' + (alerts === "off" ? "Off" : alerts === "voice" ? "Ticker + voice" : "Ticker") + "</button></div>" +
@@ -7672,6 +7687,7 @@ $("sportsRefresh").onclick = () => spRefresh(true);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest ? e.target.closest("button") : null; if (b && b.id !== "sportsBtn" && SP.open) setSports(false); });
 $("sportsTicker").addEventListener("click", () => setSports(true));
 ["sportsPanel", "sportsTicker"].forEach(id => $(id).addEventListener("error", e => { if (e.target.tagName === "IMG") e.target.style.visibility = "hidden"; }, true));   // no signal: no broken logos
+$("sportsBody").addEventListener("keydown", e => { if (e.target.id === "spFind" && e.key === "Enter") e.target.blur(); });
 $("sportsBody").addEventListener("input", e => {
   if (e.target.id !== "spFind") return;
   SP_ADD.q = e.target.value; spFound();
@@ -8861,6 +8877,7 @@ $("likedBtn").onclick = () => setLiked(!likedOpen);
 $("likedClose").onclick = () => setLiked(false);
 $("likedRefresh").onclick = loadLiked;
 $("likedFilter").addEventListener("input", likedRender);
+$("likedFilter").addEventListener("keydown", e => { if (e.key === "Enter") $("likedFilter").blur(); });   // Search key: close the keyboard, see every match
 $("likedPlay").onclick = () => likedPlay(likedView().map(t => t.uri));
 $("likedShuffle").onclick = () => {
   const a = likedView().map(t => t.uri);
@@ -9852,7 +9869,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 14 · Search above keyboard";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 14 · All screens above keyboard";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
