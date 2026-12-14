@@ -1,6 +1,7 @@
 # Notes for Claude
 
 - **Keep `TODO.md` current.** Read it at the start of a task; add new asks under Open and move finished ones to Done with the PR number, in the same PR as the work.
+- **Keep `HANDOFF.md` current.** Several sessions work on this repo at once. Before you finish a task, update its **Pick up here** section (newest first, short): what you did, what's still running or half done, and the next step. The start-up hook prints it to every new session.
 - **Keep `README.md` up to date with every change.** Any PR that adds, removes or changes a feature, a setting, a data source or how the app is built or updated must update the matching part of `README.md` in the same PR.
 - Bump `PAGE_BUILD` in `index.html` on every page change; it is shown in Settings → App version.
 - Changes under `android/` trigger an APK build (`.github/workflows/build-apk.yml`); keep the Java compatible with minSdk 21.
