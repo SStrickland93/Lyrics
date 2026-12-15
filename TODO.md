@@ -15,7 +15,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Snow on the map follows how hard it snows, and parts of the map look snow-covered while it snows (thicker in heavier snow) (#PR).
+- [x] Snow on the map follows how hard it snows, and parts of the map look snow-covered while it snows (thicker in heavier snow) (#169).
 - [x] Settings → Preview weather on the map, to see each rain level and the other effects without waiting for the weather (#168).
 - [x] Rain on the map follows how hard it is raining: more drops and faster falls in heavier rain (#167).
 - [x] Month test #8: "Connection lost" shows as soon as a request fails or the radio goes offline (#164).
