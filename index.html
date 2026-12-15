@@ -10057,7 +10057,16 @@ window.lyricsVoice = (state, data) => {
     else vcBar("Voice isn't working right now.", "", 3000);
   } else if (state === "idle") vcListening(false);
 };
-const vcClean = t => t.toLowerCase().replace(/[.,!?]/g, "").replace(/\s+/g, " ").trim();
+// What was heard, tidied: lower case, no punctuation, and without the filler people add when they talk to a car
+// ("hey", "hold on", "can you", "please", "a little"), so "hold on, pause it please" reads as "pause it".
+// "put on X" and "I want to hear X" become "play X".
+const VC_LEAD = /^(?:hey|hi|ok|okay|um+|uh+|so|oh|alright|all right|now|hold on|hang on|wait|just|please|can you|could you|would you|will you|can we|could we|let's|go ahead and|i want you to|i need you to)\s+/;
+const VC_TAIL = /\s+(?:please|for me|now|right now|thanks|thank you|a little|a little bit|a bit|some|a notch)$/;
+const vcClean = t => {
+  t = t.toLowerCase().replace(/[.,!?]/g, "").replace(/\s+/g, " ").trim();
+  for (let i = 0, was = ""; i < 4 && was !== t; i++) { was = t; t = t.replace(VC_LEAD, "").replace(VC_TAIL, "").trim(); }
+  return t.replace(/^(?:put on|throw on|i (?:want|wanna|would like|'d like) to (?:hear|listen to)|let me hear|let's hear|let's listen to|can i hear|play me) /, "play ").replace(/^play some (?=\S)/, "play ");
+};
 const VC_CMDS = [
   [/^(?:cancel|stop|turn off|clear) (?:the )?sleep timer$/, () => { sleepClear(); return "Sleep timer off."; }],
   [/^(?:(?:set )?(?:a )?sleep timer(?: for)?|stop (?:the )?(?:music|playing|playback) in|pause (?:the )?(?:music )?in|turn (?:the )?music off in) (\d+|an?|one|half an?) ?(minutes?|mins?|hours?)$/, m => {
@@ -10068,19 +10077,19 @@ const VC_CMDS = [
   [/^(?:cancel|end|stop|clear) (?:the )?(?:route|navigation|directions|trip)$/, () => {
     if (!MAP.stops.length) return "There's no route to cancel.";
     MAP.stops = []; tripChanged(); return "Route cancelled."; }],
-  [/^(?:next|skip)(?: (?:song|track|this|this song|it))?$/, () => { skipNext(); return ""; }],
-  [/^(?:previous|back|go back|last song|previous song|play (?:the )?(?:previous|last) song)$/, () => { prevSong(); return ""; }],
-  [/^(?:pause|stop)(?: (?:the )?(?:music|song|spotify))?$/, () => { if (S.playing) togglePlay(); return ""; }],
-  [/^(?:play|resume|unpause|start)(?: (?:the )?(?:music|song|spotify))?$/, () => { if (!S.playing) (S.id ? togglePlay() : startSpotify()); return ""; }],
+  [/^(?:(?:next|skip|change)(?: (?:to )?(?:the |this |that )?(?:next )?(?:song|track|one|it|this|that|this one|that one|the song))?|(?:play|go to|give me) (?:the )?next(?: song| track| one)?|(?:next|new|different|another) (?:song|track|one)|skip ahead)$/, () => { skipNext(); return ""; }],
+  [/^(?:previous|back|go back|last song|previous song|play (?:the )?(?:previous|last) song|(?:go )?back (?:one|a)(?: song| track)?|(?:play|replay) (?:that|the last|the previous)(?: song| one| track)?(?: again)?|play that (?:song |one )?again|replay(?: it)?|one (?:song )?back)$/, () => { prevSong(); return ""; }],
+  [/^(?:pause|stop|mute|hold)(?: (?:it|this|that|the music|the song|the spotify|music|song|spotify|playing|everything))?$/, () => { if (S.playing) togglePlay(); return ""; }],
+  [/^(?:play|resume|unpause|start|continue|keep (?:playing|going)|carry on)(?: (?:it|the music|the song|spotify|music|song|playing))?(?: again)?$/, () => { if (!S.playing) (S.id ? togglePlay() : startSpotify()); return ""; }],
   [/^(?:(?:play )?(?:more|something|songs|music) like (?:this|that|it)(?: song| one| artist)?|play (?:something )?similar|more of this)$/, () => moreLikeThis()],
   [/^(?:never play (?:this|that|it)(?: song)?(?: again)?|don't play (?:this|that|it)(?: song)? again|i (?:don't|do not) like (?:this|that)(?: song)?|i hate (?:this|that)(?: song)?)$/, () => neverAgain()],
   [/^play (?:my |the )?(daily mix|daily|for you(?: mix)?|.+? mix)$/, m => vcMix(m[1])],
-  [/^(?:like|love|save|heart)(?: (?:this|the|it))?(?: song| track)?$/, () => { if (!S.item) return "Nothing is playing."; if (!S.liked) toggleLike(); return "Saved to your Liked Songs."; }],
+  [/^(?:(?:like|love|save|heart)(?: (?:this|the|it|that))?(?: song| track| one)?|i (?:really )?(?:like|love) (?:this|that|it)(?: song| one| track)?|add (?:this|it|that)(?: song| track| one)? to (?:my )?(?:liked songs|likes|favorites|favourites|library|liked)|save (?:this|it|that)(?: song| one)? to (?:my )?(?:liked songs|library|favorites|favourites))$/, () => { if (!S.item) return "Nothing is playing."; if (!S.liked) toggleLike(); return "Saved to your Liked Songs."; }],
   [/^(?:what(?:'s| is)? (?:this|playing|the song|this song|song is this)|what song is (?:this|playing)|who (?:sings|is singing) (?:this|it)|who(?:'s| is) this)/, () =>
     S.item ? S.item.name + ", by " + S.item.artists.map(a => a.name).join(" and ") + "." : "Nothing is playing."],
-  [/^(?:(?:turn (?:the )?)?volume (up|down)|turn it (up|down)|(louder)|(quieter|softer))$/, m => {
+  [/^(?:(?:turn (?:the )?)?volume (up|down)|turn (?:it|the music|the volume|this) (up|down)|turn (up|down) (?:the )?(?:volume|music|it)|(louder|make it louder|raise the volume)|(quieter|softer|make it quieter|lower the volume))$/, m => {
     if (!volOK) return volWhy || "I can't change the volume on this device.";
-    const up = !!(m[1] === "up" || m[2] === "up" || m[3]);
+    const up = !!(m[1] === "up" || m[2] === "up" || m[3] === "up" || m[4]);
     if (up && VOL.radio) return "Use the radio's knob to turn it up.";
     const step = Math.max(1, Math.round(VOL.max / 10));
     sendVolume(volSet(Number($("volSlider").value) + (up ? step : -step))); return ""; }],
@@ -10103,6 +10112,7 @@ const VC_CMDS = [
     setAvoid(v); return "OK, avoiding " + (v === "ht" ? "highways and tolls." : v === "h" ? "highways." : "tolls."); }],
   [/^(?:allow|use|stop avoiding|don't avoid) (?:highways|tolls|highways and tolls|anything)$/, () => { setAvoid(""); return "OK, highways and tolls are allowed again."; }],
   [/^add (?:a )?stop (?:at |to |for )?(.+)$/, m => vcPlace(m[1], true)],
+  [/^(?:where(?:'s| is| are)|find|show me) (?:the |a )?(?:nearest|closest) (.+)$/, m => vcPlace(m[1], false)],
   [/^(?:navigate|directions|take me|drive|go|get directions|route me|find) (?:me )?(?:to )?(?:the )?(?:nearest )?(.+)$/, m => vcPlace(m[1], false)],
   [/^play (.+)$/, m => vcPlay(m[1])],
 ];
@@ -10314,7 +10324,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 15 · Like and skip during a Spotify slow-down";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 15 · Voice understands everyday phrasings";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
