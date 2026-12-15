@@ -3065,6 +3065,14 @@ function idle(msg) {
 }
 
 let pollTimer = null, polling = false;
+// "Connection lost": as soon as a request to Spotify fails or the device says it's offline, and also when
+// Spotify hasn't been heard from for 12 s.
+function netNote() {
+  const offline = S.netDown || navigator.onLine === false || (S.lastOk && performance.now() - S.lastOk > 12000);
+  if (performance.now() > (S.flashUntil || 0)) $("net").textContent = offline ? "Connection lost. Lyrics keep running and will resync when it returns." : "";
+  return !!offline;
+}
+window.addEventListener("offline", netNote);
 function schedulePoll(ms) { clearTimeout(pollTimer); pollTimer = setTimeout(poll, ms); }
 
 async function poll() {
@@ -3079,7 +3087,7 @@ async function poll() {
     const r = await fetchT("https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode", {
       headers: { Authorization: "Bearer " + token }
     });
-    S.lastOk = performance.now();
+    S.lastOk = performance.now(); S.netDown = false;
     if (r.status === 204) idle("Nothing playing");
     else if (r.status === 401) LS.removeItem("access");
     else if (r.status === 429) { spHold(r); delay = Math.min(60000, spHoldUntil - Date.now() + 500); flash(spHoldText()); }
@@ -3099,12 +3107,12 @@ async function poll() {
       }
     } else $("status").textContent = r.status >= 500 ? "Spotify isn't answering right now. Retrying…" : "Spotify error " + r.status + ". Retrying…";
   } catch (e) {
-    // Dropped connection: keep the display running from the last known position.
+    // Dropped connection: keep the display running from the last known position, and say so straight away.
+    S.netDown = true;
     if (!S.id) $("status").textContent = navigator.onLine === false ? "No internet connection. Waiting for it to come back…" : "Can't reach Spotify right now. Retrying…";
   }
   // If we haven't heard from Spotify for a while, say so.
-  const offline = S.lastOk && performance.now() - S.lastOk > 12000;
-  if (performance.now() > (S.flashUntil || 0)) $("net").textContent = offline ? "Connection lost. Lyrics keep running and will resync when it returns." : "";
+  const offline = netNote();
   polling = false;
   if (!offline && delay === POLL_MS && dataSaver()) {
     delay = 10000;
@@ -10412,7 +10420,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 15 · Bigger tap targets in the top bar";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 15 · Connection lost shows at once";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

@@ -7,14 +7,15 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] Test the Spotify search fix (#141), the other keyboard fixes (#142) and the lyric timing fix (#144) on the truck radio. *Needs Stephen.*
 - [ ] Refine the lyric speed: lyrics run early. *In progress.*
 - [ ] On the truck radio: open the app with no signal, and send a photo of the speed line at the top of Settings → Problem log after a drive. *Needs Stephen.*
-- [ ] Fix the month test's real issues (tools/sim/month-results.md): Like and the song display during a Spotify slow-down, voice phrasings, podcasts, search under the keyboard, messages covering buttons, voice navigation before GPS, small buttons.
 - [ ] Check on the radio whether songs still pause for a second after the app update with #146. *Needs Stephen.*
 - [ ] On the truck radio: try a Spanish or Japanese song for lyrics translation (#150). Needs the page update; the fallback for radios whose browser can't reach MyMemory needs the app update. *Needs Stephen.*
 - [ ] On the truck radio: try the steering-wheel buttons (#140): Settings → Steering-wheel buttons → Add a button. *Needs Stephen.*
-- [ ] Month-test fixes waiting on that run (don't start these until its report lands): Spotify search when the radio doesn't report the keyboard (Enter with results already shown just closes it; close it sooner), voice phrasings it misses ("add this to my liked songs", "hold on, pause it", "back one song", "change the song"), and the status toast overlapping Home.
+- [ ] On the truck radio: try the month-test fixes (#157–#164): Like during a Spotify slow-down, everyday voice phrasings, a podcast, search with the keyboard up, voice "take me to…" right after starting. *Needs Stephen.*
+- [ ] Re-run the month test on the fixed app to confirm the 8 issues are gone (and make the test's own fixes listed in tools/sim/month-results.md).
 
 ## Done
 
+- [x] Month test #8: "Connection lost" shows as soon as a request fails or the radio goes offline (#164).
 - [x] Month test #7: bigger tap targets for the top bar's buttons, the mic and the search box on small screens (invisible 48 px strips) (#163).
 - [x] Month test #6: voice navigation right after start-up waits for the GPS fix instead of giving up (#162).
 - [x] Month test #5: the status note fades after 6 s, hides while a tab is open, and no longer covers Add lyrics (#161).
