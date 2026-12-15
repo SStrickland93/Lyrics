@@ -178,7 +178,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - Open-Meteo forecast for where you'll arrive;
   - RainViewer radar loop, refreshed every 2 minutes;
   - NWS alerts;
-  - on-map rain, snow, fog and lightning effects.
+  - on-map rain, snow, fog and lightning effects. The rain follows how hard it is raining where you are (Open-Meteo's weather code and current rain amount): light rain is a thin, slow sheet of drops, steady rain adds a second, faster sheet, and heavy rain and downpours add a third sheet, fall faster and darken the map a little more. It animates only with GPU transforms (no repaints), and Performance mode still turns it off.
 - **Opens with no signal** (`sw.js`): the app itself is saved on the device. Opening it always tries the network first and saves the copy it gets; with no connection, or no answer within 4 seconds, it opens the saved copy instead of the "no connection" screen. Updates still arrive the usual way once there's signal.
 - **Tile cache** (`sw.js`): map tiles you've already seen are kept on the device (up to 4,000) for dead zones and less data. Sports team logos are kept the same way, in their own small cache (up to 300, re-checked monthly).
 
