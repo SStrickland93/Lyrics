@@ -10250,16 +10250,27 @@ async function vcMix(name) {
   schedulePoll(1200);
   return "Playing your " + (fy ? "daily mix." : mix.fam + " mix.");
 }
+// Right after the truck starts the GPS may not have a fix yet: wait for it (up to 25 s) instead of giving up,
+// saying so on the bar, then carry on with the route.
+async function vcWaitMe() {
+  if (MAP.me) return true;
+  if (!MAP.open) setMapOpen(true);
+  startLocation();
+  vcBar("Finding your location…", "The route starts as soon as the GPS has it", 26000);
+  for (let i = 0; i < 50 && !MAP.me; i++) await new Promise(ok => setTimeout(ok, 500));
+  return !!MAP.me;
+}
+const VC_NOFIX = "I couldn't get your location. Check that location is on, then try again.";
 async function vcPlace(q, asStop) {
   const hw = /^(?:my )?(home|house|place)$/.test(q) ? "home" : /^(?:my )?(work|job|office|the office)$/.test(q) ? "work" : "";
   if (hw) {
     if (!MAP.open) setMapOpen(true);
     if (!hwGet(hw)) { hwStartSet(hw); return "Your " + HW_NAME[hw].toLowerCase() + " isn't set yet. Search for the address and pick it."; }
-    if (!MAP.me) return "I need your location first. Try again in a moment.";
+    if (!(await vcWaitMe())) return VC_NOFIX;
     hwGo(hw, asStop);
     return (asStop ? "Added a stop at " : "Starting route to ") + (hw === "home" ? "home." : "work.");
   }
-  if (!MAP.me) { setMapOpen(true); return "I need your location first. Try again in a moment."; }
+  if (!(await vcWaitMe())) return VC_NOFIX;
   let list = null;
   try { const t = await tomtomLookup(q, false); if (t.length) list = t; } catch (e) {}
   if (!list) try { list = await photonLookup(q); } catch (e) {}
@@ -10390,7 +10401,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 15 · Status note no longer covers lyrics or tabs";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 15 · Voice routes wait for the first GPS fix";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
