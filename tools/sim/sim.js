@@ -142,7 +142,7 @@ async function runOne(seed, browser, issues) {
         if (path.startsWith('/me/top/')) return r.fulfill({ json: { items: TRACKS.slice(0, 4).map(t => ({ id: t.id, name: path.includes('artists') ? t.artist : t.name, uri: 'spotify:x:' + t.id, images: [], artists: [{ name: t.artist }], album: { images: [] }, duration_ms: t.dur, genres: [] })) }, headers: cors });
         if (path.startsWith('/me/playlists')) return r.fulfill({ json: { items: [{ id: 'pl1', name: 'Road Trip', uri: 'spotify:playlist:pl1', images: [], tracks: { total: 12 }, owner: { id: 'me' } }], next: null }, headers: cors });
         if (path.startsWith('/me')) return r.fulfill({ json: { id: 'me', display_name: 'Driver', product: 'premium', country: 'US' }, headers: cors });
-        if (path.startsWith('/search')) return r.fulfill({ json: { tracks: { items: TRACKS.slice(0, 3).map(t => ({ id: t.id, name: t.name, uri: 'spotify:track:' + t.id, duration_ms: t.dur, artists: [{ name: t.artist }], album: { images: [] } })) }, artists: { items: [] }, playlists: { items: [null] }, albums: { items: [] }, shows: { items: [] } }, headers: cors });
+        if (path.startsWith('/search')) return r.fulfill({ json: { tracks: { items: TRACKS.slice(0, 3).map(t => ({ id: t.id, name: t.name, uri: 'spotify:track:' + t.id, duration_ms: t.dur, artists: [{ name: t.artist }], album: { images: [] } })) }, artists: { items: [] }, playlists: { items: [null] }, albums: { items: [] }, shows: { items: /show/.test(u) ? [null, { uri: 'spotify:show:s1', id: 's1', type: 'show', name: 'Truck Talk', publisher: 'Truck Talk Media', images: [{ url: 'https://art.example/s.png' }] }] : [] }, episodes: { items: /episode/.test(u) ? [{ uri: 'spotify:episode:e1', id: 'e1', type: 'episode', name: 'Episode 212: Talking About Trucks', release_date: '2026-12-01', images: [] }] : [] } }, headers: cors });
         return r.fulfill({ json: { items: [], tracks: { items: [] } }, headers: cors });
       }
       if (/\/pause/.test(path)) { st.pos = now(); st.playing = false; }
@@ -223,7 +223,7 @@ async function runOne(seed, browser, issues) {
     [3, 'resize', async () => { [W, H] = pick(VP); await p.setViewportSize({ width: W, height: H }); return W + 'x' + H; }],
     [2, 'background', async () => { await p.evaluate(() => window.__vis(true)); await p.waitForTimeout(400); await p.evaluate(() => window.__vis(false)); return ''; }],
     [3, 'wait', async () => { const ms = 800 + Math.floor(R() * 3000); await p.waitForTimeout(ms); return ms + 'ms'; }],
-    [2, 'search', async () => { if (!(await p.isVisible('#searchInput'))) return 'hidden'; await p.fill('#searchInput', pick(['high', 'yoasobi', 'x', ''])); await p.press('#searchInput', 'Enter'); return ''; }],
+    [2, 'search', async () => { if (!(await p.isVisible('#searchInput'))) return 'hidden'; await p.fill('#searchInput', pick(['high', 'yoasobi', 'x', '', 'truck talk'])); await p.press('#searchInput', 'Enter'); return ''; }],
     [2, 'clip', async () => { await p.evaluate(c => { window.__clip = c; window.dispatchEvent(new Event('focus')); }, pick(['https://open.spotify.com/socialsession/abc123', 'https://open.spotify.com/track/xyz', 'hello'])); return ''; }],
     [1, 'reload', async () => { await p.reload(); await p.waitForTimeout(2000); return ''; }],
   ];
