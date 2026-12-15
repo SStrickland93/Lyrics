@@ -1,6 +1,6 @@
 # Month test progress
 
-Updated Dec 15 00:43 UTC · **29 of 30 people done** · still running (2 workers)
+Updated Dec 15 00:48 UTC · **29 of 30 people done** · still running (2 workers)
 
 Each line: person, kind, screen, layout, simulated drives, pain points, script errors, real time.
 
