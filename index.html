@@ -1502,6 +1502,11 @@
     bottom: calc(var(--bpad, 0px) + var(--dockH) + var(--dockGap) * 2); padding: 6px 14px; border-radius: 16px; background: rgba(16,14,24,.9); pointer-events: none; }
   body.dock #net { bottom: calc(var(--bpad, 0px) + var(--dockH) + var(--dockGap) * 2 + 2.4rem); min-height: 0; }
   body.dock #net:empty, body.dock #status:empty { display: none; }
+  /* The note sits over the lyrics: it fades after a few seconds while a song plays (stFade), and hides while a
+     panel is open so it doesn't sit on top of it. */
+  body.dock #status { transition: opacity .6s; }
+  body.dock #status.stFade { opacity: 0; }
+  body.dock.panelOpen #status { display: none; }
 
   /* YouTube / Google: the window takes the lyrics' place, above the bar. */
   body.dock #ytBox { position: fixed; z-index: 8; margin: 0; left: var(--dockGap); right: var(--dockGap);
@@ -2624,7 +2629,7 @@ function showLyrics(item, data) {
       trApply();
     }
   } else {
-    $("status").textContent = "No lyrics found for this song";
+    $("status").textContent = "";                        // the box below says it, with its Add lyrics button
     $("lyrics").innerHTML = '<div class="addLyr">No lyrics found for this song.<br>Know the words? Add them and they\'ll follow the song.<br>' +
       '<button id="addLyrBtn" type="button">Add lyrics</button></div>';
     $("addLyrBtn").onclick = () => edOpen();
@@ -9388,6 +9393,14 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && likedOpen)
 // shifted so that line becomes "now". The shift lasts for this song only.
 let statusToken = 0, statusSaved = null, tapUntil = 0, tapTimer = null;
 
+// In the dock layout the status note floats over the lyrics: once it has been readable for 6 s while a song
+// plays, it fades (not while timing lyrics, whose steps it explains). A new note shows again.
+const stObs = new MutationObserver(() => {
+  const st = $("status"); clearTimeout(stObs.t); st.classList.remove("stFade");
+  if (!st.textContent) return;
+  stObs.t = setTimeout(() => { if (S.id && !TA.on && document.body.classList.contains("dock")) st.classList.add("stFade"); }, 6000);
+});
+stObs.observe($("status"), { childList: true, characterData: true, subtree: true });
 function tempStatus(text, ms) {
   const token = ++statusToken;
   if (statusSaved === null) statusSaved = $("status").textContent;
@@ -10377,7 +10390,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 15 · Search results clear of the keyboard sooner";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 15 · Status note no longer covers lyrics or tabs";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
