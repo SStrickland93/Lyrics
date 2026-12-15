@@ -2549,13 +2549,19 @@ async function loadLyrics(item) {
   histRecord(item);
   $("startBtn").hidden = true;
   loadVolume();
-  S.liked = null; renderHeart(); checkLiked(item.id);
+  S.liked = null; renderHeart(); checkLiked(item.id, item.uri);
   if (queueOpen) refreshQueue();
   $("title").textContent = item.name;
   $("artist").textContent = item.artists.map(a => a.name).join(", ");
   if (jamOpen && jamMode === "song") renderJam();
-  $("status").textContent = "Looking for lyrics…";
   $("lyrics").innerHTML = ""; $("lyrics").className = "";
+  if (item.episode) {                                    // a podcast: nothing to look up
+    S.found = null;
+    $("status").textContent = "";
+    $("lyrics").innerHTML = '<div class="addLyr">Podcast episode<br><small>' + esc((item.album && item.album.name) || "") + '</small></div>';
+    return;
+  }
+  $("status").textContent = "Looking for lyrics…";
   let data = null;
   const cached = cacheGet(item.id);
   if (mineGet(item.id)) { /* your own lyrics win: no lookup needed */ }
@@ -3025,6 +3031,14 @@ $("taTap").addEventListener("click", e => { if (!e.detail) taTap(); });   // key
 
 /* ---------- Spotify polling ---------- */
 
+/* Podcasts: Spotify describes an episode differently from a song (a show instead of artists and an album).
+   It's reshaped to look like a song, marked episode, so the player shows its name, the show, its picture and
+   progress, and the controls work; there are no lyrics to look up. */
+function epItem(e) {
+  const show = e.show || {}, imgs = (e.images && e.images.length ? e.images : show.images) || [];
+  return { id: e.id, uri: e.uri || "spotify:episode:" + e.id, type: "episode", episode: true, name: e.name || "Podcast episode",
+    duration_ms: e.duration_ms || 0, artists: [{ name: show.name || show.publisher || "Podcast" }], album: { name: show.name || "", images: imgs } };
+}
 function idle(msg) {
   S.playing = false; renderPlay();
   if (S.id) { S.id = null; S.lines = []; $("lyrics").innerHTML = ""; $("artist").textContent = ""; }
@@ -3047,7 +3061,7 @@ async function poll() {
     const token = await getToken();
     if (!token) { polling = false; showSetup(); return; }
     if (spHeld()) { polling = false; schedulePoll(Math.min(60000, spHoldUntil - Date.now() + 500)); return; }
-    const r = await fetchT("https://api.spotify.com/v1/me/player/currently-playing", {
+    const r = await fetchT("https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode", {
       headers: { Authorization: "Bearer " + token }
     });
     S.lastOk = performance.now();
@@ -3056,12 +3070,16 @@ async function poll() {
     else if (r.status === 429) { spHold(r); delay = Math.min(60000, spHoldUntil - Date.now() + 500); flash(spHoldText()); }
     else if (r.ok) {
       const j = await r.json();
-      if (!j.item || j.currently_playing_type !== "track") idle("Not a song");
+      if (j.item && j.currently_playing_type === "episode") j.item = epItem(j.item);
+      if (!j.item || !/^(track|episode)$/.test(j.currently_playing_type)) idle(j.currently_playing_type === "ad" ? "Ad playing" : "Not a song");
       else {
         S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing; S.ctx = j.context || null; renderPlay();
         S.duration = j.item.duration_ms / 1000;
         if (S.recenter) { S.recenter = false; S.idx = -2; }
-        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) { loadLyrics(j.item); kgTrack(j.item); tripSong(j.item); sleepSongChanged(j.item); lyrCtx(); try { gmSongChanged(j.item, S.ctx); } catch (e) {} }
+        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) {
+          loadLyrics(j.item); tripSong(j.item); sleepSongChanged(j.item); lyrCtx();
+          if (!j.item.episode) { kgTrack(j.item); try { gmSongChanged(j.item, S.ctx); } catch (e) {} }   // podcasts don't teach the mixes
+        }
         upNextArm();
       }
     } else $("status").textContent = r.status >= 500 ? "Spotify isn't answering right now. Retrying…" : "Spotify error " + r.status + ". Retrying…";
@@ -3312,10 +3330,10 @@ async function togglePlay() {
   } catch (e) { undo(); flash("No connection. Couldn't reach Spotify."); }
 }
 
-async function checkLiked(id) {
+async function checkLiked(id, uri) {
   if (!id) return;
   try {
-    const r = await api("GET", "/me/library/contains", { uris: "spotify:track:" + id });
+    const r = await api("GET", "/me/library/contains", { uris: uri || "spotify:track:" + id });
     if (r && r.ok) { const a = await r.json(); if (S.id === id) { S.liked = !!a[0]; renderHeart(); } }
   } catch (e) { /* no connection or old permissions: leave the heart empty */ }
 }
@@ -3327,7 +3345,7 @@ async function toggleLike() {
   S.liked = want; renderHeart();                // update instantly
   const undo = () => { if (S.id === id) { S.liked = !want; renderHeart(); } };
   try {
-    const r = await api(want ? "PUT" : "DELETE", "/me/library", { uris: "spotify:track:" + id });
+    const r = await api(want ? "PUT" : "DELETE", "/me/library", { uris: (S.item && S.item.id === id && S.item.uri) || "spotify:track:" + id });
     if (!r || !r.ok) { undo(); if (r) await actionError(r); }
   } catch (e) { undo(); flash("No connection. Couldn't update Liked Songs."); }
 }
@@ -3369,7 +3387,7 @@ async function prevSong() {
     }
     const last = histLoadLocal().find(h => h.id && h.id !== id);
     if (last) {
-      const p = await api("PUT", "/me/player/play", null, { uris: ["spotify:track:" + last.id] });
+      const p = await api("PUT", "/me/player/play", null, { uris: [last.u || "spotify:track:" + last.id] });
       if (p && p.ok) { flash("Replaying " + last.name); schedulePoll(1200); return; }
     }
     if (r) await actionError(r);
@@ -3449,24 +3467,37 @@ async function runSearch() {
   const seq = ++searchSeq;
   showResultsMsg("Searching…");
   try {
-    const r = await api("GET", "/search", { q: q, type: "track", limit: "10" });
+    const r = await api("GET", "/search", { q: q, type: "track,show,episode", limit: "10" });
     if (seq !== searchSeq) return;            // a newer search replaced this one
     if (!r) { closeResults(); return; }
     if (!r.ok) { showResultsMsg("Search failed (Spotify error " + r.status + ")."); return; }
     const j = await r.json();
     if (seq !== searchSeq) return;
-    renderResults((j.tracks && j.tracks.items) || []);
+    renderResults(searchMix(j, q));
     kbIdleHide();
   } catch (e) { if (seq === searchSeq) showResultsMsg("No connection. Try again in a moment."); }
 }
 
+// Songs, podcasts and episodes in one list: a podcast whose name matches what you typed comes first, then the
+// songs, then a few episodes and the other podcasts.
+function searchMix(j, q) {
+  const ok = x => x && x.uri, ql = q.toLowerCase();
+  const tracks = ((j.tracks && j.tracks.items) || []).filter(ok);
+  const shows = ((j.shows && j.shows.items) || []).filter(ok);
+  const eps = ((j.episodes && j.episodes.items) || []).filter(ok);
+  const near = x => { const n = (x.name || "").toLowerCase(); return n.includes(ql) || (ql.length > 3 && ql.includes(n)); };
+  const top = shows.filter(near).slice(0, 2);
+  return top.concat(tracks.slice(0, 10), eps.slice(0, 3), shows.filter(x => !top.includes(x)).slice(0, 2));
+}
 function renderResults(items) {
   items = items.filter(t => t && t.uri);
-  if (!items.length) { showResultsMsg("No songs found."); return; }
+  if (!items.length) { showResultsMsg("Nothing found."); return; }
   $("results").innerHTML = items.map(t => {
-    const imgs = (t.album && t.album.images) || [];
+    const imgs = (t.album && t.album.images) || t.images || [];
     const img = imgs.length ? imgs[imgs.length - 1].url : "";   // smallest picture
-    const artists = (t.artists || []).map(a => a.name).join(", ");
+    const artists = t.type === "show" ? "Podcast" + (t.publisher ? " · " + t.publisher : "")
+      : t.type === "episode" ? "Episode" + (t.show && t.show.name ? " · " + t.show.name : t.release_date ? " · " + t.release_date : "")
+      : (t.artists || []).map(a => a.name).join(", ");
     return '<button class="res" data-uri="' + esc(t.uri) + '">' +
       (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="noart"></div>') +
       '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(artists) + '</small></span></button>';
@@ -3478,7 +3509,8 @@ async function playUri(uri) {
   closeResults();
   $("searchInput").blur();                    // hides the on-screen keyboard
   try {
-    const r = await api("PUT", "/me/player/play", null, { uris: [uri] });
+    const ctx = /^spotify:(show|album|playlist|artist):/.test(uri);      // a podcast plays from its newest episode
+    const r = await api("PUT", "/me/player/play", null, ctx ? { context_uri: uri } : { uris: [uri] });
     if (r && r.ok) { $("searchInput").value = ""; $("searchClear").hidden = true; schedulePoll(1200); }
     else if (r) await actionError(r);
   } catch (e) { flash("No connection. Couldn't start the song."); }
@@ -5804,7 +5836,7 @@ function histRecord(item) {
     if (list.length && list[0].id === item.id) return;               // same song again (lyrics retry)
     const imgs = (item.album && item.album.images) || [];
     list.unshift({
-      id: item.id, name: item.name,
+      id: item.id, name: item.name, u: item.episode ? item.uri : undefined,
       artists: (item.artists || []).map(a => a.name).join(", "),
       img: imgs.length ? imgs[imgs.length - 1].url : "",
       t: Date.now()
@@ -5825,7 +5857,7 @@ function agoText(ms) {
 
 function histRows(items) {
   return items.map(t =>
-    '<button class="hrow" data-id="' + esc(t.id) + '">' +
+    '<button class="hrow" data-id="' + esc(t.id) + '"' + (t.u ? ' data-uri="' + esc(t.u) + '"' : '') + '>' +
     (t.img ? '<img src="' + esc(t.img) + '" alt="">' : '<div class="noart"></div>') +
     '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(t.artists) + '</small></span>' +
     '<span class="ago">' + esc(agoText(t.t)) + '</span></button>').join("");
@@ -5892,7 +5924,7 @@ $("histList").addEventListener("click", e => {
   const row = e.target.closest ? e.target.closest(".hrow") : null;
   if (!row) return;
   setHist(false);
-  playUri("spotify:track:" + row.getAttribute("data-id"));      // play it again
+  playUri(row.getAttribute("data-uri") || "spotify:track:" + row.getAttribute("data-id"));      // play it again
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && histOpen) setHist(false); });
 
@@ -10134,11 +10166,16 @@ async function vcPlay(q) {
   if (!LS.getItem("refresh")) return "Log in to Spotify first.";
   const by = /^(.+?) by (.+)$/.exec(q);
   const query = by ? "track:" + by[1] + " artist:" + by[2] : q;
-  let r = null; try { r = await api("GET", "/search", { q: query, type: "track", limit: "1" }); } catch (e) { return "No connection."; }
+  let r = null; try { r = await api("GET", "/search", { q: query, type: by ? "track" : "track,show", limit: "1" }); } catch (e) { return "No connection."; }
   if (!r) return "";
   if (r.status === 429) return "Spotify is busy. Try again in a minute.";
   if (!r.ok) return "Spotify search didn't work.";
-  let t = (((await r.json()).tracks || {}).items || [])[0];
+  const jr = await r.json();
+  const show = ((jr.shows || {}).items || []).filter(x => x && x.uri)[0], sn = show ? show.name.toLowerCase() : "";
+  if (show && !by && (sn.includes(q) || (q.length > 3 && q.replace(/ (?:podcast|show)$/, "").length > 3 && sn.includes(q.replace(/ (?:podcast|show)$/, ""))))) {   // "play the joe rogan podcast"
+    playUri(show.uri); return "Playing " + show.name + ".";
+  }
+  let t = ((jr.tracks || {}).items || [])[0];
   if (!t && by) { const r2 = await api("GET", "/search", { q: q, type: "track", limit: "1" }); if (r2 && r2.ok) t = (((await r2.json()).tracks || {}).items || [])[0]; }
   if (!t) return "I couldn't find " + q + ".";
   playUri(t.uri);
@@ -10150,6 +10187,7 @@ async function moreLikeThis() {
   if (!LS.getItem("refresh")) return "Log in to Spotify first.";
   const item = S.item;
   if (!item || !item.id) return "Nothing is playing.";
+  if (item.episode) return "That works for songs, not podcasts.";
   if (KG.busy) return "Still picking songs. Try again in a moment.";
   KG.busy = true;
   try {
@@ -10170,6 +10208,7 @@ async function moreLikeThis() {
 function neverAgain() {
   const it = S.item;
   if (!it || !it.id) return "Nothing is playing.";
+  if (it.episode) { skipNext(); return "Skipped."; }
   const no = gmNo(); no.t[it.id] = Date.now(); LS.setItem("gmNo", JSON.stringify(no));
   skipNext();
   return "OK, I won't pick that song again.";
@@ -10324,7 +10363,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 15 · Voice understands everyday phrasings";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 15 · Podcasts show and can be searched";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
