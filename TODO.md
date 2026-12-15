@@ -15,7 +15,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Settings → Preview weather on the map, to see each rain level and the other effects without waiting for the weather (#PR).
+- [x] Settings → Preview weather on the map, to see each rain level and the other effects without waiting for the weather (#168).
 - [x] Rain on the map follows how hard it is raining: more drops and faster falls in heavier rain (#167).
 - [x] Month test #8: "Connection lost" shows as soon as a request fails or the radio goes offline (#164).
 - [x] Month test #7: bigger tap targets for the top bar's buttons, the mic and the search box on small screens (invisible 48 px strips) (#163).
