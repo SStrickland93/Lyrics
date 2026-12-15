@@ -1,0 +1,1410 @@
+[
+ {
+  "persona": 8,
+  "kind": "podcast listener",
+  "screen": "1024x600",
+  "layout": "split",
+  "native": true,
+  "drives": 46,
+  "goals": {
+   "start music by pressing play": {
+    "tries": 46,
+    "ok": 0,
+    "ms": [],
+    "notes": [
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play"
+    ]
+   },
+   "see song on start": {
+    "tries": 46,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 53,
+    "ok": 0,
+    "ms": [],
+    "notes": [
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next"
+    ]
+   },
+   "pause": {
+    "tries": 28,
+    "ok": 28,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 28,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "play from Home": {
+    "tries": 30,
+    "ok": 30,
+    "ms": [
+     502,
+     344,
+     351,
+     338,
+     346,
+     349,
+     340,
+     169,
+     169,
+     338,
+     167,
+     340,
+     166,
+     341,
+     169,
+     347,
+     339,
+     174,
+     339,
+     353,
+     344,
+     351,
+     356,
+     351,
+     359,
+     355,
+     175,
+     342,
+     356,
+     348
+    ],
+    "notes": []
+   },
+   "like a song": {
+    "tries": 27,
+    "ok": 0,
+    "ms": [],
+    "notes": [
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved",
+     "heart did not fill; nothing saved"
+    ]
+   },
+   "play a song by searching": {
+    "tries": 32,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "voice: more": {
+    "tries": 5,
+    "ok": 5,
+    "ms": [
+     1809,
+     1808,
+     1807,
+     1808,
+     1809
+    ],
+    "notes": []
+   },
+   "voice: vol": {
+    "tries": 7,
+    "ok": 6,
+    "ms": [
+     1808,
+     1808,
+     1807,
+     1807,
+     1808,
+     1810
+    ],
+    "notes": []
+   },
+   "voice: prev": {
+    "tries": 4,
+    "ok": 1,
+    "ms": [
+     1808
+    ],
+    "notes": []
+   },
+   "voice: like": {
+    "tries": 7,
+    "ok": 4,
+    "ms": [
+     1807,
+     1811,
+     1810,
+     1808
+    ],
+    "notes": []
+   },
+   "voice: playSong": {
+    "tries": 9,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "voice: eta": {
+    "tries": 4,
+    "ok": 4,
+    "ms": [
+     1808,
+     1809,
+     1808,
+     1809
+    ],
+    "notes": []
+   },
+   "voice: pause": {
+    "tries": 4,
+    "ok": 2,
+    "ms": [
+     1806,
+     1808
+    ],
+    "notes": []
+   },
+   "voice: gas": {
+    "tries": 7,
+    "ok": 7,
+    "ms": [
+     1816,
+     1810,
+     1813,
+     1813,
+     1812,
+     1816,
+     1813
+    ],
+    "notes": []
+   },
+   "voice: nav": {
+    "tries": 4,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "voice: speed": {
+    "tries": 3,
+    "ok": 3,
+    "ms": [
+     1808,
+     1808,
+     1810
+    ],
+    "notes": []
+   },
+   "voice: play": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [
+     1809,
+     1809
+    ],
+    "notes": []
+   },
+   "voice: sleep": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [
+     1809,
+     1810
+    ],
+    "notes": []
+   },
+   "voice: what": {
+    "tries": 3,
+    "ok": 3,
+    "ms": [
+     1807,
+     1811,
+     1809
+    ],
+    "notes": []
+   },
+   "voice: mix": {
+    "tries": 2,
+    "ok": 2,
+    "ms": [
+     1808,
+     1808
+    ],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 1,
+    "at": "2027-01-04T12:48",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 1,
+    "at": "2027-01-04T23:42",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 103: Gasoline Heart\" (shown: No songs found.)",
+    "day": 1,
+    "at": "2027-01-04T23:42"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Comedy Hour\" (shown: No songs found.)",
+    "day": 1,
+    "at": "2027-01-04T23:42"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"History Hour\" (shown: No songs found.)",
+    "day": 1,
+    "at": "2027-01-04T23:42"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 2,
+    "at": "2027-01-05T12:39",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 102: Hometown\" (shown: No songs found.)",
+    "day": 2,
+    "at": "2027-01-05T12:39"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 2,
+    "at": "2027-01-06T00:38",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 3,
+    "at": "2027-01-06T12:44",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Comedy Hour\" (shown: No songs found.)",
+    "day": 3,
+    "at": "2027-01-06T12:44"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"replay that song\" → Sorry, I can't do that yet.",
+    "day": 3,
+    "at": "2027-01-06T12:44",
+    "intent": "prev"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"add this to my liked songs\" → Sorry, I can't do that yet.",
+    "day": 3,
+    "at": "2027-01-06T12:44",
+    "intent": "like"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"play episode 101: night drive\" → I couldn't find episode 101: night drive.",
+    "day": 3,
+    "at": "2027-01-06T12:44",
+    "intent": "playSong"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 3,
+    "at": "2027-01-06T21:00",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "voice",
+    "detail": "\"i want to hear episode 110: open road 1\" → Sorry, I can't do that yet.",
+    "day": 3,
+    "at": "2027-01-06T21:00",
+    "intent": "playSong"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 103: Gasoline Heart\" (shown: Search failed (Spotify error 429).)",
+    "day": 3,
+    "at": "2027-01-06T21:00"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 4,
+    "at": "2027-01-07T13:29",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 105: Back Roads\" (shown: No songs found.)",
+    "day": 4,
+    "at": "2027-01-07T13:29"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"put on episode 107: static love\" → Sorry, I can't do that yet.",
+    "day": 4,
+    "at": "2027-01-07T13:29",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"go back\" → Sorry, I can't do that yet.",
+    "day": 4,
+    "at": "2027-01-07T13:29",
+    "intent": "prev"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 4,
+    "at": "2027-01-08T00:37",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 5,
+    "at": "2027-01-08T12:34",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"History Hour\" (shown: No songs found.)",
+    "day": 5,
+    "at": "2027-01-08T12:34"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 5,
+    "at": "2027-01-08T22:25",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 102: Hometown\" (shown: No songs found.)",
+    "day": 5,
+    "at": "2027-01-08T22:25"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 111: Night Drive 1\" (shown: No songs found.)",
+    "day": 5,
+    "at": "2027-01-08T22:25"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 6,
+    "at": "2027-01-09T12:45",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 110: Open Road 1\" (shown: No songs found.)",
+    "day": 6,
+    "at": "2027-01-09T12:45"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 107: Static Love\" (shown: No songs found.)",
+    "day": 6,
+    "at": "2027-01-09T12:45"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 8,
+    "at": "2027-01-11T13:22",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Comedy Hour\" (shown: No songs found.)",
+    "day": 8,
+    "at": "2027-01-11T13:22"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 8,
+    "at": "2027-01-12T00:23",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "voice",
+    "detail": "\"add this to my liked songs\" → Sorry, I can't do that yet.",
+    "day": 8,
+    "at": "2027-01-12T00:23",
+    "intent": "like"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"pause\" → Sorry, I can't do that yet.",
+    "day": 8,
+    "at": "2027-01-12T00:23",
+    "intent": "pause"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"pause\" → Sorry, I can't do that yet.",
+    "day": 8,
+    "at": "2027-01-12T00:23",
+    "intent": "pause"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"i want to hear episode 101: night drive\" → Sorry, I can't do that yet.",
+    "day": 8,
+    "at": "2027-01-12T00:23",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"find a gas station\" → I need your location first.",
+    "day": 8,
+    "at": "2027-01-12T00:23",
+    "intent": "nav"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"play history hour\" → I couldn't find history hour.",
+    "day": 8,
+    "at": "2027-01-12T00:23",
+    "intent": "playSong"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 9,
+    "at": "2027-01-12T12:10",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "voice",
+    "detail": "\"play episode 104: mile marker by truck talk\" → I couldn't find episode 104: mile marker by truck talk.",
+    "day": 9,
+    "at": "2027-01-12T12:10",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"turn it down a little\" → Sorry, I can't do that yet.",
+    "day": 9,
+    "at": "2027-01-12T12:10",
+    "intent": "vol"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 9,
+    "at": "2027-01-13T00:45",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 10,
+    "at": "2027-01-13T13:34",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 109: Rearview\" (shown: No songs found.)",
+    "day": 10,
+    "at": "2027-01-13T13:34"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 108: Long Way Home\" (shown: No songs found.)",
+    "day": 10,
+    "at": "2027-01-13T13:34"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 10,
+    "at": "2027-01-13T23:36",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"History Hour\" (shown: No songs found.)",
+    "day": 10,
+    "at": "2027-01-13T23:36"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Sports Pod\" (shown: No songs found.)",
+    "day": 10,
+    "at": "2027-01-13T23:36"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"i want to hear episode 106: neon sky\" → Sorry, I can't do that yet.",
+    "day": 10,
+    "at": "2027-01-13T23:36",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"navigate to kroger\" → I need your location first. Try again in a moment.",
+    "day": 10,
+    "at": "2027-01-13T23:36",
+    "intent": "nav"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 11,
+    "at": "2027-01-14T13:28",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 104: Mile Marker\" (shown: No songs found.)",
+    "day": 11,
+    "at": "2027-01-14T13:28"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 11,
+    "at": "2027-01-14T22:27",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 12,
+    "at": "2027-01-15T12:46",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Truck Talk\" (shown: No songs found.)",
+    "day": 12,
+    "at": "2027-01-15T12:46"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 12,
+    "at": "2027-01-15T22:08",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 13,
+    "at": "2027-01-16T13:27",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 15,
+    "at": "2027-01-18T12:04",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 101: Night Drive\" (shown: No songs found.)",
+    "day": 15,
+    "at": "2027-01-18T12:04"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 15,
+    "at": "2027-01-18T22:10",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 104: Mile Marker\" (shown: No songs found.)",
+    "day": 15,
+    "at": "2027-01-18T22:10"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 16,
+    "at": "2027-01-19T13:46",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 16,
+    "at": "2027-01-19T21:30",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 103: Gasoline Heart\" (shown: No songs found.)",
+    "day": 16,
+    "at": "2027-01-19T21:30"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 17,
+    "at": "2027-01-20T13:20",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 17,
+    "at": "2027-01-21T00:18",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 18,
+    "at": "2027-01-21T12:45",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 18,
+    "at": "2027-01-22T00:04",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 105: Back Roads\" (shown: No songs found.)",
+    "day": 18,
+    "at": "2027-01-22T00:04"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 19,
+    "at": "2027-01-22T12:11",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 19,
+    "at": "2027-01-22T21:01",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 22,
+    "at": "2027-01-25T13:22",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 106: Neon Sky\" (shown: No songs found.)",
+    "day": 22,
+    "at": "2027-01-25T13:22"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 22,
+    "at": "2027-01-25T21:07",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 108: Long Way Home\" (shown: No songs found.)",
+    "day": 22,
+    "at": "2027-01-25T21:07"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 23,
+    "at": "2027-01-26T12:13",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "voice",
+    "detail": "\"i love this song\" → Sorry, I can't do that yet.",
+    "day": 23,
+    "at": "2027-01-26T12:13",
+    "intent": "like"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 23,
+    "at": "2027-01-26T21:42",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Truck Talk\" (shown: No songs found.)",
+    "day": 23,
+    "at": "2027-01-26T21:42"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"play episode 108: long way home by history hour\" → I couldn't find episode 108: long way home by history hour.",
+    "day": 23,
+    "at": "2027-01-26T21:42",
+    "intent": "playSong"
+   },
+   {
+    "cat": "voice",
+    "detail": "\"take me home\" → Your home isn't set yet. Search for the address and pick it.",
+    "day": 23,
+    "at": "2027-01-26T21:42",
+    "intent": "nav"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 24,
+    "at": "2027-01-27T13:36",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 107: Static Love\" (shown: No songs found.)",
+    "day": 24,
+    "at": "2027-01-27T13:36"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Tech Weekly\" (shown: No songs found.)",
+    "day": 24,
+    "at": "2027-01-27T13:36"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 24,
+    "at": "2027-01-28T00:13",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 106: Neon Sky\" (shown: No songs found.)",
+    "day": 24,
+    "at": "2027-01-28T00:13"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 25,
+    "at": "2027-01-28T12:00",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 25,
+    "at": "2027-01-28T21:05",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "voice",
+    "detail": "\"put on episode 100: open road\" → Sorry, I can't do that yet.",
+    "day": 25,
+    "at": "2027-01-28T21:05",
+    "intent": "playSong"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 108: Long Way Home\" (shown: No songs found.)",
+    "day": 25,
+    "at": "2027-01-28T21:05"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 26,
+    "at": "2027-01-29T13:47",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 26,
+    "at": "2027-01-30T00:42",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "voice",
+    "detail": "\"replay that song\" → Sorry, I can't do that yet.",
+    "day": 26,
+    "at": "2027-01-30T00:42",
+    "intent": "prev"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 29,
+    "at": "2027-02-01T12:33",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 29,
+    "at": "2027-02-01T22:27",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Episode 107: Static Love\" (shown: No songs found.)",
+    "day": 29,
+    "at": "2027-02-01T22:27"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 30,
+    "at": "2027-02-02T12:17",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Tech Weekly\" (shown: No songs found.)",
+    "day": 30,
+    "at": "2027-02-02T12:17"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 30,
+    "at": "2027-02-02T23:31",
+    "title": "Not a song",
+    "status": ""
+   },
+   {
+    "cat": "voice",
+    "detail": "\"take me to walmart\" → I need your location first. Try again in a moment.",
+    "day": 30,
+    "at": "2027-02-02T23:31",
+    "intent": "nav"
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "net: Spotify Premium is required for this button.": 45,
+   "gmNote: Finding your genres… # of # artists": 1,
+   "gmNote: Reading your listening…": 22,
+   "vcBar: Listening…\nTry “play Thunderstruck”, “next” or “navigate to Walmart”": 63,
+   "vcBar: “play something like this”": 4,
+   "spoken: Nothing is playing.": 11,
+   "vcBar: Nothing is playing.\n“play something like this”": 4,
+   "vcBar: “volume down”": 2,
+   "spoken: Sorry, I can't do that yet.": 11,
+   "vcBar: Sorry, I can't do that yet.\n“replay that song” · try play, next, pause, navigate to…": 2,
+   "vcBar: Sorry, I can't do that yet.\n“add this to my liked songs” · try play, next, pause, navigate to…": 2,
+   "vcBar: “play episode #: night drive”": 1,
+   "spoken: I couldn't find episode #: night drive.": 1,
+   "vcBar: I couldn't find episode #: night drive.\n“play episode #: night drive”": 1,
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 2,
+   "net: Spotify is busy, try again in a moment.": 1,
+   "vcBar: “how long until i get there”": 2,
+   "spoken: There's no route right now.": 4,
+   "vcBar: There's no route right now.\n“how long until i get there”": 2,
+   "vcBar: Sorry, I can't do that yet.\n“i want to hear episode #: open road #” · try play, next, pause, navigate to…": 1,
+   "vcBar: “turn the volume up”": 1,
+   "spoken: Use the radio's knob to turn it up.": 4,
+   "vcBar: Use the radio's knob to turn it up.\n“turn the volume up”": 1,
+   "vcBar: “stop”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“put on episode #: static love” · try play, next, pause, navigate to…": 1,
+   "vcBar: “go back”": 2,
+   "vcBar: “turn it up”": 1,
+   "vcBar: Use the radio's knob to turn it up.\n“turn it up”": 1,
+   "vcBar: “i need gas”": 4,
+   "spoken: I need your location first.": 7,
+   "vcBar: I need your location first.\n“i need gas”": 4,
+   "mapNote: Finding where you are…": 10,
+   "vcBar: “like it”": 1,
+   "vcBar: Nothing is playing.\n“like it”": 1,
+   "vcBar: “pause”": 3,
+   "vcBar: Sorry, I can't do that yet.\n“i want to hear episode #: night drive” · try play, next, pause, navigate to…": 1,
+   "vcBar: “find a gas station”": 1,
+   "vcBar: I need your location first.\n“find a gas station”": 1,
+   "vcBar: “play history hour”": 1,
+   "spoken: I couldn't find history hour.": 1,
+   "vcBar: I couldn't find history hour.\n“play history hour”": 1,
+   "vcBar: “play episode #: mile marker by truck talk”": 1,
+   "spoken: I couldn't find episode #: mile marker by truck talk.": 1,
+   "vcBar: I couldn't find episode #: mile marker by truck talk.\n“play episode #: mile marker by truck talk”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“turn it down a little” · try play, next, pause, navigate to…": 1,
+   "vcBar: “what's the speed limit”": 2,
+   "spoken: I don't know the speed limit here.": 3,
+   "vcBar: I don't know the speed limit here.\n“what's the speed limit”": 2,
+   "vcBar: “speed limit”": 1,
+   "vcBar: I don't know the speed limit here.\n“speed limit”": 1,
+   "vcBar: “resume”": 2,
+   "vcBar: Sorry, I can't do that yet.\n“i want to hear episode #: neon sky” · try play, next, pause, navigate to…": 1,
+   "vcBar: “navigate to kroger”": 1,
+   "spoken: I need your location first. Try again in a moment.": 2,
+   "vcBar: I need your location first. Try again in a moment.\n“navigate to kroger”": 1,
+   "vcBar: “stop the music in # minutes”": 1,
+   "spoken: OK, I'll pause the music in # minutes.": 2,
+   "vcBar: OK, I'll pause the music in # minutes.\n“stop the music in # minutes”": 1,
+   "vcBar: “louder”": 2,
+   "vcBar: Use the radio's knob to turn it up.\n“louder”": 2,
+   "vcBar: “who sings this”": 2,
+   "vcBar: Nothing is playing.\n“who sings this”": 2,
+   "status: Spotify isn't answering right now. Retrying…": 3,
+   "net: Spotify isn't answering right now. Try again in a moment.": 3,
+   "vcBar: “gas station”": 2,
+   "vcBar: I need your location first.\n“gas station”": 2,
+   "vcBar: “what's my eta”": 1,
+   "vcBar: There's no route right now.\n“what's my eta”": 1,
+   "vcBar: “coffee nearby”": 1,
+   "spoken: Nearest coffee: Shell, under a mile away. Say “add it” to go there.": 1,
+   "vcBar: Nearest coffee: Shell, under a mile away. Say “add it” to go there.\n“coffee nearby”": 1,
+   "vcBar: “who is this”": 1,
+   "vcBar: Nothing is playing.\n“who is this”": 1,
+   "vcBar: “play my daily mix”": 1,
+   "spoken: Your daily mix isn't made yet.": 1,
+   "vcBar: Your daily mix isn't made yet.\n“play my daily mix”": 1,
+   "vcBar: “how far is it”": 1,
+   "vcBar: There's no route right now.\n“how far is it”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“i love this song” · try play, next, pause, navigate to…": 1,
+   "vcBar: “play episode #: long way home by history hour”": 1,
+   "spoken: I couldn't find episode #: long way home by history hour.": 1,
+   "vcBar: I couldn't find episode #: long way home by history hour.\n“play episode #: long way home by history hour”": 1,
+   "vcBar: “take me home”": 1,
+   "spoken: Your home isn't set yet. Search for the address and pick it.": 1,
+   "vcBar: Your home isn't set yet. Search for the address and pick it.\n“take me home”": 1,
+   "vcBar: “save this song”": 2,
+   "vcBar: Nothing is playing.\n“save this song”": 2,
+   "vcBar: “sleep timer # minutes”": 1,
+   "vcBar: OK, I'll pause the music in # minutes.\n“sleep timer # minutes”": 1,
+   "vcBar: Sorry, I can't do that yet.\n“put on episode #: open road” · try play, next, pause, navigate to…": 1,
+   "vcBar: “play similar songs”": 1,
+   "spoken: I couldn't find similar songs.": 1,
+   "vcBar: I couldn't find similar songs.\n“play similar songs”": 1,
+   "vcBar: “take me to walmart”": 1,
+   "vcBar: I need your location first. Try again in a moment.\n“take me to walmart”": 1,
+   "vcBar: “play my mix”": 1,
+   "spoken: I couldn't find my mix.": 1,
+   "vcBar: I couldn't find my mix.\n“play my mix”": 1,
+   "vcBar: “like this song”": 1,
+   "vcBar: Nothing is playing.\n“like this song”": 1
+  },
+  "storage": [
+   [
+    1,
+    52,
+    649
+   ],
+   [
+    1,
+    52,
+    638
+   ],
+   [
+    2,
+    63,
+    650
+   ],
+   [
+    2,
+    63,
+    637
+   ],
+   [
+    3,
+    76,
+    639
+   ],
+   [
+    3,
+    63,
+    639
+   ],
+   [
+    4,
+    71,
+    650
+   ],
+   [
+    4,
+    71,
+    649
+   ],
+   [
+    5,
+    73,
+    638
+   ],
+   [
+    5,
+    66,
+    650
+   ],
+   [
+    6,
+    73,
+    692
+   ],
+   [
+    8,
+    55,
+    650
+   ],
+   [
+    8,
+    55,
+    691
+   ],
+   [
+    9,
+    69,
+    703
+   ],
+   [
+    9,
+    69,
+    649
+   ],
+   [
+    10,
+    66,
+    639
+   ],
+   [
+    10,
+    66,
+    692
+   ],
+   [
+    11,
+    75,
+    650
+   ],
+   [
+    11,
+    75,
+    691
+   ],
+   [
+    12,
+    69,
+    638
+   ],
+   [
+    12,
+    66,
+    638
+   ],
+   [
+    13,
+    70,
+    637
+   ],
+   [
+    15,
+    70,
+    638
+   ],
+   [
+    15,
+    60,
+    638
+   ],
+   [
+    16,
+    60,
+    649
+   ],
+   [
+    16,
+    73,
+    650
+   ],
+   [
+    17,
+    74,
+    649
+   ],
+   [
+    17,
+    74,
+    649
+   ],
+   [
+    18,
+    74,
+    637
+   ],
+   [
+    18,
+    59,
+    692
+   ],
+   [
+    19,
+    68,
+    649
+   ],
+   [
+    19,
+    57,
+    649
+   ],
+   [
+    22,
+    51,
+    638
+   ],
+   [
+    22,
+    51,
+    638
+   ],
+   [
+    23,
+    60,
+    650
+   ],
+   [
+    23,
+    60,
+    692
+   ],
+   [
+    24,
+    68,
+    638
+   ],
+   [
+    24,
+    68,
+    651
+   ],
+   [
+    25,
+    77,
+    703
+   ],
+   [
+    25,
+    75,
+    692
+   ],
+   [
+    26,
+    72,
+    649
+   ],
+   [
+    26,
+    72,
+    650
+   ],
+   [
+    29,
+    61,
+    649
+   ],
+   [
+    29,
+    61,
+    638
+   ],
+   [
+    30,
+    70,
+    650
+   ],
+   [
+    30,
+    70,
+    703
+   ]
+  ],
+  "mixSeen": 0,
+  "playlistsMade": []
+ }
+]
