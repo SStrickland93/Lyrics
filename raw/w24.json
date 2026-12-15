@@ -4038,5 +4038,431 @@
   ],
   "mixSeen": 0,
   "playlistsMade": []
+ },
+ {
+  "persona": 29,
+  "kind": "karaoke singer",
+  "screen": "960x540",
+  "layout": "dock",
+  "native": false,
+  "drives": 27,
+  "goals": {
+   "see song on start": {
+    "tries": 27,
+    "ok": 27,
+    "ms": [
+     10099,
+     10093,
+     10089,
+     10090,
+     10091,
+     10093,
+     10086,
+     10083,
+     10089,
+     10089,
+     10081,
+     10081,
+     10077,
+     10089,
+     10093,
+     10089,
+     10087,
+     10081,
+     10076,
+     10089,
+     10083,
+     10087,
+     10093,
+     10087,
+     10089,
+     10085,
+     10073
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 24,
+    "ok": 24,
+    "ms": [
+     1,
+     0,
+     2,
+     1,
+     1,
+     1,
+     0,
+     1520,
+     1,
+     1,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     0,
+     1,
+     2,
+     1,
+     1,
+     2,
+     1,
+     1
+    ],
+    "notes": []
+   },
+   "follow lyrics": {
+    "tries": 30,
+    "ok": 28,
+    "ms": [],
+    "notes": []
+   },
+   "play a song by searching": {
+    "tries": 17,
+    "ok": 17,
+    "ms": [
+     3786,
+     3332,
+     2885,
+     5623,
+     3622,
+     7238,
+     3760,
+     7530,
+     3172,
+     2123,
+     3461,
+     3192,
+     5897,
+     3483,
+     3334,
+     3618,
+     6049
+    ],
+    "notes": [
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps"
+    ]
+   },
+   "skip a song": {
+    "tries": 14,
+    "ok": 14,
+    "ms": [],
+    "notes": []
+   },
+   "time lyrics (tap along)": {
+    "tries": 11,
+    "ok": 11,
+    "ms": [],
+    "notes": []
+   },
+   "like a song": {
+    "tries": 4,
+    "ok": 4,
+    "ms": [],
+    "notes": []
+   },
+   "pause": {
+    "tries": 4,
+    "ok": 4,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 4,
+    "ok": 4,
+    "ms": [],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 4,
+    "at": "2027-01-07T13:34"
+   },
+   {
+    "cat": "search",
+    "detail": "results hidden under the keyboard; had to press Search",
+    "day": 5,
+    "at": "2027-01-08T13:40"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "no lyrics and nothing explains why",
+    "day": 8,
+    "at": "2027-01-11T12:12",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "results hidden under the keyboard; had to press Search",
+    "day": 10,
+    "at": "2027-01-13T12:38"
+   },
+   {
+    "cat": "search",
+    "detail": "results hidden under the keyboard; had to press Search",
+    "day": 11,
+    "at": "2027-01-14T13:36"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 13,
+    "at": "2027-01-16T13:09"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 17,
+    "at": "2027-01-20T12:20"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 18,
+    "at": "2027-01-21T13:21"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 20,
+    "at": "2027-01-23T12:33"
+   },
+   {
+    "cat": "tap",
+    "detail": "tap along: #taTap not shown",
+    "day": 24,
+    "at": "2027-01-27T12:38"
+   },
+   {
+    "cat": "tap",
+    "detail": "tap along: #taTap not shown",
+    "day": 24,
+    "at": "2027-01-27T12:38"
+   },
+   {
+    "cat": "tap",
+    "detail": "tap along: #taTap not shown",
+    "day": 24,
+    "at": "2027-01-27T12:38"
+   },
+   {
+    "cat": "tap",
+    "detail": "tap along: #taTap not shown",
+    "day": 24,
+    "at": "2027-01-27T12:38"
+   },
+   {
+    "cat": "tap",
+    "detail": "tap along: #taTap not shown",
+    "day": 24,
+    "at": "2027-01-27T12:38"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "Time them: no next line marked",
+    "day": 24,
+    "at": "2027-01-27T12:38"
+   },
+   {
+    "cat": "tap",
+    "detail": "stop timing: #taStop not shown",
+    "day": 24,
+    "at": "2027-01-27T12:38"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 25,
+    "at": "2027-01-28T13:18"
+   },
+   {
+    "cat": "search",
+    "detail": "results hidden under the keyboard; had to press Search",
+    "day": 25,
+    "at": "2027-01-28T13:18"
+   },
+   {
+    "cat": "lyrics",
+    "detail": "current line not on screen",
+    "day": 26,
+    "at": "2027-01-29T12:22"
+   },
+   {
+    "cat": "search",
+    "detail": "results hidden under the keyboard; had to press Search",
+    "day": 29,
+    "at": "2027-02-01T12:41"
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 28,
+   "status: Synced lyrics from LRCLIB, pace: chill": 41,
+   "edMsg: These are LRCLIB's words. Edit and save to use your own version.": 7,
+   "status: Tap as each outlined line starts. The song started over from the top.": 11,
+   "status: Stopped. The # tapped lines are locked; the rest follow their pace.": 10,
+   "status: Your lyrics, timing estimated. Tap the line being sung to lock it, or tap Lyrics, then Time them.": 12,
+   "status: No lyrics found for this song": 3,
+   "edMsg: Saved. Not timed yet: tap Time them while the song plays.": 3,
+   "status: Unsynced lyrics, paced by you (# line locked). Tap the line being sung to fine-tune.": 1
+  },
+  "storage": [
+   [
+    1,
+    3,
+    680
+   ],
+   [
+    2,
+    12,
+    709
+   ],
+   [
+    3,
+    16,
+    672
+   ],
+   [
+    4,
+    19,
+    723
+   ],
+   [
+    5,
+    19,
+    681
+   ],
+   [
+    8,
+    19,
+    641
+   ],
+   [
+    9,
+    23,
+    683
+   ],
+   [
+    10,
+    28,
+    722
+   ],
+   [
+    11,
+    72,
+    719
+   ],
+   [
+    12,
+    75,
+    733
+   ],
+   [
+    13,
+    76,
+    683
+   ],
+   [
+    14,
+    80,
+    687
+   ],
+   [
+    15,
+    82,
+    670
+   ],
+   [
+    16,
+    83,
+    670
+   ],
+   [
+    17,
+    50,
+    670
+   ],
+   [
+    18,
+    50,
+    670
+   ],
+   [
+    19,
+    54,
+    678
+   ],
+   [
+    20,
+    54,
+    678
+   ],
+   [
+    21,
+    56,
+    719
+   ],
+   [
+    22,
+    106,
+    669
+   ],
+   [
+    23,
+    110,
+    727
+   ],
+   [
+    24,
+    112,
+    687
+   ],
+   [
+    25,
+    74,
+    730
+   ],
+   [
+    26,
+    77,
+    720
+   ],
+   [
+    28,
+    77,
+    723
+   ],
+   [
+    29,
+    80,
+    724
+   ],
+   [
+    30,
+    88,
+    667
+   ]
+  ],
+  "playlistsMade": []
  }
 ]

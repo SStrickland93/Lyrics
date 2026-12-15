@@ -3863,5 +3863,671 @@
    ]
   ],
   "playlistsMade": []
+ },
+ {
+  "persona": 7,
+  "kind": "sports fan",
+  "screen": "960x540",
+  "layout": "split",
+  "native": true,
+  "drives": 47,
+  "goals": {
+   "start music by pressing play": {
+    "tries": 9,
+    "ok": 0,
+    "ms": [],
+    "notes": [
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: ",
+     "play did nothing visible; calls: PUT /me/player/play",
+     "play did nothing visible; calls: PUT /me/player/play"
+    ]
+   },
+   "see song on start": {
+    "tries": 47,
+    "ok": 38,
+    "ms": [
+     10089,
+     10091,
+     10080,
+     10086,
+     10092,
+     10095,
+     15124,
+     10097,
+     10082,
+     10095,
+     10080,
+     15129,
+     10102,
+     15123,
+     10095,
+     10087,
+     15120,
+     10074,
+     10084,
+     10090,
+     10082,
+     10087,
+     10095,
+     10093,
+     15122,
+     10079,
+     10100,
+     10082,
+     10082,
+     10083,
+     10080,
+     10083,
+     10093,
+     10084,
+     10089,
+     10084,
+     10079,
+     10082
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 39,
+    "ok": 32,
+    "ms": [
+     5,
+     1,
+     1,
+     1,
+     2,
+     3,
+     1,
+     4,
+     1,
+     1,
+     2,
+     1,
+     1,
+     1,
+     1,
+     1,
+     4,
+     1,
+     2,
+     0,
+     2,
+     3,
+     5,
+     4,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     5016,
+     1
+    ],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 37,
+    "ok": 30,
+    "ms": [],
+    "notes": [
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: ",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next"
+    ]
+   },
+   "play a song by searching": {
+    "tries": 23,
+    "ok": 16,
+    "ms": [
+     3189,
+     2909,
+     1686,
+     3182,
+     3595,
+     3788,
+     5735,
+     5725,
+     3748,
+     2250,
+     4062,
+     1648,
+     3043,
+     2825,
+     3821,
+     5597
+    ],
+    "notes": [
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps"
+    ]
+   },
+   "like a song": {
+    "tries": 20,
+    "ok": 15,
+    "ms": [],
+    "notes": [
+     "heart did not fill",
+     "heart did not fill",
+     "heart did not fill",
+     "heart did not fill",
+     "heart did not fill"
+    ]
+   },
+   "open Sports": {
+    "tries": 64,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "play from Home": {
+    "tries": 21,
+    "ok": 19,
+    "ms": [
+     532,
+     346,
+     382,
+     373,
+     357,
+     374,
+     361,
+     378,
+     367,
+     369,
+     382,
+     173,
+     188,
+     168,
+     377,
+     355,
+     368,
+     191,
+     333
+    ],
+    "notes": []
+   },
+   "pause": {
+    "tries": 13,
+    "ok": 12,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 12,
+    "ok": 12,
+    "ms": [],
+    "notes": []
+   }
+  },
+  "pain": [
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 1,
+    "at": "2027-01-04T13:17",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Neon Sky 1\" (shown: Search failed (Spotify error 429).)",
+    "day": 1,
+    "at": "2027-01-04T13:17"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 2,
+    "at": "2027-01-05T12:49",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Rearview\" (shown: Search failed (Spotify error 429).)",
+    "day": 2,
+    "at": "2027-01-05T12:49"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 4,
+    "at": "2027-01-07T13:28",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"True Crime Daily\" (shown: Search failed (Spotify error 429).)",
+    "day": 4,
+    "at": "2027-01-07T13:28"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Rearview\" (shown: Search failed (Spotify error 429).)",
+    "day": 4,
+    "at": "2027-01-07T13:28"
+   },
+   {
+    "cat": "boot",
+    "detail": "song showed 9 s after the phone connected",
+    "day": 5,
+    "at": "2027-01-08T22:34"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 7,
+    "at": "2027-01-10T12:28",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song showed 9 s after the phone connected",
+    "day": 10,
+    "at": "2027-01-13T12:15"
+   },
+   {
+    "cat": "boot",
+    "detail": "song showed 9 s after the phone connected",
+    "day": 11,
+    "at": "2027-01-14T13:46"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 12,
+    "at": "2027-01-15T23:24",
+    "title": "Waiting for Spotify",
+    "status": "Spotify isn't answering right now. Retrying…"
+   },
+   {
+    "cat": "boot",
+    "detail": "song showed 9 s after the phone connected",
+    "day": 15,
+    "at": "2027-01-18T12:30"
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 16,
+    "at": "2027-01-19T23:31",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Comedy Hour\"",
+    "day": 16,
+    "at": "2027-01-19T23:31"
+   },
+   {
+    "cat": "home",
+    "detail": "opened a card but found no Play button: ♥Liked SongsMade for youPicking songs from your listening…Making your Rock Mix… ",
+    "day": 16,
+    "at": "2027-01-19T23:31"
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 16,
+    "at": "2027-01-19T23:31",
+    "minor": true
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 17,
+    "at": "2027-01-20T13:03",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Sports Pod\" (shown: Search failed (Spotify error 429).)",
+    "day": 17,
+    "at": "2027-01-20T13:03"
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"The Long Roads\" (shown: Search failed (Spotify error 429).)",
+    "day": 17,
+    "at": "2027-01-20T13:03"
+   },
+   {
+    "cat": "boot",
+    "detail": "song showed 9 s after the phone connected",
+    "day": 19,
+    "at": "2027-01-22T22:39"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 22,
+    "at": "2027-01-25T23:26",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "no results for \"Tech Weekly\" (shown: Search failed (Spotify error 429).)",
+    "day": 22,
+    "at": "2027-01-25T23:26"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 26,
+    "at": "2027-01-29T13:46",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone connected, nothing playing)",
+    "day": 30,
+    "at": "2027-02-02T13:46",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.9 s)",
+    "day": 30,
+    "at": "2027-02-02T22:14",
+    "minor": true
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 16,
+   "net: Spotify is busy, try again in a moment.": 7,
+   "status: Looking for lyrics…": 53,
+   "status: Synced lyrics from LRCLIB, pace: chill": 64,
+   "status: No lyrics found for this song": 13,
+   "homeNote: Some parts didn't load. Try Refresh.": 5,
+   "gmNote: Reading your listening…": 29,
+   "status: Can't reach Spotify right now. Retrying…": 8,
+   "status: Couldn't reach the lyrics service, retrying…": 2,
+   "status: Spotify isn't answering right now. Retrying…": 1,
+   "net: Spotify isn't answering right now. Try again in a moment.": 1,
+   "net: No connection. Couldn't skip.": 1,
+   "gmNote: Finding your genres… # of # artists": 10,
+   "gmNote: Reading your liked songs…": 1,
+   "gmNote: Making your Rock Mix… finding similar artists": 2,
+   "net: No connection. Couldn't reach Spotify.": 1,
+   "homeNote: Spotify asked the app to slow down. Trying again in a minute.": 2,
+   "status: No connection. Couldn't start that.": 1
+  },
+  "storage": [
+   [
+    1,
+    1,
+    638
+   ],
+   [
+    1,
+    17,
+    723
+   ],
+   [
+    2,
+    18,
+    638
+   ],
+   [
+    2,
+    34,
+    682
+   ],
+   [
+    3,
+    38,
+    737
+   ],
+   [
+    3,
+    38,
+    687
+   ],
+   [
+    4,
+    38,
+    638
+   ],
+   [
+    4,
+    41,
+    738
+   ],
+   [
+    5,
+    49,
+    687
+   ],
+   [
+    5,
+    60,
+    653
+   ],
+   [
+    7,
+    61,
+    637
+   ],
+   [
+    8,
+    63,
+    667
+   ],
+   [
+    8,
+    64,
+    641
+   ],
+   [
+    9,
+    66,
+    669
+   ],
+   [
+    9,
+    69,
+    674
+   ],
+   [
+    10,
+    72,
+    684
+   ],
+   [
+    10,
+    75,
+    688
+   ],
+   [
+    11,
+    75,
+    676
+   ],
+   [
+    11,
+    79,
+    728
+   ],
+   [
+    12,
+    82,
+    682
+   ],
+   [
+    12,
+    85,
+    728
+   ],
+   [
+    15,
+    86,
+    653
+   ],
+   [
+    15,
+    121,
+    693
+   ],
+   [
+    16,
+    121,
+    669
+   ],
+   [
+    16,
+    208,
+    768
+   ],
+   [
+    17,
+    208,
+    638
+   ],
+   [
+    17,
+    209,
+    751
+   ],
+   [
+    18,
+    215,
+    705
+   ],
+   [
+    18,
+    224,
+    729
+   ],
+   [
+    19,
+    226,
+    695
+   ],
+   [
+    19,
+    154,
+    689
+   ],
+   [
+    20,
+    158,
+    681
+   ],
+   [
+    22,
+    158,
+    681
+   ],
+   [
+    22,
+    97,
+    652
+   ],
+   [
+    23,
+    151,
+    701
+   ],
+   [
+    23,
+    154,
+    678
+   ],
+   [
+    24,
+    154,
+    678
+   ],
+   [
+    24,
+    157,
+    672
+   ],
+   [
+    25,
+    162,
+    692
+   ],
+   [
+    25,
+    163,
+    641
+   ],
+   [
+    26,
+    113,
+    637
+   ],
+   [
+    26,
+    116,
+    723
+   ],
+   [
+    28,
+    127,
+    692
+   ],
+   [
+    29,
+    127,
+    718
+   ],
+   [
+    29,
+    129,
+    674
+   ],
+   [
+    30,
+    116,
+    651
+   ],
+   [
+    30,
+    213,
+    744
+   ]
+  ],
+  "small": {
+   "#searchInput": 36,
+   "#homeBtn": 39
+  },
+  "mixSeen": 1,
+  "playlistsMade": [
+   "For You · Daily Mix",
+   "Genre Mix · Rock"
+  ]
  }
 ]

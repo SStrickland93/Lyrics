@@ -3929,5 +3929,642 @@
   "playlistsMade": [
    "For You · Daily Mix"
   ]
+ },
+ {
+  "persona": 23,
+  "kind": "road tripper",
+  "screen": "960x540",
+  "layout": "dock",
+  "native": true,
+  "drives": 30,
+  "goals": {
+   "see song on start": {
+    "tries": 30,
+    "ok": 29,
+    "ms": [
+     15125,
+     15135,
+     15136,
+     15136,
+     15126,
+     15133,
+     15137,
+     15126,
+     15107,
+     15128,
+     15124,
+     15116,
+     15142,
+     15117,
+     15121,
+     15132,
+     15131,
+     15122,
+     15130,
+     15130,
+     15125,
+     15124,
+     15127,
+     15134,
+     15144,
+     15127,
+     15122,
+     15125,
+     15128
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 30,
+    "ok": 29,
+    "ms": [
+     1,
+     1,
+     0,
+     1,
+     0,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     2,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "notes": []
+   },
+   "start a route": {
+    "tries": 55,
+    "ok": 47,
+    "ms": [
+     1256,
+     1506,
+     1058,
+     1068,
+     1382,
+     1544,
+     822,
+     920,
+     927,
+     1528,
+     1508,
+     1510,
+     911,
+     798,
+     951,
+     1352,
+     1501,
+     877,
+     910,
+     906,
+     1515,
+     988,
+     1485,
+     971,
+     1511,
+     918,
+     952,
+     1545,
+     1069,
+     919,
+     955,
+     1065,
+     952,
+     937,
+     921,
+     768,
+     983,
+     788,
+     948,
+     1529,
+     1527,
+     1347,
+     937,
+     917,
+     1532,
+     1073,
+     938
+    ],
+    "notes": [
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps",
+     "3 taps"
+    ]
+   },
+   "skip a song on the map": {
+    "tries": 47,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "recover after a dead zone": {
+    "tries": 12,
+    "ok": 11,
+    "ms": [
+     154,
+     153,
+     153,
+     153,
+     154,
+     153,
+     1,
+     152,
+     1,
+     152,
+     153
+    ],
+    "notes": []
+   },
+   "play from Home": {
+    "tries": 10,
+    "ok": 8,
+    "ms": [
+     508,
+     377,
+     355,
+     366,
+     167,
+     365,
+     360,
+     169
+    ],
+    "notes": []
+   },
+   "skip a song": {
+    "tries": 7,
+    "ok": 0,
+    "ms": [],
+    "notes": [
+     "calls: ",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: ",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next,PUT /playlists/gm3/items"
+    ]
+   },
+   "pause": {
+    "tries": 3,
+    "ok": 0,
+    "ms": [],
+    "notes": []
+   },
+   "like a song": {
+    "tries": 2,
+    "ok": 1,
+    "ms": [],
+    "notes": [
+     "heart did not fill; nothing saved"
+    ]
+   }
+  },
+  "pain": [
+   {
+    "cat": "tap",
+    "detail": "open map: #dkMap covered by recap",
+    "day": 2,
+    "at": "2027-01-05T12:01"
+   },
+   {
+    "cat": "tap",
+    "detail": "open map: #dkMap covered by recap",
+    "day": 2,
+    "at": "2027-01-05T12:01"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 2,
+    "at": "2027-01-05T12:01",
+    "minor": true
+   },
+   {
+    "cat": "tap",
+    "detail": "open map: #dkMap covered by recap",
+    "day": 6,
+    "at": "2027-01-09T12:28"
+   },
+   {
+    "cat": "tap",
+    "detail": "open map: #dkMap covered by recap",
+    "day": 6,
+    "at": "2027-01-09T12:28"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Spotify Premium is required for this button. Synced lyrics from LRCLIB, pace: ch\")",
+    "day": 7,
+    "at": "2027-01-10T12:11",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 8,
+    "at": "2027-01-11T12:46",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 10,
+    "at": "2027-01-13T12:42",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Spotify Premium is required for this button. Synced lyrics from LRCLIB, pace: ch\")",
+    "day": 11,
+    "at": "2027-01-14T12:26",
+    "minor": true
+   },
+   {
+    "cat": "tap",
+    "detail": "open map: #dkMap covered by recap",
+    "day": 12,
+    "at": "2027-01-15T13:36"
+   },
+   {
+    "cat": "tap",
+    "detail": "open map: #dkMap covered by recap",
+    "day": 12,
+    "at": "2027-01-15T13:36"
+   },
+   {
+    "cat": "tap",
+    "detail": "open Home: #dkHome covered by recap",
+    "day": 12,
+    "at": "2027-01-15T13:36"
+   },
+   {
+    "cat": "tap",
+    "detail": "press Play on the playlist page: #homeBody [data-act=\"play\"] covered by recap",
+    "day": 12,
+    "at": "2027-01-15T13:36"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 12,
+    "at": "2027-01-15T13:36",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Spotify Premium is required for this button. Synced lyrics from LRCLIB, pace: ch\")",
+    "day": 13,
+    "at": "2027-01-16T12:14",
+    "minor": true
+   },
+   {
+    "cat": "tap",
+    "detail": "open map: #dkMap covered by recap",
+    "day": 15,
+    "at": "2027-01-18T13:40"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 15,
+    "at": "2027-01-18T13:40",
+    "minor": true
+   },
+   {
+    "cat": "tap",
+    "detail": "skip song: #nextBtn covered by recap",
+    "day": 15,
+    "at": "2027-01-18T13:40"
+   },
+   {
+    "cat": "tap",
+    "detail": "pause: #playBtn covered by recap",
+    "day": 15,
+    "at": "2027-01-18T13:40"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 18,
+    "at": "2027-01-21T12:02",
+    "minor": true
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 20,
+    "at": "2027-01-23T13:20",
+    "title": "Waiting for Spotify",
+    "status": ""
+   },
+   {
+    "cat": "tap",
+    "detail": "skip on map: #mlSkip not shown",
+    "day": 20,
+    "at": "2027-01-23T13:20"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Spotify asked the app to slow down. Trying again in a minute.\")",
+    "day": 20,
+    "at": "2027-01-23T13:20",
+    "minor": true
+   },
+   {
+    "cat": "tap",
+    "detail": "skip on map: #mlSkip not shown",
+    "day": 20,
+    "at": "2027-01-23T13:20"
+   },
+   {
+    "cat": "tap",
+    "detail": "open map: #dkMap covered by recap",
+    "day": 24,
+    "at": "2027-01-27T12:27"
+   },
+   {
+    "cat": "tap",
+    "detail": "open Home: #dkHome covered by recap",
+    "day": 24,
+    "at": "2027-01-27T12:27"
+   },
+   {
+    "cat": "tap",
+    "detail": "press Play on the playlist page: #homeBody [data-act=\"play\"] covered by recap",
+    "day": 24,
+    "at": "2027-01-27T12:27"
+   },
+   {
+    "cat": "tap",
+    "detail": "skip song: #nextBtn covered by recap",
+    "day": 24,
+    "at": "2027-01-27T12:27"
+   },
+   {
+    "cat": "tap",
+    "detail": "like song: #likeBtn covered by recap",
+    "day": 24,
+    "at": "2027-01-27T12:27"
+   },
+   {
+    "cat": "tap",
+    "detail": "pause: #playBtn covered by recap",
+    "day": 24,
+    "at": "2027-01-27T12:27"
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Synced lyrics from LRCLIB, pace: chill\")",
+    "day": 26,
+    "at": "2027-01-29T12:25",
+    "minor": true
+   },
+   {
+    "cat": "offline",
+    "detail": "no sign of being offline (shown: \"Spotify Premium is required for this button. Synced lyrics from LRCLIB, pace: ch\")",
+    "day": 30,
+    "at": "2027-02-02T12:45",
+    "minor": true
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 13,
+   "status: Synced lyrics from LRCLIB, pace: chill": 40,
+   "mapNote: Finding where you are…": 24,
+   "net: Spotify Premium is required for this button.": 24,
+   "spoken: Good morning. # degrees and overcast, rain likely around # AM.": 2,
+   "vcBar: Good morning. # degrees and overcast, rain likely around # AM.": 2,
+   "gmNote: Reading your listening…": 17,
+   "spoken: Good morning. # degrees and clear, rain likely around # AM.": 3,
+   "vcBar: Good morning. # degrees and clear, rain likely around # AM.": 3,
+   "spoken: Good morning. # degrees and snow.": 2,
+   "vcBar: Good morning. # degrees and snow.": 2,
+   "spoken: Good morning. # degrees and partly cloudy, rain likely around # AM.": 1,
+   "vcBar: Good morning. # degrees and partly cloudy, rain likely around # AM.": 1,
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 1,
+   "spoken: Good morning.": 1,
+   "vcBar: Good morning.": 1
+  },
+  "storage": [
+   [
+    1,
+    129,
+    749
+   ],
+   [
+    2,
+    132,
+    699
+   ],
+   [
+    3,
+    153,
+    760
+   ],
+   [
+    4,
+    103,
+    755
+   ],
+   [
+    5,
+    138,
+    743
+   ],
+   [
+    6,
+    138,
+    699
+   ],
+   [
+    7,
+    155,
+    762
+   ],
+   [
+    8,
+    131,
+    762
+   ],
+   [
+    9,
+    172,
+    759
+   ],
+   [
+    10,
+    179,
+    744
+   ],
+   [
+    11,
+    197,
+    761
+   ],
+   [
+    12,
+    172,
+    717
+   ],
+   [
+    13,
+    175,
+    694
+   ],
+   [
+    14,
+    187,
+    756
+   ],
+   [
+    15,
+    181,
+    697
+   ],
+   [
+    16,
+    91,
+    741
+   ],
+   [
+    17,
+    193,
+    736
+   ],
+   [
+    18,
+    196,
+    751
+   ],
+   [
+    19,
+    171,
+    760
+   ],
+   [
+    20,
+    50,
+    751
+   ],
+   [
+    21,
+    95,
+    748
+   ],
+   [
+    22,
+    103,
+    732
+   ],
+   [
+    23,
+    194,
+    763
+   ],
+   [
+    24,
+    198,
+    709
+   ],
+   [
+    25,
+    205,
+    734
+   ],
+   [
+    26,
+    182,
+    746
+   ],
+   [
+    27,
+    218,
+    777
+   ],
+   [
+    28,
+    230,
+    792
+   ],
+   [
+    29,
+    221,
+    754
+   ],
+   [
+    30,
+    171,
+    759
+   ]
+  ],
+  "mixSeen": 3,
+  "playlistsMade": [
+   "For You · Daily Mix",
+   "Lyrics App Settings",
+   "Genre Mix · Country",
+   "Genre Mix · Rock"
+  ]
  }
 ]

@@ -4,3 +4,4 @@ persona 11 commuter 960x540 dock drives 46 pain 27 errors 0 1103s
 persona 12 delivery driver 1280x720 split drives 42 pain 52 errors 0 1353s
 persona 13 road tripper 960x540 dock drives 30 pain 15 errors 0 828s
 persona 14 night shift 1280x720 split drives 48 pain 42 errors 0 1471s
+persona 15 tinkerer 960x540 dock drives 26 pain 6 errors 0 458s
