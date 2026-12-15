@@ -98,7 +98,7 @@ async function runOne(seed, browser, issues) {
   const meteo = u => {
     const lats = (/latitude=([^&]*)/.exec(u) || [, '0'])[1].split(',');
     const one = () => { const t0 = Math.floor(Date.now() / 3600e3) * 3600; const time = Array.from({ length: 48 }, (_, i) => /unixtime/.test(u) ? t0 + i * 3600 : new Date((t0 + i * 3600) * 1000).toISOString().slice(0, 16));
-      return { current: { temperature_2m: 61.3, weather_code: pick([0, 2, 3, 61, 71, 95]), is_day: 1 }, hourly: { time, temperature_2m: time.map(() => 60), weather_code: time.map((_, i) => i % 7 ? 1 : 63), precipitation_probability: time.map((_, i) => i % 5 * 20), is_day: time.map(() => 1) }, daily: { temperature_2m_max: [70], temperature_2m_min: [50] } }; };
+      return { current: { temperature_2m: 61.3, weather_code: pick([0, 2, 3, 61, 63, 65, 71, 82, 95]), is_day: 1, precipitation: pick([0, 0.4, 1.2, 3, 6]) }, hourly: { time, temperature_2m: time.map(() => 60), weather_code: time.map((_, i) => i % 7 ? 1 : 63), precipitation_probability: time.map((_, i) => i % 5 * 20), is_day: time.map(() => 1) }, daily: { temperature_2m_max: [70], temperature_2m_min: [50] } }; };
     if (u.includes('/elevation')) return { elevation: [312] };
     return lats.length > 1 ? lats.map(one) : one();
   };
