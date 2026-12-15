@@ -4985,5 +4985,331 @@
   "playlistsMade": [
    "For You · Daily Mix"
   ]
+ },
+ {
+  "persona": 16,
+  "kind": "low-tech",
+  "screen": "960x540",
+  "layout": "dock",
+  "native": true,
+  "drives": 28,
+  "goals": {
+   "see song on start": {
+    "tries": 28,
+    "ok": 27,
+    "ms": [
+     10084,
+     10080,
+     10086,
+     10073,
+     10097,
+     10090,
+     10079,
+     10084,
+     10083,
+     10085,
+     10080,
+     10079,
+     10077,
+     10070,
+     10074,
+     10073,
+     10082,
+     10080,
+     10077,
+     10084,
+     10071,
+     10070,
+     10069,
+     10078,
+     10071,
+     10080,
+     10079
+    ],
+    "notes": []
+   },
+   "lyrics show on start": {
+    "tries": 21,
+    "ok": 20,
+    "ms": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "notes": []
+   },
+   "play a song by searching": {
+    "tries": 13,
+    "ok": 13,
+    "ms": [
+     4854,
+     5651,
+     4635,
+     5269,
+     8066,
+     9231,
+     5282,
+     5650,
+     5270,
+     10000,
+     4485,
+     4483,
+     5643
+    ],
+    "notes": [
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps",
+     "2 taps"
+    ]
+   },
+   "skip a song": {
+    "tries": 29,
+    "ok": 26,
+    "ms": [],
+    "notes": [
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next",
+     "calls: POST /me/player/next"
+    ]
+   },
+   "pause": {
+    "tries": 10,
+    "ok": 10,
+    "ms": [],
+    "notes": []
+   },
+   "resume": {
+    "tries": 10,
+    "ok": 10,
+    "ms": [],
+    "notes": []
+   },
+   "like a song": {
+    "tries": 13,
+    "ok": 9,
+    "ms": [],
+    "notes": [
+     "heart did not fill",
+     "heart did not fill",
+     "heart did not fill"
+    ]
+   }
+  },
+  "pain": [
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.6 s)",
+    "day": 7,
+    "at": "2027-01-10T13:43",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.6 s)",
+    "day": 7,
+    "at": "2027-01-10T13:43",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "results were under the keyboard until it closed by itself (2.6 s)",
+    "day": 13,
+    "at": "2027-01-16T13:10",
+    "minor": true
+   },
+   {
+    "cat": "search",
+    "detail": "wanted song not in results for \"Gravel Road Band\"",
+    "day": 13,
+    "at": "2027-01-16T13:10"
+   },
+   {
+    "cat": "boot",
+    "detail": "song never showed after starting (phone resumed)",
+    "day": 28,
+    "at": "2027-01-31T12:44",
+    "title": "Waiting for Spotify",
+    "status": ""
+   }
+  ],
+  "errors": [],
+  "messages": {
+   "status: Looking for lyrics…": 33,
+   "status: Synced lyrics from LRCLIB, pace: chill": 41,
+   "status: No lyrics found for this song": 11,
+   "net: Spotify asked the app to slow down. Trying again in a minute.": 1
+  },
+  "storage": [
+   [
+    1,
+    13,
+    726
+   ],
+   [
+    2,
+    20,
+    722
+   ],
+   [
+    3,
+    22,
+    669
+   ],
+   [
+    4,
+    25,
+    674
+   ],
+   [
+    5,
+    25,
+    661
+   ],
+   [
+    7,
+    93,
+    710
+   ],
+   [
+    8,
+    93,
+    670
+   ],
+   [
+    9,
+    99,
+    716
+   ],
+   [
+    10,
+    99,
+    676
+   ],
+   [
+    11,
+    103,
+    681
+   ],
+   [
+    12,
+    102,
+    641
+   ],
+   [
+    13,
+    45,
+    739
+   ],
+   [
+    14,
+    45,
+    674
+   ],
+   [
+    15,
+    46,
+    661
+   ],
+   [
+    16,
+    44,
+    669
+   ],
+   [
+    17,
+    47,
+    710
+   ],
+   [
+    18,
+    50,
+    641
+   ],
+   [
+    19,
+    53,
+    680
+   ],
+   [
+    20,
+    53,
+    680
+   ],
+   [
+    22,
+    53,
+    680
+   ],
+   [
+    23,
+    59,
+    672
+   ],
+   [
+    24,
+    59,
+    672
+   ],
+   [
+    25,
+    59,
+    641
+   ],
+   [
+    26,
+    63,
+    721
+   ],
+   [
+    27,
+    72,
+    672
+   ],
+   [
+    28,
+    73,
+    637
+   ],
+   [
+    29,
+    76,
+    669
+   ],
+   [
+    30,
+    77,
+    687
+   ]
+  ],
+  "playlistsMade": [
+   "For You · Daily Mix"
+  ]
  }
 ]
