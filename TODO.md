@@ -15,7 +15,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Month test #8: "Connection lost" shows as soon as a request fails or the radio goes offline (#PR).
+- [x] Month test #8: "Connection lost" shows as soon as a request fails or the radio goes offline (#164).
 - [x] Month test #7: bigger tap targets for the top bar's buttons, the mic and the search box on small screens (invisible 48 px strips) (#163).
 - [x] Month test #6: voice navigation right after start-up waits for the GPS fix instead of giving up (#162).
 - [x] Month test #5: the status note fades after 6 s, hides while a tab is open, and no longer covers Add lyrics (#161).
