@@ -3456,7 +3456,7 @@ $("mlSkip").onclick = skipNext;
 
 /* ---------- Search ---------- */
 
-let searchTimer = null, searchSeq = 0;
+let searchTimer = null, searchSeq = 0, searchShownQ = "";
 function closeResults() { $("results").hidden = true; }
 function showResultsMsg(text) { $("results").innerHTML = '<div class="resMsg">' + esc(text) + '</div>'; $("results").hidden = false; }
 
@@ -3474,6 +3474,7 @@ async function runSearch() {
     const j = await r.json();
     if (seq !== searchSeq) return;
     renderResults(searchMix(j, q));
+    searchShownQ = $("results").querySelector(".res") ? q : "";
     kbIdleHide();
   } catch (e) { if (seq === searchSeq) showResultsMsg("No connection. Try again in a moment."); }
 }
@@ -3522,7 +3523,12 @@ $("searchInput").addEventListener("input", () => {
   searchTimer = setTimeout(runSearch, 450);
 });
 $("searchInput").addEventListener("keydown", e => {
-  if (e.key === "Enter") { clearTimeout(searchTimer); runSearch(); $("searchInput").blur(); }   // the keyboard's Search key closes it, so all results show
+  if (e.key === "Enter") {                    // the keyboard's Search key closes it, so all results show
+    clearTimeout(searchTimer);
+    const q = $("searchInput").value.trim();
+    if (!(q === searchShownQ && !$("results").hidden && $("results").querySelector(".res"))) runSearch();   // results for this already shown: just close the keyboard
+    $("searchInput").blur();
+  }
   if (e.key === "Escape") closeResults();
 });
 $("searchClear").onclick = () => { $("searchInput").value = ""; $("searchClear").hidden = true; closeResults(); $("searchInput").focus(); };
@@ -3548,16 +3554,18 @@ function kbLists() {
   const lk = $("likedList");                     // liked songs: the list under the filter ends above the keyboard too
   if (lk) lk.style.maxHeight = KB.h && $("likedPanel").classList.contains("show") ? Math.max(64, innerHeight - KB.h - lk.getBoundingClientRect().top - 8) + "px" : "";
 }
-// On the radio: once results are in and you've stopped typing for 2.5 s, the keyboard closes so you can see
-// and tap them (some radios don't say how much the keyboard covers). Tap the box to type more.
-function kbIdleHide() {
+// On the radio: once results are in and you've stopped typing for 1.2 s, the keyboard closes so you can see
+// and tap them (some radios don't say how much the keyboard covers). Tap the box to type more. The same goes
+// for the map's place search.
+function kbIdleHide(inp = "searchInput", list = "results", row = ".res") {
   clearTimeout(KB.idleT);
-  if (!window.LyricsNative || document.activeElement !== $("searchInput") || $("results").hidden) return;
+  if (!window.LyricsNative || document.activeElement !== $(inp) || $(list).hidden) return;
   KB.idleT = setTimeout(() => {
-    if (document.activeElement === $("searchInput") && !$("results").hidden && $("results").querySelector(".res")) $("searchInput").blur();
-  }, 2500);
+    if (document.activeElement === $(inp) && !$(list).hidden && $(list).querySelector(row)) $(inp).blur();
+  }, 1200);
 }
 $("searchInput").addEventListener("input", () => clearTimeout(KB.idleT));
+$("destInput").addEventListener("input", () => clearTimeout(KB.idleT));
 // Tapping any box you type in: ask the app again how much the keyboard covers (some radios don't say on their own).
 const kbTyping = el => el && (el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit|file|color|date|time)$/.test(el.type)));
 document.addEventListener("focusin", e => {
@@ -4043,7 +4051,7 @@ function hwRow() {
   }).join("") + "</div>";
 }
 function showRecent() {
-  destList = destRecent();
+  destList = destRecent(); MAP.destShownQ = "";
   destShow(hwRow() + (HW.setting ? "" : '<div class="aheadRow"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="coffee">Coffee</button><button data-ahead="rest">Rest area</button><button id="whereBtn" data-where="1">Where am I?</button><button data-trail="1">Trail back</button></div>') + destList.map(destRow).join(""));
 }
 function hwStartSet(k) {
@@ -4069,7 +4077,11 @@ $("destInput").addEventListener("input", () => {
   destTimer = setTimeout(() => destSearch(q, true), 400);
 });
 $("destInput").addEventListener("keydown", e => {
-  if (e.key === "Enter") { clearTimeout(destTimer); const q = $("destInput").value.trim(); if (q) destSearch(q); }
+  if (e.key === "Enter") {                    // like Spotify search: closes the keyboard; searches again only for new words
+    clearTimeout(destTimer); const q = $("destInput").value.trim();
+    if (q && !(q === MAP.destShownQ && !$("destResults").hidden && $("destResults").querySelector("button[data-i]"))) destSearch(q);
+    $("destInput").blur();
+  }
   if (e.key === "Escape") { destShow(""); $("destInput").blur(); }
 });
 /* Street addresses: the free place search (Photon) only knows house numbers someone has mapped, and
@@ -4164,6 +4176,8 @@ async function destSearch(q, typing) {
   });
   destList = merged.slice(0, 8);
   destShow(destList.length ? destList.map(destRow).join("") : '<div class="msg">No places found. For an address, include the city or ZIP code.</div>');
+  MAP.destShownQ = destList.length ? q : "";
+  kbIdleHide("destInput", "destResults", "button[data-i]");
 }
 $("destResults").addEventListener("click", e => {
   const b = e.target.closest("button[data-i]");
@@ -10363,7 +10377,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 15 · Podcasts show and can be searched";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 15 · Search results clear of the keyboard sooner";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
