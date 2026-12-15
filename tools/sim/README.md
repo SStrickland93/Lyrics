@@ -51,7 +51,7 @@ node month.js 1 8 out/month/w1.json     # people 1–8 (first, count, output fil
 node month-report.js                    # combines out/month/w*.json into out/month/report.md
 ```
 
-Run four of them side by side (1 8, 9 8, 17 7, 24 7) for all 30; that takes about 2 hours. Some pain points are the test's own, not the app's; HANDOFF.md lists them.
+Run four of them side by side (1 8, 9 8, 17 7, 24 7) for all 30; that takes about 2 hours. Some pain points are the test's own, not the app's. The last run's verified results are in [month-results.md](month-results.md), with the test's own mistakes listed at the end. `OKONLY=1` keeps Spotify healthy, and `GOALS=controls:3,parked:1` runs only the goals named; both are useful for re-checking one finding.
 
 ## Chasing an issue
 
