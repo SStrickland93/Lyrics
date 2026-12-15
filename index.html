@@ -1690,6 +1690,7 @@
     <div id="keyList"></div>
     <div class="setRow"><span class="lbl">Map style</span><button id="mapStyleBtn">Standard</button></div>
     <div class="setRow"><span class="lbl">Weather effects</span><button id="wxFxBtn">On</button></div>
+    <div class="setRow"><span class="lbl">Preview weather on the map</span><button id="wxPrevBtn">Live</button></div>
     <div class="setRow"><span class="lbl">Save data<small id="dsNote" style="display:block;font-size:.78rem;color:#7f8e9b">Checks Spotify, traffic and scores less often</small></span><button id="dsBtn">Auto</button></div>
     <div class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
     <div class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
@@ -4953,6 +4954,15 @@ function wxRainLvl(k, mm) {
   if (mm > 0) n = Math.max(n, mm >= 5 ? 4 : mm >= 2.5 ? 3 : mm >= 1 ? 2 : 1);
   return n;
 }
+// Puts the weather effect on the map: what it's doing where you are, or the one picked in Settings → Preview weather.
+const WX_PREVIEW = [["", "Live"], ["drizzle", "Drizzle", 0], ["rain", "Light rain", 1], ["rain", "Rain", 2], ["rain", "Heavy rain", 3],
+  ["rain", "Downpour", 4], ["storm", "Storm", 4], ["snow", "Snow", 0], ["fog", "Fog", 0]];
+let wxPrevI = 0;
+function wxFxShow() {
+  const p = WX_PREVIEW[wxPrevI], [kind, lvl] = p[0] ? [p[0], p[2]] : WX.live || ["clear", 0];
+  document.body.dataset.wx = kind;
+  if (lvl) document.body.dataset.wxi = lvl; else delete document.body.dataset.wxi;
+}
 function wxRender() {
   const chip = $("wxChip");
   if (!WX.data) { chip.hidden = true; return; }
@@ -4972,10 +4982,10 @@ function wxRender() {
   }
   chip.querySelector(".wxD").textContent = line;
   const k = c.weather_code;   // what it's doing where you are right now, drawn on the map
-  document.body.dataset.wx = k >= 95 ? "storm" : k === 45 || k === 48 ? "fog" : (k >= 71 && k <= 77) || k === 85 || k === 86 ? "snow"
+  const kind = k >= 95 ? "storm" : k === 45 || k === 48 ? "fog" : (k >= 71 && k <= 77) || k === 85 || k === 86 ? "snow"
     : (k >= 61 && k <= 67) || (k >= 80 && k <= 82) ? "rain" : k >= 51 && k <= 57 ? "drizzle" : "clear";
-  const lvl = document.body.dataset.wx === "rain" || document.body.dataset.wx === "storm" ? wxRainLvl(k, c.precipitation) : 0;
-  if (lvl) document.body.dataset.wxi = lvl; else delete document.body.dataset.wxi;
+  WX.live = [kind, kind === "rain" || kind === "storm" ? wxRainLvl(k, c.precipitation) : 0];
+  wxFxShow();
   chip.classList.toggle("warn", warn);
   chip.hidden = false;
 }
@@ -5051,6 +5061,12 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
 let wxFxOn = LS.getItem("wxFx") !== "0";
 function applyWxFx() { document.body.dataset.wxfx = wxFxOn ? "on" : "off"; $("wxFxBtn").textContent = wxFxOn ? "On" : "Off"; }
 $("wxFxBtn").onclick = () => { wxFxOn = !wxFxOn; LS.setItem("wxFx", wxFxOn ? "1" : "0"); applyWxFx(); };
+// Steps through each effect so you can see it without waiting for the weather; Live goes back to the real weather. Not saved.
+$("wxPrevBtn").onclick = () => {
+  wxPrevI = (wxPrevI + 1) % WX_PREVIEW.length; $("wxPrevBtn").textContent = WX_PREVIEW[wxPrevI][1];
+  if (wxPrevI && !wxFxOn) { wxFxOn = true; LS.setItem("wxFx", "1"); applyWxFx(); }
+  wxFxShow();
+};
 applyWxFx();
 $("wxChip").onkeydown = e => { if (e.key === "Enter" || e.key === " ") $("wxChip").onclick(); };
 $("wxChip").onclick = () => {
@@ -10444,7 +10460,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 15 · Rain on the map follows how hard it rains";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 15 · Preview weather on the map";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
