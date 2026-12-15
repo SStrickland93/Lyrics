@@ -3273,7 +3273,7 @@ const spHoldText = () => { const m = Math.ceil((spHoldUntil - Date.now()) / 6000
 async function api(method, path, query, body) {
   const token = await getToken();
   if (!token) { showSetup(); return null; }
-  const userAction = method !== "GET" && /^\/me\/(player|tracks)/.test(path);
+  const userAction = method !== "GET" && /^\/me\/(player|tracks|library)/.test(path);
   if (method !== "GET" && /^\/me\/player\/(queue|shuffle|play)/.test(path) && typeof UN !== "undefined") UN.qAt = 0;   // the queue may have changed: ask again before Up next shows
   if (spHeld() && !userAction) return new Response(null, { status: 429, headers: { "Retry-After": String(Math.ceil((spHoldUntil - Date.now()) / 1000)) } });
   const url = "https://api.spotify.com/v1" + path + (query ? "?" + new URLSearchParams(query) : "");
@@ -3283,6 +3283,10 @@ async function api(method, path, query, body) {
   if (body) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
   const r = await fetchT(url, opts);
   spHold(r);
+  // Your own press went through while the app was holding back: Spotify is answering again, so end the hold
+  // and look at what's playing now (a skip shows its new song straight away). The back-off still doubles if
+  // Spotify says "slow down" again.
+  if (userAction && r.ok && spHeld()) { spHoldUntil = 0; schedulePoll(800); }
   return r;
 }
 
@@ -10310,7 +10314,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 14 · Translation retries after a dropped connection";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 15 · Like and skip during a Spotify slow-down";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

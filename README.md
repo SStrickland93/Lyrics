@@ -205,7 +205,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - MusicBrainz (artist styles for the genre mixes)
 - Deezer (similar artists for Keep the music going and the genre mixes; no key or sign-in, only the artist's name is sent, saved on the device for 2 weeks)
 
-**Spotify's rate limit:** apps in Spotify's Development Mode get a small request allowance. When Spotify answers "slow down" (429), the app pauses every background request until the wait is over (30 seconds when Spotify doesn't say, doubling each time it still refuses, up to an hour), and says so in Home, History and the mixes; your own button presses still go through, and the lyrics keep running. To stay under the limit:
+**Spotify's rate limit:** apps in Spotify's Development Mode get a small request allowance. When Spotify answers "slow down" (429), the app pauses every background request until the wait is over (30 seconds when Spotify doesn't say, doubling each time it still refuses, up to an hour), and says so in Home, History and the mixes; your own button presses (play, skip, Like) still go through, and when one does, the wait ends and the new song shows straight away; the lyrics keep running. To stay under the limit:
 - the mixes make one or two requests at a time, spaced out;
 - your top artists, follows and searches are reused for hours;
 - Spotify's blocked recommendations are asked for only once;

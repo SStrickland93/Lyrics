@@ -15,6 +15,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Month test #1: Like works while Spotify has asked the app to slow down, and a skip shows the new song straight away (#157).
 - [x] Month-long test with 30 people: results and ranked issues in tools/sim/month-results.md (#155).
 - [x] Check everything still works after translation: full simulator with Spanish and Japanese songs added; translation now retries after a dropped connection (#154).
 - [x] Handoff notes between sessions (HANDOFF.md) and a start-up hook that shows them to every new session (#152).
