@@ -69,6 +69,16 @@
   }
   #searchClear[hidden] { display: none; }
   /* Voice commands: mic at the end of the search bar, and a bar at the top while listening / answering. */
+  /* Bigger targets for a moving truck: on small screens the top bar's buttons and the mic are 30-40 px, under
+     the ~48 px a finger needs. An invisible strip above and below each one (and the search box) catches taps
+     that land just off it, without changing how anything looks. */
+  #syncBtn, #edBtn, #mapsBtn, #moreBtn { position: relative; }
+  #syncBtn::after, #edBtn::after, #mapsBtn::after, #moreBtn::after, #micBtn::after {
+    content: ""; position: absolute; left: -2px; right: -2px; top: 50%; height: max(100%, 48px); transform: translateY(-50%); }
+  #searchWrap::before, #searchWrap::after { content: ""; position: absolute; left: 0; right: 0; height: 7px; }
+  #micBtn { z-index: 1; }                      /* its own strip wins over the search box's */
+  #searchWrap::before { bottom: 100%; }
+  #searchWrap::after { top: 100%; }
   #micBtn { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: calc(40px * var(--k, 1)); height: calc(40px * var(--k, 1));
             min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #cfd9e1; display: flex; align-items: center; justify-content: center; }
   #micBtn svg { width: 60%; height: 60%; fill: currentColor; }
@@ -3536,6 +3546,7 @@ $("searchInput").addEventListener("keydown", e => {
   }
   if (e.key === "Escape") closeResults();
 });
+$("searchWrap").addEventListener("click", e => { if (e.target === $("searchWrap")) $("searchInput").focus(); });   // a tap just above or below the box
 $("searchClear").onclick = () => { $("searchInput").value = ""; $("searchClear").hidden = true; closeResults(); $("searchInput").focus(); };
 $("results").addEventListener("click", e => {
   const row = e.target.closest ? e.target.closest(".res") : null;
@@ -10401,7 +10412,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 15 · Voice routes wait for the first GPS fix";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 15 · Bigger tap targets in the top bar";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
