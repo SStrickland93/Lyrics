@@ -15,7 +15,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Month test #4: search results reachable sooner when the radio doesn't report the keyboard (Enter just closes it when results are shown; closes by itself after 1.2 s; place search too) (#PR).
+- [x] Month test #4: search results reachable sooner when the radio doesn't report the keyboard (Enter just closes it when results are shown; closes by itself after 1.2 s; place search too) (#160).
 - [x] Month test #3: podcasts show the episode and show with progress (not "Not a song"), and search finds podcasts and episodes (#159).
 - [x] Month test #2: voice understands everyday phrasings (next song please, back one song, hold on pause it, add this to my liked songs, put on…, where's the closest…) (#158).
 - [x] Month test #1: Like works while Spotify has asked the app to slow down, and a skip shows the new song straight away (#157).
