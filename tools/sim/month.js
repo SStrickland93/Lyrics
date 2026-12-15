@@ -3,7 +3,7 @@
 // habits and music taste, and drives on a fake clock across 30 days. Every drive is a real page load with a
 // list of goals (play a song by searching, navigate, talk to it, time lyrics, ...). Each goal is checked
 // from what's on screen and what was sent to Spotify, and timed. Friction is written down as "pain".
-// Usage: node month.js <firstPersona> <count> <outJson>      Env: CHROMIUM, DBG=1, DAYS (default 30)
+// Usage: node month.js <firstPersona> <count> <outJson>      Env: CHROMIUM, DBG=1, DAYS (default 30), OKONLY=1, GOALS=name:weight,...
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
@@ -544,13 +544,13 @@ async function runPersona(P, browser, out) {
         await p.evaluate(([lay, exp]) => { localStorage.setItem('refresh', 'x'); localStorage.setItem('access', 'x'); localStorage.setItem('expires', String(exp)); localStorage.setItem('layout', lay); localStorage.setItem('layoutDock', '1'); }, [P.layout, Date.now() + 3600e3]);
       }
       // Spotify misbehaving now and then
-      st.mode = R() < .04 ? '429' : R() < .03 ? '500' : 'ok';
+      st.mode = R() < .04 ? '429' : R() < .03 ? '500' : 'ok'; if (process.env.OKONLY) st.mode = 'ok';   // OKONLY=1: Spotify always healthy
       res.drives++;
       if (DBG) console.log('  persona', P.n, P.kind, 'day', d + 1, day.when, 'mode', st.mode);
       try {
         await G.boot();
         if (st.mode !== 'ok') { await sleep(4000); const m = await p.evaluate(() => (document.getElementById('net').textContent + ' ' + document.getElementById('status').textContent).trim()); if (!m) pain('spotify', 'Spotify ' + st.mode + ' and nothing on screen says so'); st.mode = 'ok'; }
-        const w = P.arch.goals, names = Object.keys(w), tot = names.reduce((a, x) => a + w[x], 0);
+        const w = process.env.GOALS ? Object.fromEntries(process.env.GOALS.split(',').map(x => x.split(':')).map(([g, n]) => [g, +n])) : P.arch.goals, names = Object.keys(w), tot = names.reduce((a, x) => a + w[x], 0);
         const count = 2 + Math.floor(R() * 3);
         for (let i = 0; i < count; i++) {
           let r = R() * tot, g = names[0]; for (const x of names) { if ((r -= w[x]) < 0) { g = x; break; } }

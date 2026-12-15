@@ -4,8 +4,8 @@ Shared notes between Claude sessions working on this repo. Several sessions run 
 
 ## Pick up here
 <!-- Keep this section short (the hook prints it at every session start). Newest first. Format: date · who · state · next step. -->
+- **Dec 15 · month-test session · done (#155):** the 30-person month test finished (1,108 drives, no script errors). Verified results are in `tools/sim/month-results.md`: 8 real issues, ranked, each with the code involved and a suggested fix, plus what was the test's own fault. **Next: fix issues 1–5 there** (Spotify hold blocks Like and leaves a skipped song on screen; voice phrasings; podcasts show "Not a song" and can't be searched; search results under the keyboard; toasts covering buttons). Not started by anyone yet. Say which ones you take here before starting, so two sessions don't do the same fix.
 - **Dec 14 · verify-after-translation session · done (#154):** full simulator clean (50 runs) before and after. The simulator now has a Spanish song and Japanese lyrics with MyMemory faked, and flags a foreign song with no English under it. Also fixed a simulator bug: its fake LRCLIB answered every request with the playing song's lyrics, so lyrics the page fetches ahead for queued songs were wrong. Found and fixed in the app: a translation that failed on a dropped connection never came back for that song; it now retries when the connection returns and up to 3 times. Checked translation in karaoke mode, Japanese plain lyrics, and search results above the keyboard. Next: the month-test fixes once its report lands.
-- **Dec 14 · month-test session · in progress:** 30-person month test (`tools/sim/month.js`) is running in that session's container. Live progress is pushed every 5 minutes to branch `claude/month-progress`: `git fetch origin claude/month-progress && git show FETCH_HEAD:PROGRESS.md` (raw results in its `raw/`). The verified results, ranked issues and fixes will land on main and update this section and the *Findings* below. Until then, don't start fixes for the issues listed in *Findings*, so the two sessions don't make the same change twice.
 - **Dec 14 · month-test session · done:** #137, #139, #140, #141, #146, #150, #151 (details below). #150 was merged with conflict markers in `index.html`; #151 fixed them. Before merging, check for leftover markers: `git grep -n '^<<<<<<<'`.
 - **Waiting on Stephen:** see the last section.
 
@@ -37,6 +37,7 @@ See `tools/sim/README.md`. `npm run sim:quick` before merging small page changes
 cd tools/sim
 node month.js 1 8 out/month/w1.json      # people 1–8 (start, count, output); SHOT=1 saves a screenshot per new pain
 node month-report.js                     # merges out/month/w*.json into out/month/report.md
+OKONLY=1 GOALS=controls:3 DAYS=6 node month.js 4 1 /tmp/p.json   # Spotify always healthy, only the goals named
 ```
 A full 30-person month takes about 2 hours on 4 workers.
 
@@ -51,12 +52,7 @@ Not in the repo. It commits, pushes, opens the PR with `gh api` and squash-merge
 
 ## Findings from the month test
 
-Run still in progress. Verified so far (real app issues):
-- **Spotify search, when the radio doesn't report the keyboard:** results only become reachable once the keyboard closes by itself 2.5 s after they arrive (4–5 s after typing, on a hotspot). Pressing Search again re-runs the same search and blanks the list for a moment. Planned fix: Enter with results for the same query already shown just closes the keyboard; close it sooner (~1.2 s).
-- **Voice phrasings not understood:** "add this to my liked songs", "hold on, pause it", "back one song", "change the song".
-- **Status toast** overlaps the Home panel.
-
-Not yet checked: songs not showing after the phone resumes (59 hits, partly the test's deliberate Spotify failures), no sign of being offline, Time-them buttons missing, current lyric off screen, no lyrics with no reason given, place search under the keyboard in Navigate.
+See [tools/sim/month-results.md](tools/sim/month-results.md) for the ranked list, the evidence, and which results were the test's own fault. Re-check a finding with Spotify always healthy and only some goals: `OKONLY=1 GOALS=controls:3,parked:1 DAYS=6 node month.js 4 1 /tmp/p4.json`.
 
 ## Waiting on Stephen (on the truck radio)
 - Spotify search above the keyboard (#141), now together with #142.
