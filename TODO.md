@@ -17,7 +17,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Crash reports to Sentry (page errors and Android app crashes; off until a DSN is set) and "Rain in about 30 min / Stopping in …" on the weather chip from Open-Meteo's 15-minute forecast (#PR). LRCLIB stays the lyrics source (Musixmatch's free API has no timed lyrics); RainViewer stays the radar (Tomorrow.io would need a key for little more).
+- [x] Crash reports to Sentry (page errors and Android app crashes; off until a DSN is set) and "Rain in about 30 min / Stopping in …" on the weather chip from Open-Meteo's 15-minute forecast (#170). LRCLIB stays the lyrics source (Musixmatch's free API has no timed lyrics); RainViewer stays the radar (Tomorrow.io would need a key for little more).
 
 - [x] Snow on the map follows how hard it snows, and parts of the map look snow-covered while it snows (thicker in heavier snow) (#169).
 - [x] Settings → Preview weather on the map, to see each rain level and the other effects without waiting for the weather (#168).
