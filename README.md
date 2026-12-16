@@ -9,6 +9,8 @@ Settings → **Save data** (Auto / On / Off) is for a phone hotspot or a small p
 
 Settings → **Problem log** keeps the last 60 things that went wrong on the device: script errors, requests that failed, timed out or were refused (429/5xx), and warnings the app showed. Repeats within an hour count up instead of adding lines. Keys, tokens and long IDs are blanked out. **View** lists them. **Photo** shows the newest ones in large plain text on the whole screen (tap to close), so a phone photo of it can be sent to Claude. **Show QR** puts them in a QR code: scan it with the phone camera and paste the text. **Copy** and **Clear** do what they say.
 
+Settings → **Crash reports** sends script errors (not lost connections) and Android app crashes to the developer's Sentry project, so they can be fixed without the radio in hand. It's a plain request per error (no Sentry library, which would be too heavy for the radio), at most 8 per start and each different error once; an app crash is saved by the Android app and sent the next time the page starts. A report carries the error, where in the code, the page and app versions, the screen size and the last 8 Problem log lines, scrubbed like the log (no keys, tokens or GPS positions). Reports that can't go out wait on the device (up to 10) until the connection is back. It does nothing until `SENTRY_DSN` near the top of the script in `index.html` holds the project's DSN (sentry.io → the project → Settings → Client Keys (DSN)); the row then shows an **On / Off** button.
+
 The top of the Problem log shows **speed** for this start and the 4 before it: how long the page took to load (and whether it opened from the saved copy with no signal), when the app was ready, when the first lyrics showed, and how many slow frames (over 50 ms to draw, from Chrome's own long-frame report; older WebViews report long script tasks) there were, how many over 0.2 s, and the worst. The browser collects these itself, so measuring costs nothing per frame.
 
 Settings → **Backup**: **Save** writes your settings, TomTom / Ticketmaster keys, places, teams, history, lyrics you typed in and song timings to one `lyrics-backup-<date>.json` file. Your Spotify login and caches are left out. On the radio, Android's file picker asks where to save it; a USB stick survives a factory reset. In a browser the file downloads. **Restore** reads a backup back in, keeps your current Spotify login, and reloads.
@@ -177,6 +179,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - **Weather:**
   - Open-Meteo forecast for where you'll arrive;
   - RainViewer radar loop, refreshed every 2 minutes;
+  - on the weather chip, rain or snow starting or stopping where you are in the next 2 hours ("Rain in about 30 min", "Stopping in about 45 min, then more later", "Keeps up for the next 2 hours"), from Open-Meteo's 15-minute forecast in the same request as the current weather (no key);
   - NWS alerts;
   - on-map rain, snow, fog and lightning effects. The rain follows how hard it is raining where you are (Open-Meteo's weather code and current rain amount): light rain is a thin, slow sheet of drops, steady rain adds a second, faster sheet, and heavy rain and downpours add a third sheet, fall faster and darken the map a little more. It animates only with GPU transforms (no repaints), and Performance mode still turns it off. Snow works the same way (weather code and current snowfall): flurries are a few slow flakes, and heavy snow and blizzards add more flakes falling faster and a whiter sky. While it snows, parts of the map look snow-covered: soft white drifts in a map layer of their own, under the route and your position, that move and zoom with the map. They're drawn once per map tile and never animate, they're thicker the harder it snows, and in heavy snow the whole map gets a light white dusting too. Settings → **Preview weather on the map** steps through Drizzle, Light rain, Rain, Heavy rain, Downpour, Storm, Flurries, Snow, Heavy snow, Blizzard and Fog so you can see each one on the map without waiting for the weather (Live goes back to the real weather; not saved). Without a preview, the effect shows only when it's actually raining where you are, which needs your location.
 - **Opens with no signal** (`sw.js`): the app itself is saved on the device. Opening it always tries the network first and saves the copy it gets; with no connection, or no answer within 4 seconds, it opens the saved copy instead of the "no connection" screen. Updates still arrive the usual way once there's signal.
@@ -201,6 +204,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 - TomTom and OpenStreetMap / Overpass (speed limits)
 - Open-Meteo (weather)
 - RainViewer (radar)
+- Sentry (crash reports, only once a DSN is set; see Problem log above)
 - NWS (weather alerts)
 - Wikipedia (artist bios)
 - MyMemory (lyrics translation; no key, only lyric lines are sent)
