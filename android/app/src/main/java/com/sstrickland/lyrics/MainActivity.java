@@ -97,7 +97,6 @@ public class MainActivity extends Activity implements Updater.Callback {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        CrashCatcher.install(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         web = new WebView(this);
@@ -403,12 +402,6 @@ public class MainActivity extends Activity implements Updater.Callback {
 
     /** What the page can call (window.LyricsNative). Runs on a background thread, so hops to the main one. */
     private final class Bridge {
-        /** The app crash from last time, if any (the page logs it and sends it to crash reports). Given once. */
-        @JavascriptInterface
-        public String lastCrash() {
-            return CrashCatcher.take(MainActivity.this);
-        }
-
         @JavascriptInterface
         public void state(final String json) {
             handler.post(new Runnable() { @Override public void run() {
