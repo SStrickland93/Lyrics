@@ -16,7 +16,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Took Sentry crash reports back out (Stephen didn't want another key or a subscription); errors go only to the Problem log again. The rain forecast line stays (#PR).
+- [x] Took Sentry crash reports back out (Stephen didn't want another key or a subscription); errors go only to the Problem log again. The rain forecast line stays (#171).
 
 - [x] Crash reports to Sentry (page errors and Android app crashes; off until a DSN is set) and "Rain in about 30 min / Stopping in …" on the weather chip from Open-Meteo's 15-minute forecast (#170). LRCLIB stays the lyrics source (Musixmatch's free API has no timed lyrics); RainViewer stays the radar (Tomorrow.io would need a key for little more).
 
