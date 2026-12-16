@@ -4,7 +4,6 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
-- [ ] Crash reports go live once `SENTRY_DSN` in `index.html` has the Sentry project's DSN. *Needs the DSN from Stephen's Sentry account.*
 
 - [ ] Test the Spotify search fix (#141), the other keyboard fixes (#142) and the lyric timing fix (#144) on the truck radio. *Needs Stephen.*
 - [ ] Refine the lyric speed: lyrics run early. *In progress.*
@@ -16,6 +15,8 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] Re-run the month test on the fixed app to confirm the 8 issues are gone (and make the test's own fixes listed in tools/sim/month-results.md).
 
 ## Done
+
+- [x] Took Sentry crash reports back out (Stephen didn't want another key or a subscription); errors go only to the Problem log again. The rain forecast line stays (#171).
 
 - [x] Crash reports to Sentry (page errors and Android app crashes; off until a DSN is set) and "Rain in about 30 min / Stopping in …" on the weather chip from Open-Meteo's 15-minute forecast (#170). LRCLIB stays the lyrics source (Musixmatch's free API has no timed lyrics); RainViewer stays the radar (Tomorrow.io would need a key for little more).
 

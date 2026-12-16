@@ -1794,7 +1794,6 @@
     <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
     <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
-    <div class="setRow"><span class="lbl">Crash reports<small id="crNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="crBtn" hidden>On</button></div>
     <div class="setRow"><span class="lbl">Backup<small id="bkNote" style="display:block;font-size:.78rem;color:#7f8e9b">Settings, keys and your own lyrics, to a file</small></span><button id="bkSave">Save</button><button id="bkOpen">Restore</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
     <div class="setRow" id="bkaRow" hidden><span class="lbl">Automatic backup<small id="bkaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="bkaPick">Choose folder</button><button id="bkaNow" hidden>Back up now</button><button id="bkaLocal" hidden>Restore the app’s copy</button></div>
     <div class="setRow"><span class="lbl">Cache<small style="display:block;font-size:.78rem;color:#7f8e9b">Clears itself before it gets full. Settings and your lyrics are kept.</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
@@ -2153,76 +2152,8 @@ function plog(kind, msg, where) {
     }
     clearTimeout(PL.saveT);
     PL.saveT = setTimeout(() => { try { LS.setItem("errLog", JSON.stringify(l)); } catch (e) {} }, 2000);
-    if (kind === "crash" && !/^App crashed: |fetch|network|load failed|abort|timed? ?out/i.test(msg)) crReport("script", msg, where);
   } catch (e) { /* never let the log itself cause trouble */ }
 }
-/* ---------- Crash reports (Sentry) ----------
-   Script errors from the Problem log, and Android app crashes (sent on the next start), go to the developer's
-   Sentry project so they can be fixed without the radio in hand. No Sentry library (too heavy for the radio):
-   one small POST per error, at most 8 a start and each different error once. Off until SENTRY_DSN is filled in,
-   and Settings → Crash reports turns it off. Sends the error, where in the code, the page and app version, the
-   screen size and the last few Problem log lines, all scrubbed like the log (no keys, tokens or GPS positions).
-   Reports that can't be sent (no signal) wait on the radio, up to 10, and go when the connection is back. */
-const SENTRY_DSN = "";   // from sentry.io: Project → Settings → Client Keys (DSN); looks like https://abc123@o456.ingest.us.sentry.io/789
-const CR = { sent: 0, seen: {}, on: (() => { try { return localStorage.getItem("crOn") !== "0"; } catch (e) { return true; } })() };
-function crUrl() {
-  const m = /^https:\/\/([0-9a-f]+)@([^/]+)\/(\d+)$/.exec(SENTRY_DSN.trim());
-  return m ? "https://" + m[2] + "/api/" + m[3] + "/envelope/?sentry_key=" + m[1] + "&sentry_version=7" : "";
-}
-function crHex() { let h = ""; for (let i = 0; i < 32; i++) h += (Math.random() * 16 | 0).toString(16); return h; }
-function crReport(type, msg, where) {
-  if (!CR.on || !crUrl() || CR.sent >= 8) return;
-  const key = type + "|" + msg;
-  if (CR.seen[key]) return;
-  CR.seen[key] = 1; CR.sent++;
-  setTimeout(() => {                                           // after start-up, so the versions below are known
-    try {
-      const id = crHex(), now = Date.now(), app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
-      const ev = {
-        event_id: id, timestamp: now / 1000, platform: "javascript", level: type === "android" ? "fatal" : "error",
-        release: "page@" + (typeof PAGE_BUILD === "string" ? PAGE_BUILD : "?"), environment: app ? "radio" : "browser",
-        culprit: where ? plScrub(where) : undefined,
-        exception: { values: [{ type: type === "android" ? "AndroidCrash" : "ScriptError", value: plScrub(msg) }] },
-        tags: { app: app || "none", screen: innerWidth + "x" + innerHeight },
-        breadcrumbs: plLoad().slice(0, 8).reverse().map(e => ({ timestamp: e.t / 1000, category: e.k, message: e.m + (e.n > 1 ? " (×" + e.n + ")" : "") }))
-      };
-      const body = JSON.stringify({ event_id: id, sent_at: new Date(now).toISOString() }) + "\n" + JSON.stringify({ type: "event" }) + "\n" + JSON.stringify(ev);
-      crSend(body, true);
-    } catch (e) {}
-  }, 3000);
-}
-function crSend(body, queue) {
-  const keep = () => {
-    if (!queue) return;
-    try { const q = JSON.parse(localStorage.getItem("crQ") || "[]"); q.push(body); LS.setItem("crQ", JSON.stringify(q.slice(-10))); } catch (e) {}
-  };
-  if (!navigator.onLine) { keep(); return; }
-  fetch(crUrl(), { method: "POST", body: body, headers: { "Content-Type": "text/plain;charset=UTF-8" } })   // a "simple" request: no CORS preflight
-    .then(r => { if (r.status >= 500) keep(); }, keep);
-}
-function crFlush() {
-  if (!CR.on || !crUrl() || !navigator.onLine) return;
-  let q = []; try { q = JSON.parse(localStorage.getItem("crQ") || "[]"); } catch (e) {}
-  if (!q.length) return;
-  LS.removeItem("crQ");
-  q.forEach(b => crSend(b, false));
-}
-window.addEventListener("online", () => setTimeout(crFlush, 5000));
-setTimeout(() => {
-  // An Android app crash from last time (the app keeps it until the page picks it up).
-  try {
-    const N = window.LyricsNative, c = N && N.lastCrash ? N.lastCrash() : "";
-    if (c) { const first = String(c).split("\n"); plog("crash", "App crashed: " + first[0], first.slice(1, 3).join(" ").trim()); crReport("android", first[0], first.slice(1, 4).join(" | ")); }
-  } catch (e) {}
-  crFlush();
-  const b = $("crBtn"), note = $("crNote");
-  const show = () => {
-    b.hidden = !crUrl(); b.textContent = CR.on ? "On" : "Off";
-    note.textContent = !crUrl() ? "Not set up yet" : CR.on ? "Errors are sent to the developer to be fixed (no keys, no location)" : "Off: errors stay in the Problem log only";
-  };
-  b.onclick = () => { CR.on = !CR.on; LS.setItem("crOn", CR.on ? "1" : "0"); show(); };
-  show();
-}, 4000);
 /* Speed on the radio, shown at the top of the Problem log: how long start-up took (page loaded, app ready,
    first lyrics on screen) and how often the screen stuttered. A stutter is a frame the radio took more than
    50 ms to draw (Chrome's "long animation frame" report; older WebViews report long script tasks instead).
@@ -10663,7 +10594,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 16 · Crash reports and rain coming or stopping";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 16 · Crash reports removed";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
