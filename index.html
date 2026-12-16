@@ -1785,7 +1785,9 @@
     <div class="setRow"><span class="lbl">Start-of-drive briefing<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather, fuel and anything that needs attention, spoken when you set off</small></span><button id="brfBtn">On</button></div>
     <div class="setRow"><span class="lbl">Parked clock screen<small style="display:block;font-size:.78rem;color:#7f8e9b">After 3 minutes untouched while parked; tap to come back</small></span><button id="clockBtn">On</button></div>
     <div class="setRow" id="bootRow" hidden><span class="lbl">Open when the truck starts<small id="bootNote" style="display:block;font-size:.78rem;color:#7f8e9b">Opens the app when the radio starts up</small></span><button id="bootBtn">On</button></div>
-    <div class="setRow" id="resumeRow" hidden><span class="lbl">Resume Spotify on start<small style="display:block;font-size:.78rem;color:#7f8e9b">If nothing is playing, carry on where you left off</small></span><button id="resumeBtn">On</button></div>
+    <div class="setRow" id="resumeRow" hidden><span class="lbl">Start Spotify when the app opens<small style="display:block;font-size:.78rem;color:#7f8e9b">If nothing is playing, carry on where you left off. Wakes Spotify on the radio if it isn’t running</small></span><button id="resumeBtn">On</button></div>
+    <div class="setRow" id="spOpenRow" hidden><span class="lbl">Open lyrics when Spotify starts<small id="spOpenNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="spOpenBtn">On</button></div>
+    <div class="setRow" id="mediaRow" hidden><span class="lbl">Radio media buttons<small id="mediaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="mediaCardBtn" hidden>Allow…</button><button id="mediaBtn">Auto</button></div>
     <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
     <div class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
     <div class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
@@ -3295,8 +3297,9 @@ async function poll() {
 // "Start Spotify": when nothing is playing, ask Spotify to resume on the phone (or whichever device was used last).
 // This can't open the app itself. It only works while Spotify is still running somewhere, so say so if not.
 let startBusy = false;
-async function startSpotify() {
+async function startSpotify(wake) {
   if (startBusy) return;
+  let wakeRadio = false;
   startBusy = true; const btn = $("startBtn"); btn.disabled = true; btn.textContent = "Starting…";
   const fail = msg => tempStatus(msg, 8000);
   try {
@@ -3304,7 +3307,11 @@ async function startSpotify() {
     if (!r) return;
     if (!r.ok) { await actionError(r); return; }
     const list = ((await r.json()).devices || []).filter(d => d && d.id && !d.is_restricted);
-    if (!list.length) { fail("Spotify isn't running on any device. Open Spotify on your iPhone, then tap Start Spotify again."); return; }
+    if (!list.length) {
+      // Spotify isn't running anywhere Spotify can see. In the app, wake the radio's own music first.
+      if (wake !== false && NATIVE && NATIVE.pressPlay) { wakeRadio = true; return; }
+      fail("Spotify isn't running on any device. Open Spotify on your iPhone, then tap Start Spotify again."); return;
+    }
     const dev = list.find(d => d.is_active) || list.find(d => /smartphone|tablet/i.test(d.type || "")) || list[0];
     let t = await api("PUT", "/me/player", null, { device_ids: [dev.id], play: true });
     if (t && !t.ok && t.status !== 403) {
@@ -3316,8 +3323,25 @@ async function startSpotify() {
     else await actionError(t);
   } catch (e) { fail("No connection. Couldn't start Spotify."); }
   finally { startBusy = false; btn.disabled = false; btn.textContent = "Start Spotify"; }
+  if (wakeRadio) wakeRadioMusic();
 }
-$("startBtn").onclick = startSpotify;
+$("startBtn").onclick = () => startSpotify();
+/* Nothing is playing and Spotify can't see any device: press play for the radio's last music app (as the
+   steering wheel's play button would; that resumes Spotify on the radio, or the phone over Bluetooth). If that
+   doesn't get Spotify going, open Spotify on the radio so it shows up, come back, and start it there. */
+async function wakeRadioMusic() {
+  const playingNow = async () => { clearTimeout(pollTimer); await poll(); return !!S.playing; };
+  tempStatus("Starting the music on the radio…", 6000);
+  try { NATIVE.pressPlay(); } catch (e) {}
+  await sleepMs(5000);
+  if (await playingNow()) return;
+  let opened = false;
+  try { opened = !!(NATIVE.hasSpotify && NATIVE.hasSpotify() && NATIVE.openSpotify()); } catch (e) {}
+  if (!opened) { startSpotify(false); return; }
+  tempStatus("Opening Spotify on the radio…", 8000);
+  await sleepMs(8000);
+  if (!(await playingNow())) startSpotify(false);
+}
 
 /* ---------- Display loop ---------- */
 
@@ -5577,7 +5601,10 @@ function pushNative() {
   const key = (S.id || "") + ":" + S.lines.length + ":" + linesKey();
   const st = {
     id: S.id || "", title: S.id ? $("title").textContent : "", artist: S.id ? $("artist").textContent : "",
-    playing: !!S.playing, pos: S.lines.length ? positionSec() : rawSec(), dur: S.duration || 0
+    playing: !!S.playing, pos: S.lines.length ? positionSec() : rawSec(), dur: S.duration || 0,
+    // for the radio's media card and lock screen (MediaLink.java)
+    liked: !!S.liked, album: S.id && S.item ? ((S.item.album && S.item.album.name) || (S.item.show && S.item.show.name) || "") : "",
+    art: S.id && S.item ? homeImg((S.item.album && S.item.album.images) || S.item.images, 300) : ""
   };
   if (key !== nativeSentKey) { st.lines = S.lines.map(l => [l.t, l.text]); nativeSentKey = key; }
   try { NATIVE.state(JSON.stringify(st)); } catch (e) {}
@@ -5590,7 +5617,19 @@ window.lyricsTick = () => {
   pushNative();
   return "ok";
 };
-window.lyricsControl = what => { if (what === "next") skipNext(); else togglePlay(); };
+/* The strip over Google Maps, the radio's media buttons, the steering wheel (when the radio sends them as media
+   keys), the lock screen and the radio's media card all end up here. "play" and "pause" only act when needed,
+   so a button pressed twice doesn't undo itself. */
+window.lyricsControl = what => {
+  what = String(what || "");
+  if (what === "next") skipNext();
+  else if (what === "prev") prevSong();
+  else if (what === "like") { if (S.id) toggleLike(); }
+  else if (what.startsWith("seek:")) { if (S.duration) seekTo(Math.max(0, Math.min(1, Number(what.slice(5)) / 1000 / S.duration))); }
+  else if (what === "play") { if (!S.id) startSpotify(); else if (!S.playing) togglePlay(); }
+  else if (what === "pause") { if (S.playing) togglePlay(); }
+  else { if (S.id) togglePlay(); else startSpotify(); }
+};
 window.lyricsResync = () => { nativeSentKey = ""; pushNative(); };
 
 function overlayState() { try { return NATIVE ? String(NATIVE.overlay()) : "none"; } catch (e) { return "none"; } }
@@ -5620,24 +5659,70 @@ function bootState() { try { return NATIVE && NATIVE.autoStart ? String(NATIVE.a
 function renderBootRows() {
   const st = bootState();
   $("bootRow").hidden = $("resumeRow").hidden = st === "none";
+  $("spOpenRow").hidden = !(NATIVE && NATIVE.toFront);
+  if (!$("spOpenRow").hidden) {
+    $("spOpenBtn").textContent = LS.getItem("spOpen") === "0" ? "Off" : "On";
+    $("spOpenNote").textContent = st === "noperm" ? "Android needs \u201cDisplay over other apps\u201d allowed for this (Open when the truck starts → Allow…)"
+      : "Brings the app up when Spotify starts after the music has been off a while";
+  }
   if (st === "none") return;
   $("bootBtn").textContent = st === "on" ? "On" : st === "noperm" ? "Allow…" : "Off";
   $("bootNote").textContent = st === "noperm" ? "Android needs \u201cDisplay over other apps\u201d allowed for this" : "Opens the app when the radio starts up";
   let rm = true; try { rm = !!NATIVE.resumeMusic(); } catch (e) {}
   $("resumeBtn").textContent = rm ? "On" : "Off";
-  $("resumeRow").hidden = st === "off";
 }
 $("bootBtn").onclick = () => { const st = bootState(); try { NATIVE.setAutoStart(st === "off" || st === "noperm"); } catch (e) {} setTimeout(renderBootRows, 300); };
 $("resumeBtn").onclick = () => { try { NATIVE.setResumeMusic(!NATIVE.resumeMusic()); } catch (e) {} renderBootRows(); };
-function bootResume() {
-  let go = false;
-  try { go = !!(NATIVE && NATIVE.startedAtBoot && NATIVE.startedAtBoot() && NATIVE.resumeMusic()); } catch (e) {}
-  if (!go) return;
-  setTimeout(() => { if (!S.playing && LS.getItem("refresh")) startSpotify(); }, 12000);   // give the phone time to connect
+/* "Start Spotify when the app opens": when the radio starts (or wakes), when the app starts, and when it comes
+   back on screen after 10 minutes or more away. Only if nothing is playing. */
+let bootHiddenAt = 0;
+function bootResume(opened) {
+  let boot = false, rm = false;
+  try { boot = !!(NATIVE && NATIVE.startedAtBoot && NATIVE.startedAtBoot()); rm = !!(NATIVE && NATIVE.resumeMusic && NATIVE.resumeMusic()); } catch (e) {}
+  if (!rm || !(boot || opened === true)) return;
+  setTimeout(() => { if (!S.playing && LS.getItem("refresh")) startSpotify(); }, boot ? 12000 : 4000);   // at start-up, give the phone time to connect
 }
 window.lyricsBooted = bootResume;
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { renderOverlayRow(); renderBootRows(); bootResume(); } });
-renderOverlayRow(); renderBootRows(); bootResume();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { bootHiddenAt = Date.now(); return; }
+  renderOverlayRow(); renderBootRows(); renderMediaRow();
+  bootResume(bootHiddenAt > 0 && Date.now() - bootHiddenAt >= 600000);
+});
+$("spOpenBtn").onclick = () => { LS.setItem("spOpen", LS.getItem("spOpen") === "0" ? "1" : "0"); renderBootRows(); };
+/* "Open lyrics when Spotify starts": the app hears music start on the radio after 2 minutes or more of quiet
+   while it's in the background, checks with Spotify, and comes to the front if it's Spotify playing. */
+window.lyricsMusicStarted = async quietMs => {
+  if (LS.getItem("spOpen") === "0" || !(quietMs >= 120000) || !LS.getItem("refresh") || !NATIVE || !NATIVE.toFront) return;
+  await sleepMs(1500);                                         // give Spotify a moment to report it
+  clearTimeout(pollTimer); await poll();
+  if (S.playing) { try { NATIVE.toFront(); } catch (e) {} }
+};
+
+/* Radio media buttons (MediaLink.java): the app shows as an Android media player, so the radio's own buttons,
+   the steering wheel, the lock screen and the radio's media card control Spotify through it. */
+const MEDIA_NOTES = {
+  auto: "Song on the lock screen and the radio\u2019s media card. Buttons go to whatever played last",
+  app: "The radio\u2019s and steering wheel\u2019s media buttons always control Spotify through this app",
+  off: "The app doesn\u2019t show as a media player"
+};
+function mediaMode() { try { return NATIVE && NATIVE.mediaMode ? String(NATIVE.mediaMode()) : "none"; } catch (e) { return "none"; } }
+function renderMediaRow() {
+  const m = mediaMode();
+  $("mediaRow").hidden = m === "none";
+  if (m === "none") return;
+  $("mediaBtn").textContent = m === "app" ? "This app" : m === "off" ? "Off" : "Auto";
+  let card = true; try { card = !!NATIVE.mediaCard(); } catch (e) {}
+  $("mediaCardBtn").hidden = card || m === "off";
+  $("mediaNote").textContent = (MEDIA_NOTES[m] || MEDIA_NOTES.auto) + (!card && m !== "off" ? ". Allow notifications to show it on the lock screen" : "");
+}
+window.lyricsMediaRow = renderMediaRow;
+$("mediaBtn").onclick = () => {
+  const m = mediaMode(), next = m === "auto" ? "app" : m === "app" ? "off" : "auto";
+  try { NATIVE.setMediaMode(next); } catch (e) {}
+  renderMediaRow();
+};
+$("mediaCardBtn").onclick = () => { try { NATIVE.askMediaCard(); } catch (e) {} setTimeout(renderMediaRow, 500); };
+renderOverlayRow(); renderBootRows(); renderMediaRow(); bootResume(true);
 
 /* ---------- Queue ---------- */
 
@@ -10663,7 +10748,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 16 · Crash reports and rain coming or stopping";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 16 · Radio media buttons and Spotify opening together";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

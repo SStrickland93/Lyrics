@@ -15,7 +15,11 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] On the truck radio: try the month-test fixes (#157–#164): Like during a Spotify slow-down, everyday voice phrasings, a podcast, search with the keyboard up, voice "take me to…" right after starting. *Needs Stephen.*
 - [ ] Re-run the month test on the fixed app to confirm the 8 issues are gone (and make the test's own fixes listed in tools/sim/month-results.md).
 
+- [ ] On the truck radio: try Settings → Radio media buttons (Auto, then This app) with the steering wheel and the radio's own buttons, the song on the lock screen / media card, Start Spotify when the app opens, and Open lyrics when Spotify starts. *Needs Stephen.*
+
 ## Done
+
+- [x] The app as an Android media player for the radio's buttons, steering wheel and lock screen (Settings → Radio media buttons), Start Spotify when the app opens (wakes Spotify on the radio), and Open lyrics when Spotify starts (#PR).
 
 - [x] Crash reports to Sentry (page errors and Android app crashes; off until a DSN is set) and "Rain in about 30 min / Stopping in …" on the weather chip from Open-Meteo's 15-minute forecast (#170). LRCLIB stays the lyrics source (Musixmatch's free API has no timed lyrics); RainViewer stays the radar (Tomorrow.io would need a key for little more).
 
