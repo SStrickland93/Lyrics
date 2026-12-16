@@ -40,6 +40,8 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
+    <!-- The song and its controls on the lock screen and the radio's media card (Android 13 asks first). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- "Open when the truck starts" (Settings). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 

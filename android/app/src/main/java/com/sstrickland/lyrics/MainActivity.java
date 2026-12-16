@@ -68,10 +68,11 @@ public class MainActivity extends Activity implements Updater.Callback {
     private boolean resumed = false;
     private long updateReadySince = 0;
     private LyricsOverlay overlay;
+    private MediaLink media;               // the app as a media player: radio buttons, steering wheel, lock screen
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private static final int REQ_LOCATION = 7;
-    private static final int REQ_SAVE = 8, REQ_OPEN = 9, REQ_MIC = 10, REQ_TREE = 13, REQ_FILE = 14;
+    private static final int REQ_SAVE = 8, REQ_OPEN = 9, REQ_MIC = 10, REQ_TREE = 13, REQ_FILE = 14, REQ_NOTIFY = 15;
     private VoiceInput voiceIn;
     /** Steering-wheel buttons the page has given an action (key code), and whether it's learning a new one. */
     private final java.util.HashSet<Integer> keysMapped = new java.util.HashSet<Integer>();
@@ -157,6 +158,15 @@ public class MainActivity extends Activity implements Updater.Callback {
             }
         });
         web.addJavascriptInterface(new Bridge(), "LyricsNative");
+        media = new MediaLink(this, handler, new MediaLink.Out() {
+            @Override public void control(String what) {
+                runJs("window.lyricsControl&&lyricsControl(" + JSONObject.quote(what) + ")");
+            }
+            @Override public void musicStarted(long quietMs) {
+                if (stopped) runJs("window.lyricsMusicStarted&&lyricsMusicStarted(" + quietMs + ")");
+            }
+        });
+        media.setMode(BootReceiver.prefs(this).getString("mediaMode", "auto"));
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
@@ -241,6 +251,11 @@ public class MainActivity extends Activity implements Updater.Callback {
             runJs("window.lyricsObdPerm&&lyricsObdPerm(" + ok + ")");
             return;
         }
+        if (requestCode == REQ_NOTIFY) {
+            if (media != null) media.pushNote();
+            runJs("window.lyricsMediaRow&&lyricsMediaRow()");
+            return;
+        }
         if (requestCode == REQ_MIC) {
             if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startListening();
             else runJs("window.lyricsVoice&&lyricsVoice('error','perm')");
@@ -250,6 +265,28 @@ public class MainActivity extends Activity implements Updater.Callback {
             geoCallback.invoke(geoOrigin, hasLocationPermission(), false);
             geoCallback = null;
         }
+    }
+
+    /** Asks once by itself; when you tap Allow… in Settings after saying no, opens the app's notification settings. */
+    private void askNotify(boolean tapped) {
+        if (Build.VERSION.SDK_INT < 33 || MediaLink.canNotify(this)) return;
+        boolean asked = BootReceiver.prefs(this).getBoolean("notifyAsked", false);
+        if (!asked) {
+            BootReceiver.prefs(this).edit().putBoolean("notifyAsked", true).apply();
+            requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, REQ_NOTIFY);
+        } else if (tapped) {
+            try {
+                startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+            } catch (Exception ignored) { }
+        }
+    }
+
+    private void comeToFront() {
+        if (!stopped) return;
+        try {
+            startActivity(new Intent(this, MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        } catch (Exception ignored) { }
     }
 
     /* ---------- Lyrics over other apps ---------- */
@@ -368,8 +405,61 @@ public class MainActivity extends Activity implements Updater.Callback {
         @JavascriptInterface
         public void state(final String json) {
             handler.post(new Runnable() { @Override public void run() {
-                try { overlay.setState(new JSONObject(json)); } catch (Exception ignored) { }
+                try {
+                    JSONObject st = new JSONObject(json);
+                    overlay.setState(st);
+                    if (media != null) media.update(st);
+                } catch (Exception ignored) { }
             } });
+        }
+
+        /** Settings → Radio media buttons: "auto", "app" or "off" (see MediaLink). */
+        @JavascriptInterface
+        public String mediaMode() { return BootReceiver.prefs(MainActivity.this).getString("mediaMode", "auto"); }
+
+        @JavascriptInterface
+        public void setMediaMode(final String m) {
+            BootReceiver.prefs(MainActivity.this).edit().putString("mediaMode", m).apply();
+            handler.post(new Runnable() { @Override public void run() {
+                if (media != null) media.setMode(m);
+                if (!"off".equals(m)) askNotify(false);
+            } });
+        }
+
+        /** Whether the song can show on the lock screen (Android 13 asks before an app shows notifications). */
+        @JavascriptInterface
+        public boolean mediaCard() { return MediaLink.canNotify(MainActivity.this); }
+
+        @JavascriptInterface
+        public void askMediaCard() { handler.post(new Runnable() { @Override public void run() { askNotify(true); } }); }
+
+        /** Whether Spotify is installed on the radio itself. */
+        @JavascriptInterface
+        public boolean hasSpotify() { return MediaLink.hasSpotify(MainActivity.this); }
+
+        /** Press play for the radio's last music app, like the steering wheel's play button. */
+        @JavascriptInterface
+        public void pressPlay() { handler.post(new Runnable() { @Override public void run() { if (media != null) media.pressPlay(); } }); }
+
+        /** Open Spotify on the radio (so it signs in to Spotify Connect), then come back here after a few seconds. */
+        @JavascriptInterface
+        public boolean openSpotify() {
+            Intent i = getPackageManager().getLaunchIntentForPackage(MediaLink.SPOTIFY);
+            if (i == null) return false;
+            final Intent go = i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            handler.post(new Runnable() { @Override public void run() {
+                try { startActivity(go); } catch (Exception e) { return; }
+                handler.postDelayed(new Runnable() { @Override public void run() { comeToFront(); } }, 5000);
+            } });
+            return true;
+        }
+
+        /** "Open lyrics when Spotify starts": bring the app to the front (needs "Display over other apps" on Android 10+). */
+        @JavascriptInterface
+        public boolean toFront() {
+            if (!BootReceiver.canOpenItself(MainActivity.this)) return false;
+            handler.post(new Runnable() { @Override public void run() { comeToFront(); } });
+            return true;
         }
 
         /** Spoken directions: the page sends the words and how deep / fast to say them. */
@@ -1102,6 +1192,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        if (media != null) media.resumed();
         maybeInstallUpdate(false);
         Updater.check(this, false, this);
     }
@@ -1254,6 +1345,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         if (wakeWatch != null) { try { unregisterReceiver(wakeWatch); } catch (Exception ignored) { } wakeWatch = null; }
         handler.removeCallbacksAndMessages(null);
         if (overlay != null) overlay.hide();
+        if (media != null) { media.destroy(); media = null; }
         if (voice != null) { voice.shutdown(); voice = null; }
         if (voiceIn != null) { voiceIn.destroy(); voiceIn = null; }
         if (obd != null) { obd.stop(); obd = null; }
