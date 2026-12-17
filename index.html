@@ -334,6 +334,12 @@
     body.split #sportsTicker { position: static; transform: none; margin-top: 12px; max-width: 100%; flex-wrap: wrap; z-index: auto; }
     body.split #sportsTicker button { box-shadow: none; background: rgba(10,16,22,.75); }
   }
+  /* Other layouts: the live score sits in the top bar beside the clock (tkPlace() moves it there), so it never
+     covers the lyrics or a tab. */
+  #controls #sportsTicker { position: static; transform: none; z-index: auto; flex: none; max-width: none; overflow: visible; gap: calc(6px * var(--k)); }
+  #controls #sportsTicker button { min-height: calc(44px * var(--k)); padding: 0 calc(12px * var(--k)) 0 calc(6px * var(--k)); box-shadow: none;
+    background: rgba(10,16,22,.7); font-size: .95rem; text-shadow: none; }
+  #controls #sportsTicker img { width: calc(24px * var(--k)); height: calc(24px * var(--k)); }
   #likedHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #likedHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
   #likedHead button { min-height: 44px; padding: 6px 14px; }
@@ -347,6 +353,9 @@
   #likedList { flex: 1; overflow-y: auto; padding: 6px 0 16px; -webkit-overflow-scrolling: touch; }
   .lrow .n { flex: none; width: 2.4em; text-align: right; color: #7f8e9b; font-size: 0.85rem; }
   #homePanel { width: min(900px, 94vw); max-width: 94vw; }
+  /* Dock layout: Home covers everything above the bar, so no lyrics peek out beside it. */
+  body.dock #homePanel { left: 0; width: auto; max-width: none; border-left: 0; box-shadow: none; background: #0e151c; }
+  body.dock.homeOn #lyrics { visibility: hidden; margin-right: 0; }
   #homeHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #homeHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
   #homeHead button { min-height: 44px; padding: 6px 14px; }
@@ -8659,6 +8668,7 @@ function setHome(open) {
   homeOpen = open; homeFromTop = false;
   if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setShow(false); setLiked(false); }
   $("homePanel").classList.toggle("show", open);
+  document.body.classList.toggle("homeOn", open);
   $("homeBtn").setAttribute("aria-expanded", String(open));
   if (open) { homeStack = []; refreshHome(false); }
 }
@@ -9923,9 +9933,16 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
 const LAYOUTS = ["dock", "split", "centered"], LAYOUT_NAMES = { dock: "Dock", split: "Split", centered: "Centered" };
 if (LS.getItem("layoutDock") !== "1") { LS.setItem("layoutDock", "1"); LS.setItem("layout", "dock"); }
 let layoutMode = LAYOUTS.includes(LS.getItem("layout")) ? LS.getItem("layout") : "dock";
+// The live score: in the left column in Split, otherwise in the top bar beside the clock (never over the lyrics).
+function tkPlace() {
+  const t = $("sportsTicker"), split = layoutMode === "split";
+  if (split && t.parentNode !== $("side")) $("net").after(t);
+  else if (!split && t.parentNode !== $("controls")) $("controls").insertBefore(t, $("topClock"));
+}
 function applyLayout() {
   document.body.classList.toggle("split", layoutMode === "split");
   document.body.classList.toggle("dock", layoutMode === "dock");
+  tkPlace();
   if (layoutMode !== "dock") gridOpen(false);
   try { topClockRender(); } catch (e) {}
   dayLookApply();
@@ -10679,7 +10696,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 16 · Radio media buttons and Spotify opening together";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 17 · Sports score in the top bar, Home fills the screen";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
