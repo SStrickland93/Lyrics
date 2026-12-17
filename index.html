@@ -1537,7 +1537,7 @@
 
   /* ---------- Dock layout (the default): lyrics fill the screen, the player is one bar along the bottom ----------
      Everything here is under body.dock, so Split and Centered (Settings → Layout) look as before. The bar holds the
-     artwork, song, song bar, the five controls and four big buttons: Map, Home, Truck (Queue where there's no truck
+     artwork, song, song bar, the five controls and four big buttons: Home, Map, Truck (Queue where there's no truck
      tab) and More, which opens every other tab as a grid of big tiles. Sizes follow --k like the rest of the page. */
   body.dock { --dockH: calc(108px * var(--k)); --dockGap: calc(12px * var(--k)); }
   body.dock #main { padding-bottom: calc(var(--dockH) + var(--dockGap) * 2); }
@@ -1607,6 +1607,11 @@
   /* Keyboard up (the radio shrinks the page): no room for the tiles above the bar, so the grid steps aside. */
   body.dock.gridOn.kbOn #sideBtns { display: none; }
   body.dock.gridOn.kbOn #lyrics { visibility: visible; }
+  /* Spotify search: while you type or the results are open, the bar steps aside so the results get the space
+     between the search box and the keyboard. It comes back when you pick a song or the search closes. */
+  body.dock.srchOn #side { display: none; }
+  body.dock.srchOn #sideBtns { display: none; }
+  body.dock.srchOn #results { max-height: calc(100vh - var(--bpad, 0px) - 84px * var(--k)); }   /* down to the keyboard (or the screen's foot) */
 
   /* Lyrics: centred, big, the current line bold and bright. */
   body.dock #lyrics { --lyrPadV: 30vh; padding: 0 6vw; text-align: center; }
@@ -1865,8 +1870,8 @@
       <button id="sleepBtn" aria-label="Sleep timer: off"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg><span>Sleep</span><em id="sleepLeft" hidden></em></button>
     </div>
     <div id="dockApps">
-      <button id="dkMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.1 9 3 3 5v16l6-2.1 6 2.1 6-2V3zM10 5.4l4 1.4v11.8l-4-1.4z"/></svg><span>Map</span></button>
       <button id="dkHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z"/></svg><span>Home</span></button>
+      <button id="dkMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5.1 9 3 3 5v16l6-2.1 6 2.1 6-2V3zM10 5.4l4 1.4v11.8l-4-1.4z"/></svg><span>Map</span></button>
       <button id="dkTruck"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
       <button id="dkMore" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg><span>More</span><em id="dkSleep" hidden></em></button>
     </div>
@@ -3698,6 +3703,11 @@ $("results").addEventListener("click", e => {
   if (row) playUri(row.getAttribute("data-uri"));
 });
 document.addEventListener("click", e => { if (!$("searchWrap").contains(e.target)) closeResults(); });
+// Dock: the player bar hides while the search box has focus or its results are open (CSS body.srchOn).
+function srchState() { document.body.classList.toggle("srchOn", document.activeElement === $("searchInput") || !$("results").hidden); }
+$("searchInput").addEventListener("focus", srchState);
+$("searchInput").addEventListener("blur", () => setTimeout(srchState, 0));
+new MutationObserver(srchState).observe($("results"), { attributes: true, attributeFilter: ["hidden"] });
 
 /* ---------- On-screen keyboard ----------
    The Android app tells the page how much of it the keyboard covers (lyricsKeyboard, CSS pixels; 0 when it
@@ -3721,6 +3731,7 @@ function kbLists() {
 function kbIdleHide(inp = "searchInput", list = "results", row = ".res") {
   clearTimeout(KB.idleT);
   if (!window.LyricsNative || document.activeElement !== $(inp) || $(list).hidden) return;
+  if (inp === "searchInput" && document.body.classList.contains("dock")) return;   // Dock: the bar steps aside (srchOn), so the results already show above the keyboard
   KB.idleT = setTimeout(() => {
     if (document.activeElement === $(inp) && !$(list).hidden && $(list).querySelector(row)) $(inp).blur();
   }, 1200);
@@ -10702,7 +10713,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 17 · More grid steps aside for the keyboard";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 17 · Search results above the keyboard; Home before Map";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
