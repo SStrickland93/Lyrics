@@ -1604,6 +1604,9 @@
   body.dock.gridOn #sideBtns svg { width: calc(34px * var(--k)); height: calc(34px * var(--k)); }
   body.dock.gridOn #sideBtns #sleepLeft { top: calc(8px * var(--k)); left: calc(50% + 12px * var(--k)); }
   body.dock.gridOn #lyrics { visibility: hidden; }
+  /* Keyboard up (the radio shrinks the page): no room for the tiles above the bar, so the grid steps aside. */
+  body.dock.gridOn.kbOn #sideBtns { display: none; }
+  body.dock.gridOn.kbOn #lyrics { visibility: visible; }
 
   /* Lyrics: centred, big, the current line bold and bright. */
   body.dock #lyrics { --lyrPadV: 30vh; padding: 0 6vw; text-align: center; }
@@ -9971,6 +9974,9 @@ function gridOpen(open) {
 }
 $("dkMore").onclick = () => gridOpen(!document.body.classList.contains("gridOn"));
 $("gridX").onclick = () => gridOpen(false);
+// Typing in the top bar (Spotify search, the mic) closes the grid: with the keyboard up there's no room for it, and
+// the search results take its place.
+$("searchInput").addEventListener("focus", () => gridOpen(false));
 // A tile does its own job (its own click handler runs first); then the grid gets out of the way. Sleep stays,
 // so it can be tapped again to step through the times.
 $("sideBtns").addEventListener("click", e => {
@@ -10696,7 +10702,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 17 · Sports score in the top bar, Home fills the screen";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 17 · More grid steps aside for the keyboard";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

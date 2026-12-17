@@ -18,6 +18,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] The More grid no longer squeezes over the player bar with the keyboard up: tapping search closes it, and it hides while the keyboard is open (#174).
 - [x] Live sports score moved into the top bar beside the clock (Dock and Centered), off the lyrics and tabs; Home fills the whole screen above the bar in the Dock layout (#173).
 - [x] The app as an Android media player for the radio's buttons, steering wheel and lock screen (Settings → Radio media buttons), Start Spotify when the app opens (wakes Spotify on the radio), and Open lyrics when Spotify starts (#172).
 - [x] Took Sentry crash reports back out (Stephen didn't want another key or a subscription); errors go only to the Problem log again. The rain forecast line stays (#171).
