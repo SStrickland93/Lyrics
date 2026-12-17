@@ -18,6 +18,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Spotify search in the Dock layout: the player bar hides while you type or the results are open, so the results show above the keyboard right away (no more waiting for it to close); tapping a song closes the keyboard and brings the bar back. Home and Map swapped on the bar so Home is first (#175).
 - [x] The More grid no longer squeezes over the player bar with the keyboard up: tapping search closes it, and it hides while the keyboard is open (#174).
 - [x] Live sports score moved into the top bar beside the clock (Dock and Centered), off the lyrics and tabs; Home fills the whole screen above the bar in the Dock layout (#173).
 - [x] The app as an Android media player for the radio's buttons, steering wheel and lock screen (Settings → Radio media buttons), Start Spotify when the app opens (wakes Spotify on the radio), and Open lyrics when Spotify starts (#172).
