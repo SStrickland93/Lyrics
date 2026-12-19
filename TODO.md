@@ -21,6 +21,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Cartoons tested on the live Iowa at Tennessee game: the play spot now comes from ESPN's yard line (it was defaulting to the 35), college play wording for field goals, kickoffs and returns is read, fumbles and blocked kicks are labelled, and ESPN's weather words are found when it swaps its fields (#187).
 - [x] The problem reports key saved on the phone fills itself in on the radio sooner: checked when a report is sent without a key; tested phone → radio with a faked Spotify (#186).
 - [x] Report a problem: a note and the problem log go to the private `lyrics-reports` repo as an issue; Claude sessions list open reports at start-up (#185).
 - [x] News: a note explaining the Bias and Reliability % (open the first time, then one line; tap a score to open it) (#184).
