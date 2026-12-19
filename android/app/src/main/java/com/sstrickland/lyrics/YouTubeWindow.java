@@ -112,6 +112,7 @@ final class YouTubeWindow {
         if (view == null) return;
         if ("back".equals(what)) { if (view.canGoBack()) view.goBack(); }
         else if ("home".equals(what)) view.loadUrl(home);
+        else if (what != null && (what.startsWith("https://") || what.startsWith("http://")) && !block(Uri.parse(what))) view.loadUrl(what);   // News: "Read article"
     }
 
     /** The radio's Back button: leave full screen, else go back a page. true if it did something. */
