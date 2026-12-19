@@ -7642,9 +7642,12 @@ const HL = (() => {
     if (!o) { o = IMGS[u] = new Image(); o.crossOrigin = "anonymous"; o.onload = () => { o.ok = 1; if (imgHook) imgHook(); }; o.src = u; }
     return o.ok ? o : null;
   }
+  // The board before and after the play: the score ticks up when the points go on (at time `at` in the clip).
+  function boards(S, th, sc) { const one = pre => layer(224, 48, sc, g => scoreboard(g, 2, 2, 220, 44, S, th, pre)), post = one(false); return S.boardPre ? [post, one(true)] : [post]; }
+  function drawBoard(c, C, tt, at) { const b = C.boards; c.drawImage(b.length > 1 && (at == null || tt < at) ? b[1] : b[0], LW / 2 - 112, 1, 224, 48); }
   /* ---- the scoreboard: away on the left, home on the right, the period and clock between ---- */
-  function scoreboard(g, x, y, w, h, S, th) {
-    const B = S.board; rr(g, x, y, w, h, 6, "#151821", INK, 3);
+  function scoreboard(g, x, y, w, h, S, th, pre) {
+    const B = pre && S.boardPre || S.board; rr(g, x, y, w, h, 6, "#151821", INK, 3);
     if (!B) { rr(g, x + 6, y + 5, w - 12, h - 10, 3, th.c1); txt(g, th.word, x + w / 2, y + h / 2 + .5, Math.min(17, h * .4), ink(th.c1)); return; }
     const mid = w * .26, hw = (w - 12 - mid) / 2, ls = h - 18;
     [B.away, B.home].forEach((t, i) => {
@@ -7700,7 +7703,7 @@ const HL = (() => {
     const caches = {};
     function prep(sc) {
       if (caches[sc]) return caches[sc];
-      const cache = caches[sc] = { sc: sc, sky: layer(LW, 42, sc, g => skyLayer(g, th, LW, 42)), board: layer(224, 46, sc, g => scoreboard(g, 2, 1, 220, 44, S, th)), pre: th.venue === "open" ? precipLayer(sc, wxKind(th.wx)) : null };
+      const cache = caches[sc] = { sc: sc, sky: layer(LW, 42, sc, g => skyLayer(g, th, LW, 42)), boards: boards(S, th, sc), pre: th.venue === "open" ? precipLayer(sc, wxKind(th.wx)) : null };
       cache.st = (S.goodForMe ? [0, 2] : [0]).map(m => layer(STW, 112, sc, g => {
         const gr = g.createLinearGradient(0, 0, 0, 112); gr.addColorStop(0, th.venue === "dome" ? "#2a3144" : "#7d8597"); gr.addColorStop(1, th.venue === "dome" ? "#3a4256" : "#a3abbb"); g.fillStyle = gr; g.fillRect(0, 8, STW, 104);
         g.fillStyle = INK; g.fillRect(0, 0, STW, 9); for (let x = 0; x < STW; x += 30) { g.fillStyle = (x / 30) % 2 ? th.c1 : th.c3; g.fillRect(x, 5, 30, 4); }
@@ -7735,7 +7738,7 @@ const HL = (() => {
       const loud = cheer && tt > (sim.ev.catchT || 0.6) + .1;
       c.drawImage(C.sky, 0, 0, LW, 42);
       c.drawImage(C.st[loud ? 1 : 0], (SX0 - cx) * KFAR + LW / 2 - 10, 27, STW, 112);
-      c.drawImage(C.board, LW / 2 - 112, 1, 224, 46);
+      drawBoard(c, C, tt, I.td ? sim.ev.tdT : I.kind === "fg" && I.good ? sim.ev.catchT : null);
       // field
       const x0 = Math.floor((cx - 27) / 5) * 5, x1 = cx + 27;
       c.fillStyle = "#3c8f3c"; c.fillRect(0, 137, LW, 225);
@@ -7891,7 +7894,6 @@ const HL = (() => {
         g.fillStyle = "#1d2232"; g.fillRect(0, 40, LW, 150);
         g.drawImage(crowd(LW + 20, 130, th, S.oppColor, 7.4, m, 21), -10, 38);
         // jumbotron
-        scoreboard(g, LW / 2 - 110, 2, 220, 46, S, th);
         // apron and floor
         poly(g, [[-30, -6], [60, -6], [60, 56], [-30, 56]]); g.fillStyle = th.c1; g.fill();
         poly(g, [[-20, 0], [47, 0], [47, 50], [-20, 50]]); g.fillStyle = "#dca66a"; g.fill();
@@ -7917,12 +7919,13 @@ const HL = (() => {
         const sl = proj(43, 24.1), sr = proj(43, 25.9); g.strokeStyle = "#e33"; g.lineWidth = 1.5; g.strokeRect(sl.x, sl.y - 11.4 * sl.k, sr.x - sl.x, 1.4 * sl.k);
       }));
       const front = (S.goodForMe ? [0, 1] : [0]).map(m => layer(LW, 46, sc, g => { reseed(15 + m); for (let x = -10; x < LW + 20; x += 24 + rnd() * 8) { const mine = rnd() < .8; fan(g, x, 50 + rnd() * 6, 20 + rnd() * 5, m ? rnd() < .7 : rnd() < .1, pick(SKIN), mine ? pick([th.c1, th.c1, th.c3, th.c2]) : S.oppColor, rnd() < .3 ? (mine ? th.c1 : S.oppColor) : null, pick(HAIR), true); } }));
-      return (caches[sc] = { sc: sc, bg: bgs, front: front });
+      return (caches[sc] = { sc: sc, bg: bgs, front: front, boards: boards(S, th, sc) });
     }
     function draw(c, fi, sc) {
       const C = prep(sc), i = Math.min(fi, nf - 1), fr = sim.frames[i], b = sim.balls[i], tt = fr[0].t;
       const loud = S.goodForMe && tt > sim.ev.land + .1;
       c.drawImage(C.bg[loud ? 1 : 0], 0, 0, LW, LH);
+      drawBoard(c, C, tt, I.made ? sim.ev.land : null);
       const order = sim.ps.map((p, j) => j).sort((a, bq) => fr[bq].y - fr[a].y);
       for (const j of order) { const s = fr[j], q = proj(s.x, s.y); c.beginPath(); c.ellipse(q.x, q.y, q.k * 1.4, q.k * .45, 0, 0, 7); c.fillStyle = "rgba(60,30,0,.25)"; c.fill(); }
       const bq = b.air ? proj(b.x, b.y) : null;
@@ -8081,7 +8084,6 @@ const HL = (() => {
         g.fillStyle = "#3a4256"; g.fillRect(0, 26, LW, 110);
         g.drawImage(crowd(LW + 20, 96, th, S.oppColor, 6.6, m, 31), -10, 28);
         // scoreboard in centre
-        scoreboard(g, LW / 2 - 110, 3, 220, 44, S, th);
         // outfield grass, wall
         const a0 = -Math.PI / 4 - .25, a1 = Math.PI / 4 + .25;
         g.beginPath(); pathAng(g, a => fenceR(clamp(a, -Math.PI / 4, Math.PI / 4)) + 25, a0, a1); { const q = proj(0, -40); g.lineTo(LW + 200, q.y); g.lineTo(-200, q.y); } g.closePath(); g.fillStyle = "#3f9a43"; g.fill();
@@ -8106,7 +8108,7 @@ const HL = (() => {
         // foreground: the edge of the backstop netting area
         { const q = proj(0, -40); g.fillStyle = "#2c3446"; g.fillRect(0, q.y, LW, LH - q.y); }
       }));
-      return (caches[sc] = { sc: sc, bg: bgs, pre: precipLayer(sc, WXK) });
+      return (caches[sc] = { sc: sc, bg: bgs, pre: precipLayer(sc, WXK), boards: boards(S, th, sc) });
     }
     /* Which way each player is drawn: fielders standing set face the batter (front), the catcher and umpire face
        away (back); anyone running, throwing or batting is seen side on. */
@@ -8122,6 +8124,7 @@ const HL = (() => {
       const C = prep(sc), i = Math.min(fi, nf - 1), fr = sim.frames[i], b = sim.balls[i], tt = fr[0].t;
       const loud = S.goodForMe && tt > (sim.ev.land || sim.ev.plate) + .3;
       c.drawImage(C.bg[loud ? 1 : 0], 0, 0, LW, LH);
+      drawBoard(c, C, tt, I.kind === "hr" ? sim.ev.land : I.runs ? sim.dur - 1.4 : null);
       const order = sim.ps.map((p, j) => j).sort((a, bq) => fr[bq].y - fr[a].y);
       const sz = k => (k * .5 + .62) * 17;
       for (const j of order) { const s = fr[j], q = proj(s.x, s.y); c.beginPath(); c.ellipse(q.x, q.y, sz(q.k) * .3, sz(q.k) * .1, 0, 0, 7); c.fillStyle = "rgba(0,40,0,.28)"; c.fill(); }
@@ -8236,6 +8239,13 @@ const HL = (() => {
     return offIsMe ? off : !off;
   }
   // Build the clip for a game: who's on offence, both sides' uniforms, the stadium of the card's team.
+  // The board as it was before the play: the points it scored taken back off the team that scored them.
+  function preScore(ev, home, away) {
+    const pts = +ev.pts || 0, side = ev.ptsTeam === home.id ? "home" : ev.ptsTeam === away.id ? "away" : null;
+    if (!pts || !side) return null;
+    const sc = parseInt((side === "home" ? home : away).score, 10); if (!(sc >= pts)) return null;
+    const b = { home: home, away: away, detail: ev.detail || "" }; b[side] = Object.assign({}, b[side], { score: String(sc - pts) }); return b;
+  }
   function build(t, d, ev, I) {
     const sport = t.sport, home = ev.home, away = ev.away, me = home.me ? home : away, them = home.me ? away : home;
     let offIsMe;
@@ -8247,7 +8257,7 @@ const HL = (() => {
     const th = Object.assign({}, theme(t, { color: d.color, alt: d.alt, name: d.name, short: me.name }), { wx: ev.wx || null });
     const offSide = offIsMe ? me : them, defSide = offIsMe ? them : me;
     const S = { theme: th, league: t.league, oppColor: hex(them.color) || "#888888", goodForMe: goodFor(sport, I, offIsMe),
-      board: { home: home, away: away, detail: ev.detail || "" }, myLogo: me.logo || d.logo || "",
+      board: { home: home, away: away, detail: ev.detail || "" }, boardPre: preScore(ev, home, away), myLogo: me.logo || d.logo || "",
       offK: kit(sport, offSide, offSide === home, th, offSide === me), defK: kit(sport, defSide, defSide === home, th, defSide === me) };
     return sport === "basketball" ? bbScene(I, S) : sport === "baseball" ? mlbScene(I, S) : fbScene(I, S);
   }
@@ -8262,7 +8272,7 @@ const HL = (() => {
     const k = keyOf(ev); if (d.hl && d.hl.key === k) return;
     let I = null; try { I = parse(t.sport, ev); } catch (e) { I = null; }
     if (!I) return;
-    d.hl = { key: k, I: I, ev: { id: ev.id, home: ev.home, away: ev.away, sit: ev.sit, detail: ev.detail, wx: d.wx || null }, text: ev.play.text };
+    d.hl = { key: k, I: I, ev: { id: ev.id, home: ev.home, away: ev.away, sit: ev.sit, detail: ev.detail, wx: d.wx || null, pts: ev.play.score || 0, ptsTeam: ev.play.team || "" }, text: ev.play.text };
     img(ev.home.logo); img(ev.away.logo); img(bigLogo((ev.home.me ? ev.home : ev.away).logo || d.logo));   // ready by the time it plays
   }
   // A logo arrived: rebuild the clips' backgrounds, and redraw the ones holding their last frame.
@@ -12169,7 +12179,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · Cartoons: defenders pull up after a TD";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · Cartoons: score ticks up on the board";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
