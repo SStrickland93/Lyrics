@@ -210,6 +210,8 @@
   .nwItem p { margin: 6px 0 0; color: #c3ced8; font-size: .98rem; line-height: 1.35;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
   .nwItem.open p { -webkit-line-clamp: unset; display: block; }
+  .nwItem { cursor: pointer; }
+  .nwRead { margin-left: auto; min-height: 40px; padding: 4px 14px; border-radius: 20px; background: #2b5d8a; color: #fff; font-size: .92rem; white-space: nowrap; }
   .nwMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; color: #8fa3b3; font-size: .88rem; }
   .nwBias { padding: 1px 8px; border-radius: 10px; background: #2a3846; color: #dfe7ee; white-space: nowrap; }
   .nwBias.l { background: #1f3a5c; } .nwBias.r { background: #5c2424; }
@@ -9315,7 +9317,7 @@ async function newsFeed(u) {
 }
 async function newsWorld() {
   const got = await Promise.all(NEWS_SRC.map(s => newsFeed(s.u).then(items => items.map(it => ({
-    s: s.n, b: s.b, t: newsText(it.title), d: newsSum(it), at: newsAt(it.pubDate)
+    s: s.n, b: s.b, t: newsText(it.title), d: newsSum(it), at: newsAt(it.pubDate), u: it.link || ""
   }))).catch(e => { plog("net", s.n + " news: " + (e.message || e)); return null; })));
   return [].concat(...got.filter(Boolean));
 }
@@ -9349,16 +9351,16 @@ async function newsLocal() {
     newsFeed("https://news.google.com/rss/search?q=" + q + "&hl=en-US&gl=US&ceid=US:en").catch(e => { plog("net", "Google local news: " + (e.message || e)); return []; })
   ]);
   // Google titles end in " - Outlet": use them to name the outlet of Bing's stories (Bing links often go through MSN).
-  const g = goog.map(it => { const t = newsText(it.title), i = t.lastIndexOf(" - "); return i > 0 ? { t: t.slice(0, i), s: t.slice(i + 3), at: newsAt(it.pubDate) } : { t: t, s: "", at: newsAt(it.pubDate) }; });
+  const g = goog.map(it => { const t = newsText(it.title), i = t.lastIndexOf(" - "); return { t: i > 0 ? t.slice(0, i) : t, s: i > 0 ? t.slice(i + 3) : "", at: newsAt(it.pubDate), u: it.link || "" }; });
   const out = bing.map(it => {
     const t = newsText(it.title);
-    let host = ""; try { host = new URL(new URL(it.link).searchParams.get("url") || it.link).hostname.replace(/^www\./, ""); } catch (e) {}
+    let host = "", u = ""; try { u = new URL(it.link).searchParams.get("url") || it.link; host = new URL(u).hostname.replace(/^www\./, ""); } catch (e) {}
     const m = g.find(x => newsSame(x.t, t));
     if (m) m.used = true;
     const s = (m && m.s) || (host && host !== "msn.com" ? host : "MSN");
-    return { s: s, b: NEWS_BIAS[s.toLowerCase()], t: t, d: newsSum(it), at: newsAt(it.pubDate) };
+    return { s: s, b: NEWS_BIAS[s.toLowerCase()], t: t, d: newsSum(it), at: newsAt(it.pubDate), u: u };
   });
-  g.filter(x => !x.used && !out.some(o => newsSame(o.t, x.t))).forEach(x => out.push({ s: x.s || "Google News", b: NEWS_BIAS[(x.s || "").toLowerCase()], t: x.t, d: "", at: x.at }));
+  g.filter(x => !x.used && !out.some(o => newsSame(o.t, x.t))).forEach(x => out.push({ s: x.s || "Google News", b: NEWS_BIAS[(x.s || "").toLowerCase()], t: x.t, d: "", at: x.at, u: x.u }));
   return out.filter(it => !it.at || Date.now() - it.at < 14 * 864e5);       // Bing mixes in old pages about the town
 }
 async function newsLoad(force) {
@@ -9392,11 +9394,13 @@ function newsRender() {
   let h = tab === "local" && st.town ? '<p class="nwTown">Near ' + esc(st.town) + "</p>" : "";
   if (st.busy && !list.length) h += '<p class="nwNote">Getting the headlines…</p>';
   else if (!list.length) h += '<p class="nwNote">' + esc(st.err || "No headlines from this source right now.") + "</p>";
-  h += list.map(it => {
+  NEWS.shown = list;
+  h += list.map((it, i) => {
     const bi = newsBias(it.b), re = newsRel(it.s);
-    return '<button class="nwItem"><b>' + esc(it.t) + "</b>" + (it.d && it.d !== it.t ? "<p>" + esc(it.d) + "</p>" : "") +
+    return '<div class="nwItem" role="button" tabindex="0" data-i="' + i + '"><b>' + esc(it.t) + "</b>" + (it.d && it.d !== it.t ? "<p>" + esc(it.d) + "</p>" : "") +
       '<span class="nwMeta"><span>' + esc(it.s) + "</span>" + (it.at ? "<span>" + agoText(it.at) + "</span>" : "") +
-      '<span class="nwBias ' + bi.c + '">' + bi.t + "</span>" + (re ? '<span class="nwRel ' + re.c + '">' + re.t + "</span>" : "") + "</span></button>";
+      '<span class="nwBias ' + bi.c + '">' + bi.t + "</span>" + (re ? '<span class="nwRel ' + re.c + '">' + re.t + "</span>" : "") +
+      (it.u ? '<button class="nwRead">Read article ›</button>' : "") + "</span></div>";
   }).join("");
   if (list.length) h += '<p class="nwNote">' + (st.err ? esc(st.err) + " " : "") + "Updated " + agoText(st.at) +
     ". Bias is the source's overall score from Ad Fontes Media (adfontesmedia.com), shown as how far it sits from the middle toward the left or right edge of their chart. Reliability is the source's Ad Fontes reliability score out of 64 (above 56% is generally good, under 38% generally problematic): it rates the source's track record, not whether a single story is true." +
@@ -9421,7 +9425,24 @@ $("newsSrc").onclick = e => {
   const b = e.target.closest("button[data-src]"); if (!b) return;
   NEWS.src = b.dataset.src === "All" ? "all" : b.dataset.src; LS.setItem("newsSrc", NEWS.src); newsRender(); $("newsBody").scrollTop = 0;
 };
-$("newsBody").onclick = e => { const b = e.target.closest(".nwItem"); if (b) b.classList.toggle("open"); };
+$("newsBody").onclick = e => {
+  const b = e.target.closest(".nwItem"); if (!b) return;
+  const it = (NEWS.shown || [])[+b.dataset.i];
+  if (e.target.closest(".nwRead")) { if (it && it.u) newsOpen(it.u); return; }
+  b.classList.toggle("open");
+};
+// Read the whole story: in the app, the web window on the player (the Google tab's; parked only, like Google),
+// with the News panel closed so the window isn't covered. In a browser, a new tab.
+function newsOpen(url) {
+  if (!/^https?:\/\//.test(url)) return;
+  if (!NATIVE) { window.open(url, "_blank"); return; }
+  if (ytMoving()) { tempStatus("Articles open when you're parked.", 4000); return; }
+  if (!NATIVE.webShow) { tempStatus("Update the app to read articles here (Settings → Update now).", 5000); return; }
+  setNews(false); gridOpen(false);
+  ywOpen("web");
+  let n = 0;
+  (function go() { if (YW.on && YW.kind === "web" && YW.shown) NATIVE.webNav(url); else if (YW.on && ++n < 20) setTimeout(go, 150); })();
+}
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "newsBtn" && NEWS.open) setNews(false); }, true);
 if (NATIVE && navigator.geolocation) {
   $("tripsBtn").hidden = false;
@@ -12427,7 +12448,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · News: reliability, longer summaries";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · News: Read article button";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
