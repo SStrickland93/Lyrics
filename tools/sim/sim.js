@@ -118,6 +118,34 @@ async function runOne(seed, browser, issues) {
     return { code: 'Ok', routes: [{ geometry: { coordinates: coords, type: 'LineString' }, legs, duration: 600 * legs.length, distance: 8000 * legs.length, weight: 1 }] };
   };
 
+  // ESPN (sports): every team is mid-game, with a last play the page turns into a cartoon
+  const ESPN_PLAYS = {
+    football: [{ text: 'J.Allen pass short right to K.Shakir to BUF 47 for 12 yards (J.Holland).', type: 'Pass Reception', statYardage: 12 }, { text: 'J.Cook up the middle to MIA 32 for 6 yards (Z.Sieler).', type: 'Rush', statYardage: 6 },
+      { text: 'J.Allen pass deep left to D.Kincaid for 38 yards, TOUCHDOWN.', type: 'Passing Touchdown', statYardage: 38 }, { text: 'J.Allen sacked at BUF 28 for -7 yards (J.Phillips).', type: 'Sack', statYardage: -7 },
+      { text: 'T.Bass 44 yard field goal is GOOD, Center-R.Ferguson, Holder-S.Martin.', type: 'Field Goal Good' }, { text: 'J.Allen pass incomplete short middle to K.Coleman.', type: 'Pass Incompletion', statYardage: 0 },
+      { text: 'S.Martin punts 47 yards to MIA 18, Center-R.Ferguson. M.Washington to MIA 26 for 8 yards.', type: 'Punt' }, { text: 'Timeout #2 by BUF at 08:42.', type: 'Timeout' }],
+    basketball: [{ text: 'Tre Johnson makes 26-foot three point jumper (Chendall Weaver assists)', type: 'Jump Shot', scoreValue: 3 }, { text: 'Arthur Kaluma makes dunk', type: 'Dunk Shot', scoreValue: 2 },
+      { text: 'Jordan Pope misses 15-foot jumper', type: 'Jump Shot' }, { text: 'Tramon Mark defensive rebound', type: 'Defensive Rebound' }, { text: 'Kadin Shedrick makes free throw 1 of 2', type: 'Free Throw - 1 of 2', scoreValue: 1 },
+      { text: 'Bad pass by Julian Larry (Dylan Disu steals)', type: 'Lost Ball Turnover' }, { text: 'Substitution: Ithiel Horton enters the game for Chris Johnson', type: 'Substitution' }],
+    baseball: [{ text: 'Acuña Jr. homered to left center (412 feet), Albies scored.', type: 'Play Result', scoreValue: 2 }, { text: 'Riley singled to center, Harris II to second.', type: 'Play Result' },
+      { text: 'Olson grounded out to second.', type: 'Play Result' }, { text: 'Murphy struck out swinging.', type: 'Play Result' }, { text: 'Ozuna doubled to right, Riley scored.', type: 'Play Result', scoreValue: 1 },
+      { text: 'Harris II flied out to center.', type: 'Play Result' }, { text: 'Arcia walked.', type: 'Play Result' }, { text: 'Strike Looking', type: 'Strike Looking' }, { text: 'Fried relieved Sale', type: 'Play Result' }],
+  };
+  const espn = u => {
+    const m = /sports\/(\w+)\/([\w.-]+)\/(?:teams\/(\w+)\/)?(schedule|scoreboard|news|standings)/.exec(u); if (!m) return {};
+    const [, sport, league, tid, what] = m;
+    if (what === 'news') return { articles: [{ headline: 'Team news headline', published: new Date().toISOString() }] };
+    if (what === 'standings') return { children: [] };
+    const team = (id, ab) => ({ id, abbreviation: ab, displayName: 'Team ' + ab, shortDisplayName: ab, color: pick(['bf5700', '011e41', 'a71930', '13274f', '00338d']), alternateColor: 'ffffff', logos: [] });
+    const game = id => { const me = team(id, 'ME'), opp = team('999', 'OPP');
+    const lp = Object.assign({ id: String(Math.floor(R() * 1e9)), team: { id: R() < .5 ? me.id : opp.id }, athletesInvolved: [{ jersey: '7' }, { jersey: '11' }, { jersey: '21' }] }, pick(ESPN_PLAYS[sport] || ESPN_PLAYS.football));
+    lp.type = { text: lp.type };
+    return { id: 'g' + league + id, date: new Date(Date.now() - 3600e3).toISOString(), competitions: [{ competitors: [{ homeAway: 'home', team: me, score: '14' }, { homeAway: 'away', team: opp, score: '10' }],
+      status: { type: { state: 'in', shortDetail: '3rd 8:42' } }, situation: { lastPlay: lp, possession: me.id, downDistanceText: '2nd & 7 at OPP 40', onFirst: R() < .5 ? {} : null, outs: 1, balls: 1, strikes: 2 } }] }; };
+    if (what === 'schedule') { const ev = game(tid); return { team: ev.competitions[0].competitors[0].team, events: [ev] }; }
+    return { events: ['251', '290', '15', '1'].map(game) };
+  };
+
   await ctx.route('**/*', async r => {
     const req = r.request(), u = req.url(), m = req.method();
     if (u.startsWith('file:')) return r.continue();
@@ -173,6 +201,7 @@ async function runOne(seed, browser, issues) {
       const q = new URL(u).searchParams.get('q') || '';
       return r.fulfill({ json: { responseStatus: 200, responseData: { translatedText: q.split('\n').map(l => 'EN ' + l.length + ' chars').join('\n') } }, headers: cors });
     }
+    if (u.includes('site.api.espn.com')) return r.fulfill({ json: espn(u), headers: cors });
     if (u.includes('open-meteo.com')) return r.fulfill({ json: meteo(u), headers: cors });
     if (u.includes('photon.komoot.io')) return r.fulfill({ json: photon(u), headers: cors });
     if (u.includes('router.project-osrm.org')) return r.fulfill({ json: osrm(u), headers: cors });
