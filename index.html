@@ -92,6 +92,17 @@
   #vcBar[hidden] { display: none; }
   #plBox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; text-shadow: none; }
   #plBox[hidden] { display: none; }
+  #rpBox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.6); display: flex; align-items: flex-start; justify-content: center; padding-top: 4vh; text-shadow: none; }
+  #rpBox[hidden] { display: none; }
+  #rpCard { width: min(720px, 94vw); background: #101820; border: 2px solid #3a4856; border-radius: 16px; padding: 12px 16px 16px; color: #e8eef2; }
+  #rpCard h2 { margin: 0 0 4px; font-size: 1.2rem; }
+  #rpCard p { margin: 0 0 8px; font-size: .85rem; color: #9fb0bd; }
+  #rpNote { width: 100%; box-sizing: border-box; height: 5.5em; padding: 10px 12px; font: inherit; font-size: 1rem; color: #fff;
+            background: rgba(255,255,255,.08); border: 0; border-radius: 12px; resize: none; }
+  #rpBtns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px; }
+  #rpBtns button { min-height: 48px; padding: 6px 22px; border-radius: 24px; }
+  #rpSend { background: #1db954; color: #04140a; font-weight: 700; }
+  #rpMsg { font-size: .85rem; color: #8fd6a6; margin-top: 8px; min-height: 1.2em; }
   #plCard { width: min(860px, 94vw); max-height: 90vh; display: flex; flex-direction: column; background: #101820; border: 2px solid #3a4856; border-radius: 16px; overflow: hidden; }
   #plHead { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #2a3846; }
   #plHead h2 { flex: 1; margin: 0; font-size: 1.2rem; }
@@ -1538,7 +1549,7 @@
   .keyRow .lbl small { display: block; font-size: .78rem; color: #7f8e9b; margin-top: 2px; }
   .syncNote { color: #8fd6a6; font-size: .8rem; padding: 0 4px; min-height: 0; }
   .syncNote:empty { display: none; }
-  #ttKeyInput { flex: 1; min-width: 0; height: 44px; padding: 0 14px; font: inherit; font-size: .9rem; color: var(--ink);
+  #ttKeyInput, #rpKeyInput { flex: 1; min-width: 0; height: 44px; padding: 0 14px; font: inherit; font-size: .9rem; color: var(--ink);
                 background: rgba(255,255,255,.08); border: 0; border-radius: 22px; }
 
   /* Album and artist pages inside Home */
@@ -1802,6 +1813,15 @@
 
 <div id="vcBar" role="status" aria-live="polite" hidden></div>
 <pre id="plBig" role="dialog" aria-label="Problem log, large text. Tap to close." hidden></pre>
+<div id="rpBox" role="dialog" aria-label="Report a problem" hidden>
+  <div id="rpCard">
+    <h2>Report a problem</h2>
+    <p>What happened? A few words is plenty. The problem log, the song and what was on screen go with it, so Claude can look into it.</p>
+    <textarea id="rpNote" maxlength="1000" placeholder="e.g. lyrics were a line behind on this song" autocomplete="off" aria-label="What happened"></textarea>
+    <div id="rpBtns"><button id="rpCancel">Cancel</button><button id="rpSend">Send</button></div>
+    <div id="rpMsg" aria-live="polite"></div>
+  </div>
+</div>
 <div id="plBox" role="dialog" aria-label="Problem log" hidden>
   <div id="plCard">
     <div id="plHead"><h2>Problem log</h2><button id="plPhoto">Photo</button><button id="plQrBtn">Show QR</button><button id="plCopy">Copy</button><button id="plClear">Clear</button><button id="plClose" aria-label="Close">&times;</button></div>
@@ -1858,6 +1878,11 @@
     <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
     <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
+    <div class="setRow"><span class="lbl">Report a problem<small id="rpState" style="display:block;font-size:.78rem;color:#7f8e9b">Sends a note and the problem log to Claude</small></span><button id="rpSetBtn">Report…</button></div>
+    <div class="setRow keyRow"><span class="lbl">Problem reports key<small>A GitHub key that can only file reports (see README). Shared with your other devices through your Spotify account, so you can paste it on your phone</small></span>
+      <input id="rpKeyInput" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Problem reports key">
+      <button id="rpKeySave">Save</button></div>
+    <div id="rpKeyNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Backup<small id="bkNote" style="display:block;font-size:.78rem;color:#7f8e9b">Settings, keys and your own lyrics, to a file</small></span><button id="bkSave">Save</button><button id="bkOpen">Restore</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
     <div class="setRow" id="bkaRow" hidden><span class="lbl">Automatic backup<small id="bkaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="bkaPick">Choose folder</button><button id="bkaNow" hidden>Back up now</button><button id="bkaLocal" hidden>Restore the app’s copy</button></div>
     <div class="setRow"><span class="lbl">Cache<small style="display:block;font-size:.78rem;color:#7f8e9b">Clears itself before it gets full. Settings and your lyrics are kept.</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
@@ -1911,6 +1936,7 @@
       <button id="newsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h14v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zm2 2v3h10V6zm0 5v2h4v-2zm6 0v2h4v-2zm-6 4v2h4v-2zm6 0v2h4v-2zm8-8h2v11a2 2 0 0 1-2 2z"/></svg><span>News</span></button>
       <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
       <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
+      <button id="rpBtn" aria-label="Report a problem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h2v20H5zm3 1h11l-2.5 4.5L19 12H8z"/></svg><span>Report</span></button>
       <button id="ytBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><span>YouTube</span></button>
       <button id="gBtn" aria-label="Google search"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1H12v2.98h5.35c-.23 1.4-1.66 4.1-5.35 4.1-3.22 0-5.85-2.67-5.85-5.96S8.78 6.26 12 6.26c1.83 0 3.06.78 3.76 1.45l2.56-2.47C16.68 3.7 14.55 2.75 12 2.75 6.9 2.75 2.75 6.9 2.75 12s4.15 9.25 9.25 9.25c5.34 0 8.88-3.75 8.88-9.04 0-.61-.07-1.07-.15-1.53z"/></svg><span>Google</span></button>
       <button id="sleepBtn" aria-label="Sleep timer: off"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg><span>Sleep</span><em id="sleepLeft" hidden></em></button>
@@ -5430,9 +5456,16 @@ async function setBoxWrite(retried, keepRemoteKey) {
     if (rem && rem.at >= Number(LS.getItem("ttKeyAt") || 0)) { at = rem.at; tt = b64u(rem.key) || "-"; }
   }
   const pk = parkGet();
-  const r = await api("PUT", "/playlists/" + encodeURIComponent(id), null,
-    { description: "Lyrics app settings, shared between your devices. Don't delete. tt=" + tt + " t=" + at +
-      (pk ? " pk=" + pk.lat.toFixed(5) + "," + pk.lon.toFixed(5) + "," + pk.t : "") });
+  // The problem reports key (a GitHub key, letters, digits and _ only) rides along under its own time.
+  let gh = rpKey(), ghAt = Number(LS.getItem("rpTokAt") || 0);
+  if (keepRemoteKey) {
+    const rem = await setBoxRead().catch(() => null);
+    if (rem && rem.ghAt > ghAt) { gh = rem.gh; ghAt = rem.ghAt; }
+  }
+  const r = await api("PUT", "/playlists/" + encodeURIComponent(id), null,       // Spotify keeps 300 characters
+    { description: "Lyrics app settings. Don't delete. tt=" + tt + " t=" + at +
+      (pk ? " pk=" + pk.lat.toFixed(5) + "," + pk.lon.toFixed(5) + "," + pk.t : "") +
+      (ghAt ? " gh=" + (gh || "-") + "," + ghAt : "") });
   if (!r) throw jamErr("login");
   if (r.status === 404 && !retried) { setBoxId = ""; LS.removeItem("setBoxId"); return setBoxWrite(true, keepRemoteKey); }   // it was deleted
   if (r.status === 401 || r.status === 403) throw jamErr("perm");
@@ -5451,7 +5484,9 @@ async function setBoxRead() {
   let key = "";
   try { key = m[1] === "-" ? "" : unb64u(m[1]); } catch (e) { return null; }
   const pk = /pk=(-?[\d.]+),(-?[\d.]+),(\d{10,})/.exec(t.value);
-  return { key: key, at: Number(m[2]), pk: pk ? { lat: Number(pk[1]), lon: Number(pk[2]), t: Number(pk[3]) } : null };
+  const gh = /gh=([\w-]+),(\d{10,})/.exec(t.value);
+  return { key: key, at: Number(m[2]), pk: pk ? { lat: Number(pk[1]), lon: Number(pk[2]), t: Number(pk[3]) } : null,
+    gh: gh && gh[1] !== "-" ? gh[1] : "", ghAt: gh ? Number(gh[2]) : 0 };
 }
 let setSyncAt = 0;
 async function settingsSync(force) {
@@ -5468,6 +5503,9 @@ async function settingsSync(force) {
       if (!localAt) LS.setItem("ttKeyAt", String(Date.now()));   // a key saved before syncing existed
       await setBoxWrite();
     }
+    const ghAt = Number(LS.getItem("rpTokAt") || 0);
+    if (remote && remote.ghAt > ghAt) { rpKeyUse(remote.gh, remote.ghAt); rpFlush(); }
+    else if (ghAt && (!remote || ghAt > remote.ghAt)) await setBoxWrite();
   } catch (e) { /* offline or not allowed: try again later */ }
 }
 setTimeout(() => settingsSync(true), 4000);
@@ -11918,7 +11956,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
    teams, history, lyrics you typed and song timings. Not your Spotify login or anything that is just a
    cache. On the radio Android asks where to put it (a USB stick survives a factory reset); in a browser
    it downloads. Restore reads such a file back, keeps your Spotify login, and reloads the page. */
-const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt)$|^(spc|bio):|^bk/;
+const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt)$|^(spc|bio):|^bk/;
 function bkNote(t) { $("bkNote").textContent = t; }
 function bkSave() {
   const d = new Date(), pad = n => String(n).padStart(2, "0");
@@ -12203,6 +12241,8 @@ const vcClean = t => {
   return t.replace(/^(?:put on|throw on|i (?:want|wanna|would like|'d like) to (?:hear|listen to)|let me hear|let's hear|let's listen to|can i hear|play me) /, "play ").replace(/^play some (?=\S)/, "play ");
 };
 const VC_CMDS = [
+  [/^(?:report (?:a |the )?(?:problem|bug|issue)|file (?:a )?(?:report|bug)|flag (?:this|that|a problem)|something(?:'s| is) wrong|that's a bug)(?:(?: with| about| that|:)? (.+))?$/,
+    m => rpMake(m[1] || "", "voice")],
   [/^(?:cancel|stop|turn off|clear) (?:the )?sleep timer$/, () => { sleepClear(); return "Sleep timer off."; }],
   [/^(?:(?:set )?(?:a )?sleep timer(?: for)?|stop (?:the )?(?:music|playing|playback) in|pause (?:the )?(?:music )?in|turn (?:the )?music off in) (\d+|an?|one|half an?) ?(minutes?|mins?|hours?)$/, m => {
     const n = /half/.test(m[1]) ? 0.5 : /^(an?|one)$/.test(m[1]) ? 1 : Number(m[1]), mins = Math.round(/hour/.test(m[2]) ? n * 60 : n);
@@ -12368,7 +12408,7 @@ $("micBtn").onclick = vcStart;
    for holding it. The app only takes over buttons listed here; the rest keep doing what they did. Only
    while the app is on screen. Saved on the device. */
 const KEY_ACTS = [["next", "Next song"], ["prev", "Previous song"], ["play", "Play / pause"], ["like", "Like song"],
-  ["more", "More like this"], ["never", "Never play this again"], ["voice", "Voice command"], ["map", "Open / close map"], ["none", "Nothing"]];
+  ["more", "More like this"], ["never", "Never play this again"], ["voice", "Voice command"], ["map", "Open / close map"], ["report", "Report a problem"], ["none", "Nothing"]];
 const KEYS = { learn: false, learnT: 0 };
 function keyList() { try { return JSON.parse(LS.getItem("wheelKeys") || "[]"); } catch (e) { return []; } }
 function keySend() {
@@ -12403,6 +12443,7 @@ function keyDo(a) {
   else if (a === "never") say(neverAgain());
   else if (a === "voice") vcStart();
   else if (a === "map") setMapOpen(!MAP.open);
+  else if (a === "report") rpMake("", "steering-wheel button").then(say);
 }
 window.lyricsKey = (code, name, held) => {
   if (KEYS.learn) {
@@ -12472,12 +12513,139 @@ $("plCopy").onclick = async () => {
   b.textContent = ok ? "Copied" : "Couldn't copy"; setTimeout(() => { b.textContent = "Copy"; }, 2000);
 };
 
+/* ---------- Report a problem ----------
+   One tap (More → Report, Settings → Report a problem), a voice "report a problem <what happened>" or a
+   steering-wheel button files a report as an issue in Stephen's private GitHub repo REPORT_REPO, where
+   Claude sessions on this app see it at start-up. A report holds the note, what was on screen and playing,
+   and the problem log (already scrubbed of keys, tokens and GPS positions), the last 15 minutes first.
+   While moving, a tap sends it at once without a note, so nobody types while driving.
+   The GitHub key (fine-grained, Issues only, that repo only) is entered once, here or on the phone, and
+   shared through the private settings playlist. Reports that can't go out (no signal, no key yet) wait on
+   the device, up to 10, and go when they can. */
+const REPORT_REPO = "SStrickland93/lyrics-reports";
+const RP = { busy: false };
+function rpKey() { return (LS.getItem("rpTok") || "").trim(); }
+function rpKeyUse(v, at) {
+  if (v) LS.setItem("rpTok", v); else LS.removeItem("rpTok");
+  LS.setItem("rpTokAt", String(at || Date.now()));
+  if (document.activeElement !== $("rpKeyInput")) $("rpKeyInput").value = v || "";
+  rpStateUpdate();
+}
+function rpQueue() { try { return JSON.parse(LS.getItem("rpQ") || "[]"); } catch (e) { return []; } }
+function rpQueueSet(q) { if (q.length) LS.setItem("rpQ", JSON.stringify(q.slice(-10))); else LS.removeItem("rpQ"); rpStateUpdate(); }
+function rpStateUpdate() {
+  const n = rpQueue().length, el = $("rpState"); if (!el) return;
+  el.textContent = !rpKey() ? "Add the problem reports key below to send reports" + (n ? " · " + n + " waiting" : "")
+    : n ? n + " waiting to send" : (LS.getItem("rpLast") ? "Last sent " + new Date(Number(LS.getItem("rpLast"))).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Sends a note and the problem log to Claude");
+}
+// What was going on when the report was made.
+function rpContext(how) {
+  const open = [...document.querySelectorAll("#sideBtns [aria-expanded=true]")].map(b => b.querySelector("span") ? b.querySelector("span").textContent : b.id);
+  const it = S.item;
+  const lines = [
+    "- **Sent by:** " + how + (typeof ytMoving === "function" && ytMoving() ? " (while moving)" : " (parked)"),
+    "- **When:** " + new Date().toString().replace(/ GMT.*$/, ""),
+    "- **Version:** " + ($("appVer").textContent || PAGE_BUILD),
+    "- **Screen:** " + innerWidth + "×" + innerHeight + " · layout " + layoutMode +
+      (MAP.open ? " · map open" : "") + (open.length ? " · open: " + open.join(", ") : "") + (navigator.onLine === false ? " · offline" : ""),
+    "- **Playing:** " + (it ? (it.name || "?") + " – " + ((it.artists || []).map(a => a.name).join(", ") || (it.show && it.show.name) || "") + (S.playing ? "" : " (paused)") +
+      (S.duration ? " at " + Math.floor(S.progress / 60000) + ":" + String(Math.floor(S.progress / 1000) % 60).padStart(2, "0") : "") : "nothing"),
+    "- **Lyrics note:** " + (($("status") && $("status").textContent) || "(none)")
+  ];
+  return lines.join("\n");
+}
+function rpBody(note, how) {
+  const now = Date.now(), d = t => new Date(t).toTimeString().slice(0, 8);
+  const recent = plLoad().filter(e => now - e.t < 15 * 60e3).sort((a, b) => b.t - a.t)
+    .map(e => d(e.t) + (e.n > 1 ? " x" + e.n : "") + " [" + e.k + "] " + e.m + (e.w ? " @" + e.w : "")).join("\n");
+  const fence = t => "```\n" + String(t).replace(/```/g, "'''") + "\n```";
+  return "### What happened\n" + (note ? note.replace(/```/g, "'''") : "_No note (flagged with one tap" + (how === "voice" ? " by voice" : "") + ")._") + "\n\n" +
+    "### At the time\n" + rpContext(how) + "\n\n" +
+    "### Problem log, last 15 minutes\n" + fence(recent || "(nothing logged)") + "\n\n" +
+    "<details><summary>Whole problem log</summary>\n\n" + fence(plText(0)) + "\n\n</details>\n\n_Sent from the Lyrics app with Report a problem._";
+}
+async function rpPost(r) {
+  const res = await fetchT("https://api.github.com/repos/" + REPORT_REPO + "/issues", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + rpKey(), Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+    body: JSON.stringify({ title: r.title, body: r.body, labels: ["radio-report"] })
+  }, 15000);
+  if (res.status === 401 || res.status === 403 || res.status === 404) { const e = new Error("key"); e.key = true; throw e; }
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return (await res.json()).number;
+}
+// Sends what's waiting, oldest first. Returns the number of the last issue made, or 0.
+async function rpFlush() {
+  if (RP.busy || !rpKey()) return 0;
+  RP.busy = true;
+  let last = 0;
+  try {
+    let q = rpQueue();
+    while (q.length) {
+      last = await rpPost(q[0]);
+      q = rpQueue().filter(x => x.t !== q[0].t); rpQueueSet(q);
+      LS.setItem("rpLast", String(Date.now()));
+    }
+  } catch (e) {
+    if (e.key) { plog("warn", "Problem report: the reports key wasn't accepted"); RP.keyBad = true; }
+    throw e;
+  } finally { RP.busy = false; rpStateUpdate(); }
+  RP.keyBad = false;
+  return last;
+}
+// Makes a report and tries to send it. Resolves to what to tell the driver.
+async function rpMake(note, how) {
+  note = String(note || "").trim().slice(0, 1000);
+  const short = note ? note.replace(/\s+/g, " ").slice(0, 70) : "Flagged" + (ytMoving() ? " while driving" : "");
+  const title = short + " · " + new Date().toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const q = rpQueue(); q.push({ t: Date.now(), title: title, body: rpBody(note, how) }); rpQueueSet(q);
+  if (!rpKey()) return "Saved on the radio. Add the problem reports key in Settings to send it.";
+  try { const n = await rpFlush(); return n ? "Reported. Thanks!" : "Saved. It'll send in a moment."; }
+  catch (e) { return e.key ? "Saved, but the reports key wasn't accepted. Check it in Settings." : "Saved. It'll send when there's signal."; }
+}
+function rpOpen() {
+  if (ytMoving()) { rpMake("", "one tap").then(t => vcSay(t)); return; }      // no typing while driving
+  $("rpNote").value = ""; $("rpMsg").textContent = ""; $("rpSend").disabled = false;
+  $("rpBox").hidden = false;
+  setTimeout(() => { try { $("rpNote").focus(); } catch (e) {} }, 50);
+}
+$("rpBtn").onclick = rpOpen;
+$("rpSetBtn").onclick = rpOpen;
+$("rpCancel").onclick = () => { $("rpBox").hidden = true; };
+$("rpBox").onclick = e => { if (e.target === $("rpBox")) $("rpBox").hidden = true; };
+$("rpSend").onclick = async () => {
+  $("rpSend").disabled = true; $("rpMsg").textContent = "Sending…";
+  const t = await rpMake($("rpNote").value, "tap");
+  $("rpMsg").textContent = t;
+  try { $("rpNote").blur(); } catch (e) {}
+  setTimeout(() => { $("rpBox").hidden = true; }, /Reported/.test(t) ? 1500 : 3500);
+};
+$("rpKeyInput").value = rpKey();
+$("rpKeySave").onclick = async () => {
+  const v = $("rpKeyInput").value.trim(), n = $("rpKeyNote");
+  rpKeyUse(v);
+  $("rpKeySave").textContent = v ? "Saved" : "Removed"; setTimeout(() => { $("rpKeySave").textContent = "Save"; }, 2500);
+  if (v) {
+    n.textContent = "Checking the key…";
+    try {
+      const r = await fetchT("https://api.github.com/repos/" + REPORT_REPO, { headers: { Authorization: "Bearer " + v, Accept: "application/vnd.github+json" } }, 10000);
+      n.textContent = r.ok ? "The key works." : r.status === 401 ? "GitHub didn't accept that key." : "That key can't see " + REPORT_REPO + ".";
+      if (r.ok) rpFlush().catch(() => {});
+    } catch (e) { n.textContent = "Saved. Couldn't check it (no connection)."; }
+  }
+  try { await setBoxWrite(); } catch (e) {}
+  setTimeout(() => { n.textContent = ""; }, 8000);
+};
+rpStateUpdate();
+addEventListener("online", () => rpFlush().catch(() => {}));
+setTimeout(() => rpFlush().catch(() => {}), 25000);
+
 $("storeClear").onclick = () => {
   lsFree(0); lsFree(1);
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · News: what the scores mean";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · Report a problem";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

@@ -8,3 +8,4 @@
 - The app runs on a slow car head unit (Snapdragon 665): avoid per-frame work, full-screen repaints and large layout changes.
 - **Merge every pull request as soon as the request it answers is done and tested** (squash merge), without asking first. This is the user's standing instruction. Still say in the reply what was merged.
 - Before merging a page change, run the simulator (`tools/sim`, see its README): `npm run sim:quick` for small changes, `npm run sim` for bigger ones. Fix what it finds, or say why it's not a bug.
+- **Problem reports from the radio** arrive as issues in the private repo `SStrickland93/lyrics-reports` (the start-up hook lists the open ones). Read them at the start of a task; when one is fixed, comment on it with the PR and close it.

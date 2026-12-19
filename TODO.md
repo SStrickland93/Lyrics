@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] Make the problem reports key (README → Report a problem) and paste it in Settings → Problem reports key, then send a test report from the radio. *Needs Stephen.*
 - [ ] On the truck radio: open More → News, try World and Local. The fallback for radios whose browser can't reach rss2json needs the app update. *Needs Stephen.*
 - [ ] On the truck radio: watch a last-play cartoon during a live game (Sports panel open) and say whether it runs smoothly. *Needs Stephen.*
 
@@ -20,6 +21,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Report a problem: a note and the problem log go to the private `lyrics-reports` repo as an issue; Claude sessions list open reports at start-up (#185).
 - [x] News: a note explaining the Bias and Reliability % (open the first time, then one line; tap a score to open it) (#184).
 - [x] News: Read article button on each story (web window on the player in the app, parked only; new tab in a browser) (#183).
 - [x] News: each source's Ad Fontes reliability score as a % next to the bias, and longer summaries (#182).
