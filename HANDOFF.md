@@ -4,7 +4,7 @@ Shared notes between Claude sessions working on this repo. Several sessions run 
 
 ## Pick up here
 <!-- Keep this section short (the hook prints it at every session start). Newest first. Format: date · who · state · next step. -->
-- **Dec 19 · gamecast session · (#PR):** live test on Boise State at Texas (event 401874297) clean except the fumble label: "Fumble Recovery (Own)" → FUMBLE, RECOVERED. Previews /mnt/project-files/gamecast-mockup/texas-*. Next: Stephen watches one live on the radio.
+- **Dec 19 · gamecast session · (#189):** live test on Boise State at Texas (event 401874297) clean except the fumble label: "Fumble Recovery (Own)" → FUMBLE, RECOVERED. Previews /mnt/project-files/gamecast-mockup/texas-*. Next: Stephen watches one live on the radio.
 - **Dec 19 · news session · (#188):** News US tab: `NEWS_US` feeds, `NEWS_FEEDS = {world, us}`, `NEWS.src` is now per tab (`newsSrc` / `newsSrcUs`), `newsWorld(feeds)`; `NEWS.us` state and LS `news_us` cache.
 - **Dec 19 · gamecast session · (#187):** live test on Iowa at Tennessee (ESPN event 401874296). Scoreboard `lastPlay.start` has `yardLine` (from the home goal) but no `yardsToEndzone`: `spPlay` passes `yl`, `parse` turns it into `los`. "to the IOWA34" regex, FG "attempt from N yards", "kickoff N yards", "return N yards", fair-catch kickoffs, FUMBLE / BLOCKED labels; `wxText` takes whichever of displayValue/conditionId has words. Previews in /mnt/project-files/gamecast-mockup/tennessee-*.
 - **Dec 19 · rating session · done (#186):** the reports key syncs phone → radio (tested with a faked Spotify); `rpMake` asks `settingsSync(true)` first when there is no key; `rpFlush` shares one send.
