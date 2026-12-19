@@ -217,6 +217,14 @@
   .nwBias.l { background: #1f3a5c; } .nwBias.r { background: #5c2424; }
   .nwRel { padding: 1px 8px; border-radius: 10px; white-space: nowrap; color: #dfe7ee; background: #2a3846; }
   .nwRel.ok { background: #1f4a33; } .nwRel.mid { background: #5a4a1a; } .nwRel.bad { background: #5c2424; }
+  #nwHelp { margin: 0 0 10px; }
+  #nwHelpBtn { width: 100%; min-height: 44px; text-align: left; padding: 8px 12px; border-radius: 12px; background: #1d2a36; color: #c3ced8; font-size: .95rem; }
+  #nwHelpTxt { display: none; background: #17232e; border-radius: 12px; padding: 4px 14px 12px; margin-top: 6px; color: #c3ced8; font-size: .95rem; line-height: 1.4; }
+  #nwHelp.open #nwHelpTxt { display: block; }
+  #nwHelpTxt p { margin: 10px 0 0; }
+  #nwHelpTxt b { color: #e8eef3; }
+  #nwHelpOk { margin-top: 12px; min-height: 44px; padding: 6px 20px; border-radius: 22px; background: #2b5d8a; color: #fff; }
+  .nwItem .nwBias, .nwItem .nwRel { cursor: help; }
   .nwNote { color: #8fa3b3; font-size: .88rem; line-height: 1.4; margin: 14px 2px 0; }
   .trCard { background: #17232e; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
   .trCard b { display: block; font-size: 1.05rem; }
@@ -9383,6 +9391,21 @@ async function newsLoad(force) {
   } else if (!st.err) st.err = navigator.onLine === false ? "No connection." : "Couldn't get the news right now.";
   newsRender();
 }
+// What the two scores mean: open the first time News is used, then folded into one line (tap it, or a score, to open).
+function newsHelpHtml() {
+  const open = !LS.getItem("newsHelpSeen");
+  return '<div id="nwHelp"' + (open ? ' class="open"' : "") + '><button id="nwHelpBtn" aria-expanded="' + open + '">ⓘ What do Bias and Reliability mean?</button>' +
+    '<div id="nwHelpTxt"><p><b>Both scores rate the news source, not the single story.</b> They come from Ad Fontes Media (adfontesmedia.com), ' +
+    "an independent group whose analysts, from the left, centre and right, rate samples of each outlet's articles. The app shows the outlet's overall scores, typed in on Dec 19 2026.</p>" +
+    "<p><b>Bias</b>: how far the source leans politically. Ad Fontes scores bias from −42 (most left) to +42 (most right), 0 being the middle. " +
+    "The % is how far the source sits from the middle toward that edge: score ÷ 42. BBC (−1.27) is 3% left; Fox News (+11.42) is 27% right. 0% is centred, 100% would be the furthest edge of their chart. Blue is left, red is right.</p>" +
+    "<p><b>Reliability</b>: how factual and fair the source's reporting is overall (fact reporting scores high; opinion, spin, misleading or made-up content scores low). " +
+    "Ad Fontes scores it from 0 to 64; the % is score ÷ 64. <span class=\"nwRel ok\">Green</span> is 56% and up (Ad Fontes: 36+, generally good), " +
+    "<span class=\"nwRel mid\">yellow</span> is 38–55% (24–36, a mix: often heavy on opinion or analysis), <span class=\"nwRel bad\">red</span> is under 38% (under 24, generally problematic). " +
+    "It isn't a chance that a story is fake: no free service can check single stories.</p>" +
+    "<p><b>Not rated</b>: Ad Fontes hasn't scored that outlet (DW, France 24 and most local outlets), so nothing is shown.</p>" +
+    '<button id="nwHelpOk">Got it</button></div></div>';
+}
 function newsRender() {
   if (!NEWS.open) return;
   const tab = NEWS.tab, st = NEWS[tab];
@@ -9391,7 +9414,7 @@ function newsRender() {
   $("newsSrc").hidden = !chips.length;
   if (chips.length) $("newsSrc").innerHTML = chips.map(c => '<button data-src="' + esc(c.n) + '" aria-pressed="' + (NEWS.src === c.n || (c.n === "All" && NEWS.src === "all")) + '">' + esc(c.n) + "</button>").join("");
   const list = st.items.filter(it => tab === "local" || NEWS.src === "all" || NEWS.src === "All" || it.s === NEWS.src).slice(0, 60);
-  let h = tab === "local" && st.town ? '<p class="nwTown">Near ' + esc(st.town) + "</p>" : "";
+  let h = newsHelpHtml() + (tab === "local" && st.town ? '<p class="nwTown">Near ' + esc(st.town) + "</p>" : "");
   if (st.busy && !list.length) h += '<p class="nwNote">Getting the headlines…</p>';
   else if (!list.length) h += '<p class="nwNote">' + esc(st.err || "No headlines from this source right now.") + "</p>";
   NEWS.shown = list;
@@ -9402,9 +9425,7 @@ function newsRender() {
       '<span class="nwBias ' + bi.c + '">' + bi.t + "</span>" + (re ? '<span class="nwRel ' + re.c + '">' + re.t + "</span>" : "") +
       (it.u ? '<button class="nwRead">Read article ›</button>' : "") + "</span></div>";
   }).join("");
-  if (list.length) h += '<p class="nwNote">' + (st.err ? esc(st.err) + " " : "") + "Updated " + agoText(st.at) +
-    ". Bias is the source's overall score from Ad Fontes Media (adfontesmedia.com), shown as how far it sits from the middle toward the left or right edge of their chart. Reliability is the source's Ad Fontes reliability score out of 64 (above 56% is generally good, under 38% generally problematic): it rates the source's track record, not whether a single story is true." +
-    (tab === "local" ? " Most local outlets aren't rated." : "") + " Tap a story to read all of its summary.</p>";
+  if (list.length) h += '<p class="nwNote">' + (st.err ? esc(st.err) + " " : "") + "Updated " + agoText(st.at) + ". Tap a story to read all of its summary.</p>";
   $("newsBody").innerHTML = h;
 }
 function setNews(open) {
@@ -9426,6 +9447,14 @@ $("newsSrc").onclick = e => {
   NEWS.src = b.dataset.src === "All" ? "all" : b.dataset.src; LS.setItem("newsSrc", NEWS.src); newsRender(); $("newsBody").scrollTop = 0;
 };
 $("newsBody").onclick = e => {
+  const hb = e.target.closest("#nwHelpBtn, #nwHelpOk, .nwItem .nwBias, .nwItem .nwRel");
+  if (hb) {
+    const box = $("nwHelp"), open = hb.id === "nwHelpBtn" ? !box.classList.contains("open") : hb.id !== "nwHelpOk";
+    box.classList.toggle("open", open); $("nwHelpBtn").setAttribute("aria-expanded", String(open));
+    LS.setItem("newsHelpSeen", "1");
+    if (open) $("newsBody").scrollTop = 0;
+    return;
+  }
   const b = e.target.closest(".nwItem"); if (!b) return;
   const it = (NEWS.shown || [])[+b.dataset.i];
   if (e.target.closest(".nwRead")) { if (it && it.u) newsOpen(it.u); return; }
@@ -12448,7 +12477,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · News: Read article button";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · News: what the scores mean";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
