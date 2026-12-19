@@ -20,7 +20,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] News: a note explaining the Bias and Reliability % (open the first time, then one line; tap a score to open it) (#PR).
+- [x] News: a note explaining the Bias and Reliability % (open the first time, then one line; tap a score to open it) (#184).
 - [x] News: Read article button on each story (web window on the player in the app, parked only; new tab in a browser) (#183).
 - [x] News: each source's Ad Fontes reliability score as a % next to the bias, and longer summaries (#182).
 - [x] News in the More grid: World and Local headlines with a short summary and each source's Ad Fontes Media bias as a % (#181).
