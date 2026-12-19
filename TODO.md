@@ -19,7 +19,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Cartoon touchdowns: defenders chasing the scorer pull up short instead of ending on top of him in the end zone (#PR).
+- [x] Cartoon touchdowns: defenders chasing the scorer pull up short instead of ending on top of him in the end zone (#178).
 - [x] Cartoon fixes: the end zones (a clip near your own goal line failed to draw; the end-zone word now runs sideline to sideline inside the end zone), baseball players face the right way (fielders toward the batter, catcher and umpire away), team logos at midfield and centre court, a scoreboard with logos, score and clock, and the sky shows the live weather at the stadium (#177).
 - [x] Last-play cartoon in Sports: a short drawn clip of the latest play in a live game (football, basketball, baseball) in your team's own stadium with its fans; tap for full screen; nothing saved on the device (#176). The top-bar score ticker no longer pushes the buttons off the screen with several live games.
 
