@@ -20,7 +20,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] News: Read article button on each story (web window on the player in the app, parked only; new tab in a browser) (#PR).
+- [x] News: Read article button on each story (web window on the player in the app, parked only; new tab in a browser) (#183).
 - [x] News: each source's Ad Fontes reliability score as a % next to the bias, and longer summaries (#182).
 - [x] News in the More grid: World and Local headlines with a short summary and each source's Ad Fontes Media bias as a % (#181).
 - [x] Cartoon football: long runs, catches and returns weave with cuts, sometimes bounce outside, and defenders dive and miss, different on every play (#180).
