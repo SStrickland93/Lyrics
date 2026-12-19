@@ -19,7 +19,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Cartoon football: long runs, catches and returns weave with cuts, sometimes bounce outside, and defenders dive and miss, different on every play (#PR).
+- [x] Cartoon football: long runs, catches and returns weave with cuts, sometimes bounce outside, and defenders dive and miss, different on every play (#180).
 - [x] Cartoon scoreboard starts with the score before the play and ticks up when the points go on (#179).
 - [x] Cartoon touchdowns: defenders chasing the scorer pull up short instead of ending on top of him in the end zone (#178).
 - [x] Cartoon fixes: the end zones (a clip near your own goal line failed to draw; the end-zone word now runs sideline to sideline inside the end zone), baseball players face the right way (fielders toward the batter, catcher and umpire away), team logos at midfield and centre court, a scoreboard with logos, score and clock, and the sky shows the live weather at the stadium (#177).
