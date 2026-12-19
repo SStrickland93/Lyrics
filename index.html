@@ -7385,6 +7385,30 @@ const HL = (() => {
     // ---- the plan ----
     const ev = { ball: null, carrier: null, tackleT: null, tackler: null, tdT: null, endT: null, catchT: null, rel: null, C: null, E: null, label: "" };
     const nearest = (list, x, y) => list.reduce((b, p) => (!b || Math.hypot(p.x - x, p.y - y) < Math.hypot(b.x - x, b.y - y)) ? p : b, null);
+    /* Open-field running: the straight line from a to b becomes a few cuts (and sometimes a bounce to the outside
+       first), different on every play. Defenders who were closing in at a cut dive where he was going and miss. */
+    function weave(a, b, bounce) {
+      const L = Math.abs(b[0] - a[0]); if (L < 9) return [a, b];
+      const n = Math.min(4, Math.floor(L / 9)), out = [a]; let side = rnd() < .5 ? -1 : 1;
+      for (let i = 1; i <= n; i++) {
+        const u = i / (n + 1) + (rnd() - .5) * .08, amp = i === 1 && bounce ? 6 + rnd() * 3 : 2.2 + rnd() * 3;
+        side = i === 1 && bounce ? (a[1] < CY ? -1 : 1) : rnd() < .75 ? -side : side;
+        out.push([lerp(a[0], b[0], u), clamp(lerp(a[1], b[1], u) + side * amp, 2.5, 50.8)]);
+      }
+      out.push(b); return out;
+    }
+    const misses = [];
+    function planMisses(pts, from, t0, speed, pool) {
+      let s = 0;
+      for (let i = 1; i < pts.length - 1; i++) {
+        s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        const t = t0 + s / speed; if (i < from || t < 1 || rnd() < .35) continue;
+        const free = pool.filter(p => p !== tackler && !misses.some(m => m.p === p)); if (!free.length) break;
+        const w = pts[i], pv = pts[i - 1], d = Math.hypot(w[0] - pv[0], w[1] - pv[1]) || 1;
+        const at = [w[0] + (w[0] - pv[0]) / d * 1.6, w[1] + (w[1] - pv[1]) / d * 1.6];    // where he was heading before the cut
+        const p = nearest(free, at[0], at[1]); misses.push({ p: p, at: at, t: t }); p.miss = misses[misses.length - 1];
+      }
+    }
     let tgt = null, path = null, yac = null, carrier = null, tackler = null, passT = 0, flight = 0;
     const gain = I.gain || 0, endX = I.td ? 103 : clamp(los + gain, -9, 109);
     const pairs = [];
@@ -7402,22 +7426,25 @@ const HL = (() => {
       ev.rel = Math.max(.95, ev.catchT - flight); ev.catchT = ev.rel + flight;
       passT = ev.rel - .27;
       ev.C = [cx, cy];
-      if (I.kind === "pass") { yac = [[cx, cy], [endX, clamp(cy + dirY * 2 + (rnd() - .5) * 3, 2, 51)]]; ev.E = yac[1]; carrier = tgt; }
+      if (I.kind === "pass") { yac = weave([cx, cy], [endX, clamp(cy + dirY * 2 + (rnd() - .5) * 3, 2, 51)], false); ev.E = yac[yac.length - 1]; carrier = tgt; }
       const covers = defense.filter(p => /CB|S|LB/.test(p.pos));
       tackler = nearest(covers, I.kind === "pass" ? endX : cx, I.kind === "pass" ? ev.E[1] : cy);
       if (I.nums.c) tackler.n = I.nums.c;
+      if (I.kind === "pass") planMisses(yac, 1, ev.catchT, 6.5, covers);
       if (I.kind === "pass") ev.tackleT = ev.catchT + Math.max(.35, plen(yac) / 6.5);
-      if (I.kind === "int") { carrier = tackler; ev.E = [Math.max(cx - (I.ret || 6), -8), clamp(cy - dirY * 3, 2, 51)]; yac = [[cx + .6, cy], ev.E]; ev.tackleT = ev.catchT + Math.max(.5, plen(yac) / 6.5); }
+      if (I.kind === "int") { carrier = tackler; ev.E = [Math.max(cx - (I.ret || 6), -8), clamp(cy - dirY * 3, 2, 51)]; yac = weave([cx + .6, cy], ev.E, false); ev.tackleT = ev.catchT + Math.max(.5, plen(yac) / 6.5); }
     } else if (I.kind === "run" || I.kind === "scramble") {
       carrier = I.kind === "run" ? RB : QB;
       const holeY = CY + dirY * (I.wide ? 6 : 2.6), hole = [los + .4, holeY];
       const start = I.kind === "run" ? [[RB.x, RB.y], [los - 4.3, CY - .7], hole] : [[QB.x, QB.y], [los - 7, CY], [los - 6, CY + dirY * 4], [los + .4, clamp(CY + dirY * 9, 3, 50)]];
       const E = [endX, clamp(start[start.length - 1][1] + dirY * 2.5 + (rnd() - .5) * 2, 2, 51)];
-      path = gain < 0 && I.kind === "run" ? [start[0], start[1], [endX, lerp(CY, holeY, .6)]] : start.concat([E]);
+      path = gain < 0 && I.kind === "run" ? [start[0], start[1], [endX, lerp(CY, holeY, .6)]] : start.slice(0, -1).concat(weave(start[start.length - 1], E, gain > 15 && rnd() < .45));
       ev.E = path[path.length - 1];
       const len = plen(path); ev.tackleT = (I.kind === "run" ? .2 : .5) + len / 6.3;
-      tackler = gain <= 1 ? nearest(DLs, ev.E[0], ev.E[1]) : nearest(defense.filter(p => /LB|S|CB/.test(p.pos)), ev.E[0], ev.E[1]);
+      const back7 = defense.filter(p => /LB|S|CB/.test(p.pos));
+      tackler = gain <= 1 ? nearest(DLs, ev.E[0], ev.E[1]) : nearest(back7, ev.E[0], ev.E[1]);
       if (I.nums.c) tackler.n = I.nums.c;
+      if (gain > 6) planMisses(path, start.length, I.kind === "run" ? .2 : .5, 6.3, back7);
     } else if (I.kind === "sack") {
       carrier = QB; ev.E = [clamp(los + Math.min(-3, gain), -9, 99), CY]; ev.tackleT = 2.0;
       tackler = dirY > 0 ? DLs[3] : DLs[0]; if (I.nums.c) tackler.n = I.nums.c;
@@ -7429,7 +7456,7 @@ const HL = (() => {
       ev.C = [I.L, KR.y]; carrier = KR;
       const tb = I.touchback || I.fair;
       ev.E = tb ? [I.L, KR.y] : [Math.max(I.L - (I.ret || 18), los + 8), clamp(KR.y + (rnd() - .5) * 14, 3, 50)];
-      yac = [[I.L, KR.y], ev.E];
+      yac = tb ? [[I.L, KR.y], ev.E] : weave([I.L, KR.y], ev.E, false);
       ev.tackleT = tb ? null : ev.catchT + Math.max(.5, plen(yac) / 6.8);
       if (tb) ev.endT = ev.catchT + 1.4;
       tackler = nearest(offense.filter(p => p.pos === "C" || p.pos === "G" || p.pos === "W" || p.pos === "L"), ev.E[0], ev.E[1]);
@@ -7550,6 +7577,9 @@ const HL = (() => {
       // defence
       defense.forEach(p => {
         if (p.pinned) return;
+        if (p.miss && !tackled) { const m = p.miss;
+          if (tt < m.t) { const rem = Math.max(.05, m.t - tt), d = Math.hypot(m.at[0] - p.x, m.at[1] - p.y); steer(p, m.at[0], m.at[1], clamp(d / rem, 1.5, 9.5), 16, -1); p.back = 0; if (rem < .3) p.m = "dive"; return; }
+          const k = tt - m.t; p.m = "dive"; p.rot = 1.45 * ease(k / .35); put(p, p.x + Math.max(0, .5 - k) * .12 * Math.sign(m.at[0] - p.x0 || 1), p.y); return; }
         if (p === tackler && !tackled) {
           if (pass && tt < ev.catchT && I.kind !== "pass") { const tx = ev.C[0] + (I.kind === "int" ? .6 : 1.0), ty = ev.C[1] + (tgt.y < CY ? .6 : -.6), rem = Math.max(.05, ev.catchT - tt), d = Math.hypot(tx - p.x, ty - p.y); steer(p, tx, ty, clamp(d / rem, 1, 9.5), 14, -1); p.back = 0; if (tt > ev.catchT - .3) p.m = "catch"; return; }
           if (I.kind === "int" && tt >= ev.catchT) { const len = plen(yac), s = clamp((tt - ev.catchT) * 6.5, 0, len), q = along(yac, s); put(p, q[0], q[1]); p.m = "carry"; held = p; return; }
@@ -12179,7 +12209,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · Cartoons: score ticks up on the board";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · Cartoons: cuts and missed tackles";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
