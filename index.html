@@ -6766,7 +6766,7 @@ function spEvent(e, myId) {
     tv: (c.broadcasts || []).map(b => (b.media && b.media.shortName) || (b.names && b.names[0])).filter(Boolean).slice(0, 2).join(", "),
     home: side(home), away: side(away), neutral: !!c.neutralSite,
     venue: c.venue ? { name: c.venue.fullName || "", city: (c.venue.address || {}).city || "", state: (c.venue.address || {}).state || "", indoor: !!c.venue.indoor } : null,
-    wxText: e.weather && e.weather.displayValue || "",
+    wxText: e.weather ? [e.weather.displayValue, e.weather.conditionId].filter(x => /[a-z]/i.test(x || "")).join(" ") : "",   // ESPN sometimes swaps the two
     last: sit && sit.lastPlay ? { text: sit.lastPlay.text || "", type: (sit.lastPlay.type && sit.lastPlay.type.text) || "" } : null,
     play: spPlay(sit), sit: sit ? { poss: sit.possession || "", on1: !!sit.onFirst, on2: !!sit.onSecond, on3: !!sit.onThird,
       pitcherNo: sit.pitcher && sit.pitcher.athlete && sit.pitcher.athlete.jersey || null } : null,
@@ -6808,6 +6808,7 @@ function spPlay(sit) {
   return { id: String(p.id || ""), text: p.text, type: (p.type && p.type.text) || "", team: (p.team && p.team.id) || (st.team && st.team.id) || "",
     yds: typeof p.statYardage === "number" ? p.statYardage : null, score: p.scoreValue || 0, coord: p.coordinate || null,
     ytez: typeof st.yardsToEndzone === "number" && st.yardsToEndzone > 0 ? st.yardsToEndzone : null, togo: st.distance || null,
+    yl: typeof st.yardLine === "number" ? st.yardLine : null,   // the scoreboard's spot: yards from the home team's goal line
     ath: (p.athletesInvolved || []).slice(0, 3).map(a => ({ jersey: a.jersey || null })) };
 }
 const spLines = x => (x.linescores || []).map(l => l.displayValue != null ? l.displayValue : String(l.value));
@@ -8269,9 +8270,9 @@ const HL = (() => {
       I.td = /touchdown/.test(tl);
       I.dir = /\bleft\b/.test(tl) ? 1 : /\bright\b/.test(tl) ? -1 : 0;
       I.deep = /\bdeep\b/.test(tl);
-      if (/extra point|field goal/.test(tl)) { I.kind = "fg"; I.good = /\bgood\b/.test(tl) && !/no good|blocked|missed/.test(tl); const d = yd(/(\d+) ?(yard|yd) field goal/); if (d) I.los = 117 - d; else if (/extra point/.test(tl)) I.los = 85; I.td = false; }
-      else if (/kicks? (off )?\d+ yards?|kickoff/.test(tl)) { I.kind = "ko"; I.dist = yd(/kicks? (?:off )?(\d+) yards?/) || 62; I.touchback = /touchback/.test(tl); I.ret = yd(/(?:return|returns|returned)[^.]*?for (\d+) y/) || 18; }
-      else if (/punts? \d+ yards?/.test(tl)) { I.kind = "punt"; I.dist = yd(/punts? (\d+) yards?/) || 42; I.fair = /fair catch|touchback|downed|out of bounds/.test(tl); I.ret = yd(/(?:return|returns|returned)[^.]*?for (\d+) y/) || 7; }
+      if (/extra point|field goal/.test(tl)) { I.kind = "fg"; I.good = /\bgood\b/.test(tl) && !/no good|blocked|missed/.test(tl); const d = yd(/(\d+) ?(yard|yd) field goal/) || yd(/field goal attempt from (\d+) ?y/); if (d) I.los = 117 - d; else if (/extra point/.test(tl)) I.los = 85; I.td = false; }
+      else if (/kicks? (off )?\d+ yards?|kickoff/.test(tl)) { I.kind = "ko"; I.dist = yd(/kick(?:s|off|s off)? ?(\d+) yards?/) || 62; I.touchback = /touchback|fair catch/.test(tl); I.ret = yd(/(?:return|returns|returned)[^.]*?for (\d+) y/) || yd(/return(?:s|ed)? (\d+) yards?/) || 18; }
+      else if (/punts? \d+ yards?/.test(tl)) { I.kind = "punt"; I.dist = yd(/punts? (\d+) yards?/) || 42; I.fair = /fair catch|touchback|downed|out of bounds/.test(tl); I.ret = yd(/(?:return|returns|returned)[^.]*?for (\d+) y/) || yd(/return(?:s|ed)? (\d+) yards?/) || 7; }
       else if (/sacked/.test(tl)) { I.kind = "sack"; if (gain == null) gain = -6; }
       else if (/pass/.test(tl) || /pass/.test(ty)) { I.kind = /intercept/.test(tl) ? "int" : /incomplete/.test(tl) ? "inc" : "pass"; if (I.kind === "int") I.ret = yd(/(?:return|returns|returned)[^.]*?for (\d+) y/) || 6; }
       else if (/scrambles/.test(tl)) I.kind = "scramble";
@@ -8279,8 +8280,9 @@ const HL = (() => {
       else return null;
       I.gain = gain == null ? 0 : gain;
       if (I.los == null && P.ytez != null) I.los = 100 - P.ytez;
+      if (I.los == null && P.yl != null && P.yl >= 0 && P.yl <= 100 && P.team && ev.home) I.los = clamp(ev.home.id === P.team ? P.yl : 100 - P.yl, 1, 99);
       if (I.los == null) {                                  // "... to BUF 47 for 12 yards": the end spot, then back by the gain
-        const m = t.match(/\bto ([A-Z]{2,4}) (\d{1,2})\b/), offAbbr = ev.home && ev.home.id === P.team ? ev.home.abbr : ev.away && ev.away.id === P.team ? ev.away.abbr : "";
+        const m = t.match(/\bto (?:the )?([A-Z]{2,5}) ?(\d{1,2})\b/), offAbbr = ev.home && ev.home.id === P.team ? ev.home.abbr : ev.away && ev.away.id === P.team ? ev.away.abbr : "";
         if (m && offAbbr) { const n = +m[2], endX = m[1] === offAbbr ? n : 100 - n; I.los = clamp(endX - (gain || 0), 1, 99); }
       }
       if (I.los == null) I.los = 35;
@@ -8289,6 +8291,8 @@ const HL = (() => {
       const g = I.gain;
       I.label = I.kind === "fg" ? (/extra point/.test(tl) ? "EXTRA POINT" : "FG " + (117 - I.los) + " YDS") : I.kind === "ko" ? "KICKOFF" : I.kind === "punt" ? "PUNT " + I.dist + " YDS" : I.kind === "inc" ? "INCOMPLETE" : I.kind === "int" ? "INTERCEPTION" : I.kind === "sack" ? "SACK, " + g + " YDS" :
         (I.td ? g + "-YD TD " : (g > 0 ? "+" : "") + g + " YD ") + (I.kind === "pass" ? "PASS" : "RUN");
+      if (/fumble/.test(tl) && !I.td && /recovered by|fumble recovery \(opponent\)/.test(tl + " " + ty)) I.label = "FUMBLE, TURNOVER";
+      if (I.kind === "fg" && /blocked/.test(tl)) I.label += ", BLOCKED";
       return I;
     }
     if (sport === "basketball") {
@@ -12650,7 +12654,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · Report key syncs sooner";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · Cartoons read ESPN live play text better";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
