@@ -4,6 +4,7 @@ Shared notes between Claude sessions working on this repo. Several sessions run 
 
 ## Pick up here
 <!-- Keep this section short (the hook prints it at every session start). Newest first. Format: date · who · state · next step. -->
+- **Dec 19 · news session · (#PR):** More → News (`newsBtn`, `#newsPanel`, module after Trips: `NEWS_SRC` world feeds with Ad Fontes bias, `NEWS_BIAS` for outlets in local results, `newsFeed()` via rss2json with `espnViaApp` fallback, `newsLocal()` Bing (summaries) + Google (outlet names) for the Photon town, LS `news_world`/`news_local`/`newsTown`/`newsTab`/`newsSrc`). `WebFetch` allows rss2json. sim.js fakes rss2json. Next: Stephen tries it on the radio.
 - **Dec 19 · gamecast session · (#180):** `fbSim`: `weave(a, b, bounce)` turns open-field legs (run after the hole, YAC, INT and kick returns) into seeded cuts; `planMisses()` gives back-seven defenders `p.miss = {at, t}`: they dive where the carrier was heading at a cut and stay down (defence loop, before pursuit).
 - **Dec 19 · gamecast session · (#179):** scoreboard is now its own per-scene layer pair (`boards()`/`drawBoard()`): `S.boardPre` from `preScore()` (play `scoreValue` off the scoring team, stored as `d.hl.ev.pts`/`ptsTeam` in `note`), swapped at tdT / FG catch / bb land / HR land / runs near the end.
 - **Dec 19 · gamecast session · (#178):** `fbSim` scored branch: defenders within 2.6 yd of the scorer are eased out to 2.6 yd. Preview GIF of a 50-yd TD run in /mnt/project-files/gamecast-mockup/td-run-50.gif.
