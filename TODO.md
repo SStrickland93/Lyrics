@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio: watch a last-play cartoon during a live game (Sports panel open) and say whether it runs smoothly. *Needs Stephen.*
 
 - [ ] Test the Spotify search fix (#141), the other keyboard fixes (#142) and the lyric timing fix (#144) on the truck radio. *Needs Stephen.*
 - [ ] Refine the lyric speed: lyrics run early. *In progress.*
@@ -17,6 +18,8 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] On the truck radio: try Settings → Radio media buttons (Auto, then This app) with the steering wheel and the radio's own buttons, the song on the lock screen / media card, Start Spotify when the app opens, and Open lyrics when Spotify starts. *Needs Stephen.*
 
 ## Done
+
+- [x] Last-play cartoon in Sports: a short drawn clip of the latest play in a live game (football, basketball, baseball) in your team's own stadium with its fans; tap for full screen; nothing saved on the device (#176). The top-bar score ticker no longer pushes the buttons off the screen with several live games.
 
 - [x] Spotify search in the Dock layout: the player bar hides while you type or the results are open, so the results show above the keyboard right away (no more waiting for it to close); tapping a song closes the keyboard and brings the bar back. Home and Map swapped on the bar so Home is first (#175).
 - [x] The More grid no longer squeezes over the player bar with the keyboard up: tapping search closes it, and it hides while the keyboard is open (#174).

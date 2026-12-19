@@ -10,7 +10,7 @@ Each run picks a screen size (800×480, 960×540, 1024×600 or 1280×720), a lay
 - makes Spotify fail (expired login, rate limit, server error, nothing playing, slow replies)
 - drops the internet, resizes the screen, sends the app to the background, reloads
 
-Every outside service is faked: Spotify, LRCLIB, the map, weather, place search, routing and the Android bridge. Nothing real is called, and no keys or logins are needed.
+Every outside service is faked: Spotify, LRCLIB, the map, weather, place search, routing, ESPN (every team mid-game, with a random last play so the Sports cartoons run) and the Android bridge. Nothing real is called, and no keys or logins are needed.
 
 After every action it checks for:
 - JavaScript errors
