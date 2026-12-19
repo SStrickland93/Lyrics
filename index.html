@@ -8291,7 +8291,10 @@ const HL = (() => {
       const g = I.gain;
       I.label = I.kind === "fg" ? (/extra point/.test(tl) ? "EXTRA POINT" : "FG " + (117 - I.los) + " YDS") : I.kind === "ko" ? "KICKOFF" : I.kind === "punt" ? "PUNT " + I.dist + " YDS" : I.kind === "inc" ? "INCOMPLETE" : I.kind === "int" ? "INTERCEPTION" : I.kind === "sack" ? "SACK, " + g + " YDS" :
         (I.td ? g + "-YD TD " : (g > 0 ? "+" : "") + g + " YD ") + (I.kind === "pass" ? "PASS" : "RUN");
-      if (/fumble/.test(tl) && !I.td && /recovered by|fumble recovery \(opponent\)/.test(tl + " " + ty)) I.label = "FUMBLE, TURNOVER";
+      if (/fumble/.test(tl) && !I.td) {                   // ESPN's type says who got it back: "Fumble Recovery (Own)" / "(Opponent)"
+        if (/\(own\)/.test(ty)) I.label = "FUMBLE, RECOVERED";
+        else if (/\(opponent\)/.test(ty) || /recovered by/.test(tl)) I.label = "FUMBLE, TURNOVER";
+      }
       if (I.kind === "fg" && /blocked/.test(tl)) I.label += ", BLOCKED";
       return I;
     }
@@ -12672,7 +12675,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · News: US tab";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · Cartoons: own fumble recoveries";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
