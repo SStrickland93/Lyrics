@@ -19,6 +19,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Cartoon fixes: the end zones (a clip near your own goal line failed to draw; the end-zone word now runs sideline to sideline inside the end zone), baseball players face the right way (fielders toward the batter, catcher and umpire away), team logos at midfield and centre court, a scoreboard with logos, score and clock, and the sky shows the live weather at the stadium (#177).
 - [x] Last-play cartoon in Sports: a short drawn clip of the latest play in a live game (football, basketball, baseball) in your team's own stadium with its fans; tap for full screen; nothing saved on the device (#176). The top-bar score ticker no longer pushes the buttons off the screen with several live games.
 
 - [x] Spotify search in the Dock layout: the player bar hides while you type or the results are open, so the results show above the keyboard right away (no more waiting for it to close); tapping a song closes the keyboard and brings the bar back. Home and Map swapped on the bar so Home is first (#175).
