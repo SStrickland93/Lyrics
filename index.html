@@ -208,11 +208,13 @@
   .nwItem { display: block; width: 100%; text-align: left; background: #17232e; border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; color: inherit; font: inherit; }
   .nwItem b { display: block; font-size: 1.08rem; line-height: 1.3; }
   .nwItem p { margin: 6px 0 0; color: #c3ced8; font-size: .98rem; line-height: 1.35;
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; }
   .nwItem.open p { -webkit-line-clamp: unset; display: block; }
   .nwMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; color: #8fa3b3; font-size: .88rem; }
   .nwBias { padding: 1px 8px; border-radius: 10px; background: #2a3846; color: #dfe7ee; white-space: nowrap; }
   .nwBias.l { background: #1f3a5c; } .nwBias.r { background: #5c2424; }
+  .nwRel { padding: 1px 8px; border-radius: 10px; white-space: nowrap; color: #dfe7ee; background: #2a3846; }
+  .nwRel.ok { background: #1f4a33; } .nwRel.mid { background: #5a4a1a; } .nwRel.bad { background: #5c2424; }
   .nwNote { color: #8fa3b3; font-size: .88rem; line-height: 1.4; margin: 14px 2px 0; }
   .trCard { background: #17232e; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
   .trCard b { display: block; font-size: 1.05rem; }
@@ -9243,6 +9245,9 @@ $("sideBtns").addEventListener("click", e => { const b = e.target.closest("butto
 // directly). If the browser can't reach it, the Android app fetches it instead (espnViaApp).
 // Bias: each source's overall bias score from Ad Fontes Media (adfontesmedia.com, checked Dec 19 2026), on their
 // scale of -42 (most left) to +42 (most right), shown as a percent of the way to either edge. null = not rated.
+// Reliability: the same source's Ad Fontes reliability score (0-64, the up-down axis of their chart), shown as a
+// percent of 64 with their own bands: 36+ generally good, under 24 generally problematic. It rates the source's
+// track record, not whether one story is true: no free service can check single stories.
 const NEWS_SRC = [
   { k: "bbc", n: "BBC News", u: "https://feeds.bbci.co.uk/news/world/rss.xml", b: -1.27 },
   { k: "sky", n: "Sky News", u: "https://feeds.skynews.com/feeds/rss/world.xml", b: -0.76 },
@@ -9259,6 +9264,14 @@ const NEWS_SRC = [
 const NEWS_BIAS = { "associated press": -2.64, "ap news": -2.64, "reuters": -1.38, "cnn": -6.25, "abc news": -2.53, "new york post": 9.55,
   "daily mail": 4.58, "washington examiner": 11.28, "financial times": -5.18, "the economist": -3.03, "fox news": 11.42, "wall street journal": 4.23,
   "the wall street journal": 4.23, "npr": -4.38, "bbc": -1.27, "bbc news": -1.27, "the guardian": -8.53, "al jazeera": -7.29, "sky news": -0.76 };
+const NEWS_REL = { "bbc": 43.39, "bbc news": 43.39, "sky news": 41.77, "npr": 42.67, "cbc": 44.39, "al jazeera": 40.75, "the guardian": 38.27,
+  "wall street journal": 42.42, "the wall street journal": 42.42, "fox news": 33.82, "associated press": 44.29, "ap news": 44.29, "reuters": 44.96,
+  "cnn": 41.91, "abc news": 42.78, "new york post": 29.95, "daily mail": 30.69, "washington examiner": 33.81, "financial times": 43.13, "the economist": 41.33 };
+function newsRel(name) {
+  const r = NEWS_REL[String(name || "").toLowerCase()];
+  if (r === undefined) return null;
+  return { t: "Reliability " + Math.round(r / 64 * 100) + "%", c: r >= 36 ? "ok" : r >= 24 ? "mid" : "bad" };
+}
 const NEWS = { open: false, tab: LS.getItem("newsTab") === "local" ? "local" : "world", src: LS.getItem("newsSrc") || "all",
   world: { items: [], at: 0, busy: false, err: "" }, local: { items: [], at: 0, busy: false, err: "", town: "" } };
 function newsBias(b) {
@@ -9268,10 +9281,18 @@ function newsBias(b) {
 }
 function newsText(html) {
   const d = new DOMParser().parseFromString("<body>" + (html || ""), "text/html");
-  const p = d.querySelector("p");                                         // The Guardian: the first paragraph is the standfirst
-  let t = ((p && p.textContent.trim()) || d.body.textContent || "").replace(/\s+/g, " ").trim();
-  if (t.length > 320) t = t.slice(0, 320).replace(/\s+\S*$/, "") + "…";
-  return t;
+  const ps = [...d.querySelectorAll("p")].map(p => p.textContent.trim()).filter(Boolean);   // keep a space between paragraphs
+  if (ps.length > 1) return ps.map(t => /[.!?:"”’)]$/.test(t) ? t : t + ".").join(" ").replace(/\s+/g, " ");   // The Guardian's standfirst has no full stop
+  return (ps.length ? ps[0] : d.body.textContent || "").replace(/\s+/g, " ").trim();
+}
+// The summary: the longer of the feed's description and its content (some feeds carry the opening paragraphs or
+// the whole story there), cut to about 4 sentences / 600 characters at a sentence end.
+function newsSum(it) {
+  let t = [it.description, it.content].map(newsText).sort((a, b) => b.length - a.length)[0] || "";
+  t = t.replace(/\s*\((Image|Photo) credit:[^)]*\)\s*$/i, "");                  // NPR
+  if (t.length <= 600) return t;
+  const cut = t.slice(0, 600), m = cut.match(/^[\s\S]*[.!?]["”’)]?(?=\s)/);
+  return m && m[0].length > 200 ? m[0] : cut.replace(/\s+\S*$/, "") + "…";
 }
 const newsAt = s => Date.parse(String(s || "").replace(" ", "T") + "Z") || 0;   // rss2json gives UTC "YYYY-MM-DD hh:mm:ss"
 async function newsFeed(u) {
@@ -9294,7 +9315,7 @@ async function newsFeed(u) {
 }
 async function newsWorld() {
   const got = await Promise.all(NEWS_SRC.map(s => newsFeed(s.u).then(items => items.map(it => ({
-    s: s.n, b: s.b, t: newsText(it.title), d: newsText(it.description || it.content), at: newsAt(it.pubDate)
+    s: s.n, b: s.b, t: newsText(it.title), d: newsSum(it), at: newsAt(it.pubDate)
   }))).catch(e => { plog("net", s.n + " news: " + (e.message || e)); return null; })));
   return [].concat(...got.filter(Boolean));
 }
@@ -9335,7 +9356,7 @@ async function newsLocal() {
     const m = g.find(x => newsSame(x.t, t));
     if (m) m.used = true;
     const s = (m && m.s) || (host && host !== "msn.com" ? host : "MSN");
-    return { s: s, b: NEWS_BIAS[s.toLowerCase()], t: t, d: newsText(it.description), at: newsAt(it.pubDate) };
+    return { s: s, b: NEWS_BIAS[s.toLowerCase()], t: t, d: newsSum(it), at: newsAt(it.pubDate) };
   });
   g.filter(x => !x.used && !out.some(o => newsSame(o.t, x.t))).forEach(x => out.push({ s: x.s || "Google News", b: NEWS_BIAS[(x.s || "").toLowerCase()], t: x.t, d: "", at: x.at }));
   return out.filter(it => !it.at || Date.now() - it.at < 14 * 864e5);       // Bing mixes in old pages about the town
@@ -9372,13 +9393,13 @@ function newsRender() {
   if (st.busy && !list.length) h += '<p class="nwNote">Getting the headlines…</p>';
   else if (!list.length) h += '<p class="nwNote">' + esc(st.err || "No headlines from this source right now.") + "</p>";
   h += list.map(it => {
-    const bi = newsBias(it.b);
+    const bi = newsBias(it.b), re = newsRel(it.s);
     return '<button class="nwItem"><b>' + esc(it.t) + "</b>" + (it.d && it.d !== it.t ? "<p>" + esc(it.d) + "</p>" : "") +
       '<span class="nwMeta"><span>' + esc(it.s) + "</span>" + (it.at ? "<span>" + agoText(it.at) + "</span>" : "") +
-      '<span class="nwBias ' + bi.c + '">' + bi.t + "</span></span></button>";
+      '<span class="nwBias ' + bi.c + '">' + bi.t + "</span>" + (re ? '<span class="nwRel ' + re.c + '">' + re.t + "</span>" : "") + "</span></button>";
   }).join("");
   if (list.length) h += '<p class="nwNote">' + (st.err ? esc(st.err) + " " : "") + "Updated " + agoText(st.at) +
-    ". Bias is the source's overall score from Ad Fontes Media (adfontesmedia.com), shown as how far it sits from the middle toward the left or right edge of their chart." +
+    ". Bias is the source's overall score from Ad Fontes Media (adfontesmedia.com), shown as how far it sits from the middle toward the left or right edge of their chart. Reliability is the source's Ad Fontes reliability score out of 64 (above 56% is generally good, under 38% generally problematic): it rates the source's track record, not whether a single story is true." +
     (tab === "local" ? " Most local outlets aren't rated." : "") + " Tap a story to read all of its summary.</p>";
   $("newsBody").innerHTML = h;
 }
@@ -12406,7 +12427,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · News: world and local headlines";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · News: reliability, longer summaries";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
