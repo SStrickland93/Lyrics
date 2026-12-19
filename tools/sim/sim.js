@@ -136,11 +136,11 @@ async function runOne(seed, browser, issues) {
     const [, sport, league, tid, what] = m;
     if (what === 'news') return { articles: [{ headline: 'Team news headline', published: new Date().toISOString() }] };
     if (what === 'standings') return { children: [] };
-    const team = (id, ab) => ({ id, abbreviation: ab, displayName: 'Team ' + ab, shortDisplayName: ab, color: pick(['bf5700', '011e41', 'a71930', '13274f', '00338d']), alternateColor: 'ffffff', logos: [] });
+    const team = (id, ab) => ({ id, abbreviation: ab, displayName: 'Team ' + ab, shortDisplayName: ab, color: pick(['bf5700', '011e41', 'a71930', '13274f', '00338d']), alternateColor: 'ffffff', logos: R() < .7 ? [{ href: 'https://a.espncdn.com/i/teamlogos/ncaa/500/' + id + '.png' }] : [] });
     const game = id => { const me = team(id, 'ME'), opp = team('999', 'OPP');
     const lp = Object.assign({ id: String(Math.floor(R() * 1e9)), team: { id: R() < .5 ? me.id : opp.id }, athletesInvolved: [{ jersey: '7' }, { jersey: '11' }, { jersey: '21' }] }, pick(ESPN_PLAYS[sport] || ESPN_PLAYS.football));
     lp.type = { text: lp.type };
-    return { id: 'g' + league + id, date: new Date(Date.now() - 3600e3).toISOString(), competitions: [{ competitors: [{ homeAway: 'home', team: me, score: '14' }, { homeAway: 'away', team: opp, score: '10' }],
+    return { id: 'g' + league + id, date: new Date(Date.now() - 3600e3).toISOString(), weather: R() < .5 ? { displayValue: pick(['Rain', 'Partly sunny', 'Snow', 'Cloudy']) } : undefined, competitions: [{ venue: { fullName: 'Stadium', address: { city: pick(['Austin', 'Statesboro', '']), state: 'TX' }, indoor: R() < .3 }, competitors: [{ homeAway: 'home', team: me, score: '14' }, { homeAway: 'away', team: opp, score: '10' }],
       status: { type: { state: 'in', shortDetail: '3rd 8:42' } }, situation: { lastPlay: lp, possession: me.id, downDistanceText: '2nd & 7 at OPP 40', onFirst: R() < .5 ? {} : null, outs: 1, balls: 1, strikes: 2 } }] }; };
     if (what === 'schedule') { const ev = game(tid); return { team: ev.competitions[0].competitors[0].team, events: [ev] }; }
     return { events: ['251', '290', '15', '1'].map(game) };
@@ -154,6 +154,7 @@ async function runOne(seed, browser, issues) {
     if (!st.net) return r.abort('internetdisconnected');
     const cors = { 'access-control-allow-origin': '*' };
     if (u.includes('art.example')) return r.fulfill({ body: ART, contentType: 'image/svg+xml' });
+    if (u.includes('espncdn.com')) return R() < .8 ? r.fulfill({ body: PNG1, contentType: 'image/png', headers: cors }) : r.abort();
     if (/tile|arcgisonline|rainviewer\.com\/.*png/.test(u) && !u.includes('json')) return r.fulfill({ body: PNG1, contentType: 'image/png', headers: cors });
     if (u.includes('accounts.spotify.com/api/token')) return r.fulfill({ json: { access_token: 'x2', expires_in: 3600, refresh_token: 'x' }, headers: cors });
     if (u.includes('api.spotify.com')) {

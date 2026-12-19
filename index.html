@@ -6648,7 +6648,7 @@ async function spLoad(t, force) {
       const q = { dates: spEtDay(d.ev.date) }; if (SP_GROUPS[t.league]) q.groups = SP_GROUPS[t.league];
       const sb = await espnGet(base + "scoreboard", q);
       const hit = (sb.events || []).find(x => x.id === d.ev.id);
-      if (hit) { d.ev = spEvent(hit, t.id); if (spHLOn()) HL.note(t, d); }
+      if (hit) { d.ev = spEvent(hit, t.id); if (spHLOn()) { d.wx = await spWx(d.ev); HL.note(t, d); } }
     } catch (err) {}
   })());
   // Headlines: ESPN's team news, the ones that actually mention the team first.
@@ -6683,11 +6683,41 @@ function spEvent(e, myId) {
   return { id: e.id, date: e.date || c.date, state: ty.state, detail: ty.shortDetail || ty.detail || "", live: live,
     tv: (c.broadcasts || []).map(b => (b.media && b.media.shortName) || (b.names && b.names[0])).filter(Boolean).slice(0, 2).join(", "),
     home: side(home), away: side(away), neutral: !!c.neutralSite,
+    venue: c.venue ? { name: c.venue.fullName || "", city: (c.venue.address || {}).city || "", state: (c.venue.address || {}).state || "", indoor: !!c.venue.indoor } : null,
+    wxText: e.weather && e.weather.displayValue || "",
     last: sit && sit.lastPlay ? { text: sit.lastPlay.text || "", type: (sit.lastPlay.type && sit.lastPlay.type.text) || "" } : null,
     play: spPlay(sit), sit: sit ? { poss: sit.possession || "", on1: !!sit.onFirst, on2: !!sit.onSecond, on3: !!sit.onThird,
       pitcherNo: sit.pitcher && sit.pitcher.athlete && sit.pitcher.athlete.jersey || null } : null,
     lines: c.competitors.some(x => x.linescores && x.linescores.length) ? { away: spLines(away), home: spLines(home) } : null,
     leaders: spLeaders(c) };
+}
+/* The weather at the stadium right now, for the cartoon's sky: the venue's town (Photon, remembered on the device)
+   and its current conditions (Open-Meteo), checked at most every 15 minutes. Indoor venues have none. If those
+   can't be reached, ESPN's own forecast for the game (its words) stands in. Returns { code, day } or null. */
+const SP_WX = {};
+async function spWx(ev) {
+  const v = ev && ev.venue; if (!v || v.indoor) return null;
+  const key = [v.city, v.state].filter(Boolean).join(", "), o = key ? SP_WX[key] || (SP_WX[key] = {}) : {};
+  if (o.wx && Date.now() - o.at < 15 * 60000) return o.wx;
+  if (key && !(o.failAt && Date.now() - o.failAt < 5 * 60000)) try {
+    o.failAt = Date.now();                           // cleared below when it works; a failure waits 5 minutes
+    const geo = JSON.parse(LS.getItem("spGeo") || "{}");
+    let ll = geo[key];
+    if (!ll) {
+      const j = await (await fetchT("https://photon.komoot.io/api/?limit=1&lang=en&osm_tag=place&q=" + encodeURIComponent(key), null, 8000)).json();
+      const f = (j.features || [])[0];
+      if (f && f.geometry) { ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]]; const ks = Object.keys(geo); if (ks.length > 40) delete geo[ks[0]]; geo[key] = ll; LS.setItem("spGeo", JSON.stringify(geo)); }
+    }
+    if (ll) {
+      const j = await (await fetchT("https://api.open-meteo.com/v1/forecast?latitude=" + (+ll[0]).toFixed(2) + "&longitude=" + (+ll[1]).toFixed(2) + "&current=weather_code,is_day", null, 8000)).json();
+      const c = j.current || {};
+      if (c.weather_code != null) { o.wx = { code: c.weather_code, day: !!c.is_day }; o.at = Date.now(); o.failAt = 0; return o.wx; }
+    }
+  } catch (e) {}
+  if (o.wx) return o.wx;
+  const w = (ev.wxText || "").toLowerCase(); if (!w) return null;
+  const h = new Date().getHours();
+  return { code: /thunder|storm/.test(w) ? 95 : /snow|flurr|sleet/.test(w) ? 73 : /rain|shower|drizzle/.test(w) ? 63 : /fog/.test(w) ? 45 : /mostly cloudy|cloudy|overcast/.test(w) ? 3 : /partly|intermittent|mostly sunny/.test(w) ? 2 : 0, day: h >= 7 && h < 18 };
 }
 // The last play with what the cartoon of it needs (HL.parse): its type, yards, spot, the players' numbers.
 function spPlay(sit) {
@@ -7143,6 +7173,61 @@ const HL = (() => {
     }
     c.restore();
   }
+  /* Baseball players seen from the front or the back (the camera is behind home plate): fielders face the batter,
+     the catcher and umpire face away. m: "ready" (set, hands by the knees), "stand", "crouch" (catcher), "ump"
+     (crouched behind the catcher), "pitch" (wind-up and delivery toward the camera), "out" / "safe" / "punch" (calls). */
+  function drawFB(c, p, st, sx, sy, s, back) {
+    const K = p.k, ol = Q.ol, r = Q.headR, skin = p.skin, m = st.m, u = clamp(st.u || 0, 0, 1);
+    const low = m === "crouch" ? 1 : m === "ump" ? .7 : m === "ready" ? .5 : 0;
+    const lift = m === "pitch" && u < .5 ? Math.sin(u / .5 * Math.PI / 2) : 0;            // the knee comes up, then the stride
+    const drop = m === "pitch" && u >= .5 ? Math.sin(clamp((u - .5) / .35, 0, 1) * Math.PI / 2) * .05 : 0;
+    const hipY = -.29 + low * .1 + drop, shY = hipY - .21 + low * .03, hdY = shY - .19;
+    const gl = back ? -1 : 1;                                                                // the glove hand's side on screen
+    c.save(); c.translate(sx, sy); c.scale(s, s); c.lineCap = "round"; c.lineJoin = "round";
+    const foot = (q, col) => { c.beginPath(); c.ellipse(q[0], q[1] - .005, Q.shin * .75, Q.shin * .45, 0, 0, 7); c.fillStyle = INK; c.fill(); c.beginPath(); c.ellipse(q[0], q[1] - .008, Q.shin * .6, Q.shin * .3, 0, 0, 7); c.fillStyle = col; c.fill(); };
+    [-1, 1].forEach(sd => {
+      const up = sd === gl ? lift : 0;                                                       // the glove-side knee lifts
+      const h = [sd * .065, hipY], kn = [sd * (.085 + low * .07), lerp(hipY, 0, .48) - up * .14 + low * .01], ft = [sd * (.09 + low * .06 + (drop ? .03 : 0)), -.01 - up * .1];
+      seg(c, kn, ft, Q.shin, K.socks || K.pants, ol); seg(c, h, kn, Q.leg, K.pants, ol, K.pantsS); foot(ft, K.shoe);
+    });
+    dot(c, [0, hipY], Q.leg, K.pants, ol);
+    seg(c, [0, hipY - .02], [0, shY], Q.torsoW * 1.25, K.jersey, ol, K.jerseyS);
+    if (K.trim) { c.beginPath(); c.moveTo(-.11, hipY - .015); c.lineTo(.11, hipY - .015); c.strokeStyle = INK; c.lineWidth = .028; c.stroke(); }
+    if (back && p.n != null && !K.ref) { c.font = "900 " + Q.num * 1.2 + "px Inter, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      const ny = lerp(hipY, shY, .5); if (K.numS) { c.lineWidth = Q.num * .22; c.strokeStyle = K.numS; c.strokeText(p.n, 0, ny); } c.fillStyle = K.num || "#fff"; c.fillText(p.n, 0, ny); }
+    // arms: [shoulder, elbow, hand] for each side
+    const arm = (sd, el, hd2, glove) => { const sh = [sd * .12, shY + .03]; seg(c, el, hd2, Q.limb * .92, skin, ol); if (glove) dot(c, hd2, Q.limb * 1.1, "#8a5a2b", ol); else dot(c, hd2, Q.limb * .62, skin, ol * .8); seg(c, sh, el, Q.limb * 1.15, K.jersey, ol, K.jerseyS); };
+    const T = -gl;                                                                           // the throwing hand's side
+    let A;
+    if (m === "pitch") {
+      if (u < .5) A = [[T, [T * .14, shY + .1], [T * .03, shY + .14]], [gl, [gl * .14, shY + .1], [gl * .03, shY + .15]]];   // hands together at the chest
+      else { const k = clamp((u - .5) / .4, 0, 1), a = lerp(-.4, 3.6, ease(k));            // the arm comes over the top toward the camera
+        const el = [T * (.14 + .05 * Math.cos(a)), shY + .03 - .12 * Math.sin(a)], hd2 = [T * (.12 + .06 * Math.cos(a)) * (1 - k * .9), shY + .03 - .24 * Math.sin(a) + k * .12];
+        A = [[T, el, hd2], [gl, [gl * .2, shY + .06], [gl * .22, shY + .14]]]; }
+    } else if (m === "out") A = [[T, [T * .16, shY - .07], [T * .15, shY - .2]], [gl, [gl * .15, shY + .11], [gl * .14, shY + .2]]];
+    else if (m === "safe") A = [[T, [T * .25, shY + .02], [T * .37, shY + .02]], [gl, [gl * .25, shY + .02], [gl * .37, shY + .02]]];
+    else if (m === "punch") { const k = ease(u); A = [[T, [T * (.18 + .07 * k), shY + .04], [T * (.2 + .17 * k), shY - .02 * k]], [gl, [gl * .15, shY + .11], [gl * .14, shY + .2]]]; }
+    else if (low) A = [[T, [T * .2, shY + .11], [T * (.12 + low * .03), hipY + .05]], [gl, [gl * .2, shY + .11], [gl * (.12 + low * .03), hipY + .05]]];
+    else A = [[T, [T * .17, shY + .12], [T * .16, hipY + .02]], [gl, [gl * .17, shY + .12], [gl * .16, hipY + .02]]];
+    A.forEach(([sd, el, hd2]) => arm(sd, el, hd2, p.glove && sd === gl));
+    if (m === "pitch" && st.ball && u < .62 && p.ballKind) ballAt(c, "baseball", A[0][2][0], A[0][2][1] - .02, .04, 0);
+    // head
+    const hd = [0, hdY];
+    dot(c, hd, r * .92, skin, ol);
+    if (back) { c.beginPath(); c.arc(hd[0], hd[1], r * .9, Math.PI * .66, Math.PI * 2.34); c.closePath(); c.fillStyle = p.hair || "#222"; c.fill(); }
+    else {
+      c.beginPath(); c.arc(hd[0], hd[1] - r * .1, r * .93, Math.PI * 1.05, Math.PI * 1.95); c.fillStyle = p.hair || "#222"; c.fill();
+      c.fillStyle = INK; c.beginPath(); c.arc(-r * .32, hdY + r * .12, r * .09, 0, 7); c.arc(r * .32, hdY + r * .12, r * .09, 0, 7); c.fill();
+      c.beginPath(); c.arc(0, hdY + r * .38, r * .16, .3, 2.8); c.strokeStyle = INK; c.lineWidth = r * .07; c.stroke();
+    }
+    const cap = p.mask ? "#2a2d36" : K.cap;
+    if (cap) {
+      c.beginPath(); c.arc(hd[0], hd[1] - r * .08, r * .97, Math.PI * 1.02, Math.PI * 1.98); c.closePath(); c.fillStyle = cap; c.fill(); c.lineWidth = ol; c.strokeStyle = INK; c.stroke();
+      if (!back) { c.beginPath(); c.ellipse(0, hdY - r * .12, r * .78, r * .2, 0, 0, Math.PI); c.fillStyle = K.bill || cap; c.fill(); c.stroke(); }
+      else if (p.mask) { c.strokeStyle = "#2a2d36"; c.lineWidth = r * .14; c.beginPath(); c.moveTo(-r * .85, hdY); c.lineTo(r * .85, hdY); c.stroke(); }
+    }
+    c.restore();
+  }
   function eyes(c, hd, r) {
     c.fillStyle = INK; c.beginPath(); c.arc(hd[0] + r * .38, hd[1] + r * .02, r * .09, 0, 7); c.arc(hd[0] + r * .72, hd[1] + r * .02, r * .08, 0, 7); c.fill();
     c.beginPath(); c.arc(hd[0] + r * .56, hd[1] + r * .32, r * .16, .2, 2.9); c.strokeStyle = INK; c.lineWidth = r * .07; c.stroke();
@@ -7525,6 +7610,53 @@ const HL = (() => {
   const kAt = Y => FB.F / (FB.D + Y);
   const KFAR = kAt(60);
   function layer(w, h, sc, fn) { const cv = document.createElement("canvas"); cv.width = Math.ceil(w * sc); cv.height = Math.ceil(h * sc); const g = cv.getContext("2d"); g.scale(sc, sc); fn(g); return cv; }
+  /* ---- weather at the stadium: th.wx = { code (WMO, as Open-Meteo gives it), day } for open-air venues ---- */
+  function wxKind(wx) {
+    if (!wx || wx.code == null) return null;
+    const k = +wx.code, kind = k >= 95 ? "storm" : (k >= 71 && k <= 77) || k === 85 || k === 86 ? "snow" : (k >= 51 && k <= 67) || (k >= 80 && k <= 82) ? "rain" : k === 45 || k === 48 ? "fog" : k === 3 ? "cloudy" : k === 2 ? "partly" : "clear";
+    return { kind: kind, night: wx.day === false, heavy: k === 65 || k === 67 || k === 75 || k === 82 || k === 86 || k >= 96 };
+  }
+  // Rain or snow: one sheet drawn once, slid down a little each frame (two copies, so it wraps).
+  function precipLayer(sc, K) {
+    if (!K || !/rain|snow|storm/.test(K.kind)) return null;
+    return layer(LW, LH, sc, g => { reseed(77);
+      if (K.kind === "snow") { const n = K.heavy ? 260 : 140; g.fillStyle = "rgba(255,255,255,.9)"; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(rnd() * LW, rnd() * LH, .8 + rnd() * 1.6, 0, 7); g.fill(); } }
+      else { const n = K.heavy || K.kind === "storm" ? 260 : 130; g.strokeStyle = K.night ? "rgba(200,215,240,.5)" : "rgba(230,238,250,.6)"; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < n; i++) { const x = rnd() * LW, y = rnd() * LH; g.moveTo(x, y); g.lineTo(x - 2.5, y + 11); } g.stroke(); }
+    });
+  }
+  function drawWx(c, K, pre, fi) {
+    if (!K) return;
+    if (K.kind === "fog") { c.fillStyle = K.night ? "rgba(120,128,140,.28)" : "rgba(228,231,235,.34)"; c.fillRect(0, 0, LW, 150); c.fillStyle = K.night ? "rgba(120,128,140,.12)" : "rgba(228,231,235,.14)"; c.fillRect(0, 150, LW, LH - 150); }
+    if (pre) { const off = (fi * (K.kind === "snow" ? 1.3 : 17)) % LH, dx = K.kind === "snow" ? Math.sin(fi * .06) * 4 : 0; c.drawImage(pre, dx, off - LH, LW, LH); c.drawImage(pre, dx, off, LW, LH); }
+    if (K.kind === "storm") { const ph = fi % 84; if (ph < 4 && ph !== 2) { c.fillStyle = "rgba(255,255,255," + (ph === 1 ? .3 : .14) + ")"; c.fillRect(0, 0, LW, LH); } }
+  }
+  /* ---- team logos (ESPN's), loaded once; a clip redraws when one arrives ---- */
+  const IMGS = {}; let imgHook = null;
+  const bigLogo = u => u ? u.replace("h=96&w=96", "h=200&w=200") : "";
+  function img(u) {
+    if (!u || !/^https:\/\//.test(u)) return null;
+    let o = IMGS[u];
+    if (!o) { o = IMGS[u] = new Image(); o.crossOrigin = "anonymous"; o.onload = () => { o.ok = 1; if (imgHook) imgHook(); }; o.src = u; }
+    return o.ok ? o : null;
+  }
+  /* ---- the scoreboard: away on the left, home on the right, the period and clock between ---- */
+  function scoreboard(g, x, y, w, h, S, th) {
+    const B = S.board; rr(g, x, y, w, h, 6, "#151821", INK, 3);
+    if (!B) { rr(g, x + 6, y + 5, w - 12, h - 10, 3, th.c1); txt(g, th.word, x + w / 2, y + h / 2 + .5, Math.min(17, h * .4), ink(th.c1)); return; }
+    const mid = w * .26, hw = (w - 12 - mid) / 2, ls = h - 18;
+    [B.away, B.home].forEach((t, i) => {
+      const bx = x + 6 + (i ? hw + mid : 0), col = hex(t.color) || (t.me ? th.c1 : "#59606d");
+      rr(g, bx, y + 5, hw, h - 10, 3, "#232a3c"); g.fillStyle = col; g.fillRect(i ? bx + hw - 4 : bx, y + 5, 4, h - 10);
+      const L = img(t.logo), lx = i ? bx + hw - 8 - ls : bx + 8;
+      if (L) { g.drawImage(L, lx, y + 6, ls, ls); txt(g, t.abbr || "", lx + ls / 2, y + h - 10, 7.5, "#cfd5e2"); }
+      else txt(g, t.abbr || "", lx + ls / 2, y + h / 2 + .5, Math.min(11, ls * 2.4 / Math.max(3, (t.abbr || "").length)), "#fff");
+      txt(g, t.score == null ? "-" : String(t.score), i ? bx + (hw - ls - 8) / 2 : bx + 8 + ls + (hw - ls - 8) / 2, y + h / 2 + 1, h * .46, "#fff");
+    });
+    const d = String(B.detail || "").trim(), cut = d.indexOf(" - "), parts = d.split(" ");
+    const l1 = cut > 0 ? d.slice(0, cut) : parts.length > 1 ? parts.slice(0, -1).join(" ") : d, l2 = cut > 0 ? d.slice(cut + 3) : parts.length > 1 ? parts[parts.length - 1] : "";
+    const mx = x + 6 + hw + mid / 2, fs = t => { g.font = "900 10px Inter, Arial, sans-serif"; return Math.min(10, 10 * (mid - 4) / Math.max(1, g.measureText(t).width)); };
+    if (l2) { txt(g, l1, mx, y + h / 2 - 6, fs(l1), "#ffd400"); txt(g, l2, mx, y + h / 2 + 7, fs(l2), "#ffd400"); } else txt(g, l1, mx, y + h / 2 + .5, fs(l1), "#ffd400");
+  }
   function skyLayer(g, th, w, h) {
     if (th.venue === "dome" || th.venue === "arena") {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#0b0e18"); gr.addColorStop(1, "#262c3d"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
@@ -7533,11 +7665,24 @@ const HL = (() => {
       g.beginPath(); g.ellipse(w / 2, h * .38, w * .3, h * .18, 0, 0, 7); g.lineWidth = h * .12; g.strokeStyle = INK; g.stroke(); g.lineWidth = h * .08; g.strokeStyle = th.c1; g.stroke();
       g.fillStyle = "rgba(255,248,214,.9)"; for (let i = 0; i < 18; i++) { g.beginPath(); g.arc((i + .5) * w / 18, h * .85, 1.6, 0, 7); g.fill(); }
     } else {
-      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#7fb7e8"); gr.addColorStop(1, "#cfe2f1"); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      const cloud = (x, y, s) => { g.fillStyle = "#fff"; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 10 * s, Math.PI * .9, Math.PI * 2.05); g.arc(x + 14 * s, y - 5 * s, 12 * s, Math.PI, Math.PI * 2); g.arc(x + 29 * s, y, 9 * s, Math.PI * 1.1, Math.PI * .1); g.closePath(); g.fill(); g.stroke(); };
-      cloud(w * .1, h * .45, 1); cloud(w * .55, h * .35, .8); cloud(w * .82, h * .5, 1.1);
+      // the sky as it is at the stadium right now (th.wx), else a fair afternoon
+      const K = wxKind(th.wx) || { kind: "partly", night: false }, n = K.night, kd = K.kind;
+      const SKY = n ? { clear: ["#070b1e", "#1d2a4a"], partly: ["#0a0f24", "#22304f"], cloudy: ["#151a26", "#2c3344"], fog: ["#2a3038", "#4a525c"], rain: ["#141922", "#2c3340"], snow: ["#1d2330", "#3f4757"], storm: ["#0b0d14", "#252a35"] }
+        : { clear: ["#5fa8ec", "#cfe6f7"], partly: ["#7fb7e8", "#cfe2f1"], cloudy: ["#8d99a8", "#c3cad3"], fog: ["#b8bfc6", "#dde1e4"], rain: ["#6b7684", "#9aa4af"], snow: ["#a9b3bf", "#dfe4ea"], storm: ["#3a404c", "#666e7b"] };
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, SKY[kd][0]); gr.addColorStop(1, SKY[kd][1]); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      reseed(41);
+      if (n && (kd === "clear" || kd === "partly")) { g.fillStyle = "rgba(255,255,255,.8)"; for (let i = 0; i < 40; i++) g.fillRect(rnd() * w, rnd() * h * .8, 1.2, 1.2);
+        g.beginPath(); g.arc(w * .3, h * .3, 7, 0, 7); g.fillStyle = "#f4efd2"; g.fill(); g.beginPath(); g.arc(w * .3 + 3, h * .3 - 2, 6, 0, 7); g.fillStyle = SKY[kd][0]; g.fill(); }
+      if (!n && kd === "clear") { g.beginPath(); g.arc(w * .28, h * .32, 9, 0, 7); g.fillStyle = "#ffe066"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = INK; g.stroke(); }
+      const cc = n ? (kd === "storm" ? "#232833" : "#3a4256") : kd === "storm" ? "#59606d" : kd === "rain" ? "#8c95a1" : kd === "cloudy" || kd === "snow" || kd === "fog" ? "#e2e6ec" : "#fff";
+      const cloud = (x, y, s) => { g.fillStyle = cc; g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 10 * s, Math.PI * .9, Math.PI * 2.05); g.arc(x + 14 * s, y - 5 * s, 12 * s, Math.PI, Math.PI * 2); g.arc(x + 29 * s, y, 9 * s, Math.PI * 1.1, Math.PI * .1); g.closePath(); g.fill(); g.stroke(); };
+      const nc = kd === "clear" ? 0 : kd === "partly" ? 3 : 8;
+      if (nc === 3) { cloud(w * .1, h * .45, 1); cloud(w * .55, h * .35, .8); cloud(w * .82, h * .5, 1.1); }
+      else for (let i = 0; i < nc; i++) cloud((i + rnd() * .4) * w / nc - 10, h * (.25 + rnd() * .35), .9 + rnd() * .5);
       if (th.trees) for (let x = -10; x < w + 20; x += 17) { g.beginPath(); g.arc(x, h * .95, 12 + (x * 7 % 5), 0, 7); g.fillStyle = x % 34 ? "#2f6b3a" : "#3b7d45"; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.2; g.stroke(); }
-      [w * .07, w * .93].forEach(x => { g.fillStyle = "#5b6274"; g.fillRect(x - 2, h * .3, 4, h); rr(g, x - 16, 2, 32, 20, 3, "#3d4254", INK, 1.5); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.beginPath(); g.arc(x - 10 + i * 10, 7.5 + j * 9, 3.6, 0, 7); g.fillStyle = "#fff8d6"; g.fill(); } });
+      [w * .07, w * .93].forEach(x => { g.fillStyle = "#5b6274"; g.fillRect(x - 2, h * .3, 4, h);
+        if (n || kd === "storm" || kd === "rain" || kd === "fog") { const gl = g.createRadialGradient(x, 12, 4, x, 12, 34); gl.addColorStop(0, "rgba(255,248,214,.55)"); gl.addColorStop(1, "rgba(255,248,214,0)"); g.fillStyle = gl; g.fillRect(x - 34, 0, 68, 46); }
+        rr(g, x - 16, 2, 32, 20, 3, "#3d4254", INK, 1.5); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.beginPath(); g.arc(x - 10 + i * 10, 7.5 + j * 9, 3.6, 0, 7); g.fillStyle = "#fff8d6"; g.fill(); } });
     }
   }
   function fbScene(I, S) {
@@ -7552,13 +7697,13 @@ const HL = (() => {
     const caches = {};
     function prep(sc) {
       if (caches[sc]) return caches[sc];
-      const cache = caches[sc] = { sc: sc, sky: layer(LW, 42, sc, g => skyLayer(g, th, LW, 42)) };
+      const cache = caches[sc] = { sc: sc, sky: layer(LW, 42, sc, g => skyLayer(g, th, LW, 42)), board: layer(224, 46, sc, g => scoreboard(g, 2, 1, 220, 44, S, th)), pre: th.venue === "open" ? precipLayer(sc, wxKind(th.wx)) : null };
       cache.st = (S.goodForMe ? [0, 2] : [0]).map(m => layer(STW, 112, sc, g => {
         const gr = g.createLinearGradient(0, 0, 0, 112); gr.addColorStop(0, th.venue === "dome" ? "#2a3144" : "#7d8597"); gr.addColorStop(1, th.venue === "dome" ? "#3a4256" : "#a3abbb"); g.fillStyle = gr; g.fillRect(0, 8, STW, 104);
         g.fillStyle = INK; g.fillRect(0, 0, STW, 9); for (let x = 0; x < STW; x += 30) { g.fillStyle = (x / 30) % 2 ? th.c1 : th.c3; g.fillRect(x, 5, 30, 4); }
         g.drawImage(crowd(STW, 100, th, S.oppColor, 7.4, m, 11), 0, 8);
         // ad wall
-        g.fillStyle = INK; g.fillRect(0, 98, STW, 14); for (let x = 0, i = Math.round(SX0); x < STW; x += 90, i++) { const bg = [th.c1, "#ffffff", th.c3][i % 3]; rr(g, x + 1.5, 99.5, 87, 11, 2, bg); txt(g, i % 2 ? th.word : (th.signs[i % th.signs.length] || "").replace(/!$/, ""), x + 45, 105.3, 7, bg === "#ffffff" ? th.c1 : ink(bg)); }
+        g.fillStyle = INK; g.fillRect(0, 98, STW, 14); for (let x = 0, i = Math.round(SX0) + 300; x < STW; x += 90, i++) { const bg = [th.c1, "#ffffff", th.c3][i % 3]; rr(g, x + 1.5, 99.5, 87, 11, 2, bg); txt(g, i % 2 ? th.word : (th.signs[i % th.signs.length] || "").replace(/!$/, ""), x + 45, 105.3, 7, bg === "#ffffff" ? th.c1 : ink(bg)); }
       }));
       cache.front = (S.goodForMe ? [0, 1] : [0]).map(m => layer(LW, 46, sc, g => { reseed(5 + m); for (let x = -10; x < LW + 20; x += 22 + rnd() * 8) { const mine = rnd() < .8; fan(g, x, 50 + rnd() * 6, 20 + rnd() * 5, m ? rnd() < .7 : rnd() < .1, pick(SKIN), mine ? pick([th.c1, th.c1, th.c3, th.c2]) : S.oppColor, rnd() < .4 ? (mine ? th.c1 : S.oppColor) : null, pick(HAIR), true); } }));
       return cache;
@@ -7569,18 +7714,31 @@ const HL = (() => {
       c.save(); c.transform(p.k * .01 * (flip ? -1 : 1), 0, 0, dy * .01 * (flip ? -1 : 1), p.x, p.y);
       c.font = "900 " + size * 100 + "px Inter, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = col; c.fillText(t, 0, 0); c.restore();
     }
+    /* The end-zone word runs sideline to sideline like the real thing, the letters' feet toward the field
+       (sd = 1 for the left end zone, -1 for the right), each letter laid flat on the grass where it falls. */
+    const ezCol = ink(th.c1), ezF = (() => { const m = document.createElement("canvas").getContext("2d"); m.font = "900 100px Inter, Arial, sans-serif";
+      const ws = th.word.split("").map(ch => m.measureText(ch).width / 100), tot = ws.reduce((a, b) => a + b, 0) + .12 * (ws.length - 1), f = Math.min(6, 40 / tot);
+      let y = -tot * f / 2; return { f: f, at: ws.map(w => { const mid = y + w * f / 2; y += (w + .12) * f; return mid; }) }; })();
+    function ezText(c, X, sd, cx) {
+      c.font = "900 " + ezF.f * 100 + "px Inter, Arial, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = ezCol;
+      th.word.split("").forEach((ch, i) => {
+        const Y = CY + sd * ezF.at[i], z = FB.D + Y, p = proj(X, Y, cx), dk = FB.F / (z * z);
+        c.save(); c.transform(-sd * (X - cx) * dk * .01, -sd * FB.HC * dk * .01, sd * p.k * .01, 0, p.x, p.y); c.fillText(ch, 0, 0); c.restore();
+      });
+    }
     const cheer = S.goodForMe;
     function draw(c, fi, sc) {
       const C = prep(sc), i = Math.min(fi, nf - 1), fr = sim.frames[i], b = sim.balls[i], cx = cam[i], tt = fr[0].t;
       const loud = cheer && tt > (sim.ev.catchT || 0.6) + .1;
       c.drawImage(C.sky, 0, 0, LW, 42);
       c.drawImage(C.st[loud ? 1 : 0], (SX0 - cx) * KFAR + LW / 2 - 10, 27, STW, 112);
+      c.drawImage(C.board, LW / 2 - 112, 1, 224, 46);
       // field
       const x0 = Math.floor((cx - 27) / 5) * 5, x1 = cx + 27;
       c.fillStyle = "#3c8f3c"; c.fillRect(0, 137, LW, 225);
       for (let X = x0; X < x1; X += 5) { if (X < -10 || X >= 110) continue; c.beginPath(); quad(c, X, 0, X + 5, 53.3, cx); c.fillStyle = X < 0 || X >= 100 ? th.c1 : (X / 5) % 2 ? "#4fb04a" : "#58bb52"; c.fill(); }
-      if (x0 < 0) { gText(c, th.word, -5, CY, 4.2, false, ink(th.c1), cx); }
-      if (x1 > 100) gText(c, th.word, 105, CY, 4.2, false, ink(th.c1), cx);
+      if (x0 < 0) ezText(c, -5, 1, cx);
+      if (x1 > 100) ezText(c, 105, -1, cx);
       c.beginPath(); quad(c, Math.max(x0, -10), -.4, Math.min(x1, 110), 0, cx); quad(c, Math.max(x0, -10), 53.3, Math.min(x1, 110), 53.7, cx);
       for (let X = Math.max(-10, x0); X <= Math.min(110, x1); X++) {
         if (X % 5 === 0 && X >= 0 && X <= 100 || X === -10 || X === 110) quad(c, X - .12, 0, X + .12, 53.3, cx);
@@ -7588,7 +7746,9 @@ const HL = (() => {
       }
       c.fillStyle = "#fff"; c.fill();
       for (let X = Math.ceil(x0 / 10) * 10; X <= x1; X += 10) if (X > 0 && X < 100) { const s = String(X <= 50 ? X : 100 - X); gText(c, s[0], X - 1, 8, 2.2, false, "#fff", cx); gText(c, s[1], X + 1, 8, 2.2, false, "#fff", cx); gText(c, s[1], X - 1, 45.3, 2.2, true, "#fff", cx); gText(c, s[0], X + 1, 45.3, 2.2, true, "#fff", cx); }
-      if (cx > 32 && cx < 68) { const p = proj(50, CY, cx), z = FB.D + CY, dy = FB.HC * FB.F / (z * z); c.save(); c.transform(p.k, 0, 0, dy, p.x, p.y); c.beginPath(); c.arc(0, 0, 4.2, 0, 7); c.fillStyle = th.c1; c.fill(); c.lineWidth = .4; c.strokeStyle = "#fff"; c.stroke(); c.restore(); gText(c, th.word, 50, CY, Math.min(1.9, 9 / th.word.length), false, ink(th.c1), cx); }
+      if (cx > 32 && cx < 68) { const p = proj(50, CY, cx), z = FB.D + CY, dy = FB.HC * FB.F / (z * z), L = img(bigLogo(S.myLogo)); c.save(); c.transform(p.k, 0, 0, dy, p.x, p.y);
+        if (L) { c.scale(1, 2); c.drawImage(L, -7.5, -7.5, 15, 15); c.restore(); }      // the team's own logo at the 50 (stood up a little so it reads)
+        else { c.beginPath(); c.arc(0, 0, 4.2, 0, 7); c.fillStyle = th.c1; c.fill(); c.lineWidth = .4; c.strokeStyle = "#fff"; c.stroke(); c.restore(); gText(c, th.word, 50, CY, Math.min(1.9, 9 / th.word.length), false, ink(th.c1), cx); } }
       c.beginPath(); quad(c, sim.los - .16, 0, sim.los + .16, 53.3, cx); c.fillStyle = "rgba(30,110,255,.95)"; c.fill();
       if (I.togo && sim.los + I.togo < 100) { c.beginPath(); quad(c, sim.los + I.togo - .16, 0, sim.los + I.togo + .16, 53.3, cx); c.fillStyle = "#ffd400"; c.fill(); }
       // goal posts (behind players at the far end)
@@ -7602,9 +7762,11 @@ const HL = (() => {
       if (b.held != null && tt < 0) { const s = fr[b.held], q = proj(s.x + .5, s.y, cx); ballAt(c, "football", q.x, q.y - q.k * .15, q.k * .3, 0); }
       if (b.air) { const q = proj(b.x, b.y, cx); c.beginPath(); c.ellipse(q.x, q.y, q.k * .3, q.k * .1, 0, 0, 7); c.fillStyle = "rgba(0,40,0,.3)"; c.fill(); ballAt(c, "football", q.x, q.y - b.h * q.k, q.k * .36, b.ang || 0); }
       c.drawImage(C.front[loud ? 1 : 0], 0, 318 + (loud ? Math.sin(fi * .7) * 2 : 0), LW, 46);
+      drawWx(c, WXK, C.pre, fi);
       banner(c, I, tt, sim);
     }
-    return { draw: draw, frames: nf, prep: prep };
+    const WXK = th.venue === "open" ? wxKind(th.wx) : null;
+    return { draw: draw, frames: nf, prep: prep, reset: () => { for (const k in caches) delete caches[k]; } };
   }
   function banner(c, I, tt, sim) {
     const big = I.td && sim.ev.tdT != null && tt > sim.ev.tdT + .2 ? "TOUCHDOWN!" : I.kind === "fg" && tt > sim.ev.catchT + .1 ? (I.good ? "IT'S GOOD!" : "NO GOOD") : I.kind === "int" && tt > sim.ev.catchT + .1 ? "INTERCEPTED!" : I.kind === "sack" && tt > sim.ev.tackleT ? "SACK!" : "";
@@ -7726,7 +7888,7 @@ const HL = (() => {
         g.fillStyle = "#1d2232"; g.fillRect(0, 40, LW, 150);
         g.drawImage(crowd(LW + 20, 130, th, S.oppColor, 7.4, m, 21), -10, 38);
         // jumbotron
-        rr(g, LW / 2 - 70, 2, 140, 46, 6, "#151821", INK, 3); rr(g, LW / 2 - 62, 8, 124, 34, 3, th.c1); txt(g, th.word, LW / 2, 25.5, 17, ink(th.c1));
+        scoreboard(g, LW / 2 - 110, 2, 220, 46, S, th);
         // apron and floor
         poly(g, [[-30, -6], [60, -6], [60, 56], [-30, 56]]); g.fillStyle = th.c1; g.fill();
         poly(g, [[-20, 0], [47, 0], [47, 50], [-20, 50]]); g.fillStyle = "#dca66a"; g.fill();
@@ -7741,7 +7903,9 @@ const HL = (() => {
         g.beginPath(); let q = proj(0, 0); g.moveTo(q.x, q.y); q = proj(0, 50); g.lineTo(q.x, q.y); g.stroke();
         arc(g, 0, 25, 6, -Math.PI / 2, Math.PI / 2); g.stroke();
         // centre logo on the floor
-        { const p = proj(-3, 25), z = BB.D + 25, dy = BB.HC * BB.F / (z * z); g.save(); g.transform(p.k * .01, 0, 0, dy * .01, p.x, p.y); g.font = "900 " + 900 / Math.max(5, th.word.length) + "px Inter, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = th.c1; g.fillText(th.word, 0, 0); g.restore(); }
+        const L = img(bigLogo(S.myLogo));
+        if (L) { const p = proj(0, 25), z = BB.D + 25, dy = BB.HC * BB.F / (z * z); g.save(); g.transform(p.k, 0, 0, dy * 1.5, p.x, p.y); g.drawImage(L, -5.5, -5.5, 11, 11); g.restore(); }
+        else { const p = proj(-3, 25), z = BB.D + 25, dy = BB.HC * BB.F / (z * z); g.save(); g.transform(p.k * .01, 0, 0, dy * .01, p.x, p.y); g.font = "900 " + 900 / Math.max(5, th.word.length) + "px Inter, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = th.c1; g.fillText(th.word, 0, 0); g.restore(); }
         // stanchion and backboard
         const base = proj(51, 25), bt = proj(43, 25), bl = proj(43, 22), br = proj(43, 28);
         g.fillStyle = "#30343f"; g.fillRect(base.x - 7, base.y - 30, 14, 30); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(base.x - 7, base.y - 30, 14, 30);
@@ -7774,7 +7938,7 @@ const HL = (() => {
       if (big || bigTo) { const s2 = 1 + .06 * Math.sin(tt * 8); c.save(); c.translate(LW / 2, 92); c.scale(s2, s2); txt(c, big || bigTo, 0, 0, 38, "#ffd400", "center", INK); c.restore(); }
       if (I.label) { c.font = "900 15px Inter, Arial, sans-serif"; const w = c.measureText(I.label).width + 20; rr(c, 10, 10, w, 26, 6, "rgba(12,16,32,.82)"); txt(c, I.label, 20, 23.5, 15, "#fff", "left"); }
     }
-    return { draw: draw, frames: nf, prep: prep };
+    return { draw: draw, frames: nf, prep: prep, reset: () => { for (const k in caches) delete caches[k]; } };
   }
   /* ===== Baseball =====
      World: feet. Home plate at (0, 0), X toward first base's side, Y out to centre field; seen from behind home. */
@@ -7788,7 +7952,7 @@ const HL = (() => {
       mk("D", defK, num(i === 0 ? I.nums.b : null, 10, 70), s[0], s[1], { run: 22, glove: true, ballKind: "baseball", f: i === 1 ? 1 : 1, mask: i === 1, pos: i }));
     const lefty = I.bats === "L";
     const B = mk("O", offK, num(I.nums.a, 2, 60), lefty ? 3.2 : -3.2, -.5, { run: 22, bat: true, ballKind: "baseball", f: lefty ? -1 : 1 });
-    const U = mk("R", UMPKIT, null, 0, -8, { run: 20, f: 1 });
+    const U = mk("R", UMPKIT, null, lefty ? -2.4 : 2.4, -8.5, { run: 20, f: 1 });   // a step off the catcher, away from the batter, so neither is hidden
     ps.push(...F, B, U);
     // runners on base before the play, worked out from where they are after it
     const after = (I.bases || [0, 0, 0]).map(Boolean), adv = { "1b": 1, "2b": 2, "3b": 3, hr: 4, walk: 1, err: 1, fc: 1 }[I.kind] || 0;
@@ -7901,7 +8065,7 @@ const HL = (() => {
     return { ps: ps, frames: frames, balls: balls, ev: ev, dur: ev.end };
   }
   function mlbScene(I, S) {
-    const sim = mlbSim(I, S.offK, S.defK), th = S.theme, nf = sim.frames.length;
+    const sim = mlbSim(I, S.offK, S.defK), th = S.theme, nf = sim.frames.length, WXK = wxKind(th.wx);
     const proj = (X, Y) => { const k = MB.F / (MB.D + Y); return { x: LW / 2 + X * k, y: MB.HOR + MB.HC * k, k: k }; };
     const fenceR = a => 330 + 70 * Math.cos(a * 2) ** 2 * (Math.abs(a) < Math.PI / 4 ? 1 : 0);   // 330 down the lines, 400 to centre
     const caches = {};
@@ -7914,7 +8078,7 @@ const HL = (() => {
         g.fillStyle = "#3a4256"; g.fillRect(0, 26, LW, 110);
         g.drawImage(crowd(LW + 20, 96, th, S.oppColor, 6.6, m, 31), -10, 28);
         // scoreboard in centre
-        rr(g, LW / 2 - 64, 6, 128, 40, 5, "#151821", INK, 3); rr(g, LW / 2 - 58, 11, 116, 30, 3, th.c1); txt(g, th.word, LW / 2, 26.5, 15, ink(th.c1));
+        scoreboard(g, LW / 2 - 110, 3, 220, 44, S, th);
         // outfield grass, wall
         const a0 = -Math.PI / 4 - .25, a1 = Math.PI / 4 + .25;
         g.beginPath(); pathAng(g, a => fenceR(clamp(a, -Math.PI / 4, Math.PI / 4)) + 25, a0, a1); { const q = proj(0, -40); g.lineTo(LW + 200, q.y); g.lineTo(-200, q.y); } g.closePath(); g.fillStyle = "#3f9a43"; g.fill();
@@ -7939,7 +8103,17 @@ const HL = (() => {
         // foreground: the edge of the backstop netting area
         { const q = proj(0, -40); g.fillStyle = "#2c3446"; g.fillRect(0, q.y, LW, LH - q.y); }
       }));
-      return (caches[sc] = { sc: sc, bg: bgs });
+      return (caches[sc] = { sc: sc, bg: bgs, pre: precipLayer(sc, WXK) });
+    }
+    /* Which way each player is drawn: fielders standing set face the batter (front), the catcher and umpire face
+       away (back); anyone running, throwing or batting is seen side on. */
+    function viewOf(p, s) {
+      if (p.team === "R") return "back";
+      if (p.team !== "D") return null;
+      if (p.pos === 1) return s.m === "crouch" ? "back" : null;
+      if (s.m === "pitch") return "front";
+      if (s.m === "ready" || s.m === "idle") return Math.hypot(s.vx, s.vy) > 4 ? "run" : "front";
+      return null;
     }
     function draw(c, fi, sc) {
       const C = prep(sc), i = Math.min(fi, nf - 1), fr = sim.frames[i], b = sim.balls[i], tt = fr[0].t;
@@ -7949,13 +8123,15 @@ const HL = (() => {
       const sz = k => (k * .5 + .62) * 17;
       for (const j of order) { const s = fr[j], q = proj(s.x, s.y); c.beginPath(); c.ellipse(q.x, q.y, sz(q.k) * .3, sz(q.k) * .1, 0, 0, 7); c.fillStyle = "rgba(0,40,0,.28)"; c.fill(); }
       if (b.air) { const q = proj(b.x, b.y); c.beginPath(); c.ellipse(q.x, q.y, 2.5, 1, 0, 0, 7); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(); }
-      for (const j of order) { const s = fr[j], q = proj(s.x, s.y), p = sim.ps[j]; p.ballKind = s.ball ? "baseball" : null; drawP(c, p, s, q.x, q.y, sz(q.k)); }
+      for (const j of order) { const s = fr[j], q = proj(s.x, s.y), p = sim.ps[j], v = viewOf(p, s); p.ballKind = s.ball ? "baseball" : null;
+        if (v === "front" || v === "back") drawFB(c, p, s, q.x, q.y, sz(q.k), v === "back"); else drawP(c, p, v === "run" ? Object.assign({}, s, { m: "run" }) : s, q.x, q.y, sz(q.k)); }
       if (b.air) { const q = proj(b.x, b.y); const yy = q.y - b.h * q.k; ballAt(c, "baseball", q.x, Math.max(-10, yy), Math.max(2.2, q.k * 1.3), 0); }
       const big = I.kind === "hr" && tt > sim.ev.land - .4 ? "HOME RUN!" : /^(k|kl)$/.test(I.kind) && tt > sim.ev.plate + .3 ? "STRIKEOUT!" : I.kind === "2b" && tt > sim.ev.land ? "DOUBLE!" : I.kind === "3b" && tt > sim.ev.land ? "TRIPLE!" : I.kind === "dp" && tt > sim.ev.throwC ? "DOUBLE PLAY!" : I.runs && tt > sim.dur - 1.4 ? (I.runs > 1 ? I.runs + " RUNS SCORE!" : "RUN SCORES!") : "";
+      drawWx(c, WXK, C.pre, fi);
       if (big) { const s2 = 1 + .06 * Math.sin(tt * 8); c.save(); c.translate(LW / 2, 96); c.scale(s2, s2); txt(c, big, 0, 0, 36, "#ffd400", "center", INK); c.restore(); }
       if (I.label) { c.font = "900 15px Inter, Arial, sans-serif"; const w = c.measureText(I.label).width + 20; rr(c, 10, 10, w, 26, 6, "rgba(12,16,32,.82)"); txt(c, I.label, 20, 23.5, 15, "#fff", "left"); }
     }
-    return { draw: draw, frames: nf, prep: prep };
+    return { draw: draw, frames: nf, prep: prep, reset: () => { for (const k in caches) delete caches[k]; } };
   }
   /* ===== From ESPN's last play to a clip =====
      `ev` is the game as spEvent() boiled it down (with .play and .sit); returns the clip's settings, or null when
@@ -8065,9 +8241,10 @@ const HL = (() => {
     else if (sport === "football" && (I.kind === "int")) offIsMe = I.team === me.id;
     else offIsMe = I.team ? I.team === me.id : !!(ev.sit && ev.sit.poss === me.id);
     if (sport === "basketball" && I.kind === "reb") I.off = !!I.off;
-    const th = theme(t, { color: d.color, alt: d.alt, name: d.name, short: me.name });
+    const th = Object.assign({}, theme(t, { color: d.color, alt: d.alt, name: d.name, short: me.name }), { wx: ev.wx || null });
     const offSide = offIsMe ? me : them, defSide = offIsMe ? them : me;
     const S = { theme: th, league: t.league, oppColor: hex(them.color) || "#888888", goodForMe: goodFor(sport, I, offIsMe),
+      board: { home: home, away: away, detail: ev.detail || "" }, myLogo: me.logo || d.logo || "",
       offK: kit(sport, offSide, offSide === home, th, offSide === me), defK: kit(sport, defSide, defSide === home, th, defSide === me) };
     return sport === "basketball" ? bbScene(I, S) : sport === "baseball" ? mlbScene(I, S) : fbScene(I, S);
   }
@@ -8082,8 +8259,14 @@ const HL = (() => {
     const k = keyOf(ev); if (d.hl && d.hl.key === k) return;
     let I = null; try { I = parse(t.sport, ev); } catch (e) { I = null; }
     if (!I) return;
-    d.hl = { key: k, I: I, ev: { id: ev.id, home: ev.home, away: ev.away, sit: ev.sit }, text: ev.play.text };
+    d.hl = { key: k, I: I, ev: { id: ev.id, home: ev.home, away: ev.away, sit: ev.sit, detail: ev.detail, wx: d.wx || null }, text: ev.play.text };
+    img(ev.home.logo); img(ev.away.logo); img(bigLogo((ev.home.me ? ev.home : ev.away).logo || d.logo));   // ready by the time it plays
   }
+  // A logo arrived: rebuild the clips' backgrounds, and redraw the ones holding their last frame.
+  let imgT = 0;
+  imgHook = () => { clearTimeout(imgT); imgT = setTimeout(() => {
+    [big].concat(Object.values(clips)).forEach(c => { if (!c || !c.scene) return; if (c.scene.reset) c.scene.reset(); if (!c.playing && c.cv && c.cv.isConnected && c.shown !== false) draw(c, c.scene.frames - 1); });
+  }, 120); };
   function draw(c, fi) {
     const cv = c.cv, g = cv.getContext("2d"), sc = cv.width / LW;
     g.setTransform(sc, 0, 0, sc, 0, 0);
@@ -11983,7 +12166,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · Last-play cartoons in Sports";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · Cartoons: scoreboard, logos, live sky";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
