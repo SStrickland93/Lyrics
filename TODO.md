@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio: open More → News, try World and Local. The fallback for radios whose browser can't reach rss2json needs the app update. *Needs Stephen.*
 - [ ] On the truck radio: watch a last-play cartoon during a live game (Sports panel open) and say whether it runs smoothly. *Needs Stephen.*
 
 - [ ] Test the Spotify search fix (#141), the other keyboard fixes (#142) and the lyric timing fix (#144) on the truck radio. *Needs Stephen.*
@@ -19,6 +20,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] News in the More grid: World and Local headlines with a short summary and each source's Ad Fontes Media bias as a % (#181).
 - [x] Cartoon football: long runs, catches and returns weave with cuts, sometimes bounce outside, and defenders dive and miss, different on every play (#180).
 - [x] Cartoon scoreboard starts with the score before the play and ticks up when the points go on (#179).
 - [x] Cartoon touchdowns: defenders chasing the scorer pull up short instead of ending on top of him in the end zone (#178).

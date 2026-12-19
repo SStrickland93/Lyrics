@@ -202,6 +202,18 @@ async function runOne(seed, browser, issues) {
       const q = new URL(u).searchParams.get('q') || '';
       return r.fulfill({ json: { responseStatus: 200, responseData: { translatedText: q.split('\n').map(l => 'EN ' + l.length + ' chars').join('\n') } }, headers: cors });
     }
+    if (u.includes('api.rss2json.com')) {   // News: world feeds and local Bing / Google results; sometimes fails, empty or messy
+      if (R() < .1) return r.abort();
+      const feed = new URL(u).searchParams.get('rss_url') || '', g = /news\.google/.test(feed), bing = /bing\.com/.test(feed);
+      const now = Date.now();
+      const items = Array.from({ length: R() < .1 ? 0 : 10 }, (_, i) => ({
+        title: (i % 4 === 0 ? 'A Very Long Headline About Something Happening Somewhere That Goes On And On Past The Edge Of The Card' : 'Headline ' + i + ' about town') + (g ? ' - ' + pick(['Statesboro Herald', 'WTOC', 'Associated Press', 'Fox News']) : ''),
+        description: g ? '<a href="https://news.google.com/x">Headline</a>' : i % 3 === 0 ? '<p>First <b>paragraph</b> summary.</p><p>Second paragraph.</p>' : i % 3 === 1 ? '<img src="x.jpg"> ' + 'Long summary text '.repeat(40) : 'Short summary.',
+        pubDate: new Date(now - i * 37 * 60e3).toISOString().slice(0, 19).replace('T', ' '),
+        link: bing ? 'http://www.bing.com/news/apiclick.aspx?url=' + encodeURIComponent(pick(['https://www.msn.com/a', 'https://www.griceconnect.com/b'])) : 'https://example.com/' + i
+      }));
+      return r.fulfill({ json: { status: 'ok', items }, headers: cors });
+    }
     if (u.includes('site.api.espn.com')) return r.fulfill({ json: espn(u), headers: cors });
     if (u.includes('open-meteo.com')) return r.fulfill({ json: meteo(u), headers: cors });
     if (u.includes('photon.komoot.io')) return r.fulfill({ json: photon(u), headers: cors });

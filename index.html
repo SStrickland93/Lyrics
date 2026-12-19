@@ -188,6 +188,32 @@
   #tripsHead button { min-height: 44px; padding: 6px 14px; }
   #tripsBody { flex: 1; overflow-y: auto; padding: 12px 14px 20px; }
   #tripsBody h3 { font-size: 1rem; color: #8fa3b3; margin: 18px 0 8px; font-weight: 700; }
+  /* News: world headlines from free RSS feeds, with each source's Ad Fontes Media bias score */
+  #newsPanel { display: none; position: fixed; top: var(--tpad, 0px); right: 0; bottom: var(--bpad, 0px); width: 560px; max-width: 94vw; z-index: 7;
+    flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856; box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none; }
+  #newsPanel.show { display: flex; }
+  #newsHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
+  #newsHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
+  #newsHead button { min-height: 44px; padding: 6px 14px; }
+  #newsHead h2 { flex: 0 0 auto; }
+  #newsTabs { display: flex; flex: 1; gap: 4px; }
+  #newsTabs button { min-height: 44px; padding: 6px 16px; border-radius: 22px; background: #1d2a36; }
+  #newsTabs button[aria-pressed="true"] { background: #e8eef3; color: #111; }
+  #newsSrc[hidden] { display: none; }
+  .nwTown { color: #8fa3b3; font-size: .95rem; margin: 2px 2px 10px; }
+  #newsSrc { display: flex; gap: 8px; overflow-x: auto; padding: 10px 14px; border-bottom: 1px solid #2a3846; flex: none; scrollbar-width: none; }
+  #newsSrc button { flex: none; min-height: 40px; padding: 4px 14px; border-radius: 20px; background: #1d2a36; font-size: .95rem; }
+  #newsSrc button[aria-pressed="true"] { background: #e8eef3; color: #111; }
+  #newsBody { flex: 1; overflow-y: auto; padding: 10px 14px 20px; }
+  .nwItem { display: block; width: 100%; text-align: left; background: #17232e; border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; color: inherit; font: inherit; }
+  .nwItem b { display: block; font-size: 1.08rem; line-height: 1.3; }
+  .nwItem p { margin: 6px 0 0; color: #c3ced8; font-size: .98rem; line-height: 1.35;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .nwItem.open p { -webkit-line-clamp: unset; display: block; }
+  .nwMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; color: #8fa3b3; font-size: .88rem; }
+  .nwBias { padding: 1px 8px; border-radius: 10px; background: #2a3846; color: #dfe7ee; white-space: nowrap; }
+  .nwBias.l { background: #1f3a5c; } .nwBias.r { background: #5c2424; }
+  .nwNote { color: #8fa3b3; font-size: .88rem; line-height: 1.4; margin: 14px 2px 0; }
   .trCard { background: #17232e; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
   .trCard b { display: block; font-size: 1.05rem; }
   .trCard small { display: block; color: #8fa3b3; font-size: .85rem; margin-top: 3px; }
@@ -651,7 +677,7 @@
        tab instead of running underneath it. On smaller screens the tab narrows (never below 360 px) so the
        lyrics keep at least about 300 px. */
     body.split.panelOpen #queuePanel, body.split.panelOpen #jamPanel, body.split.panelOpen #histPanel, body.split.panelOpen #topPanel,
-    body.split.panelOpen #showPanel, body.split.panelOpen #homePanel, body.split.panelOpen #likedPanel, body.split.panelOpen #sportsPanel, body.split.panelOpen #truckPanel, body.split.panelOpen #tripsPanel, body.split.panelOpen #more {
+    body.split.panelOpen #showPanel, body.split.panelOpen #homePanel, body.split.panelOpen #likedPanel, body.split.panelOpen #sportsPanel, body.split.panelOpen #truckPanel, body.split.panelOpen #tripsPanel, body.split.panelOpen #newsPanel, body.split.panelOpen #more {
       max-width: max(360px, calc(64vw - 300px)); }
     body.split.panelOpen #lyrics { margin-right: var(--panelW, 0px); padding-right: 20px; }
     body.split.panelOpen #lyrics p { font-size: clamp(1.3rem, 2.4vw, 2.4rem); }
@@ -1629,7 +1655,7 @@
 
   /* Tabs on the right, Settings and the warning chips stay clear of the bar. */
   body.dock #queuePanel, body.dock #jamPanel, body.dock #histPanel, body.dock #topPanel, body.dock #showPanel, body.dock #homePanel,
-  body.dock #likedPanel, body.dock #sportsPanel, body.dock #truckPanel, body.dock #tripsPanel, body.dock #more {
+  body.dock #likedPanel, body.dock #sportsPanel, body.dock #truckPanel, body.dock #tripsPanel, body.dock #newsPanel, body.dock #more {
     bottom: calc(var(--bpad, 0px) + var(--dockH) + var(--dockGap) * 2); }
   body.dock #alerts { position: fixed; z-index: 6; left: calc(20px * var(--k)); top: calc(var(--tpad, 0px) + 64px * var(--k)); max-width: 60vw; margin: 0; }
   body.dock #status, body.dock #net { position: fixed; z-index: 11; left: 50%; transform: translateX(-50%); margin: 0; max-width: 80vw; text-align: center;
@@ -1870,6 +1896,7 @@
       <button id="showBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-3a2 2 0 0 0 0-4zm7 1v2h2V8zm0 3v2h2v-2zm0 3v2h2v-2z"/></svg><span>Shows</span></button>
       <button id="jamBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h3v3h-3z"/></svg><span>Jam QR</span></button>
       <button id="sportsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg><span>Sports</span></button>
+      <button id="newsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h14v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zm2 2v3h10V6zm0 5v2h4v-2zm6 0v2h4v-2zm-6 4v2h4v-2zm6 0v2h4v-2zm8-8h2v11a2 2 0 0 1-2 2z"/></svg><span>News</span></button>
       <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
       <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
       <button id="ytBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8c1.6.4 7.8.4 7.8.4s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3z"/></svg><span>YouTube</span></button>
@@ -1982,6 +2009,11 @@
 <aside id="tripsPanel" aria-label="Trips">
   <div id="tripsHead"><h2>Trips</h2><button id="tripsClose" aria-label="Close trips">&times;</button></div>
   <div id="tripsBody"></div>
+</aside>
+<aside id="newsPanel" aria-label="News">
+  <div id="newsHead"><h2>News</h2><div id="newsTabs" role="group" aria-label="Which news"><button data-tab="world" aria-pressed="true">World</button><button data-tab="local" aria-pressed="false">Local</button></div><button id="newsRefresh" aria-label="Refresh the news">Refresh</button><button id="newsClose" aria-label="Close news">&times;</button></div>
+  <div id="newsSrc" role="group" aria-label="Sources"></div>
+  <div id="newsBody"></div>
 </aside>
 <div id="clockScr" hidden><div id="clkInner"><div id="clkTime"></div><div id="clkDate"></div><div id="clkWx"></div><div id="clkMore"></div></div></div>
 <div id="recap" role="dialog" aria-label="Drive recap" hidden></div>
@@ -9205,6 +9237,171 @@ function setTrips(open) {
 $("tripsBtn").onclick = () => setTrips(!TRIPS.open);
 $("tripsClose").onclick = () => setTrips(false);
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "tripsBtn" && TRIPS.open) setTrips(false); }, true);
+/* ---------- News: world and local headlines ---------- */
+// World: free world-news RSS feeds. Local: Bing News (has a short summary) and Google News (names the outlet)
+// for the town you're in. All read through rss2json.com (no key; these feeds don't let a web page read them
+// directly). If the browser can't reach it, the Android app fetches it instead (espnViaApp).
+// Bias: each source's overall bias score from Ad Fontes Media (adfontesmedia.com, checked Dec 19 2026), on their
+// scale of -42 (most left) to +42 (most right), shown as a percent of the way to either edge. null = not rated.
+const NEWS_SRC = [
+  { k: "bbc", n: "BBC News", u: "https://feeds.bbci.co.uk/news/world/rss.xml", b: -1.27 },
+  { k: "sky", n: "Sky News", u: "https://feeds.skynews.com/feeds/rss/world.xml", b: -0.76 },
+  { k: "npr", n: "NPR", u: "https://feeds.npr.org/1004/rss.xml", b: -4.38 },
+  { k: "cbc", n: "CBC", u: "https://www.cbc.ca/webfeed/rss/rss-world", b: -5.01 },
+  { k: "aj", n: "Al Jazeera", u: "https://www.aljazeera.com/xml/rss/all.xml", b: -7.29 },
+  { k: "gu", n: "The Guardian", u: "https://www.theguardian.com/world/rss", b: -8.53 },
+  { k: "wsj", n: "Wall Street Journal", u: "https://feeds.content.dowjones.io/public/rss/RSSWorldNews", b: 4.23 },
+  { k: "fox", n: "Fox News", u: "https://moxie.foxnews.com/google-publisher/world.xml", b: 11.42 },
+  { k: "dw", n: "DW", u: "https://rss.dw.com/rdf/rss-en-world", b: null },
+  { k: "f24", n: "France 24", u: "https://www.france24.com/en/rss", b: null }
+];
+// Other Ad Fontes scores, for national outlets that turn up in local results (matched on the outlet's name).
+const NEWS_BIAS = { "associated press": -2.64, "ap news": -2.64, "reuters": -1.38, "cnn": -6.25, "abc news": -2.53, "new york post": 9.55,
+  "daily mail": 4.58, "washington examiner": 11.28, "financial times": -5.18, "the economist": -3.03, "fox news": 11.42, "wall street journal": 4.23,
+  "the wall street journal": 4.23, "npr": -4.38, "bbc": -1.27, "bbc news": -1.27, "the guardian": -8.53, "al jazeera": -7.29, "sky news": -0.76 };
+const NEWS = { open: false, tab: LS.getItem("newsTab") === "local" ? "local" : "world", src: LS.getItem("newsSrc") || "all",
+  world: { items: [], at: 0, busy: false, err: "" }, local: { items: [], at: 0, busy: false, err: "", town: "" } };
+function newsBias(b) {
+  if (b === null || b === undefined) return { t: "Bias not rated", c: "" };
+  const p = Math.round(Math.abs(b) / 42 * 100);
+  return p === 0 ? { t: "Bias 0%", c: "" } : { t: "Bias " + p + "% " + (b < 0 ? "left" : "right"), c: b < 0 ? "l" : "r" };
+}
+function newsText(html) {
+  const d = new DOMParser().parseFromString("<body>" + (html || ""), "text/html");
+  const p = d.querySelector("p");                                         // The Guardian: the first paragraph is the standfirst
+  let t = ((p && p.textContent.trim()) || d.body.textContent || "").replace(/\s+/g, " ").trim();
+  if (t.length > 320) t = t.slice(0, 320).replace(/\s+\S*$/, "") + "…";
+  return t;
+}
+const newsAt = s => Date.parse(String(s || "").replace(" ", "T") + "Z") || 0;   // rss2json gives UTC "YYYY-MM-DD hh:mm:ss"
+async function newsFeed(u) {
+  const url = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(u);
+  const nat = window.LyricsNative && window.LyricsNative.fetchText ? window.LyricsNative : null;
+  let j;
+  if (!NEWS.viaApp || !nat) {
+    try {
+      const r = await fetchT(url, null, 15000);
+      if (!r.ok) throw new Error("News " + r.status);
+      j = await r.json();
+    } catch (e) {
+      if (!nat || /^News \d/.test(e.message || "")) throw e;
+      NEWS.viaApp = true;
+    }
+  }
+  if (!j) j = await espnViaApp(nat, url, "News");
+  if (!j || j.status !== "ok" || !Array.isArray(j.items)) throw new Error("News: " + ((j && j.message) || "no headlines"));
+  return j.items;
+}
+async function newsWorld() {
+  const got = await Promise.all(NEWS_SRC.map(s => newsFeed(s.u).then(items => items.map(it => ({
+    s: s.n, b: s.b, t: newsText(it.title), d: newsText(it.description || it.content), at: newsAt(it.pubDate)
+  }))).catch(e => { plog("net", s.n + " news: " + (e.message || e)); return null; })));
+  return [].concat(...got.filter(Boolean));
+}
+// Where you are: the map's GPS fix, or ask the browser; the town name from Photon (kept, and looked up again
+// only after you've moved about 15 km).
+async function newsTown() {
+  let pt = MAP.me ? MAP.me.slice() : null;
+  if (!pt && navigator.geolocation) pt = await new Promise(res => navigator.geolocation.getCurrentPosition(p => res([p.coords.latitude, p.coords.longitude]), () => res(null), { maximumAge: 30 * 60e3, timeout: 10000 }));
+  let saved = null; try { saved = JSON.parse(LS.getItem("newsTown") || "null"); } catch (e) {}
+  if (!pt) return saved ? saved.n : "";
+  if (saved && saved.n && dist(pt, saved.pt) < 15000) return saved.n;
+  try {
+    const r = await fetchT("https://photon.komoot.io/reverse?lat=" + pt[0].toFixed(3) + "&lon=" + pt[1].toFixed(3) + "&lang=en", null, 8000);
+    const p = (((await r.json()).features || [])[0] || {}).properties || {};
+    const town = p.city || p.town || p.village || p.county || "";
+    if (!town) return saved ? saved.n : "";
+    const n = town + (p.state ? ", " + p.state : "");
+    LS.setItem("newsTown", JSON.stringify({ n: n, pt: pt }));
+    return n;
+  } catch (e) { return saved ? saved.n : ""; }
+}
+const newsKey = t => t.toLowerCase().replace(/[^a-z0-9 ]/g, "").split(" ").filter(w => w.length > 3);
+function newsSame(a, b) { const x = newsKey(a), y = newsKey(b); if (!x.length || !y.length) return false; const n = x.filter(w => y.indexOf(w) >= 0).length; return n >= 3 && n / Math.min(x.length, y.length) >= .7; }
+async function newsLocal() {
+  const town = await newsTown();
+  NEWS.local.town = town;
+  if (!town) throw new Error("I don't know where you are yet. Allow location, or open the map once.");
+  const q = encodeURIComponent(town);
+  const [bing, goog] = await Promise.all([
+    newsFeed("https://www.bing.com/news/search?format=rss&q=" + q).catch(e => { plog("net", "Bing local news: " + (e.message || e)); return []; }),
+    newsFeed("https://news.google.com/rss/search?q=" + q + "&hl=en-US&gl=US&ceid=US:en").catch(e => { plog("net", "Google local news: " + (e.message || e)); return []; })
+  ]);
+  // Google titles end in " - Outlet": use them to name the outlet of Bing's stories (Bing links often go through MSN).
+  const g = goog.map(it => { const t = newsText(it.title), i = t.lastIndexOf(" - "); return i > 0 ? { t: t.slice(0, i), s: t.slice(i + 3), at: newsAt(it.pubDate) } : { t: t, s: "", at: newsAt(it.pubDate) }; });
+  const out = bing.map(it => {
+    const t = newsText(it.title);
+    let host = ""; try { host = new URL(new URL(it.link).searchParams.get("url") || it.link).hostname.replace(/^www\./, ""); } catch (e) {}
+    const m = g.find(x => newsSame(x.t, t));
+    if (m) m.used = true;
+    const s = (m && m.s) || (host && host !== "msn.com" ? host : "MSN");
+    return { s: s, b: NEWS_BIAS[s.toLowerCase()], t: t, d: newsText(it.description), at: newsAt(it.pubDate) };
+  });
+  g.filter(x => !x.used && !out.some(o => newsSame(o.t, x.t))).forEach(x => out.push({ s: x.s || "Google News", b: NEWS_BIAS[(x.s || "").toLowerCase()], t: x.t, d: "", at: x.at }));
+  return out.filter(it => !it.at || Date.now() - it.at < 14 * 864e5);       // Bing mixes in old pages about the town
+}
+async function newsLoad(force) {
+  const tab = NEWS.tab, st = NEWS[tab];
+  if (st.busy) return;
+  const fresh = () => st.items.length && Date.now() - st.at < 15 * 60e3;
+  if (!st.items.length) {                                                 // last headlines, so there's something to read with no signal
+    try { const c = JSON.parse(LS.getItem("news_" + tab) || "null"); if (c && c.items) { st.items = c.items; st.at = c.at; st.town = c.town || ""; } } catch (e) {}
+  }
+  if (!force && fresh()) return newsRender();
+  st.busy = true; st.err = ""; newsRender();
+  let items = [];
+  try { items = await (tab === "local" ? newsLocal() : newsWorld()); } catch (e) { st.err = e.message || String(e); }
+  st.busy = false;
+  if (items.length) {
+    const seen = {};
+    st.items = items.filter(it => it.t && !seen[it.s + it.t] && (seen[it.s + it.t] = 1)).sort((a, b) => b.at - a.at).slice(0, 100);
+    st.at = Date.now();
+    try { LS.setItem("news_" + tab, JSON.stringify({ at: st.at, items: st.items, town: st.town || "" })); } catch (e) {}
+  } else if (!st.err) st.err = navigator.onLine === false ? "No connection." : "Couldn't get the news right now.";
+  newsRender();
+}
+function newsRender() {
+  if (!NEWS.open) return;
+  const tab = NEWS.tab, st = NEWS[tab];
+  $("newsTabs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === tab)));
+  const chips = tab === "world" ? [{ n: "All" }].concat(NEWS_SRC) : [];
+  $("newsSrc").hidden = !chips.length;
+  if (chips.length) $("newsSrc").innerHTML = chips.map(c => '<button data-src="' + esc(c.n) + '" aria-pressed="' + (NEWS.src === c.n || (c.n === "All" && NEWS.src === "all")) + '">' + esc(c.n) + "</button>").join("");
+  const list = st.items.filter(it => tab === "local" || NEWS.src === "all" || NEWS.src === "All" || it.s === NEWS.src).slice(0, 60);
+  let h = tab === "local" && st.town ? '<p class="nwTown">Near ' + esc(st.town) + "</p>" : "";
+  if (st.busy && !list.length) h += '<p class="nwNote">Getting the headlines…</p>';
+  else if (!list.length) h += '<p class="nwNote">' + esc(st.err || "No headlines from this source right now.") + "</p>";
+  h += list.map(it => {
+    const bi = newsBias(it.b);
+    return '<button class="nwItem"><b>' + esc(it.t) + "</b>" + (it.d && it.d !== it.t ? "<p>" + esc(it.d) + "</p>" : "") +
+      '<span class="nwMeta"><span>' + esc(it.s) + "</span>" + (it.at ? "<span>" + agoText(it.at) + "</span>" : "") +
+      '<span class="nwBias ' + bi.c + '">' + bi.t + "</span></span></button>";
+  }).join("");
+  if (list.length) h += '<p class="nwNote">' + (st.err ? esc(st.err) + " " : "") + "Updated " + agoText(st.at) +
+    ". Bias is the source's overall score from Ad Fontes Media (adfontesmedia.com), shown as how far it sits from the middle toward the left or right edge of their chart." +
+    (tab === "local" ? " Most local outlets aren't rated." : "") + " Tap a story to read all of its summary.</p>";
+  $("newsBody").innerHTML = h;
+}
+function setNews(open) {
+  NEWS.open = open;
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false); if (SP.open) setSports(false); if (TR.open) setTruck(false); if (TRIPS.open) setTrips(false); }
+  $("newsPanel").classList.toggle("show", open);
+  $("newsBtn").setAttribute("aria-expanded", String(open));
+  if (open) { $("newsBody").scrollTop = 0; newsLoad(false); }
+}
+$("newsBtn").onclick = () => setNews(!NEWS.open);
+$("newsClose").onclick = () => setNews(false);
+$("newsRefresh").onclick = () => newsLoad(true);
+$("newsTabs").onclick = e => {
+  const b = e.target.closest("button[data-tab]"); if (!b || b.dataset.tab === NEWS.tab) return;
+  NEWS.tab = b.dataset.tab; LS.setItem("newsTab", NEWS.tab); $("newsBody").scrollTop = 0; newsLoad(false);
+};
+$("newsSrc").onclick = e => {
+  const b = e.target.closest("button[data-src]"); if (!b) return;
+  NEWS.src = b.dataset.src === "All" ? "all" : b.dataset.src; LS.setItem("newsSrc", NEWS.src); newsRender(); $("newsBody").scrollTop = 0;
+};
+$("newsBody").onclick = e => { const b = e.target.closest(".nwItem"); if (b) b.classList.toggle("open"); };
+$("sideBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "newsBtn" && NEWS.open) setNews(false); }, true);
 if (NATIVE && navigator.geolocation) {
   $("tripsBtn").hidden = false;
   // A drive left open when the radio powered off: close it now (with its recap) if it's been a while.
@@ -11616,7 +11813,7 @@ if (window.LyricsNative && window.LyricsNative.updateNow) {
 }
 // Keep the lyrics beside whichever tab is open on the right (see body.panelOpen in the CSS).
 (function () {
-  const ids = ["queuePanel", "jamPanel", "histPanel", "topPanel", "showPanel", "homePanel", "likedPanel", "sportsPanel", "truckPanel", "tripsPanel", "more"];
+  const ids = ["queuePanel", "jamPanel", "histPanel", "topPanel", "showPanel", "homePanel", "likedPanel", "sportsPanel", "truckPanel", "tripsPanel", "newsPanel", "more"];
   let last = -1, raf = 0;
   const update = () => {
     raf = 0;
@@ -12209,7 +12406,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · Cartoons: cuts and missed tackles";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · News: world and local headlines";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
