@@ -5504,7 +5504,7 @@ async function settingsSync(force) {
       await setBoxWrite();
     }
     const ghAt = Number(LS.getItem("rpTokAt") || 0);
-    if (remote && remote.ghAt > ghAt) { rpKeyUse(remote.gh, remote.ghAt); rpFlush(); }
+    if (remote && remote.ghAt > ghAt) { rpKeyUse(remote.gh, remote.ghAt); rpFlush().catch(() => {}); }
     else if (ghAt && (!remote || ghAt > remote.ghAt)) await setBoxWrite();
   } catch (e) { /* offline or not allowed: try again later */ }
 }
@@ -12575,7 +12575,11 @@ async function rpPost(r) {
   return (await res.json()).number;
 }
 // Sends what's waiting, oldest first. Returns the number of the last issue made, or 0.
-async function rpFlush() {
+function rpFlush() {                                       // one send at a time; a second call shares it
+  if (!RP.p) RP.p = rpFlushNow().finally(() => { RP.p = null; });
+  return RP.p;
+}
+async function rpFlushNow() {
   if (RP.busy || !rpKey()) return 0;
   RP.busy = true;
   let last = 0;
@@ -12599,6 +12603,7 @@ async function rpMake(note, how) {
   const short = note ? note.replace(/\s+/g, " ").slice(0, 70) : "Flagged" + (ytMoving() ? " while driving" : "");
   const title = short + " · " + new Date().toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const q = rpQueue(); q.push({ t: Date.now(), title: title, body: rpBody(note, how) }); rpQueueSet(q);
+  if (!rpKey()) await settingsSync(true);                                   // a key pasted on the phone may be waiting
   if (!rpKey()) return "Saved on the radio. Add the problem reports key in Settings to send it.";
   try { const n = await rpFlush(); return n ? "Reported. Thanks!" : "Saved. It'll send in a moment."; }
   catch (e) { return e.key ? "Saved, but the reports key wasn't accepted. Check it in Settings." : "Saved. It'll send when there's signal."; }
@@ -12645,7 +12650,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · Report a problem";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · Report key syncs sooner";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

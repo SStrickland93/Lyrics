@@ -4,6 +4,7 @@ Shared notes between Claude sessions working on this repo. Several sessions run 
 
 ## Pick up here
 <!-- Keep this section short (the hook prints it at every session start). Newest first. Format: date · who · state · next step. -->
+- **Dec 19 · rating session · done (#186):** the reports key syncs phone → radio (tested with a faked Spotify); `rpMake` asks `settingsSync(true)` first when there is no key; `rpFlush` shares one send.
 - **Dec 19 · rating session · done (#185):** Report a problem. Reports are issues in the private repo `SStrickland93/lyrics-reports` (label `radio-report`); the start-up hook lists open ones. Page: module `RP` after the Problem log handlers (`rpMake`, `rpFlush`, queue `LS.rpQ`, key `LS.rpTok` synced as `gh=` in the settings playlist). **When you fix a report, comment with the PR and close the issue.** Next: Stephen makes the key and sends a test.
 - **Dec 19 · news session · (#184):** News explainer `#nwHelp` (`newsHelpHtml()`, first in `newsBody`; LS `newsHelpSeen`); taps on `.nwBias`/`.nwRel` in a story open it. Formulas: bias |score|/42, reliability score/64, green ≥36 (56%), yellow 24–36, red <24 (38%).
 - **Dec 19 · news session · (#183):** News "Read article ›" (`.nwRead`, items carry `u`; `newsOpen(url)`: closes News, `ywOpen("web")`, then `NATIVE.webNav(url)` once shown). Java `YouTubeWindow.nav()` now loads an http(s) URL it isn't blocking; older apps just show Google.
