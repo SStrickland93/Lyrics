@@ -20,7 +20,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] News in the More grid: World and Local headlines with a short summary and each source's Ad Fontes Media bias as a % (#PR).
+- [x] News in the More grid: World and Local headlines with a short summary and each source's Ad Fontes Media bias as a % (#181).
 - [x] Cartoon football: long runs, catches and returns weave with cuts, sometimes bounce outside, and defenders dive and miss, different on every play (#180).
 - [x] Cartoon scoreboard starts with the score before the play and ticks up when the points go on (#179).
 - [x] Cartoon touchdowns: defenders chasing the scorer pull up short instead of ending on top of him in the end zone (#178).
