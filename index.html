@@ -7474,7 +7474,10 @@ const HL = (() => {
       if (scored) {
         const k = tt - ev.tdT; carrier.hasBall = 1;
         if (k < .6) steer(carrier, 106, carrier.y, 5, 8, .5); else { carrier.m = "td"; carrier.vx *= .8; carrier.vy *= .8; }
-        ps.forEach(p => { if (p === carrier || p.pinned) return; if (p.team === "O" && Math.hypot(p.x - carrier.x, p.y - carrier.y) < 14) { steer(p, carrier.x - 1.5, carrier.y + (+p.n % 3 - 1) * 1.5, 6, 10, 1.4); if (k > .8) p.m = "cheer"; } else { p.vx *= .9; p.vy *= .9; } });
+        ps.forEach(p => { if (p === carrier || p.pinned) return; if (p.team === "O" && Math.hypot(p.x - carrier.x, p.y - carrier.y) < 14) { steer(p, carrier.x - 1.5, carrier.y + (+p.n % 3 - 1) * 1.5, 6, 10, 1.4); if (k > .8) p.m = "cheer"; }
+          else { const dx = p.x - carrier.x, dy = p.y - carrier.y, d = Math.hypot(dx, dy);
+            if (p.team === "D" && d < 2.6) { const a = d > .01 ? Math.atan2(dy, dx) : Math.PI; put(p, lerp(p.x, carrier.x + Math.cos(a) * 2.6, .25), lerp(p.y, carrier.y + Math.sin(a) * 2.6, .25)); }   // pull up short of the scorer
+            else { p.vx *= .85; p.vy *= .85; } } });
         refs.forEach(r => { r.m = "td"; r.vx *= .8; r.vy *= .8; });
       }
       recBall(tt);
@@ -12166,7 +12169,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 19 · Cartoons: scoreboard, logos, live sky";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 19 · Cartoons: defenders pull up after a TD";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
