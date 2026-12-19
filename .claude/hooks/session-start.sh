@@ -32,5 +32,19 @@ if [ -f TODO.md ]; then
   awk '/^## Open/{on=1; next} on && /^## /{exit} on && NF' TODO.md
 fi
 echo
+# Problem reports sent from the truck radio (Report a problem in the app), as issues in a private repo.
+echo "## Open problem reports from the radio (SStrickland93/lyrics-reports)"
+if command -v gh >/dev/null 2>&1; then
+  if reports=$(timeout 20 gh api "repos/SStrickland93/lyrics-reports/issues?state=open&per_page=15" \
+      --jq '.[] | select(.pull_request | not) | "#\(.number) \(.created_at[0:10]) \(.title)"' 2>/dev/null); then
+    echo "${reports:-(none open)}"
+  else
+    echo "(couldn't read them: the repo may not be attached to this session)"
+  fi
+  echo "Read one with: gh api repos/SStrickland93/lyrics-reports/issues/<n> --jq .body. When fixed, comment with the PR and close it."
+else
+  echo "(gh isn't installed here)"
+fi
+echo
 echo "## Latest commits"
 git log --oneline -8 2>/dev/null || true
