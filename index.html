@@ -2358,7 +2358,7 @@ function storageNote() {
 setTimeout(lsTidy, 20000);
 setInterval(lsTidy, 6 * 3600e3);   // and every 6 hours for a radio that stays on
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, "");
-const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read playlist-read-private playlist-modify-private user-follow-read";
+const SCOPE = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify user-read-recently-played user-top-read playlist-read-private playlist-modify-private playlist-modify-public user-follow-read";
 const POLL_MS = 5000;
 
 /* Save data: for a phone hotspot or a small data plan. Spotify is checked every 10 s instead of 5 (and
@@ -5416,7 +5416,7 @@ async function setBoxFind(create) {
   if (!r) throw jamErr("login");
   if (r.status === 401 || r.status === 403) throw jamErr("perm");
   if (!r.ok) throw jamErr("err");
-  setBoxId = (await r.json()).id; LS.setItem("setBoxId", setBoxId);
+  setBoxId = (await r.json()).id; LS.setItem("setBoxId", setBoxId); plPrivate(setBoxId).catch(() => {});
   return setBoxId;
 }
 // keepRemoteKey: only the parked spot changed, so keep whichever TomTom key is newest (this device may
@@ -8791,6 +8791,7 @@ async function tripSoundtrack(t, songs) {
   }
   if (!r || !r.ok) return "";
   const id = (await r.json()).id;
+  await plPrivate(id);   // Spotify sometimes makes it public anyway: say it again
   let a = await spWrite("POST", "/playlists/" + encodeURIComponent(id) + "/items", { uris: uris });
   if (a && (a.status === 404 || a.status === 405)) a = await spWrite("POST", "/playlists/" + encodeURIComponent(id) + "/tracks", { uris: uris });
   let pls = []; try { pls = JSON.parse(LS.getItem("drivePls") || "[]"); } catch (e) {}
@@ -8799,6 +8800,42 @@ async function tripSoundtrack(t, songs) {
   LS.setItem("drivePls", JSON.stringify(pls.slice(0, 10)));
   return id;
 }
+// Spotify can create a playlist as public even when asked for a private one, so the app says "private" again
+// right after making one, and once a day looks for its drive playlists (and its own helper playlists: settings, For You, genre mixes) that
+// show as public. Turning a public
+// playlist private needs the playlist-modify-public permission: logins from before Dec 20 lack it, so a 403
+// leaves a note in the Trips panel ("Log in again").
+async function plPrivate(id) {
+  const r = await spWrite("PUT", "/playlists/" + encodeURIComponent(id), { public: false });
+  if (r && r.status === 403) { LS.setItem("plPrivPerm", "1"); plog("net", "Spotify didn't allow making playlist " + id + " private (log in again)"); }
+  else if (r && r.ok) LS.removeItem("plPrivPerm");
+  return !!(r && r.ok);
+}
+async function plPrivateSweep() {
+  if (!LS.getItem("refresh") || spHeld()) return;
+  if (Date.now() - Number(LS.getItem("plPrivAt") || 0) < 864e5) return;
+  LS.setItem("plPrivAt", String(Date.now()));
+  const all = LS.getItem("plPrivAll") !== "1";      // first run: every drive playlist, whatever Spotify reports
+  let me = null; try { me = await spGet("/me"); } catch (e) { return; }
+  let size = 50, fixed = 0, failed = 0;
+  for (let off = 0; off < 500; off += size) {
+    let j;
+    try { j = await spGet("/me/playlists", { limit: String(size), offset: String(off) }); }
+    catch (e) { if (e.status === 400 && size > 10) { size = 10; off = -size; continue; } return; }
+    const items = j.items || [];
+    for (const x of items) {
+      const nm = (x && x.name) || "", ours = /^Drive · /.test(nm) || nm === SET_BOX_NAME || nm === FY_NAME || nm === JAM_BOX_NAME || nm.startsWith(GM_PREFIX);
+      if (!ours || (me && x.owner && x.owner.id !== me.id)) continue;
+      if (!all && x.public === false) continue;
+      if (await plPrivate(x.id)) fixed++; else failed++;
+    }
+    if (items.length < size) break;
+  }
+  if (!failed) LS.setItem("plPrivAll", "1");        // otherwise tried again tomorrow, or right after "Log in again"
+  if (fixed || failed) plog("net", "Drive playlists made private: " + fixed + (failed ? ", " + failed + " refused" : ""));
+}
+setTimeout(() => plPrivateSweep().catch(() => {}), 90000);
+setInterval(() => plPrivateSweep().catch(() => {}), 6 * 3600e3);
 function tripStatsHtml(t) {
   const cell = (v, l) => "<div><em>" + v + "</em><span>" + l + "</span></div>";
   return '<div class="trStats">' + cell(t.mi, "miles") + cell(t.min < 60 ? t.min + "m" : Math.floor(t.min / 60) + "h " + (t.min % 60) + "m", "time") +
@@ -9137,7 +9174,8 @@ function tripsRender() {
     tripStatsHtml(t) + (t.pl ? '<button data-pl="' + esc(t.pl) + '">▶ Soundtrack</button>' : "") + "</div>").join("")
     : '<div class="trCard"><small>No drives yet. They’re recorded automatically while the app is open.</small></div>');
   h += mtHtml() +
-    '<h3>Drive soundtracks</h3><div class="mtRow"><div class="mtTxt"><b>Save each drive’s songs as a playlist</b><small>Drives of 10+ minutes with 4+ songs; the newest 10 are kept</small></div><button id="driveMixBtn">' + (LS.getItem("driveMix") === "0" ? "Off" : "On") + "</button></div>" +
+    '<h3>Drive soundtracks</h3><div class="mtRow"><div class="mtTxt"><b>Save each drive’s songs as a playlist</b><small>Private playlists. Drives of 10+ minutes with 4+ songs; the newest 10 are kept</small></div><button id="driveMixBtn">' + (LS.getItem("driveMix") === "0" ? "Off" : "On") + "</button></div>" +
+    (LS.getItem("plPrivPerm") ? '<div class="mtRow"><div class="mtTxt"><b>Some drive playlists are still public</b><small>Log in to Spotify again to let the app make them private</small></div><button id="plPrivLogin">Log in again</button></div>' : "") +
     '<h3>Breaks</h3><div class="mtRow"><div class="mtTxt"><b>Remind me to take a break</b><small>After 2 hours of driving without a 15-minute stop, with the next rest area</small></div><button id="breakBtn">' + (LS.getItem("breakRemind") === "0" ? "Off" : "On") + "</button></div>";
   $("tripsBody").innerHTML = h;
 }
@@ -9175,6 +9213,7 @@ $("tripsBody").addEventListener("click", e => {
     const d = MT_DEF.find(x => x.k === b.dataset.mtmo), cur = mtMo(m, d);
     m.items[d.k] = Object.assign({}, m.items[d.k], { mo: d.mopts[(d.mopts.indexOf(cur) + 1) % d.mopts.length] });
   } else if (b.id === "breakBtn") { LS.setItem("breakRemind", LS.getItem("breakRemind") === "0" ? "1" : "0"); tripsRender(); return;
+  } else if (b.id === "plPrivLogin") { LS.removeItem("plPrivAt"); showSetup("Log in again to let the app make your drive playlists private."); return;
   } else if (b.id === "driveMixBtn") { LS.setItem("driveMix", LS.getItem("driveMix") === "0" ? "1" : "0"); tripsRender(); return; }
   else return;
   LS.setItem("maint", JSON.stringify(m)); tripsRender();
@@ -10634,7 +10673,7 @@ async function fyFind(create) {
   if (!r) throw jamErr("login");
   if (r.status === 401 || r.status === 403) throw jamErr("perm");
   if (!r.ok) throw jamErr("err");
-  fyId = (await r.json()).id; LS.setItem("fyId", fyId);
+  fyId = (await r.json()).id; LS.setItem("fyId", fyId); plPrivate(fyId).catch(() => {});
   return fyId;
 }
 
@@ -10877,7 +10916,7 @@ async function gmFind(fam) {
   if (!r) throw jamErr("net");
   if (r.status === 401 || r.status === 403) throw jamErr("perm");
   if (!r.ok) { const e = jamErr("err"); e.status = r.status; throw e; }
-  ids[fam] = (await r.json()).id; LS.setItem("gmIds", JSON.stringify(ids));
+  ids[fam] = (await r.json()).id; LS.setItem("gmIds", JSON.stringify(ids)); plPrivate(ids[fam]).catch(() => {});
   return ids[fam];
 }
 
@@ -12570,7 +12609,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 20 · Song requests: add songs only";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 20 · Drive playlists private";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
