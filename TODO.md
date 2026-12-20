@@ -23,6 +23,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Museums list leaves out art shops and galleries; National parks come from a built-in list so they always load (#PR).
 - [x] National parks and Museums buttons under "Where to?" on the map (#193).
 - [x] Drive playlists private: set private again right after making them, and a daily sweep turns any public drive (and helper) playlists private (#192).
 
