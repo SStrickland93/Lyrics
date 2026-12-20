@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b1219">
+<title>Add a song</title>
+<!--
+  Song requests from passengers. The Lyrics app on the car radio shows a QR code (Requests in its More grid)
+  that opens this page with a short-lived Spotify access token after the # in the link. The part after # never
+  leaves the phone: it isn't sent to this site. The page takes it out of the address bar straight away and
+  keeps it only in this tab. Passengers search Spotify and add songs to the car's queue with Spotify's own
+  "add to queue" call. When the token runs out (about 40 to 60 minutes after the code was shown) the page says
+  to scan the code in the car again.
+-->
+<style>
+  :root { --ink: #eef3f7; --dim: #9fb0be; --line: #24323f; --acc: #1ed760; --err: #ff8a80; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0b1219; color: var(--ink); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { padding: max(14px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 1.35rem; margin: 4px 0 12px; }
+  h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 22px 0 6px; font-weight: 650; }
+  #msg { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #14212d; color: var(--ink); }
+  #msg.err { background: #3a1d1d; color: #ffd6d2; }
+  #msg:empty { display: none; }
+  #q { width: 100%; height: 52px; padding: 0 18px; font: inherit; font-size: 1.05rem; color: var(--ink);
+       background: #16222e; border: 2px solid #3a4c5c; border-radius: 26px; outline: none; }
+  #q:focus { border-color: var(--acc); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .row img, .row .noart { width: 48px; height: 48px; flex: none; border-radius: 6px; background: #223040; object-fit: cover; }
+  .row .t { flex: 1; min-width: 0; }
+  .row b, .row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row b { font-weight: 650; }
+  .row small { color: var(--dim); font-size: 0.85rem; }
+  .row button { flex: none; min-width: 76px; height: 42px; border-radius: 21px; border: 0; font: inherit; font-weight: 700;
+                background: var(--acc); color: #06210f; }
+  .row button:disabled { background: #2a3846; color: var(--dim); }
+  .row button.done { background: #1b3a26; color: #8ff0b0; }
+  #now .row { border: 0; }
+  .empty { color: var(--dim); padding: 8px 0; }
+  #gone { display: none; text-align: center; padding: 40px 10px; }
+  body.gone #gone { display: block; }
+  body.gone #main { display: none; }
+  #gone p { color: var(--dim); }
+  footer { margin-top: 26px; color: #6f8291; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<div id="gone">
+  <h1>Scan the code in the car again</h1>
+  <p>This link has run out. Open <b>Requests</b> on the car's screen and scan the new code with your camera.</p>
+</div>
+<div id="main">
+  <h1>Add a song to the car</h1>
+  <input id="q" type="search" placeholder="Search for a song or artist" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search Spotify">
+  <div id="msg" role="status"></div>
+  <div id="results"></div>
+  <h2>Now playing</h2>
+  <div id="now"><div class="empty">Checking…</div></div>
+  <h2>Up next</h2>
+  <div id="next"><div class="empty">Checking…</div></div>
+  <footer>Songs you add play after the ones already queued in the car. Nothing is kept after you close this tab.</footer>
+</div>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const SS = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
+
+// Take the token out of the link (and the address bar) and keep it only in this tab.
+(function () {
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("t")) {
+    try { SS.setItem("reqT", h.get("t")); SS.setItem("reqX", h.get("x") || "0"); } catch (e) { window.reqMem = { t: h.get("t"), x: h.get("x") }; }
+    history.replaceState(null, "", location.pathname);
+  }
+})();
+const tok = () => (window.reqMem && window.reqMem.t) || (SS && SS.getItem("reqT")) || "";
+const until = () => Number((window.reqMem && window.reqMem.x) || (SS && SS.getItem("reqX"))) || 0;
+
+function gone() { document.body.classList.add("gone"); }
+function expired() { const x = until(); return !tok() || (x && Date.now() > x); }
+
+function say(text, err) { $("msg").textContent = text || ""; $("msg").className = err ? "err" : ""; }
+
+async function api(method, path, query) {
+  if (expired()) { gone(); return null; }
+  const url = "https://api.spotify.com/v1" + path + (query ? "?" + new URLSearchParams(query) : "");
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(url, { method: method, headers: { Authorization: "Bearer " + tok() }, signal: ctl.signal });
+    if (r.status === 401) { gone(); return null; }
+    return r;
+  } catch (e) {
+    say("No connection. Check this phone's signal and try again.", true);
+    return null;
+  } finally { clearTimeout(timer); }
+}
+
+async function why(r) {
+  let m = "";
+  try { const j = await r.json(); m = (j.error && (j.error.reason || j.error.message)) || ""; } catch (e) {}
+  if (r.status === 404 || /NO_ACTIVE_DEVICE/i.test(m)) return "Spotify isn't playing in the car right now. Ask the driver to start a song, then try again.";
+  if (r.status === 429) return "Spotify is busy. Try again in a minute.";
+  if (r.status === 403 && /premium/i.test(m)) return "The car's Spotify account needs Premium to add songs.";
+  if (r.status >= 500) return "Spotify isn't answering right now. Try again in a moment.";
+  return "Spotify said no" + (m ? ": " + m : " (" + r.status + ")") + ".";
+}
+
+function art(t) {
+  const imgs = ((t.album && t.album.images) || (t.images) || []).slice().sort((a, b) => (a.width || 0) - (b.width || 0));
+  const pick = imgs.find(i => (i.width || 0) >= 64) || imgs[imgs.length - 1];
+  return pick && pick.url ? pick.url : "";
+}
+function who(t) { return t.artists ? t.artists.map(a => a.name).join(", ") : (t.show && t.show.name) || ""; }
+
+function row(t, withAdd) {
+  const d = document.createElement("div"); d.className = "row";
+  const src = art(t);
+  if (src) { const i = document.createElement("img"); i.src = src; i.alt = ""; i.loading = "lazy"; d.appendChild(i); }
+  else { const n = document.createElement("div"); n.className = "noart"; d.appendChild(n); }
+  const tx = document.createElement("div"); tx.className = "t";
+  const b = document.createElement("b"); b.textContent = t.name || "";
+  const s = document.createElement("small"); s.textContent = who(t);
+  tx.appendChild(b); tx.appendChild(s); d.appendChild(tx);
+  if (withAdd) {
+    const btn = document.createElement("button"); btn.type = "button"; btn.textContent = "Add";
+    btn.setAttribute("aria-label", "Add " + (t.name || "") + " to the queue");
+    btn.onclick = () => add(t, btn);
+    d.appendChild(btn);
+  }
+  return d;
+}
+function fill(el, items, withAdd, none) {
+  el.textContent = "";
+  if (!items.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = none; el.appendChild(e); return; }
+  items.forEach(t => el.appendChild(row(t, withAdd)));
+}
+
+async function add(t, btn) {
+  btn.disabled = true; btn.textContent = "…";
+  const r = await api("POST", "/me/player/queue", { uri: t.uri });
+  if (r && r.ok) {
+    btn.disabled = true; btn.className = "done"; btn.textContent = "Added";
+    say("Added \u201c" + t.name + "\u201d. It plays after the songs already queued.");
+    setTimeout(loadQueue, 1200);
+    return;
+  }
+  btn.disabled = false; btn.textContent = "Add";
+  if (r) say(await why(r), true);
+}
+
+let searchSeq = 0, searchTimer = null, lastQ = "";
+async function search(q) {
+  q = q.trim();
+  if (q === lastQ) return;
+  lastQ = q;
+  const seq = ++searchSeq;
+  if (q.length < 2) { $("results").textContent = ""; return; }
+  const r = await api("GET", "/search", { q: q, type: "track", limit: "10" });
+  if (seq !== searchSeq || !r) return;
+  if (!r.ok) { lastQ = ""; say(await why(r), true); return; }
+  const j = await r.json();
+  say("");
+  fill($("results"), ((j.tracks && j.tracks.items) || []).filter(Boolean), true, "No songs found.");
+}
+$("q").addEventListener("input", e => { clearTimeout(searchTimer); const v = e.target.value; searchTimer = setTimeout(() => search(v), 450); });
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { clearTimeout(searchTimer); search(e.target.value); e.target.blur(); } });
+
+async function loadQueue() {
+  if (document.visibilityState !== "visible") return;
+  const r = await api("GET", "/me/player/queue");
+  if (!r) return;
+  if (!r.ok) { if (r.status !== 429) { $("now").textContent = ""; fill($("now"), [], false, "Nothing is playing in the car."); fill($("next"), [], false, "—"); } return; }
+  let j = null; try { j = await r.json(); } catch (e) {}
+  const cur = j && j.currently_playing;
+  fill($("now"), cur ? [cur] : [], false, "Nothing is playing in the car.");
+  fill($("next"), ((j && j.queue) || []).filter(Boolean).slice(0, 5), false, "Nothing queued yet.");
+}
+
+if (expired()) gone();
+else {
+  loadQueue();
+  setInterval(() => { if (expired()) gone(); else loadQueue(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { if (expired()) gone(); else loadQueue(); } });
+}
+</script>
+</body>
+</html>
