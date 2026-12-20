@@ -85,8 +85,6 @@ public class MainActivity extends Activity implements Updater.Callback {
     private android.content.BroadcastReceiver volWatch;
     private String pendingBackup;
     private static final long TICK_MS = 2000;
-    private String sharedText = null;   // a Jam link shared from Spotify, waiting to go to the page
-    private int shareTries = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable retry = new Runnable() {
         @Override public void run() {
@@ -231,7 +229,6 @@ public class MainActivity extends Activity implements Updater.Callback {
         web.loadUrl(START_URL);
         handler.postDelayed(periodicCheck, UPDATE_CHECK_MS);
         handler.postDelayed(new Runnable() { @Override public void run() { cacheCheck(false); } }, 30000);   // after start-up has settled
-        takeShare(getIntent());
         takeBoot(getIntent());
     }
 
@@ -720,20 +717,6 @@ public class MainActivity extends Activity implements Updater.Callback {
             handler.post(new Runnable() { @Override public void run() { try { finishActivity(YouTubeLauncher.REQ_YT); } catch (Exception e) { } } });
         }
 
-        /** The text on the clipboard, or "" (Android lets an app read it only while it's in front). Used to pick up a
-         *  Jam invite link you copied in Spotify; the page only acts on Spotify Jam links. */
-        @JavascriptInterface
-        public String clipText() {
-            try {
-                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                if (cm == null || !cm.hasPrimaryClip()) return "";
-                android.content.ClipData c = cm.getPrimaryClip();
-                if (c == null || c.getItemCount() == 0) return "";
-                CharSequence t = c.getItemAt(0).coerceToText(MainActivity.this);
-                return t == null ? "" : t.toString();
-            } catch (Exception e) { return ""; }
-        }
-
         /** The radio's media volume, the one the knob turns: {"cur":14,"max":40}. */
         @JavascriptInterface
         public String radioVolume() {
@@ -1032,13 +1015,12 @@ public class MainActivity extends Activity implements Updater.Callback {
         if (overlay != null) overlay.hide();
     }
 
-    /* ---------- Jam link shared from Spotify ---------- */
+    /* ---------- Opened again while running ---------- */
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        takeShare(intent);
         takeBoot(intent);
     }
 
@@ -1129,33 +1111,6 @@ public class MainActivity extends Activity implements Updater.Callback {
         startGuard();
         runJs("window.lyricsBooted&&lyricsBooted()");                    // already open (radio woke): tell the page
     }
-
-    private void takeShare(Intent intent) {
-        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
-        CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
-        if (text == null || text.length() == 0) return;
-        sharedText = text.toString();
-        shareTries = 0;
-        intent.setAction(Intent.ACTION_MAIN);   // don't send it again after a screen rotation
-        handler.removeCallbacks(deliverShare);
-        handler.postDelayed(deliverShare, 500);
-    }
-
-    /** Hands the shared text to the page once its script is ready (it may still be loading). */
-    private final Runnable deliverShare = new Runnable() {
-        @Override public void run() {
-            if (sharedText == null || web == null) return;
-            if (++shareTries > 60) { sharedText = null; return; }   // give up after about a minute
-            final String js = "(function(){if(typeof window.lyricsShared!=='function')return 'wait';"
-                    + "window.lyricsShared(" + JSONObject.quote(sharedText) + ");return 'ok';})()";
-            web.evaluateJavascript(js, new android.webkit.ValueCallback<String>() {
-                @Override public void onReceiveValue(String v) {
-                    if (v != null && v.contains("ok")) sharedText = null;
-                    else handler.postDelayed(deliverShare, 1000);
-                }
-            });
-        }
-    };
 
     /* ---------- App updates ---------- */
 
