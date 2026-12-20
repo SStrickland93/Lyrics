@@ -1435,7 +1435,7 @@
   .rwPt.wet { background: rgba(77,155,255,.22); } .rwPt.bad { background: rgba(234,67,53,.28); }
   #aheadBtns #avoidBtn { flex: 1.7; }
   #aheadBtns button, .aheadRow button { flex: 1; white-space: nowrap; min-height: 40px; padding: 0 6px; border-radius: 20px; font-size: .88rem; background: rgba(255,255,255,.08); color: #dfe7ee; }
-  #destResults .aheadRow { margin: 0; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  #destResults .aheadRow { flex-wrap: wrap; margin: 0; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
   #destResults .aheadRow button { display: block; width: auto; min-height: 40px; text-align: center; border-radius: 20px; padding: 0 8px; background: rgba(255,255,255,.08); }
   #tripBtns button { flex: 1; min-height: 44px; padding: 0 10px; border-radius: 22px; }
   #addStopBtn { background: rgba(77,155,255,.2); color: #cfe3ff; }
@@ -4275,7 +4275,7 @@ function hwRow() {
 }
 function showRecent() {
   destList = destRecent(); MAP.destShownQ = "";
-  destShow(hwRow() + (HW.setting ? "" : '<div class="aheadRow"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="coffee">Coffee</button><button data-ahead="rest">Rest area</button><button id="whereBtn" data-where="1">Where am I?</button><button data-trail="1">Trail back</button></div>') + destList.map(destRow).join(""));
+  destShow(hwRow() + (HW.setting ? "" : '<div class="aheadRow"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="coffee">Coffee</button><button data-ahead="rest">Rest area</button><button data-ahead="parks">National parks</button><button data-ahead="museums">Museums</button><button id="whereBtn" data-where="1">Where am I?</button><button data-trail="1">Trail back</button></div>') + destList.map(destRow).join(""));
 }
 function hwStartSet(k) {
   HW.setting = k;
@@ -9495,7 +9495,15 @@ const AHEAD = {
   gas:  { q: 'nw[amenity=fuel]', word: "gas", name: "Gas station", title: "Gas", tt: "7311", tq: "gas station" },
   food: { q: 'nw[amenity=fast_food]', q2: 'nw[amenity=restaurant]', word: "food", name: "Restaurant", title: "Food", tt: "7315", tq: "restaurant" },
   rest: { q: 'nw[highway=rest_area]', q2: 'nw[highway=services]', word: "rest area", name: "Rest area", title: "Rest areas", tt: "7395", tq: "rest area" },
-  coffee: { q: 'nw[amenity=cafe]', word: "coffee", name: "Coffee", title: "Coffee", tt: "9376", tq: "coffee" }
+  coffee: { q: 'nw[amenity=cafe]', word: "coffee", name: "Coffee", title: "Coffee", tt: "9376", tq: "coffee" },
+  /* Places to visit: farther afield, in every direction (not only ahead), and a wider strip either side of a route.
+     Parks are big areas (OpenStreetMap relations), so they're found in a box rather than "around" (much lighter on
+     Overpass) and placed at their middle; National Park Service units (monuments, historic sites, seashores) count too.
+     OpenStreetMap only for parks: TomTom has no national-park category of its own. */
+  parks: { q: 'nwr[boundary=national_park]', q2: 'nwr[boundary=protected_area][operator~"National Park Service"]', box: 2.2,
+           word: "national parks", one: "national park", name: "National park", title: "National parks", visit: true, near: 40000, reach: 250000 },
+  museums: { q: 'nwr[tourism=museum]', word: "museums", one: "museum", name: "Museum", title: "Museums", tt: "7317", tq: "museum",
+             visit: true, near: 4000, r: 30000 }
 };
 async function aheadFind(kind, reachM) {
   const k = AHEAD[kind];
@@ -9503,7 +9511,7 @@ async function aheadFind(kind, reachM) {
   const me = MAP.me.slice(), around = [];
   let pts = null, cum = null;
   if (MAP.route && MAP.stops.length) {
-    const c = routeAhead(), reach = reachM || (kind === "rest" ? 120000 : 60000);
+    const c = routeAhead(), reach = reachM || k.reach || (kind === "rest" ? 120000 : 60000);
     pts = [c[0]]; cum = [0];
     let run = 0, since = 0;
     for (let i = 1; i < c.length && run < reach; i++) {
@@ -9512,7 +9520,7 @@ async function aheadFind(kind, reachM) {
     }
   }
   // With a TomTom key its place search is used (steadier than the free OpenStreetMap servers); if that fails, OpenStreetMap.
-  let els = ttKey() ? await aheadTomTom(k, pts, me).catch(e => { plog("net", "TomTom place search: " + e.message); return null; }) : null;
+  let els = ttKey() && k.tt ? await aheadTomTom(k, pts, me).catch(e => { plog("net", "TomTom place search: " + e.message); return null; }) : null;
   if (!els) els = await aheadOsm(k, kind, pts, me);
   if (!els) return null;
   const h = headingNow(), out = [];
@@ -9522,22 +9530,23 @@ async function aheadFind(kind, reachM) {
     if (pts) {
       let bi = 0, bd = Infinity;
       pts.forEach((s, i) => { const d = dist(s, p); if (d < bd) { bd = d; bi = i; } });
-      if (bd > 1500) return;
+      if (bd > (k.near || 1500)) return;
       // how far along the route it sits: projected onto the piece of road after the nearest point (negative = behind)
       const j = Math.min(bi + 1, pts.length - 1), seg = dist(pts[bi], pts[j]);
       along = cum[bi] + (seg > 1 ? (bd * bd - dist(pts[j], p) ** 2 + seg * seg) / (2 * seg) : 0);
       if (along < 150) return;
     } else {
       along = dist(me, p);
-      if (h !== null && along > 400) {
+      if (h !== null && along > 400 && !k.visit) {
         const brg = (Math.atan2((lon - me[1]) * Math.cos(me[0] * Math.PI / 180), lat - me[0]) * 180 / Math.PI + 360) % 360;
         const diff = Math.abs(((brg - h) % 360 + 540) % 360 - 180);
         if (diff > 75) return;                                       // behind you
       }
     }
     const nm = t.name || t.brand || k.name;
-    if (out.some(x => dist([x.lat, x.lon], p) < 60 && x.name === nm)) return;
-    const extra = [t.brand && t.brand !== nm ? t.brand : "", t.cuisine ? t.cuisine.split(";")[0].replace(/_/g, " ") : "", t.opening_hours === "24/7" ? "open 24 hours" : ""].filter(Boolean).join(" · ");
+    if (out.some(x => x.name === nm && dist([x.lat, x.lon], p) < (k.visit ? 50000 : 60))) return;   // a park mapped twice (its boundary and the NPS area)
+    const pt = t.protection_title && !nm.toLowerCase().includes(t.protection_title.toLowerCase()) ? t.protection_title : "";
+    const extra = [pt, t.brand && t.brand !== nm ? t.brand : "", t.cuisine ? t.cuisine.split(";")[0].replace(/_/g, " ") : "", t.opening_hours === "24/7" ? "open 24 hours" : ""].filter(Boolean).join(" · ");
     out.push({ name: nm, lat: lat, lon: lon, along: along,
                sub: (tripMi(along) < 0.95 ? (tripMi(along)).toFixed(1) : Math.round(tripMi(along))) + " mi" + (pts ? " ahead on your route" : h !== null ? " ahead" : " away") + (extra ? " · " + extra : "") });
   });
@@ -9547,15 +9556,20 @@ async function aheadFind(kind, reachM) {
 }
 // OpenStreetMap through Overpass: simple exact-tag queries (lighter on the busy free servers than a pattern),
 // within 800 m of the route ahead (about 30 km for food and coffee), or around you (5 km food and coffee, 10 km gas, 25 km rest areas).
+// Museums: 3 km either side of the next 60 km, or 30 km around you. National parks: a box (see AHEAD.parks).
 async function aheadOsm(k, kind, pts, me) {
   let around;
-  if (pts) {
-    const n = kind === "food" || kind === "coffee" ? 20 : pts.length;
-    around = "around:800," + pts.slice(0, n).map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(",");
-  } else around = "around:" + (kind === "rest" ? 25000 : kind === "gas" ? 10000 : 5000) + "," + me[0].toFixed(5) + "," + me[1].toFixed(5);
-  const q = "[out:json][timeout:9];(" + k.q + "(" + around + ");" + (k.q2 ? k.q2 + "(" + around + ");" : "") + ");out center 60;";
+  if (k.box) {                                                       // a lat/lon box around you, or around the route ahead
+    const all = pts || [me], lats = all.map(p => p[0]), lons = all.map(p => p[1]);
+    const dy = pts ? k.near / 111000 : k.box, dx = dy / Math.max(.2, Math.cos(me[0] * Math.PI / 180));
+    around = [Math.min(...lats) - dy, Math.min(...lons) - dx, Math.max(...lats) + dy, Math.max(...lons) + dx].map(v => v.toFixed(4)).join(",");
+  } else if (pts) {
+    const n = kind === "food" || kind === "coffee" ? 20 : kind === "museums" ? 40 : pts.length;
+    around = "around:" + (k.visit ? 3000 : 800) + "," + pts.slice(0, n).map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(",");
+  } else around = "around:" + (k.r || (kind === "rest" ? 25000 : kind === "gas" ? 10000 : 5000)) + "," + me[0].toFixed(5) + "," + me[1].toFixed(5);
+  const q = "[out:json][timeout:" + (k.box ? 14 : 9) + "];(" + k.q + "(" + around + ");" + (k.q2 ? k.q2 + "(" + around + ");" : "") + ");out center 60;";
   try {
-    const r = await overpass(q, 10000);
+    const r = await overpass(q, k.box ? 16000 : 10000);
     if (!r.ok) return null;
     return ((await r.json()).elements || []).map(e => ({
       lat: e.lat !== undefined ? e.lat : e.center && e.center.lat, lon: e.lon !== undefined ? e.lon : e.center && e.center.lon, tags: e.tags || {} }))
@@ -9572,13 +9586,13 @@ async function aheadTomTom(k, pts, me) {
         body: JSON.stringify({ route: { points: pts.map(p => ({ lat: +p[0].toFixed(5), lon: +p[1].toFixed(5) })) } }) }, 10000);
   } else {
     r = await fetchT(base + "categorySearch/" + encodeURIComponent(k.tq) + ".json?key=" + key + "&lat=" + me[0].toFixed(5) + "&lon=" + me[1].toFixed(5) +
-      "&radius=" + (k.tt === "7395" ? 25000 : 10000) + "&limit=40&categorySet=" + k.tt, null, 10000);
+      "&radius=" + (k.r || (k.tt === "7395" ? 25000 : 10000)) + "&limit=40&categorySet=" + k.tt, null, 10000);
   }
   if (!r.ok) throw new Error("HTTP " + r.status);
   return ((await r.json()).results || []).filter(x => x.position).map(x => {
     const poi = x.poi || {}, brand = ((poi.brands || [])[0] || {}).name || "", cats = poi.categories || [];
     return { lat: x.position.lat, lon: x.position.lon,
-             tags: { name: poi.name || "", brand: brand, cuisine: cats.find(c => !/^(restaurant|café|cafe|petrol station|gas station|rest area|important tourist attraction)$/i.test(c)) || "" } };
+             tags: { name: poi.name || "", brand: brand, cuisine: cats.find(c => !/^(restaurant|café|cafe|petrol station|gas station|rest area|museum|important tourist attraction)$/i.test(c)) || "" } };
   });
 }
 
@@ -9595,7 +9609,7 @@ async function aheadShow(kind, speak) {
   destList = list; aheadLast = list[0];
   destShow('<div class="msg">' + esc(k.title) + (MAP.route ? " ahead · tap one to add it as a stop" : " · tap one to go there") + "</div>" + list.map(destRow).join(""));
   const d = list[0], mi = tripMi(d.along);
-  return "Nearest " + k.word + ": " + d.name + ", " + (mi < 0.95 ? "under a mile" : miSay(d.along)) + (MAP.route ? " ahead." : " away.") + " Say “add it” to " + (MAP.route ? "stop there." : "go there.");
+  return "Nearest " + (k.one || k.word) + ": " + d.name + ", " + (mi < 0.95 ? "under a mile" : miSay(d.along)) + (MAP.route ? " ahead." : " away.") + " Say “add it” to " + (MAP.route ? "stop there." : "go there.");
 }
 $("aheadBtns").addEventListener("click", e => {
   const b = e.target.closest("button[data-ahead]");
@@ -12238,8 +12252,8 @@ const VC_CMDS = [
     MAP.route ? $("etaTime").textContent + " to go. " + $("etaInfo").textContent.replace(/ · /g, ", ") + "." : "There's no route right now."],
   [/^(?:open|show) (?:the )?map$/, () => { setMapOpen(true); return ""; }],
   [/^(?:close|hide) (?:the )?map$/, () => { setMapOpen(false); return ""; }],
-  [/^(?:find|show(?: me)?|where(?:'s| is| are)|look for|search for|i need|any|get)?\s*(?:a |an |some |the )?(?:nearest |closest |next )?(gas|fuel|gas station|gas stations|food|something to eat|restaurants?|fast food|coffee|rest (?:area|areas|stop|stops))(?: station)?(?: ahead| on the way| on my route| nearby| near me| around here)?$/, m =>
-    aheadShow(/gas|fuel/.test(m[1]) ? "gas" : /coffee/.test(m[1]) ? "coffee" : /rest/.test(m[1]) ? "rest" : "food", true)],
+  [/^(?:find|show(?: me)?|where(?:'s| is| are)|look for|search for|i need|any|get)?\s*(?:a |an |some |the )?(?:nearest |closest |next )?(gas|fuel|gas station|gas stations|food|something to eat|restaurants?|fast food|coffee|rest (?:area|areas|stop|stops)|national parks?|parks?|museums?)(?: station)?(?: ahead| on the way| on my route| nearby| near me| around here)?$/, m =>
+    aheadShow(/gas|fuel/.test(m[1]) ? "gas" : /coffee/.test(m[1]) ? "coffee" : /rest/.test(m[1]) ? "rest" : /park/.test(m[1]) ? "parks" : /museum/.test(m[1]) ? "museums" : "food", true)],
   [/^(?:add it|add that(?: one)?|go there|take me there|stop there|yes(?: please)?|let's go there)$/, () => aheadAdd()],
   [/^(?:avoid|no) (highways?|freeways?|interstates?|tolls?|toll roads?|highways and tolls|tolls and highways)$/, m => {
     const v = /and/.test(m[1]) ? "ht" : /toll/.test(m[1]) ? (/h/.test(navAvoid) ? "ht" : "t") : (/t/.test(navAvoid) ? "ht" : "h");
@@ -12609,7 +12623,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 20 · Drive playlists private";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 20 · National parks and museums";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
