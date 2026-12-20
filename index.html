@@ -9496,22 +9496,87 @@ const AHEAD = {
   food: { q: 'nw[amenity=fast_food]', q2: 'nw[amenity=restaurant]', word: "food", name: "Restaurant", title: "Food", tt: "7315", tq: "restaurant" },
   rest: { q: 'nw[highway=rest_area]', q2: 'nw[highway=services]', word: "rest area", name: "Rest area", title: "Rest areas", tt: "7395", tq: "rest area" },
   coffee: { q: 'nw[amenity=cafe]', word: "coffee", name: "Coffee", title: "Coffee", tt: "9376", tq: "coffee" },
-  /* Places to visit: farther afield, in every direction (not only ahead), and a wider strip either side of a route.
-     Parks are big areas (OpenStreetMap relations), so they're found in a box rather than "around" (much lighter on
-     Overpass) and placed at their middle; National Park Service units (monuments, historic sites, seashores) count too.
-     OpenStreetMap only for parks: TomTom has no national-park category of its own. */
-  parks: { q: 'nwr[boundary=national_park]', q2: 'nwr[boundary=protected_area][operator~"National Park Service"]', box: 2.2,
-           word: "national parks", one: "national park", name: "National park", title: "National parks", visit: true, near: 40000, reach: 250000 },
+  /* Places to visit: in every direction (not only ahead), and a wider strip either side of a route.
+     National parks come from the built-in list below (no lookup, so it always answers): nearest to you first. */
+  parks: { list: () => NPS_PARKS, word: "national parks", one: "national park", name: "National park", title: "National parks", visit: true },
   museums: { q: 'nwr[tourism=museum]', word: "museums", one: "museum", name: "Museum", title: "Museums", tt: "7317", tq: "museum",
-             visit: true, near: 4000, r: 30000 }
+             visit: true, near: 4000, r: 30000, skip: museumNot }
 };
+/* The US National Parks you can drive (or take a ferry) to, at their main visitor centre: name, state, lat, lon.
+   Left out: the fly-in Alaska parks (Gates of the Arctic, Kobuk Valley, Lake Clark, Katmai, Glacier Bay),
+   American Samoa and the Virgin Islands. */
+const NPS_PARKS = [
+  ["Acadia", "ME", 44.409, -68.247],
+  ["Arches", "UT", 38.616, -109.620],
+  ["Badlands", "SD", 43.750, -101.941],
+  ["Big Bend", "TX", 29.328, -103.206],
+  ["Biscayne", "FL", 25.464, -80.335],
+  ["Black Canyon of the Gunnison", "CO", 38.541, -107.687],
+  ["Bryce Canyon", "UT", 37.640, -112.170],
+  ["Canyonlands", "UT", 38.459, -109.821],
+  ["Capitol Reef", "UT", 38.291, -111.262],
+  ["Carlsbad Caverns", "NM", 32.175, -104.444],
+  ["Channel Islands (boat from Ventura)", "CA", 34.249, -119.267],
+  ["Congaree", "SC", 33.830, -80.823],
+  ["Crater Lake", "OR", 42.897, -122.134],
+  ["Cuyahoga Valley", "OH", 41.242, -81.550],
+  ["Death Valley", "CA", 36.462, -116.867],
+  ["Denali", "AK", 63.730, -148.896],
+  ["Dry Tortugas (ferry from Key West)", "FL", 24.561, -81.799],
+  ["Everglades", "FL", 25.395, -80.583],
+  ["Gateway Arch", "MO", 38.624, -90.185],
+  ["Glacier", "MT", 48.528, -113.987],
+  ["Grand Canyon", "AZ", 36.059, -112.109],
+  ["Grand Teton", "WY", 43.654, -110.719],
+  ["Great Basin", "NV", 39.006, -114.218],
+  ["Great Sand Dunes", "CO", 37.733, -105.512],
+  ["Great Smoky Mountains", "TN", 35.685, -83.537],
+  ["Guadalupe Mountains", "TX", 31.894, -104.822],
+  ["Haleakalā", "HI", 20.766, -156.248],
+  ["Hawaiʻi Volcanoes", "HI", 19.429, -155.257],
+  ["Hot Springs", "AR", 34.513, -93.054],
+  ["Indiana Dunes", "IN", 41.633, -87.054],
+  ["Isle Royale (boat from Houghton)", "MI", 47.122, -88.565],
+  ["Joshua Tree", "CA", 34.135, -116.315],
+  ["Kenai Fjords", "AK", 60.110, -149.440],
+  ["Kings Canyon", "CA", 36.741, -118.963],
+  ["Lassen Volcanic", "CA", 40.437, -121.534],
+  ["Mammoth Cave", "KY", 37.187, -86.101],
+  ["Mesa Verde", "CO", 37.336, -108.408],
+  ["Mount Rainier", "WA", 46.786, -121.736],
+  ["New River Gorge", "WV", 38.070, -81.076],
+  ["North Cascades", "WA", 48.666, -121.265],
+  ["Olympic", "WA", 48.099, -123.425],
+  ["Petrified Forest", "AZ", 35.065, -109.781],
+  ["Pinnacles", "CA", 36.494, -121.146],
+  ["Redwood", "CA", 41.284, -124.090],
+  ["Rocky Mountain", "CO", 40.366, -105.561],
+  ["Saguaro", "AZ", 32.249, -111.204],
+  ["Sequoia", "CA", 36.564, -118.774],
+  ["Shenandoah", "VA", 38.524, -78.437],
+  ["Theodore Roosevelt", "ND", 46.915, -103.525],
+  ["Voyageurs", "MN", 48.584, -93.163],
+  ["White Sands", "NM", 32.780, -106.172],
+  ["Wind Cave", "SD", 43.556, -103.479],
+  ["Wrangell–St. Elias", "AK", 61.958, -145.312],
+  ["Yellowstone", "WY", 44.460, -110.828],
+  ["Yosemite", "CA", 37.749, -119.587],
+  ["Zion", "UT", 37.200, -112.987],
+];
+/* Art shops and galleries are often filed as museums (OpenStreetMap's tourism=museum, TomTom's museum category).
+   Drop anything that is also a shop, or whose name sounds like a gallery or store, unless the name says museum. */
+function museumNot(t, nm) {
+  if (/museum|hall of fame|planetarium|histor|heritage|science/i.test(nm)) return false;
+  if (t.shop || /\b(shop|store|retail|art gallery|commercial)\b/i.test(t.cats || "")) return true;
+  return /\b(galler(y|ies)|studios?|fine art|art|arts? (supply|supplies|center)|framing|frames?|antiques?|boutique|gifts?|pottery|crafts?|outlet|auction)\b/i.test(nm);
+}
 async function aheadFind(kind, reachM) {
   const k = AHEAD[kind];
   if (!MAP.me) return null;
   const me = MAP.me.slice(), around = [];
   let pts = null, cum = null;
-  if (MAP.route && MAP.stops.length) {
-    const c = routeAhead(), reach = reachM || k.reach || (kind === "rest" ? 120000 : 60000);
+  if (MAP.route && MAP.stops.length && !k.list) {
+    const c = routeAhead(), reach = reachM || (kind === "rest" ? 120000 : 60000);
     pts = [c[0]]; cum = [0];
     let run = 0, since = 0;
     for (let i = 1; i < c.length && run < reach; i++) {
@@ -9520,7 +9585,8 @@ async function aheadFind(kind, reachM) {
     }
   }
   // With a TomTom key its place search is used (steadier than the free OpenStreetMap servers); if that fails, OpenStreetMap.
-  let els = ttKey() && k.tt ? await aheadTomTom(k, pts, me).catch(e => { plog("net", "TomTom place search: " + e.message); return null; }) : null;
+  let els = k.list ? k.list().map(([n, st, lat, lon]) => ({ lat: lat, lon: lon, tags: { name: n.replace(/( \(|$)/, " National Park$1"), where: st } }))
+    : ttKey() && k.tt ? await aheadTomTom(k, pts, me).catch(e => { plog("net", "TomTom place search: " + e.message); return null; }) : null;
   if (!els) els = await aheadOsm(k, kind, pts, me);
   if (!els) return null;
   const h = headingNow(), out = [];
@@ -9544,9 +9610,10 @@ async function aheadFind(kind, reachM) {
       }
     }
     const nm = t.name || t.brand || k.name;
+    if (k.skip && k.skip(t, nm)) return;
     if (out.some(x => x.name === nm && dist([x.lat, x.lon], p) < (k.visit ? 50000 : 60))) return;   // a park mapped twice (its boundary and the NPS area)
     const pt = t.protection_title && !nm.toLowerCase().includes(t.protection_title.toLowerCase()) ? t.protection_title : "";
-    const extra = [pt, t.brand && t.brand !== nm ? t.brand : "", t.cuisine ? t.cuisine.split(";")[0].replace(/_/g, " ") : "", t.opening_hours === "24/7" ? "open 24 hours" : ""].filter(Boolean).join(" · ");
+    const extra = [pt, t.where || "", t.brand && t.brand !== nm ? t.brand : "", t.cuisine ? t.cuisine.split(";")[0].replace(/_/g, " ") : "", t.opening_hours === "24/7" ? "open 24 hours" : ""].filter(Boolean).join(" · ");
     out.push({ name: nm, lat: lat, lon: lon, along: along,
                sub: (tripMi(along) < 0.95 ? (tripMi(along)).toFixed(1) : Math.round(tripMi(along))) + " mi" + (pts ? " ahead on your route" : h !== null ? " ahead" : " away") + (extra ? " · " + extra : "") });
   });
@@ -9556,20 +9623,16 @@ async function aheadFind(kind, reachM) {
 }
 // OpenStreetMap through Overpass: simple exact-tag queries (lighter on the busy free servers than a pattern),
 // within 800 m of the route ahead (about 30 km for food and coffee), or around you (5 km food and coffee, 10 km gas, 25 km rest areas).
-// Museums: 3 km either side of the next 60 km, or 30 km around you. National parks: a box (see AHEAD.parks).
+// Museums: 3 km either side of the next 60 km, or 30 km around you.
 async function aheadOsm(k, kind, pts, me) {
   let around;
-  if (k.box) {                                                       // a lat/lon box around you, or around the route ahead
-    const all = pts || [me], lats = all.map(p => p[0]), lons = all.map(p => p[1]);
-    const dy = pts ? k.near / 111000 : k.box, dx = dy / Math.max(.2, Math.cos(me[0] * Math.PI / 180));
-    around = [Math.min(...lats) - dy, Math.min(...lons) - dx, Math.max(...lats) + dy, Math.max(...lons) + dx].map(v => v.toFixed(4)).join(",");
-  } else if (pts) {
+  if (pts) {
     const n = kind === "food" || kind === "coffee" ? 20 : kind === "museums" ? 40 : pts.length;
     around = "around:" + (k.visit ? 3000 : 800) + "," + pts.slice(0, n).map(p => p[0].toFixed(5) + "," + p[1].toFixed(5)).join(",");
   } else around = "around:" + (k.r || (kind === "rest" ? 25000 : kind === "gas" ? 10000 : 5000)) + "," + me[0].toFixed(5) + "," + me[1].toFixed(5);
-  const q = "[out:json][timeout:" + (k.box ? 14 : 9) + "];(" + k.q + "(" + around + ");" + (k.q2 ? k.q2 + "(" + around + ");" : "") + ");out center 60;";
+  const q = "[out:json][timeout:9];(" + k.q + "(" + around + ");" + (k.q2 ? k.q2 + "(" + around + ");" : "") + ");out center 60;";
   try {
-    const r = await overpass(q, k.box ? 16000 : 10000);
+    const r = await overpass(q, 10000);
     if (!r.ok) return null;
     return ((await r.json()).elements || []).map(e => ({
       lat: e.lat !== undefined ? e.lat : e.center && e.center.lat, lon: e.lon !== undefined ? e.lon : e.center && e.center.lon, tags: e.tags || {} }))
@@ -9592,7 +9655,7 @@ async function aheadTomTom(k, pts, me) {
   return ((await r.json()).results || []).filter(x => x.position).map(x => {
     const poi = x.poi || {}, brand = ((poi.brands || [])[0] || {}).name || "", cats = poi.categories || [];
     return { lat: x.position.lat, lon: x.position.lon,
-             tags: { name: poi.name || "", brand: brand, cuisine: cats.find(c => !/^(restaurant|café|cafe|petrol station|gas station|rest area|museum|important tourist attraction)$/i.test(c)) || "" } };
+             tags: { name: poi.name || "", brand: brand, cats: cats.join(";"), cuisine: cats.find(c => !/^(restaurant|café|cafe|petrol station|gas station|rest area|museum|important tourist attraction)$/i.test(c)) || "" } };
   });
 }
 
@@ -12623,7 +12686,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 20 · National parks and museums";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 20 · Parks list, museums without art shops";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
