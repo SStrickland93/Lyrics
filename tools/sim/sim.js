@@ -41,7 +41,7 @@ function lrcFor(t) {
   return out.join('\n');
 }
 
-const SAFE_SKIP = new Set(['logout', 'storeClear', 'updBtn', 'bkOpen', 'bkaPick', 'fullscreen', 'plPhoto', 'startBtn', 'loginBtn', 'bkFile', 'jamDumpCopy', 'voiceTest', 'micBtn', 'voiceBtn', 'edShare', 'bkSave', 'bkaNow', 'bkaLocal', 'mtOdoBtn']);
+const SAFE_SKIP = new Set(['logout', 'storeClear', 'updBtn', 'bkOpen', 'bkaPick', 'fullscreen', 'plPhoto', 'startBtn', 'loginBtn', 'bkFile', 'reqAllow', 'voiceTest', 'micBtn', 'voiceBtn', 'edShare', 'bkSave', 'bkaNow', 'bkaLocal', 'mtOdoBtn']);
 
 async function runOne(seed, browser, issues) {
   const R = rng(seed * 2654435761);

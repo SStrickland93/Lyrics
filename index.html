@@ -486,6 +486,7 @@
   #qrCaption { text-align: center; font-weight: 650; font-size: 1.1rem; overflow-wrap: anywhere; }
   #jamHelp { text-align: center; color: #aab6c0; line-height: 1.5; font-size: 0.95rem; max-width: 30em; }
   #jamHelp.err { color: var(--err); }
+  #reqAllow { min-height: 50px; padding: 0 22px; font-weight: 700; }
   #jamNote { text-align: center; color: #8fa3b3; font-size: 0.85rem; line-height: 1.4; max-width: 30em; }
 
   /* Volume slider: sits to the right of the cover in the split layout, a plain row otherwise */
@@ -2165,6 +2166,7 @@
     <div id="qrCaption"></div>
     <div id="jamHelp"></div>
     <div id="jamNote"></div>
+    <button id="reqAllow" hidden>Turn on song requests</button>
   </div>
 </aside>
 
@@ -2461,6 +2463,7 @@ async function handleCallback() {
   const q = new URLSearchParams(location.search);
   if (!q.has("code") && !q.has("error")) return;
   history.replaceState({}, "", REDIRECT);
+  if (q.get("state") === "guest") { guestCallback(q); return; }     // the passengers' search-only pass (Song requests)
   if (q.has("error")) { showSetup("Spotify said: " + q.get("error")); return; }
   try {
     await tokenRequest({
@@ -5835,30 +5838,129 @@ $("queueRefresh").onclick = refreshQueue;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && queueOpen) setQueue(false); });
 
 /* ---------- Song requests: a QR code for passengers ----------
-   Passengers scan the code with their phone's camera. It opens request.html (next to this page) with your
-   current Spotify access token after the # in the link; that part never leaves their phone. There they search
-   Spotify and add songs to the queue of whatever is playing in the car, with Spotify's own add-to-queue call.
-   No Jam needed. An access token lasts an hour, so while the code is on screen it's kept at least 40 minutes
-   from running out (renewed early when needed) and redrawn when it changes; a phone that scanned an older code
-   is told to scan again. */
+   Passengers scan the code with their phone's camera. It opens request.html (next to this page), where they
+   search Spotify and tap Add. They can only add songs: Spotify has no "add to queue only" permission, so they
+   never get this app's login. Instead:
+   - Their phone gets a second, search-only Spotify pass (scope user-read-playback-state: search the catalogue
+     and see what's playing and up next; it can't play, pause, skip, like or change anything). It comes from a
+     one-time "Turn on song requests" login on the radio; the radio keeps that pass's refresh token, and the code
+     carries only its access token (an hour at most; kept at least 40 minutes from running out while shown).
+   - A chosen song goes to the radio through ntfy.sh (free, no key or account), on a random topic name that is
+     only in the code. The radio listens there for a while after the code was last shown, checks the message
+     carries a key from a pass it handed out that hasn't run out and is a plain Spotify song link, then adds it
+     to the queue itself and answers on "<topic>-ack" so the phone can say Added or why not. */
 
 let jamOpen = false, jamTimer = null, reqShown = "";
 function jamErr(code) { const e = new Error(code); e.code = code; return e; }   // also used by settings sync
 const REQ_LEFT = 40 * 60000;
+const GUEST_SCOPE = "user-read-playback-state";
+const REQ_RELAY = "https://ntfy.sh/";
 const JAM_BOX_NAME = "Lyrics Jam Link";      // helper playlist of the old Jam QR: still hidden in Home if you have it
 try { ["jamLink", "jamAt", "jamBoxId"].forEach(k => LS.removeItem(k)); } catch (e) {}
 
-async function reqToken() {
-  let t = await getToken();
-  if (!t) return null;
-  if (Number(LS.getItem("expires")) - Date.now() < REQ_LEFT && LS.getItem("refresh")) {
-    try { t = await tokenRequest({ grant_type: "refresh_token", refresh_token: LS.getItem("refresh"), client_id: LS.getItem("cid") }); }
-    catch (e) { /* keep the one we have */ }
-  }
+// The passengers' pass: its own login, tokens kept apart from the app's.
+async function guestLogin() {
+  const cid = LS.getItem("cid");
+  if (!cid) { showSetup(); return; }
+  const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  LS.setItem("gVerifier", verifier);
+  const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+  location.href = "https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id: cid, response_type: "code", redirect_uri: REDIRECT, scope: GUEST_SCOPE, state: "guest",
+    code_challenge_method: "S256", code_challenge: challenge
+  });
+}
+async function guestTokenRequest(params) {
+  const r = await fetchT("https://accounts.spotify.com/api/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(params)
+  });
+  if (r.status === 400) { ["gAccess", "gRefresh", "gExpires"].forEach(k => LS.removeItem(k)); return null; }   // pass withdrawn
+  if (!r.ok) throw new Error("Token request failed (" + r.status + ")");
+  const j = await r.json();
+  LS.setItem("gAccess", j.access_token);
+  LS.setItem("gExpires", String(Date.now() + j.expires_in * 1000));
+  if (j.refresh_token) LS.setItem("gRefresh", j.refresh_token);
+  return j.access_token;
+}
+async function guestCallback(q) {
+  if (q.has("error")) { setTimeout(() => { setJam(true); jamMsg("Spotify said: " + q.get("error") + ". Tap the button to try again.", true); }, 1500); return; }
+  try {
+    await guestTokenRequest({ grant_type: "authorization_code", code: q.get("code"), redirect_uri: REDIRECT,
+      client_id: LS.getItem("cid"), code_verifier: LS.getItem("gVerifier") });
+  } catch (e) { plog("warn", "Song requests login: " + e.message); }
+  setTimeout(() => setJam(true), 1500);
+}
+async function guestToken() {
+  const a = LS.getItem("gAccess");
+  if (a && Number(LS.getItem("gExpires")) - Date.now() > REQ_LEFT) return a;
+  const rf = LS.getItem("gRefresh");
+  if (!rf) return null;
+  return guestTokenRequest({ grant_type: "refresh_token", refresh_token: rf, client_id: LS.getItem("cid") });
+}
+
+/* ---------- The relay: requests from passengers' phones ---------- */
+const REQ = { es: null, wait: 5000, timer: null, done: new Set(), adds: [] };
+function reqTopic() {
+  let t = LS.getItem("reqTopic");
+  if (!t) { t = "lyr-" + b64url(crypto.getRandomValues(new Uint8Array(18))); LS.setItem("reqTopic", t); }
   return t;
 }
+function reqKeys() { try { return JSON.parse(LS.getItem("reqKeys") || "[]").filter(k => k && k.x > Date.now()); } catch (e) { return []; } }
+const reqKey = t => String(t).slice(-16);
+// The code now on screen carries token t: accept requests made with it, and listen until it runs out.
+function reqIssued(t) {
+  const x = Number(LS.getItem("gExpires")) || 0, k = reqKey(t), keys = reqKeys();
+  if (!keys.some(o => o.k === k)) keys.push({ k: k, x: x });
+  LS.setItem("reqKeys", JSON.stringify(keys.slice(-8)));
+  LS.setItem("reqUntil", String(Math.max(Number(LS.getItem("reqUntil")) || 0, x + 60000)));
+  reqListen();
+}
+function reqListen() {
+  clearTimeout(REQ.timer); REQ.timer = null;
+  const until = Number(LS.getItem("reqUntil")) || 0;
+  if (Date.now() > until || typeof EventSource === "undefined") { if (REQ.es) { REQ.es.close(); REQ.es = null; } return; }
+  REQ.timer = setTimeout(reqListen, Math.min(until - Date.now() + 1000, 10 * 60000));   // stop on time
+  if (REQ.es) return;
+  const since = LS.getItem("reqLast") || String(Math.floor(Date.now() / 1000) - 120);
+  const es = REQ.es = new EventSource(REQ_RELAY + reqTopic() + "/sse?since=" + encodeURIComponent(since));
+  es.onopen = () => { REQ.wait = 5000; };
+  es.onmessage = e => {
+    let m = null; try { m = JSON.parse(e.data); } catch (err) { return; }
+    if (!m || m.event !== "message") return;
+    try { LS.setItem("reqLast", m.id); } catch (err) {}
+    reqHandle(m.message);
+  };
+  es.onerror = () => {                    // dropped: open again a bit later, carrying on from the last request
+    if (REQ.es !== es) return;
+    es.close(); REQ.es = null;
+    clearTimeout(REQ.timer);
+    REQ.timer = setTimeout(reqListen, REQ.wait);
+    REQ.wait = Math.min(REQ.wait * 2, 120000);
+  };
+}
+function reqAck(i, ok, why) {
+  fetchT(REQ_RELAY + reqTopic() + "-ack", { method: "POST", body: JSON.stringify({ i: i, ok: ok, why: why || "" }) }).catch(() => {});
+}
+async function reqHandle(text) {
+  let o = null; try { o = JSON.parse(text); } catch (e) { return; }
+  if (!o || typeof o.i !== "string" || REQ.done.has(o.i)) return;
+  REQ.done.add(o.i); if (REQ.done.size > 200) REQ.done = new Set([...REQ.done].slice(-100));
+  if (!reqKeys().some(k => k.k === o.k)) { reqAck(o.i, false, "old"); return; }          // from a code that ran out
+  if (!/^spotify:track:[A-Za-z0-9]{22}$/.test(String(o.u))) { reqAck(o.i, false, "bad"); return; }
+  REQ.adds = REQ.adds.filter(t => Date.now() - t < 10 * 60000);
+  if (REQ.adds.length >= 20) { reqAck(o.i, false, "many"); return; }                   // 20 songs in 10 minutes is plenty
+  REQ.adds.push(Date.now());
+  let r = null; try { r = await api("POST", "/me/player/queue", { uri: o.u }); } catch (e) {}
+  if (r && r.ok) {
+    reqAck(o.i, true);
+    tempStatus("Passenger added " + String(o.n || "a song").slice(0, 60) + (o.a ? " by " + String(o.a).slice(0, 40) : ""), 5000);
+    if (queueOpen) setTimeout(refreshQueue, 800);
+  } else reqAck(o.i, false, !r ? "net" : r.status === 404 ? "idle" : r.status === 429 ? "busy" : r.status === 403 ? "premium" : "err");
+}
+setTimeout(reqListen, 4000);             // carry on listening after a restart if a code is still good
+
 function reqLink(t) {
-  return new URL("request.html", REDIRECT).href + "#t=" + encodeURIComponent(t) + "&x=" + (Number(LS.getItem("expires")) || 0);
+  return new URL("request.html", REDIRECT).href + "#t=" + encodeURIComponent(t) + "&x=" + (Number(LS.getItem("gExpires")) || 0) + "&r=" + reqTopic();
 }
 
 function drawQR(text, cv, level) {
@@ -5879,22 +5981,31 @@ function jamMsg(text, isErr) { $("jamHelp").textContent = text; $("jamHelp").cla
 
 async function renderJam() {
   let t = null;
-  try { t = await reqToken(); } catch (e) {}
+  const hadPass = !!LS.getItem("gRefresh");
+  try { t = await guestToken(); } catch (e) {}
   if (!jamOpen) return;
+  $("reqAllow").hidden = true;
   if (!t) {
-    reqShown = ""; $("qrBox").hidden = true; $("qrCaption").textContent = ""; $("jamNote").textContent = "";
-    jamMsg(LS.getItem("refresh") ? "Couldn't reach Spotify to make the code. Check the connection; it tries again in a minute." : "Log in to Spotify first.", true);
+    reqShown = ""; $("qrBox").hidden = true; $("qrCaption").textContent = "";
+    if (!LS.getItem("refresh")) { jamMsg("Log in to Spotify first.", true); $("jamNote").textContent = ""; }
+    else if (!LS.getItem("gRefresh")) {
+      jamMsg(hadPass ? "Spotify ended the passengers' pass. Turn song requests on again." :
+        "Passengers scan a code here to add songs to your queue. They can only add songs: no pausing, skipping, likes or playlists.");
+      $("jamNote").textContent = "One time: tap below and agree on Spotify's page. It gives passengers a separate search-only pass, not your login.";
+      $("reqAllow").hidden = false;
+    } else { jamMsg("Couldn't reach Spotify to make the code. Check the connection; it tries again in a minute.", true); $("jamNote").textContent = ""; }
     return;
   }
   const url = reqLink(t);
-  if (url === reqShown && !$("qrBox").hidden) return;     // same token: nothing to redraw
+  reqIssued(t);
+  if (url === reqShown && !$("qrBox").hidden) return;     // same pass: nothing to redraw
   try { drawQR(url, null, "L"); }
   catch (e) { $("qrBox").hidden = true; jamMsg("Couldn't make the QR code.", true); return; }
   reqShown = url;
   $("qrBox").hidden = false;
   $("qrCaption").textContent = "Scan to add songs";
   jamMsg("Passengers: point your phone's camera at the code, search for a song and tap Add. It plays after what's already queued.");
-  $("jamNote").textContent = "The code works for about 40 minutes after it's scanned, then scan again. Anyone with it can control your Spotify until then, so only show it in the car.";
+  $("jamNote").textContent = "Passengers can only add songs (up to 20 in 10 minutes). The code works for about 40 minutes after it's scanned; then scan again. The app needs to be running for songs to arrive.";
 }
 
 function setJam(open) {
@@ -5913,6 +6024,7 @@ function setJam(open) {
 
 $("jamBtn").onclick = () => setJam(!jamOpen);
 $("jamClose").onclick = () => setJam(false);
+$("reqAllow").onclick = guestLogin;
 document.addEventListener("keydown", e => { if (e.key === "Escape" && jamOpen) setJam(false); });
 
 
@@ -11764,7 +11876,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
    teams, history, lyrics you typed and song timings. Not your Spotify login or anything that is just a
    cache. On the radio Android asks where to put it (a USB stick survives a factory reset); in a browser
    it downloads. Restore reads such a file back, keeps your Spotify login, and reloads the page. */
-const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt)$|^(spc|bio):|^bk/;
+const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt|gAccess|gRefresh|gExpires|gVerifier|reqTopic|reqKeys|reqLast|reqUntil)$|^(spc|bio):|^bk/;
 function bkNote(t) { $("bkNote").textContent = t; }
 function bkSave() {
   const d = new Date(), pad = n => String(n).padStart(2, "0");
@@ -12458,7 +12570,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 20 · Song requests by QR";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 20 · Song requests: add songs only";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

@@ -9,11 +9,12 @@
 <title>Add a song</title>
 <!--
   Song requests from passengers. The Lyrics app on the car radio shows a QR code (Requests in its More grid)
-  that opens this page with a short-lived Spotify access token after the # in the link. The part after # never
-  leaves the phone: it isn't sent to this site. The page takes it out of the address bar straight away and
-  keeps it only in this tab. Passengers search Spotify and add songs to the car's queue with Spotify's own
-  "add to queue" call. When the token runs out (about 40 to 60 minutes after the code was shown) the page says
-  to scan the code in the car again.
+  that opens this page with a search-only Spotify pass after the # in the link (scope user-read-playback-state:
+  it can search and see what's playing, nothing else) and the name of a relay topic on ntfy.sh. The part after
+  # never leaves the phone: it isn't sent to this site. The page takes it out of the address bar straight away
+  and keeps it only in this tab. Add sends the song to the radio through the relay; the radio checks it and adds
+  it to its Spotify queue, then answers on "<topic>-ack". When the pass runs out (about 40 to 60 minutes after
+  the code was shown) the page says to scan the code in the car again.
 -->
 <style>
   :root { --ink: #eef3f7; --dim: #9fb0be; --line: #24323f; --acc: #1ed760; --err: #ff8a80; color-scheme: dark; }
@@ -72,15 +73,18 @@ const SS = (() => { try { return window.sessionStorage; } catch (e) { return nul
 (function () {
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get("t")) {
-    try { SS.setItem("reqT", h.get("t")); SS.setItem("reqX", h.get("x") || "0"); } catch (e) { window.reqMem = { t: h.get("t"), x: h.get("x") }; }
+    try { SS.setItem("reqT", h.get("t")); SS.setItem("reqX", h.get("x") || "0"); SS.setItem("reqR", h.get("r") || ""); }
+    catch (e) { window.reqMem = { t: h.get("t"), x: h.get("x"), r: h.get("r") }; }
     history.replaceState(null, "", location.pathname);
   }
 })();
 const tok = () => (window.reqMem && window.reqMem.t) || (SS && SS.getItem("reqT")) || "";
 const until = () => Number((window.reqMem && window.reqMem.x) || (SS && SS.getItem("reqX"))) || 0;
 
+const topic = () => (window.reqMem && window.reqMem.r) || (SS && SS.getItem("reqR")) || "";
+const RELAY = "https://ntfy.sh/";
 function gone() { document.body.classList.add("gone"); }
-function expired() { const x = until(); return !tok() || (x && Date.now() > x); }
+function expired() { const x = until(); return !tok() || !/^[\w-]{8,60}$/.test(topic()) || (x && Date.now() > x); }
 
 function say(text, err) { $("msg").textContent = text || ""; $("msg").className = err ? "err" : ""; }
 
@@ -138,17 +142,56 @@ function fill(el, items, withAdd, none) {
   items.forEach(t => el.appendChild(row(t, withAdd)));
 }
 
+/* Sending: the song goes to the radio through the relay; the radio answers on <topic>-ack. */
+const waiting = {};
+let ackES = null;
+function ackListen() {
+  if (ackES) return;
+  ackES = new EventSource(RELAY + topic() + "-ack/sse?since=" + (Math.floor(Date.now() / 1000) - 30));
+  ackES.onmessage = e => {
+    let m = null, o = null;
+    try { m = JSON.parse(e.data); o = JSON.parse(m.message); } catch (err) { return; }
+    const w = o && waiting[o.i];
+    if (!w) return;
+    delete waiting[o.i]; clearTimeout(w.timer);
+    if (o.ok) {
+      w.btn.className = "done"; w.btn.textContent = "Added";
+      say("Added \u201c" + w.t.name + "\u201d. It plays after the songs already queued.");
+      setTimeout(loadQueue, 1200);
+      return;
+    }
+    w.btn.disabled = false; w.btn.textContent = "Add";
+    say({ old: "This code has run out. Scan the code in the car again.", idle: "Spotify isn't playing in the car right now. Ask the driver to start a song, then try again.",
+          busy: "Spotify is busy. Try again in a minute.", many: "That's a lot of songs at once. Try again in a few minutes.",
+          premium: "The car's Spotify account needs Premium to add songs.", net: "The car has no signal right now. Try again in a moment." }[o.why]
+        || "The car couldn't add that song. Try again in a moment.", true);
+    if (o.why === "old") gone();
+  };
+}
+
 async function add(t, btn) {
+  if (expired()) { gone(); return; }
   btn.disabled = true; btn.textContent = "…";
-  const r = await api("POST", "/me/player/queue", { uri: t.uri });
-  if (r && r.ok) {
-    btn.disabled = true; btn.className = "done"; btn.textContent = "Added";
-    say("Added \u201c" + t.name + "\u201d. It plays after the songs already queued.");
-    setTimeout(loadQueue, 1200);
+  ackListen();
+  const i = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const names = s => String(s || "").slice(0, 80);
+  waiting[i] = { t: t, btn: btn, timer: setTimeout(() => {
+    if (!waiting[i]) return;
+    delete waiting[i];
+    btn.disabled = false; btn.textContent = "Add";
+    say("The car didn't answer. Is the Lyrics app open on the radio? Try again in a moment.", true);
+  }, 20000) };
+  try {
+    const r = await fetch(RELAY + topic(), { method: "POST", body: JSON.stringify({ i: i, u: t.uri, n: names(t.name), a: names(who(t)), k: tok().slice(-16) }) });
+    if (!r.ok) throw new Error(String(r.status));
+  } catch (e) {
+    if (!waiting[i]) return;
+    clearTimeout(waiting[i].timer); delete waiting[i];
+    btn.disabled = false; btn.textContent = "Add";
+    say("Couldn't send that to the car. Check this phone's signal and try again.", true);
     return;
   }
-  btn.disabled = false; btn.textContent = "Add";
-  if (r) say(await why(r), true);
+  if (waiting[i]) btn.textContent = "Sending";
 }
 
 let searchSeq = 0, searchTimer = null, lastQ = "";
