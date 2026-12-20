@@ -24,7 +24,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Skipping shows the next song at once (from the queue, then confirmed with Spotify every half second); the app also checks Spotify right when a song ends (#PR).
+- [x] Skipping shows the next song at once (from the queue, then confirmed with Spotify every half second); the app also checks Spotify right when a song ends (#195).
 - [x] Museums list leaves out art shops and galleries; National parks come from a built-in list so they always load (#194).
 - [x] National parks and Museums buttons under "Where to?" on the map (#193).
 - [x] Drive playlists private: set private again right after making them, and a daily sweep turns any public drive (and helper) playlists private (#192).
