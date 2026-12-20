@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio: skip a few songs and say whether the new song now shows right away (needs the page update). *Needs Stephen.*
 - [ ] Log in to Spotify again (Trips panel → Log in again, or Settings) so the app can turn the drive playlists that are already public private. *Needs Stephen.*
 - [ ] On the truck radio: open More → Requests, tap Turn on song requests once, then have a passenger scan the code, search and add a song (needs the page update; the app update just removes the old "Send Jam to car" share option). *Needs Stephen.*
 - [ ] Make the problem reports key (README → Report a problem) and paste it in Settings → Problem reports key, then send a test report from the radio. *Needs Stephen.*
@@ -23,6 +24,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Skipping shows the next song at once (from the queue, then confirmed with Spotify every half second); the app also checks Spotify right when a song ends (#PR).
 - [x] Museums list leaves out art shops and galleries; National parks come from a built-in list so they always load (#194).
 - [x] National parks and Museums buttons under "Where to?" on the map (#193).
 - [x] Drive playlists private: set private again right after making them, and a daily sweep turns any public drive (and helper) playlists private (#192).
