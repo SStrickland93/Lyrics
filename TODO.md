@@ -22,7 +22,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Passenger song requests by QR (More → Requests): passengers scan, search Spotify on their phone and add songs to the car's queue; replaces the Jam QR (#PR).
+- [x] Passenger song requests by QR (More → Requests): passengers scan, search Spotify on their phone and add songs to the car's queue; replaces the Jam QR (#190).
 - [x] Cartoons tested on Boise State at Texas (live): every play read at the right spot; a fumble the offense recovered is now labelled "FUMBLE, RECOVERED" instead of a turnover (#189).
 - [x] News: a US tab (NPR, ABC, CBS, NBC, PBS NewsHour, WSJ, New York Post, Fox News, Washington Examiner) beside World and Local (#188).
 - [x] Cartoons tested on the live Iowa at Tennessee game: the play spot now comes from ESPN's yard line (it was defaulting to the 35), college play wording for field goals, kickoffs and returns is read, fumbles and blocked kicks are labelled, and ESPN's weather words are found when it swaps its fields (#187).
