@@ -2682,10 +2682,10 @@ async function lyrAhead(q) {
    showing it, the queue is asked for once more in case it changed (not on Save data). One timer per song, armed
    from the regular poll, so there's no per-frame work. */
 const UPNEXT_SEC = 20;
-const UN = { q: null, qFor: null, qAt: 0, timer: 0, on: false, fetching: false };
+const UN = { q: null, list: null, qFor: null, qAt: 0, timer: 0, on: false, fetching: false };
 function upNextSet(q) {
   if (!q || !S.id) return;
-  UN.q = ((q.queue) || []).find(t => t && t.name && t.id !== S.id) || null; UN.qFor = S.id; UN.qAt = Date.now();
+  UN.list = ((q.queue) || []).filter(t => t && t.name && t.id !== S.id); UN.q = UN.list[0] || null; UN.qFor = S.id; UN.qAt = Date.now();
   if (UN.on) upNextShow();
 }
 function upNextText(t) {
@@ -3265,13 +3265,16 @@ async function poll() {
       const j = await r.json();
       if (j.item && j.currently_playing_type === "episode") j.item = epItem(j.item);
       if (!j.item || !/^(track|episode)$/.test(j.currently_playing_type)) idle(j.currently_playing_type === "ad" ? "Ad playing" : "Not a song");
+      else if (Date.now() < SK.until && SK.past.indexOf(j.item.id) >= 0) delay = SKIP_POLL_MS;   // Spotify hasn't moved on yet: ask again soon
       else {
         S.progress = j.progress_ms; S.fetchedAt = performance.now(); S.playing = j.is_playing; S.ctx = j.context || null; renderPlay();
         S.duration = j.item.duration_ms / 1000;
         if (S.recenter) { S.recenter = false; S.idx = -2; }
-        if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) {
-          loadLyrics(j.item); tripSong(j.item); sleepSongChanged(j.item); lyrCtx();
-          if (!j.item.episode) { kgTrack(j.item); try { gmSongChanged(j.item, S.ctx); } catch (e) {} }   // podcasts don't teach the mixes
+        const guess = SK.guess, past = SK.past; SK.guess = null; SK.past = [];
+        if (guess && j.item.id === guess && S.id === guess) { S.item = j.item; songHooks(j.item); }        // the skip showed the right song already
+        else if (j.item.id !== S.id && !(S.id && pageUpdateReady && applyPageUpdate())) {
+          loadLyrics(j.item);
+          if (past.indexOf(j.item.id) < 0) songHooks(j.item);                            // not a skip that didn't happen
         }
         upNextArm();
       }
@@ -3284,8 +3287,8 @@ async function poll() {
   // If we haven't heard from Spotify for a while, say so.
   const offline = netNote();
   polling = false;
-  if (!offline && delay === POLL_MS && dataSaver()) {
-    delay = 10000;
+  if (!offline && delay === POLL_MS) {
+    if (dataSaver()) delay = 10000;
     const left = S.playing && S.duration ? S.duration - rawSec() : 0;           // song ends sooner: check right then
     if (left > 0 && left * 1000 < delay) delay = left * 1000 + 700;
   }
@@ -3576,12 +3579,38 @@ async function restartSong() {
   } catch (e) { flash("No connection. Couldn't restart the song."); }
 }
 
+/* Skipping shows the next song at once. Spotify takes a moment to switch after "next", and the app used to wait
+   1.2 s and then up to a whole poll (5 s, 10 s on Save data) to see the new song. Now the next song from the queue
+   (already fetched when this song started, with its lyrics fetched ahead) goes up as soon as you press, and the
+   app asks Spotify every half second until it has moved on, for up to 6 s. If Spotify plays something else, the
+   first answer that shows it puts the right song up. */
+const SKIP_POLL_MS = 500;
+const SK = { past: [], until: 0, guess: null, base: null, n: 0 };
+function songHooks(item) {
+  tripSong(item); sleepSongChanged(item); lyrCtx();
+  if (!item.episode) { kgTrack(item); try { gmSongChanged(item, S.ctx); } catch (e) {} }   // podcasts don't teach the mixes
+}
+// Put the n-th song of the queue up (0 = the next one), if the queue is known and nothing was queued since.
+function skipShow(n) {
+  SK.guess = null;
+  const t = UN.qFor === SK.base && UN.qAt && UN.list ? UN.list[n] : null;
+  if (!t || !t.id || !t.duration_ms || !t.artists || !t.album) return;
+  SK.guess = t.id;
+  S.progress = 0; S.fetchedAt = performance.now(); S.duration = t.duration_ms / 1000; S.lastClock = null; S.lastBar = null;
+  loadLyrics(t);
+  wakeFrame();
+}
 async function skipNext() {
+  if (!SK.guess) { SK.base = S.id; SK.past = []; SK.n = 0; }       // from the song Spotify last said (not a guess)
+  if (S.id) SK.past.push(S.id);
+  SK.n++; SK.until = Date.now() + 6000;                              // answers naming a skipped song are ignored till then
+  if (SK.base) skipShow(SK.n - 1);
   try {
     const r = await api("POST", "/me/player/next");
-    if (r && r.ok) schedulePoll(1200);        // the next poll picks up the new song
-    else if (r) await actionError(r);
+    if (r && r.ok) { schedulePoll(300); return; }                    // the poll confirms the new song (or corrects the guess)
+    if (r) await actionError(r);
   } catch (e) { flash("No connection. Couldn't skip."); }
+  SK.until = 0; schedulePoll(0);                                     // didn't skip: put back what's really playing
 }
 // Replay the last song: Spotify's "previous". Spotify sometimes treats that as "restart this song" when
 // it's a few seconds in, so if the same song is still playing, ask once more. If there's no previous
@@ -12686,7 +12715,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 20 · Parks list, museums without art shops";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 20 · Skips show the next song at once";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
