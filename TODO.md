@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] Log in to Spotify again (Trips panel → Log in again, or Settings) so the app can turn the drive playlists that are already public private. *Needs Stephen.*
 - [ ] On the truck radio: open More → Requests, tap Turn on song requests once, then have a passenger scan the code, search and add a song (needs the page update; the app update just removes the old "Send Jam to car" share option). *Needs Stephen.*
 - [ ] Make the problem reports key (README → Report a problem) and paste it in Settings → Problem reports key, then send a test report from the radio. *Needs Stephen.*
 - [ ] On the truck radio: open More → News, try World and Local. The fallback for radios whose browser can't reach rss2json needs the app update. *Needs Stephen.*
@@ -21,6 +22,8 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] On the truck radio: try Settings → Radio media buttons (Auto, then This app) with the steering wheel and the radio's own buttons, the song on the lock screen / media card, Start Spotify when the app opens, and Open lyrics when Spotify starts. *Needs Stephen.*
 
 ## Done
+
+- [x] Drive playlists private: set private again right after making them, and a daily sweep turns any public drive (and helper) playlists private (#192).
 
 - [x] Passenger song requests by QR (More → Requests): passengers scan, search Spotify on their phone and add songs to the car's queue; replaces the Jam QR (#190). Passengers can only add songs: search-only pass, the radio queues through an ntfy.sh relay (#191).
 - [x] Cartoons tested on Boise State at Texas (live): every play read at the right spot; a fumble the offense recovered is now labelled "FUMBLE, RECOVERED" instead of a turnover (#189).
