@@ -25,7 +25,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Shows card uses SeatGeek (free Client ID) while the Ticketmaster key is pending; Ticketmaster stays as a choice under Where to look (#PR).
+- [x] Shows card uses SeatGeek (free Client ID) while the Ticketmaster key is pending; Ticketmaster stays as a choice under Where to look (#197).
 - [x] Show song changes instantly: with Notification access the app hears Spotify / Bluetooth music change song and shows it at once (#196).
 - [x] Skipping shows the next song at once (from the queue, then confirmed with Spotify every half second); the app also checks Spotify right when a song ends (#195).
 - [x] Museums list leaves out art shops and galleries; National parks come from a built-in list so they always load (#194).
