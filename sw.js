@@ -22,7 +22,7 @@ const LOGO_URLS = /^https:\/\/a\.espncdn\.com\/(combiner\/i\?img=\/)?i\/teamlogo
 // Pokémon card pictures (the small ones) and set logos (More → Pokémon): kept once seen, so your collection shows in dead zones.
 const CARD_CACHE = "pk-cards-v1";
 const MAX_CARDS = 400;                  // small card pictures are 100-200 KB: about 60 MB at most
-const CARD_URLS = /^https:\/\/images\.pokemontcg\.io\/[^?]*\/[^/_?]+\.png$/;   // not the big _hires pictures (600 KB each)
+const CARD_URLS = /^https:\/\/(images\.pokemontcg\.io\/[^?]*\/[^/_?]+\.png|assets\.tcgdex\.net\/[^?]*\/low\.webp)$/;   // not the big _hires pictures (600 KB each)
 
 // Save the app straight away, so the very next start can already happen offline.
 self.addEventListener("install", e => e.waitUntil((async () => {
