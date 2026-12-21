@@ -25,7 +25,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Shows tab also lists your Sports teams' next games: opponent, date, time, city, TV (#PR).
+- [x] Shows tab also lists your Sports teams' next games: opponent, date, time, city, TV (#199).
 - [x] Shows search near where you are on the map instead of a typed ZIP code (ZIP only as a fallback) (#198).
 - [x] Shows card uses SeatGeek (free Client ID) while the Ticketmaster key is pending; Ticketmaster stays as a choice under Where to look (#197).
 - [x] Show song changes instantly: with Notification access the app hears Spotify / Bluetooth music change song and shows it at once (#196).
