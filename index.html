@@ -11618,17 +11618,6 @@ async function homePlay(body) {
   } catch (e) { tempStatus("No connection. Couldn't start that.", 6000); }
 }
 
-async function homePlayLiked() {
-  try {
-    const r = await api("GET", "/me/tracks", { limit: "50" });
-    if (!r) return;
-    if (!r.ok) { await actionError(r); return; }
-    const uris = ((await r.json()).items || []).map(x => x && x.track && x.track.uri).filter(Boolean);
-    if (!uris.length) { tempStatus("No liked songs found.", 5000); return; }
-    await homePlay({ uris: uris });
-  } catch (e) { tempStatus("No connection. Couldn't start Liked Songs.", 6000); }
-}
-
 function setHome(open) {
   homeOpen = open; homeFromTop = false;
   if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); setShow(false); setLiked(false); }
@@ -12530,7 +12519,7 @@ $("homeBody").addEventListener("click", e => {
   }
   const t = e.target.closest ? e.target.closest("[data-uri], [data-kind=liked]") : null;
   if (!t) return;
-  if (t.getAttribute("data-kind") === "liked") { homePlayLiked(); return; }
+  if (t.getAttribute("data-kind") === "liked") { setLiked(true); return; }   // open My Liked: its songs, Play all and Shuffle
   const uri = t.getAttribute("data-uri");
   if (/^spotify:(album|artist|playlist):/.test(uri)) homePageOpen(uri);   // open its page: its songs, Play and Shuffle
   else homePlay({ context_uri: uri });
@@ -13799,7 +13788,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 21 · Cards: gallery sets folded in";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 21 · Home Liked tile opens My Liked";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
