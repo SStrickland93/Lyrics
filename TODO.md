@@ -25,7 +25,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Shows search near where you are on the map instead of a typed ZIP code (ZIP only as a fallback) (#PR).
+- [x] Shows search near where you are on the map instead of a typed ZIP code (ZIP only as a fallback) (#198).
 - [x] Shows card uses SeatGeek (free Client ID) while the Ticketmaster key is pending; Ticketmaster stays as a choice under Where to look (#197).
 - [x] Show song changes instantly: with Notification access the app hears Spotify / Bluetooth music change song and shows it at once (#196).
 - [x] Skipping shows the next song at once (from the queue, then confirmed with Spotify every half second); the app also checks Spotify right when a song ends (#195).
