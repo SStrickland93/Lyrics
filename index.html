@@ -2144,8 +2144,12 @@
     <button id="showClose" aria-label="Close shows">&times;</button>
   </div>
   <div id="showSetup">
-    <label for="tmKey">Ticketmaster API key (free at developer.ticketmaster.com)</label>
-    <input id="tmKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="showSrc">Where to look</label>
+    <select id="showSrc"><option value="sg">SeatGeek</option><option value="tm">Ticketmaster</option></select>
+    <div id="sgKeyRow"><label for="sgId">SeatGeek Client ID (free at seatgeek.com/account/develop)</label>
+    <input id="sgId" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div id="tmKeyRow"><label for="tmKey">Ticketmaster API key (free at developer.ticketmaster.com)</label>
+    <input id="tmKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="row">
       <div style="flex:1"><label for="tmZip">ZIP code</label><input id="tmZip" type="text" inputmode="numeric" maxlength="5" autocomplete="off"></div>
       <div style="flex:1"><label for="tmRadius">Distance</label>
@@ -6383,14 +6387,18 @@ $("topList").addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && topOpen) setTop(false); });
 
-/* ---------- Shows near you (Ticketmaster events for the artists you listen to) ---------- */
+/* ---------- Shows near you (SeatGeek or Ticketmaster events for the artists you listen to) ----------
+   SeatGeek is the default (its free Client ID comes straight away). Ticketmaster still works: pick it under
+   "Where to look" once its key arrives. If only a Ticketmaster key is saved, Ticketmaster is used. */
 
 let showSeq = 0;
 const SHOW_TTL = 12 * 3600 * 1000;               // reuse results for 12 hours (saves your daily API quota)
 const SHOW_MAX_ARTISTS = 30;
 
+const SHOW_SRC_NAME = { sg: "SeatGeek", tm: "Ticketmaster" };
 const tm = {
-  key: () => (LS.getItem("tmKey") || "").trim(),
+  src: () => { const v = LS.getItem("showSrc"); return v === "tm" || v === "sg" ? v : (LS.getItem("tmKey") && !LS.getItem("sgId") ? "tm" : "sg"); },
+  key: () => (LS.getItem(tm.src() === "tm" ? "tmKey" : "sgId") || "").trim(),
   zip: () => (LS.getItem("tmZip") || "").trim(),
   radius: () => LS.getItem("tmRadius") || "50"
 };
@@ -6463,26 +6471,61 @@ async function showFind(name, key, zip, radius) {
   return out;
 }
 
+/* SeatGeek: the same artist-by-artist search. Events within the radius of the ZIP (geoip takes a US postal code),
+   kept only when one of the performers is the artist by name. */
+async function sgFind(name, id, zip, radius) {
+  const q = new URLSearchParams({
+    client_id: id, q: name, geoip: zip, range: radius + "mi", per_page: "10", sort: "datetime_local.asc"
+  });
+  const r = await fetchT("https://api.seatgeek.com/2/events?" + q, null, 10000);
+  if (r.status === 401 || r.status === 403) { const e = new Error("key"); e.code = "key"; throw e; }
+  if (r.status === 429) { const e = new Error("rate"); e.code = "rate"; throw e; }
+  if (!r.ok) return [];
+  const j = await r.json();
+  const want = normName(name), out = [];
+  (j.events || []).forEach(ev => {
+    const p = (ev.performers || []).find(a => normName(a.name) === want);
+    if (!p) return;
+    const v = ev.venue || {}, dt = String(ev.datetime_local || "");
+    out.push({
+      id: "sg" + ev.id, artist: name, name: ev.title || name, url: ev.url || "",
+      date: dt.slice(0, 10), time: ev.time_tbd ? "" : tmFmtTime(dt.slice(11, 16)),
+      venue: v.name || "", city: v.city || "",
+      img: p.image || ""
+    });
+  });
+  return out;
+}
+
+function showSrcRows() {
+  const sg = $("showSrc").value !== "tm";
+  $("sgKeyRow").hidden = !sg; $("tmKeyRow").hidden = sg;
+}
+
 function showSetupOpen(open) {
   $("showSetup").classList.toggle("show", open);
   if (open) {
-    $("tmKey").value = tm.key(); $("tmZip").value = tm.zip(); $("tmRadius").value = tm.radius();
+    $("showSrc").value = tm.src();
+    $("sgId").value = LS.getItem("sgId") || ""; $("tmKey").value = LS.getItem("tmKey") || "";
+    $("tmZip").value = tm.zip(); $("tmRadius").value = tm.radius();
+    showSrcRows();
   }
 }
 
 async function refreshShows(force) {
   const seq = ++showSeq;
   const list = $("showList"), note = $("showNote");
+  const src = tm.src(), srcName = SHOW_SRC_NAME[src], find = src === "tm" ? showFind : sgFind;
   const key = tm.key(), zip = tm.zip(), radius = tm.radius();
   note.textContent = "";
   if (!key || !/^\d{5}$/.test(zip)) {
     showSetupOpen(true); list.innerHTML = "";
-    note.textContent = "Enter your Ticketmaster key and ZIP code to see shows near you.";
+    note.textContent = "Enter your " + srcName + (src === "tm" ? " key" : " Client ID") + " and ZIP code to see shows near you.";
     return;
   }
   showSetupOpen(false);
 
-  const ck = "showsCache", cacheKey = zip + "|" + radius;
+  const ck = "showsCache", cacheKey = src + "|" + zip + "|" + radius;
   if (!force) {
     try {
       const c = JSON.parse(LS.getItem(ck) || "null");
@@ -6518,24 +6561,24 @@ async function refreshShows(force) {
     if (seq !== showSeq) return;
     list.innerHTML = '<div class="resMsg">Checking ' + (i + 1) + ' of ' + names.length + ' artists…</div>' + (events.length ? showRows(events.slice().sort((a, b) => a.date < b.date ? -1 : 1)) : "");
     try {
-      const found = await showFind(names[i], key, zip, radius);
+      const found = await find(names[i], key, zip, radius);
       found.forEach(ev => { if (!byId[ev.id]) { byId[ev.id] = 1; events.push(ev); } });
     } catch (e) {
       if (e.code === "key" || e.code === "rate") { fatal = e.code; break; }
       failed++;
     }
-    await sleepMs(260);                                  // stay under Ticketmaster's 5 requests per second
+    await sleepMs(260);                                  // stay under Ticketmaster's 5 requests per second (and be gentle with SeatGeek)
   }
   if (seq !== showSeq) return;
   events.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 
   if (fatal === "key") {
     list.innerHTML = ""; showSetupOpen(true);
-    note.textContent = "Ticketmaster rejected the API key. Check it and try again.";
+    note.textContent = srcName + " rejected the " + (src === "tm" ? "API key" : "Client ID") + ". Check it and try again.";
     return;
   }
   if (fatal === "rate") {
-    note.textContent = "Ticketmaster's daily limit was reached, so this list may be incomplete. Try again later.";
+    note.textContent = srcName + "'s limit was reached, so this list may be incomplete. Try again later.";
   } else if (failed > names.length / 2) {
     note.textContent = "Connection problems. Showing what loaded. Try Refresh.";
   } else {
@@ -6557,11 +6600,14 @@ $("showBtn").onclick = () => setShow(!showOpen);
 $("showClose").onclick = () => setShow(false);
 $("showRefresh").onclick = () => refreshShows(true);
 $("showGear").onclick = () => showSetupOpen(!$("showSetup").classList.contains("show"));
+$("showSrc").onchange = showSrcRows;
 $("tmSave").onclick = () => {
-  const key = $("tmKey").value.trim(), zip = $("tmZip").value.trim();
-  if (!key) { $("showNote").textContent = "Paste your Ticketmaster API key first."; return; }
+  const src = $("showSrc").value === "tm" ? "tm" : "sg";
+  const key = $(src === "tm" ? "tmKey" : "sgId").value.trim(), zip = $("tmZip").value.trim();
+  if (!key) { $("showNote").textContent = src === "tm" ? "Paste your Ticketmaster API key first." : "Paste your SeatGeek Client ID first."; return; }
   if (!/^\d{5}$/.test(zip)) { $("showNote").textContent = "Enter a 5-digit US ZIP code."; return; }
-  LS.setItem("tmKey", key); LS.setItem("tmZip", zip); LS.setItem("tmRadius", $("tmRadius").value);
+  LS.setItem("showSrc", src); LS.setItem(src === "tm" ? "tmKey" : "sgId", key);
+  LS.setItem("tmZip", zip); LS.setItem("tmRadius", $("tmRadius").value);
   try { LS.removeItem("showsCache"); } catch (e) {}
   refreshShows(true);
 };
@@ -12087,7 +12133,7 @@ window.lyricsBackupResult = (kind, status, body) => {
    own lyrics), daily if anything else changed, and at least weekly. The newest 4 are kept, and the newest is also
    kept inside the app. Waits until you're parked unless the last one is over a week old. */
 const BKA = { busy: false, dirty: false, soon: false };
-const BK_SOON = /^(maint|fillLog|dtcLog|trips|trailLast|recallCar|obdTank|obdAddr|ttKey|tmKey|places|homePlace|workPlace|mine:)/;
+const BK_SOON = /^(maint|fillLog|dtcLog|trips|trailLast|recallCar|obdTank|obdAddr|ttKey|tmKey|sgId|showSrc|places|homePlace|workPlace|mine:)/;
 function bkaOk() { return !!(NATIVE && NATIVE.autoBackup); }
 function bkaLast() { try { return JSON.parse(LS.getItem("bkAuto") || "null") || {}; } catch (e) { return {}; } }
 function bkTouch(k) { if (/^bk/.test(k) || BK_SKIP.test(k)) return; BKA.dirty = true; if (BK_SOON.test(k)) BKA.soon = true; }
@@ -12745,7 +12791,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 21 · Song changes from Spotify show at once";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 21 · Shows from SeatGeek";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

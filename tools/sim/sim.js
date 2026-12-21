@@ -62,6 +62,7 @@ async function runOne(seed, browser, issues) {
   if (R() < .3) store.dayNight = pick(['day', 'night', 'auto', 'dusk']);
   if (R() < .2) store.karaoke = '1';
   if (R() < .15) store.dayLook = '0';
+  if (R() < .5) Object.assign(store, { sgId: 'x', tmZip: '40507' });   // Shows: SeatGeek set up
   const native = R() < .85;
   const start = [38.04 + R() * .1, -84.5 + R() * .1];
   await p.addInitScript(([store, native, start]) => {
@@ -213,6 +214,17 @@ async function runOne(seed, browser, issues) {
         link: bing ? 'http://www.bing.com/news/apiclick.aspx?url=' + encodeURIComponent(pick(['https://www.msn.com/a', 'https://www.griceconnect.com/b'])) : 'https://example.com/' + i
       }));
       return r.fulfill({ json: { status: 'ok', items }, headers: cors });
+    }
+    if (u.includes('api.seatgeek.com')) {   // Shows: concerts for the artist asked about, sometimes another act, no time or a bad ID
+      if (R() < .05) return r.fulfill({ status: 403, json: { status: 403 }, headers: cors });
+      const q = new URL(u).searchParams.get('q') || '';
+      const events = Array.from({ length: Math.floor(R() * 3) }, (_, i) => ({
+        id: 900 + i + q.length * 10, title: q + ' with Special Guests', url: 'https://seatgeek.com/e/' + i, time_tbd: R() < .2,
+        datetime_local: new Date(Date.now() + (i + 1) * 9 * 864e5).toISOString().slice(0, 19),
+        venue: { name: 'Rupp Arena', city: 'Lexington', state: 'KY' },
+        performers: [{ name: i === 2 ? q + ' Tribute' : q, image: R() < .7 ? 'https://art.example/p.png' : null }]
+      }));
+      return r.fulfill({ json: { events, meta: { total: events.length } }, headers: cors });
     }
     if (u.includes('site.api.espn.com')) return r.fulfill({ json: espn(u), headers: cors });
     if (u.includes('open-meteo.com')) return r.fulfill({ json: meteo(u), headers: cors });
