@@ -235,6 +235,22 @@ async function runOne(seed, browser, issues) {
       return r.fulfill({ json: Array.from({ length: 44 }, (_, i) => ({ id: id + '-' + (i + 1), name: i % 9 === 0 ? 'Pokémon With A Long Name ex' : 'Card ' + (i + 1), number: String(i + 1), rarity: rar[i % rar.length],
         supertype: i === 43 ? 'Energy' : 'Pokémon', subtypes: i === 43 ? ['Basic'] : ['Stage 1'], images: { small: 'https://images.pokemontcg.io/' + id + '/' + (i + 1) + '.png', large: 'https://images.pokemontcg.io/' + id + '/' + (i + 1) + '_hires.png' } })), headers: cors });
     }
+    if (u.includes('api.tcgdex.net/v2/')) {   // Pokémon, Japanese sets: set list (GraphQL), a set's cards, rarities, one card, English matches
+      if (R() < .08) return r.abort();
+      const pth = new URL(u).pathname.replace('/v2/', ''), q = new URL(u).searchParams;
+      const img = id => 'https://assets.tcgdex.net/ja/SV/' + id.split('-')[0] + '/' + id.split('-')[1];
+      const cards = sid => Array.from({ length: 48 }, (_, i) => ({ id: sid + '-' + String(i + 1).padStart(3, '0'), localId: String(i + 1).padStart(3, '0'), name: i % 7 === 0 ? 'リザードンex' : i % 5 === 0 ? 'ハイパーボール' : 'ピカチュウ', image: i === 47 ? undefined : img(sid + '-' + String(i + 1).padStart(3, '0')) }));
+      const RAR = ['Common', 'Uncommon', 'Rare', 'Double rare', 'Special illustration rare', 'None'];
+      if (pth === 'graphql') return r.fulfill({ json: { data: { sets: [['SV2a', 'ポケモンカード151', '2023-06-16'], ['SV8a', 'テラスタルフェスex', '2024-12-06'], ['PMCG1', '拡張パック', '1996-10-20']].map(([id, name, releaseDate]) => ({ id, name, releaseDate, serie: { id: id[0] === 'S' ? 'SV' : 'PMCG' }, cardCount: { total: 48, official: 40 }, cards: id === 'PMCG1' ? cards(id).map(() => ({ image: null })) : cards(id).map(c => ({ image: c.image || null })) })) } }, headers: cors });
+      if (pth === 'ja/rarities') return r.fulfill({ json: RAR, headers: cors });
+      if (/^ja\/sets\//.test(pth)) { const sid = pth.split('/')[2]; return r.fulfill({ json: { id: sid, name: 'x', cardCount: { official: 40, total: 48 }, cards: cards(sid) }, headers: cors }); }
+      if (pth === 'ja/cards') { const sid = (q.get('set.id') || '').replace('eq:', ''), rr = (q.get('rarity') || '').replace('eq:', ''); return r.fulfill({ json: cards(sid).filter((c, i) => RAR[sid === 'SV8a' && i % 2 ? 5 : i % 5] === rr), headers: cors }); }
+      if (/^ja\/cards\//.test(pth)) { const id = decodeURIComponent(pth.split('/')[2]); return r.fulfill({ json: { id, localId: id.split('-')[1], name: 'ピカチュウ', category: R() < .7 ? 'Pokemon' : 'Trainer', dexId: R() < .8 ? [25] : undefined, hp: 60, attacks: [{ name: 'でんき', damage: 20, effect: 'コインを1回投げる。' }], effect: 'カードを2枚引く。' }, headers: cors }); }
+      if (pth === 'en/cards') return r.fulfill({ json: R() < .2 ? [] : [{ id: 'sv03.5-025', localId: '025', name: 'Pikachu' }, { id: 'sv01-063', localId: '063', name: 'Pikachu ex' }], headers: cors });
+      if (/^en\/cards\//.test(pth)) return r.fulfill({ json: { name: 'Pikachu', hp: 60, attacks: [{ name: 'Gnaw', damage: R() < .5 ? 20 : 30, effect: '' }], set: { name: '151' } }, headers: cors });
+      return r.fulfill({ status: 404, json: {}, headers: cors });
+    }
+    if (u.includes('assets.tcgdex.net')) return R() < .9 ? r.fulfill({ body: PNG1, contentType: 'image/png', headers: cors }) : r.abort();
     if (u.includes('images.pokemontcg.io')) return R() < .9 ? r.fulfill({ body: PNG1, contentType: 'image/png', headers: cors }) : r.abort();
     if (u.includes('site.api.espn.com')) return r.fulfill({ json: espn(u), headers: cors });
     if (u.includes('open-meteo.com')) return r.fulfill({ json: meteo(u), headers: cors });
