@@ -314,6 +314,10 @@
   .pkZoom p { color: #cbbfd8; font-size: 1.05rem; line-height: 1.6; margin: 14px 0 18px; }
   @media (max-height: 640px) { .pkPack { zoom: .78; } }
   @media (max-height: 540px) { .pkPack { zoom: .62; } .pkSetInfo h3 { font-size: 1.6rem; } .pkWhoL { margin-top: 12px; } }
+  .pkArt.yg img { object-position: 50% 38%; }
+  .pkYgPack { background: none; box-shadow: none; overflow: visible; }
+  .pkPack img.pkYgP { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 20px rgba(0,0,0,.55)); }
+  .pkYgS { font-weight: 800; color: #ffd1a6; margin: 6px 0 2px; }
   .pkArt { display: block; width: 100%; height: 66px; border-radius: 10px; overflow: hidden; background: #0f171f; margin-bottom: 4px; }
   .pkArt img { width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 24%; display: block; }
   .pkSet .pkArt ~ .pkJaN { font-size: 1rem; }
@@ -2059,7 +2063,7 @@
       <button id="jamBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h3v3h-3z"/></svg><span>Requests</span></button>
       <button id="sportsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg><span>Sports</span></button>
       <button id="newsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h14v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zm2 2v3h10V6zm0 5v2h4v-2zm6 0v2h4v-2zm-6 4v2h4v-2zm6 0v2h4v-2zm8-8h2v11a2 2 0 0 1-2 2z"/></svg><span>News</span></button>
-      <button id="pkBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 7.9 7h-4.1a4 4 0 0 0-7.6 0H4.1A8 8 0 0 1 12 4zm0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 10a8 8 0 0 1-7.9-7h4.1a4 4 0 0 0 7.6 0h4.1A8 8 0 0 1 12 20z"/></svg><span>Pokémon</span></button>
+      <button id="pkBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v13h9V5H5zm13 1.2 1.6.5a2 2 0 0 1 1.3 2.5l-3.4 11.3a2 2 0 0 1-2.2 1.4l.6-2.3 3.1-10.3-1 -.3V6.2z"/></svg><span>Cards</span></button>
       <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
       <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
       <button id="rpBtn" aria-label="Report a problem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h2v20H5zm3 1h11l-2.5 4.5L19 12H8z"/></svg><span>Report</span></button>
@@ -2179,8 +2183,8 @@
   <div id="newsSrc" role="group" aria-label="Sources"></div>
   <div id="newsBody"></div>
 </aside>
-<aside id="pkPanel" aria-label="Pokémon cards">
-  <div id="pkHead"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 7.9 7h-4.1a4 4 0 0 0-7.6 0H4.1A8 8 0 0 1 12 4zm0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 10a8 8 0 0 1-7.9-7h4.1a4 4 0 0 0 7.6 0h4.1A8 8 0 0 1 12 20z"/></svg>Pokémon</h2><button id="pkTabOpen" aria-pressed="true">Open packs</button><button id="pkTabTrip" aria-pressed="false">This trip</button><button id="pkTabCol" aria-pressed="false">Collection</button><button id="pkClose" aria-label="Close Pokémon cards">&times;</button></div>
+<aside id="pkPanel" aria-label="Trading cards">
+  <div id="pkHead"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v13h9V5H5zm13 1.2 1.6.5a2 2 0 0 1 1.3 2.5l-3.4 11.3a2 2 0 0 1-2.2 1.4l.6-2.3 3.1-10.3-1 -.3V6.2z"/></svg>Cards</h2><button id="pkTabOpen" aria-pressed="true">Open packs</button><button id="pkTabTrip" aria-pressed="false">This trip</button><button id="pkTabCol" aria-pressed="false">Collection</button><button id="pkClose" aria-label="Close cards">&times;</button></div>
   <div id="pkBody"></div>
 </aside>
 <div id="clockScr" hidden><div id="clkInner"><div id="clkTime"></div><div id="clkDate"></div><div id="clkWx"></div><div id="clkMore"></div></div></div>
@@ -9827,7 +9831,7 @@ $("sideBtns").addEventListener("click", e => { const b = e.target.closest("butto
 // c = card id → [name, rarity, set id, number, small picture, big picture], p = packs, newest first:
 // { s: set id, t: when, w: who opened it, k: trip key, c: [card ids, in the pack's order], v: reverse-holo slots }).
 const PK_DATA = "https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master/";
-const PK = { open: false, tab: "open", view: "sets", sets: null, jaSets: null, lang: LS.getItem("pkLang") === "ja" ? "ja" : "en", series: LS.getItem("pkSeries") || "All", setId: null, cards: {},
+const PK = { open: false, tab: "open", view: "sets", sets: null, jaSets: null, ygSets: null, lang: ["ja", "yg"].includes(LS.getItem("pkLang")) ? LS.getItem("pkLang") : "en", series: LS.getItem("pkSeries") || "All", setId: null, cards: {},
   run: null, colSet: "all", colSort: "rare", colN: 120, trip: null, viaApp: false, loading: false, err: "" };
 const PK_BALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 7.9 7h-4.1a4 4 0 0 0-7.6 0H4.1A8 8 0 0 1 12 4zm0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 10a8 8 0 0 1-7.9-7h4.1a4 4 0 0 0 7.6 0h4.1A8 8 0 0 1 12 20z"/></svg>';
 // How often each kind of rare turns up in the rare slot (relative weights; only kinds the set has count).
@@ -9840,8 +9844,9 @@ const PK_W = { "Rare": 60, "Rare Holo": 30, "Double Rare": 16, "Rare Holo EX": 1
   "Triple Rare": 8, "Character Rare": 6, "Character Super Rare": 2.5, "Mega Hyper Rare": 1, "Black White Rare": 1.5, "Futuristic Rare": 4, "RGB Rare": 3, "Rare Shining": 3 };
 const pkW = r => PK_W[r] !== undefined ? PK_W[r] : 3;
 const pkHit = r => !!r && r !== "Common" && r !== "Uncommon" && r !== "Rare" && r !== "Rare Holo";   // gets the big reveal
-const pkRank = r => r === "Common" ? 1000 : r === "Uncommon" ? 500 : r === "Rare" ? 100 : pkW(r);   // lower = rarer
-const pkShort = r => ({ "Special Illustration Rare": "Special Illus. Rare", "Trainer Gallery Rare Holo": "Trainer Gallery" }[r] || r || "");
+const pkRank = (r, id) => String(id || "").startsWith("yg:") ? ygRank(r) : r === "Common" ? 1000 : r === "Uncommon" ? 500 : r === "Rare" ? 100 : pkW(r);   // lower = rarer
+const pkShort = r => ({ "Special Illustration Rare": "Special Illus. Rare", "Trainer Gallery Rare Holo": "Trainer Gallery", "Quarter Century Secret Rare": "Quarter Century Secret",
+  "Duel Terminal Normal Parallel Rare": "DT Parallel Rare" }[r] || r || "");
 const PK_CORS = /^https:\/\/(images\.pokemontcg\.io|assets\.tcgdex\.net)\//;   // these send CORS headers, so sw.js can keep them
 const pkImg = (u, cls) => '<img src="' + esc(u) + '"' + (PK_CORS.test(u) ? ' crossorigin="anonymous"' : "") + ' alt="" loading="lazy" decoding="async"' + (cls ? ' class="' + cls + '"' : "") + ">";
 
@@ -9875,10 +9880,11 @@ async function pkSets(force) {
   } catch (e) { if (c && c.l) return (PK.sets = c.l); throw e; }
 }
 function pkSetOf(id) {
-  const ja = String(id).startsWith("ja:");
+  const ja = String(id).startsWith("ja:"), yg = String(id).startsWith("yg:");
   if (ja && !PK.jaSets) { try { const c = JSON.parse(LS.getItem("pkJaSets") || "null"); if (c && c.l) PK.jaSets = c.l; } catch (e) {} }
-  if (!ja && !PK.sets) { try { const c = JSON.parse(LS.getItem("pkSets") || "null"); if (c && c.l) PK.sets = c.l; } catch (e) {} }
-  const s = ((ja ? PK.jaSets : PK.sets) || []).find(s => s[0] === id) || null;
+  if (yg && !PK.ygSets) { try { const c = JSON.parse(LS.getItem("ygSets") || "null"); if (c && c.l) PK.ygSets = c.l; } catch (e) {} }
+  if (!ja && !yg && !PK.sets) { try { const c = JSON.parse(LS.getItem("pkSets") || "null"); if (c && c.l) PK.sets = c.l; } catch (e) {} }
+  const s = ((ja ? PK.jaSets : yg ? PK.ygSets : PK.sets) || []).find(s => s[0] === id) || null;
   if (s && ja && !s[9]) { const n = pkJaNames()[s[1]]; if (n) s[9] = n; }
   return s;
 }
@@ -9951,10 +9957,140 @@ async function pkJaSets(force) {
     return (PK.jaSets = l);
   } catch (e) { if (c && c.l) return (PK.jaSets = c.l); throw e; }
 }
+/* Yu-Gi-Oh! (the Yu-Gi-Oh! chip). YGOPRODeck's free card database (db.ygoprodeck.com; no key, at most 20 requests a
+   second): the set list once a week, and one request per set, kept like the Pokémon sets. Only booster sets are listed
+   (40+ cards; not decks, tins, promos or prizes). Set tiles and packs show the real pack picture. Card pictures come from
+   images.ygoprodeck.com, which sends no CORS headers, so sw.js can't keep them; the browser's own cache does (a month),
+   and each picture is asked for only when a card turns up. The card's text shows in a panel beside it (like the English
+   for Japanese Pokémon); LS.ygTx keeps it for the last 600 cards you've pulled, for the Collection's big view.
+   Set tuple: [id "yg:<set name>", name, decade, date, cards, cards, "", "", "yg", set code, pack picture].
+   Card: [id "yg:<code>~<rarity code>", name, rarity, code, small, big, 0, [type, attribute, race, atk, def, level, text, link?]]. */
+const YG = "https://db.ygoprodeck.com/api/v7/";
+const YG_SKIP = /Deck|\bTins?\b|Promo|Prize|Starter|Structure|Tournament|Sneak Peek|Participation|Championship|Special Edition|Gift|Bundle|Box Topper|Advent|Calendar|Collector|Demo|Exclusive|Shonen|Jump|Magazine|Book|Video Game|Manga|Movie|Sampler|\bMat\b|\bKit\b|\bSet\b|Value|Blister|Celebration|Token|Retro|Duelist League|Sealed|Upper Deck|Champion|Preview|McDonald|Holiday|Winner/i;
+// How often each rarity turns up in a pack's best slot (relative; only rarities the set has count). Older sets: a Rare
+// most packs, a Super 1 in 5, an Ultra 1 in 12, a Secret 1 in 30. Newer: a Super Rare in every pack, plus a foil that
+// is another Super most of the time, an Ultra 1 in 5, a Secret 1 in 12, the special ones rarer still.
+const YG_W = { "Rare": 120, "Super Rare": 40, "Ultra Rare": 12, "Secret Rare": 5, "Ultimate Rare": 2, "Ghost Rare": .8, "Gold Rare": 10, "Gold Secret Rare": 3,
+  "Premium Gold Rare": 3, "Collector's Rare": 1.5, "Starlight Rare": .4, "Quarter Century Secret Rare": 1.5, "Platinum Secret Rare": 1, "Prismatic Secret Rare": 1.5,
+  "Prismatic Ultimate Rare": 1, "Prismatic Collector's Rare": 1, "Mosaic Rare": 3, "Shatterfoil Rare": 3, "Starfoil Rare": 3, "Normal Parallel Rare": 15,
+  "Duel Terminal Normal Parallel Rare": 20, "Duel Terminal Rare Parallel Rare": 8, "Duel Terminal Super Parallel Rare": 4, "Duel Terminal Ultra Parallel Rare": 2,
+  "Ultra Parallel Rare": 2, "Extra Secret Rare": 1, "10000 Secret Rare": .1, "Platinum Rare": 2 };
+const ygW = r => YG_W[r] !== undefined ? YG_W[r] : 3;
+const ygLow = r => r === "Common" || r === "Short Print" || r === "Super Short Print";
+const ygHit = r => !!r && !ygLow(r) && r !== "Rare" && r !== "Super Rare" && !/Normal Parallel/.test(r);   // gets the big reveal
+const ygRank = r => ygLow(r) ? 1000 : r === "Rare" ? 300 : r === "Super Rare" ? 100 : ygW(r);
+const pkYg = s => !!s && s[8] === "yg";
+async function ygGet(path) {
+  const url = YG + path, nat = window.LyricsNative && window.LyricsNative.fetchText ? window.LyricsNative : null;
+  if (!PK.ygViaApp || !nat) {
+    try {
+      const r = await fetchT(url, null, 25000);
+      if (!r.ok) throw new Error("YGOPRODeck " + r.status);
+      return await r.json();
+    } catch (e) {
+      if (!nat || /^YGOPRODeck \d/.test(e.message || "")) throw e;
+      PK.ygViaApp = true;
+    }
+  }
+  return espnViaApp(nat, url, "YGOPRODeck");
+}
+async function ygSets(force) {
+  if (PK.ygSets && !force) return PK.ygSets;
+  let c = null; try { c = JSON.parse(LS.getItem("ygSets") || "null"); } catch (e) {}
+  if (c && c.l && !force && Date.now() - c.at < 7 * 864e5) return (PK.ygSets = c.l);
+  try {
+    const raw = await ygGet("cardsets.php"), today = new Date().toISOString().slice(0, 10);
+    const l = (Array.isArray(raw) ? raw : []).filter(s => s && s.set_name && (s.num_of_cards || 0) >= 40 && s.tcg_date && s.tcg_date <= today && !YG_SKIP.test(s.set_name))
+      .map(s => ["yg:" + s.set_name, s.set_name, s.tcg_date.slice(0, 3) + "0s", s.tcg_date, s.num_of_cards, s.num_of_cards, "", "", "yg", s.set_code || "", s.set_image || ""])
+      .sort((a, b) => b[3] < a[3] ? -1 : b[3] > a[3] ? 1 : 0);
+    if (!l.length) throw new Error("no sets");
+    LS.setItem("ygSets", JSON.stringify({ at: Date.now(), l }));
+    return (PK.ygSets = l);
+  } catch (e) { if (c && c.l) return (PK.ygSets = c.l); throw e; }
+}
+async function ygCards(set) {
+  const raw = await ygGet("cardinfo.php?cardset=" + encodeURIComponent(set[1])), out = [], seen = new Map();
+  ((raw || {}).data || []).forEach(x => {
+    const im = (x.card_images || [])[0] || {};
+    const info = [x.humanReadableCardType || x.type || "", x.attribute || "", x.race || "", x.atk == null ? "" : String(x.atk), x.def == null ? "" : String(x.def),
+      x.level || x.linkval || 0, x.desc || "", x.linkval ? 1 : 0];
+    (x.card_sets || []).forEach(s => {
+      if (s.set_name !== set[1]) return;
+      const id = "yg:" + s.set_code + "~" + (String(s.set_rarity_code || "").replace(/[()]/g, "") || String(s.set_rarity || "").replace(/[^A-Z0-9]/g, ""));
+      // old sets list each card once per printing (LOB-EN001, LOB-E001, LOB-001): one per card and rarity, the -EN one
+      const k = x.id + "|" + (s.set_rarity || ""), row = [id, x.name || "", s.set_rarity || "Common", s.set_code || "", im.image_url_small, im.image_url || im.image_url_small, 0, info];
+      if (!im.image_url_small) return;
+      if (!seen.has(k)) { seen.set(k, out.length); out.push(row); } else if (/-EN/.test(row[3]) && !/-EN/.test(out[seen.get(k)][3])) out[seen.get(k)] = row;
+    });
+  });
+  if (!out.length) throw new Error("no cards");
+  return out;
+}
+// What one pack holds, from the rarities the set has (null until its cards are loaded).
+function ygMix(cards) {
+  if (!cards || !cards.length) return null;
+  const has = r => cards.some(c => c[2] === r), low = cards.some(c => ygLow(c[2]));
+  if (low && has("Rare")) return { k: "old", parts: [[8, "Common"], [1, "Rare or better"]] };
+  if (low && has("Super Rare")) return { k: "new", parts: [[7, "Common"], [1, "Super Rare"], [1, "Super Rare or better"]] };
+  if (low) return { k: "old", parts: [[8, "Common"], [1, "Rare or better"]] };
+  const tiers = [...new Set(cards.map(c => c[2]))].sort((a, b) => ygW(b) - ygW(a));   // all-foil sets: 4 of the
+  return { k: "foil", base: tiers[0], parts: [[4, tiers[0]]].concat(tiers.length > 1 ? [[1, "rarer card"]] : [[1, tiers[0]]]) };   // usual kind, 1 rarer
+}
+function ygBuild(cards) {
+  const m = ygMix(cards), used = new Set(), out = [];
+  if (!m) return out;
+  const take = arr => { const a = arr.filter(c => !used.has(c[0])), c = a[Math.floor(Math.random() * a.length)] || arr[Math.floor(Math.random() * arr.length)]; if (c) used.add(c[0]); return c; };
+  const pick = arr => {
+    const tiers = {}; arr.forEach(c => { (tiers[c[2]] = tiers[c[2]] || []).push(c); });
+    const names = Object.keys(tiers), tot = names.reduce((a, r) => a + ygW(r), 0);
+    let x = Math.random() * tot, t = names[0];
+    for (const r of names) { x -= ygW(r); if (x <= 0) { t = r; break; } }
+    return take(tiers[t]);
+  };
+  if (m.k === "foil") {
+    const B = cards.filter(c => c[2] === m.base), up = cards.filter(c => c[2] !== m.base);
+    for (let i = 0; i < 4; i++) out.push({ c: take(B), v: 0 });
+    out.push({ c: up.length ? pick(up) : take(B), v: 0 });
+  } else {
+    const L = cards.filter(c => ygLow(c[2])), S = cards.filter(c => c[2] === "Super Rare"), up = cards.filter(c => !ygLow(c[2]));
+    for (let i = 0; i < m.parts[0][0]; i++) out.push({ c: take(L), v: 0 });
+    if (m.k === "new") out.push({ c: take(S), v: 0 });
+    out.push({ c: pick(up), v: 0 });
+  }
+  return out.filter(x => x.c);
+}
+function ygInfoHtml(name, f) {                                    // name "": the name is shown already
+  if (!f) return name ? '<div class="pkTrN">' + esc(name) + "</div>" : "";
+  const [ty, attr, race, atk, def, lv, desc, link] = f, mon = /Monster/i.test(ty);
+  let h = (name ? '<div class="pkTrN">' + esc(name) + "</div>" : "") + '<div class="pkEnN">' + esc(mon ? [race, ty, attr].filter(Boolean).join(" · ") : ty) + "</div>";
+  if (mon) h += '<div class="pkYgS">' + (lv ? (link ? "Link " : /Xyz/i.test(ty) ? "Rank " : "Level ") + lv + " · " : "") + "ATK " + esc(atk || "?") + (link ? "" : " / DEF " + esc(def || "?")) + "</div>";
+  return h + '<div class="pkTrA"><p>' + esc(desc).replace(/\r?\n/g, "<br>") + "</p></div>";
+}
+function ygTxAll() { try { return JSON.parse(LS.getItem("ygTx") || "{}") || {}; } catch (e) { return {}; } }
+function ygTxSave(pack) {
+  const m = ygTxAll();
+  pack.forEach(x => { if (x.c[7]) { delete m[x.c[0]]; m[x.c[0]] = x.c[7]; } });
+  const ks = Object.keys(m); ks.slice(0, Math.max(0, ks.length - 600)).forEach(k => delete m[k]);
+  LS.setItem("ygTx", JSON.stringify(m));
+}
+// The parts of one pack, for the set page ("7 Common", "1 Super Rare", …), and how many cards that is.
+function pkMixParts(set) {
+  if (pkYg(set)) { const m = ygMix(PK.cards[set[0]]); return m ? m.parts : +String(set[3]).slice(0, 4) >= 2020 ? [[7, "Common"], [1, "Super Rare"], [1, "Super Rare or better"]] : [[8, "Common"], [1, "Rare or better"]]; }
+  const m = pkMix(set);
+  return [[m.c, "Common"], [m.u, "Uncommon"]].concat(m.v ? [[m.v, pkJa(set) ? "Mirror Holo" : "Reverse Holo"]] : []).concat([[1, "Rare or better"]]);
+}
+const pkPackN = set => pkMixParts(set).reduce((a, p) => a + p[0], 0);
+const pkMixHtml = set => pkMixParts(set).map(p => "<span>" + p[0] + " " + esc(p[1]) + "</span>").join("");
+
 // One set's cards: [id, name, rarity, number, small, large, basic energy?]
 async function pkCards(id) {
   if (PK.cards[id]) return PK.cards[id];
   let c = null; try { c = JSON.parse(LS.getItem("pkS:" + id) || "null"); } catch (e) {}
+  if (!c && id.startsWith("yg:")) {
+    const set = pkSetOf(id); if (!set) throw new Error("no set");
+    c = await ygCards(set);
+    pkKeep(id, c);
+  }
   if (!c && id.startsWith("ja:")) {
     const sid = encodeURIComponent(id.slice(3));
     const [set, rars] = await Promise.all([pkJaGet("ja/sets/" + sid), pkJaGet("ja/rarities")]);
@@ -9991,6 +10127,7 @@ function pkMix(set) {
   return y >= 2023 ? { c: 4, u: 3, v: 2 } : y >= 2002 ? { c: 5, u: 3, v: 1 } : { c: 7, u: 3, v: 0 };
 }
 function pkBuild(set, cards) {
+  if (pkYg(set)) return ygBuild(cards);
   const pool = cards.filter(c => !c[6]), m = pkMix(set);
   const C = pool.filter(c => c[2] === "Common"), U = pool.filter(c => c[2] === "Uncommon");
   const R = pool.filter(c => c[2] && c[2] !== "Common" && c[2] !== "Uncommon" && pkW(c[2]) > 0);
@@ -10034,6 +10171,7 @@ function pkTripName(k) {
 function pkSave(set, pack, who) {
   const col = pkCol(), k = pkTripKey(col);
   pack.forEach(x => { const c = x.c; col.c[c[0]] = [c[1], c[2], set[0], c[3], c[4], c[5]]; });
+  if (pkYg(set)) ygTxSave(pack);
   col.p.unshift({ s: set[0], t: Date.now(), w: who, k, c: pack.map(x => x.c[0]), v: pack.map((x, i) => x.v ? i : -1).filter(i => i >= 0) });
   if (!LS.setItem("pkCol", JSON.stringify(col))) flash("Storage is full: this pack wasn't saved.");
   PK.trip = k;
@@ -10072,13 +10210,13 @@ function pkRender() {
 const pkMsg = (h) => { $("pkBody").innerHTML = '<div class="pkMsg">' + h + "</div>"; };
 async function pkSetsView() {
   PK.view = "sets";
-  const ja = PK.lang === "ja", have$ = ja ? PK.jaSets && PK.jaFresh : PK.sets;
+  const lang = PK.lang, ja = lang === "ja", yg = lang === "yg", have$ = ja ? PK.jaSets && PK.jaFresh : yg ? PK.ygSets : PK.sets;
   if (!have$) {
     pkMsg("Loading the sets…");
-    try { await (ja ? pkJaSets() : pkSets()); } catch (e) { pkMsg("Couldn't load the " + (ja ? "Japanese " : "") + "card sets" + (navigator.onLine === false ? " (no connection)" : "") + '.<button class="pkMore" data-pk="retry">Try again</button><button class="pkMore" data-lang="' + (ja ? "en" : "ja") + '">' + (ja ? "English sets" : "Japanese sets") + "</button>"); return; }
-    if (!PK.open || PK.tab !== "open" || PK.view !== "sets" || (PK.lang === "ja") !== ja) return;
+    try { await (ja ? pkJaSets() : yg ? ygSets() : pkSets()); } catch (e) { pkMsg("Couldn't load the " + (ja ? "Japanese Pokémon" : yg ? "Yu-Gi-Oh!" : "Pokémon") + " sets" + (navigator.onLine === false ? " (no connection)" : "") + '.<button class="pkMore" data-pk="retry">Try again</button><button class="pkMore" data-lang="' + (lang === "en" ? "yg" : "en") + '">' + (lang === "en" ? "Yu-Gi-Oh! sets" : "Pokémon sets") + "</button>"); return; }
+    if (!PK.open || PK.tab !== "open" || PK.view !== "sets" || PK.lang !== lang) return;
   }
-  const sets = ja ? PK.jaSets : PK.sets;
+  const sets = ja ? PK.jaSets : yg ? PK.ygSets : PK.sets;
   if (ja) pkJaNamesFill(sets);
   const col = pkCol(), have = {};
   Object.keys(col.c).forEach(id => { const s = col.c[id][2]; have[s] = (have[s] || 0) + 1; });
@@ -10086,31 +10224,34 @@ async function pkSetsView() {
   if (!series.includes(PK.series)) PK.series = "All";
   const list = sets.filter(s => PK.series === "All" || s[2] === PK.series);
   const y0 = sets.length ? sets[sets.length - 1][3].slice(0, 4) : "";
-  $("pkBody").innerHTML = '<div class="pkScroll" id="pkSetsScroll"><div class="pkChips"><button data-lang="en" aria-pressed="' + !ja + '">English</button><button data-lang="ja" aria-pressed="' + ja + '">Japanese 日本語</button></div><div class="pkChips">' + series.map(s => '<button data-series="' + esc(s) + '" aria-pressed="' + (s === PK.series) + '">' + esc(s) + "</button>").join("") + "</div>" +
-    '<div class="pkNote">' + (ja ? sets.length + " Japanese sets with card pictures, " + esc(y0) + " to today. Cards show an English translation beside them." : sets.length + " sets, " + esc(y0) + " to today. Pick one to open a pack.") + "</div>" +
-    '<div class="pkSets">' + list.map(s => '<button class="pkSet" data-set="' + esc(s[0]) + '">' + (s[6] ? pkImg(s[6]) : ja ? (s[10] ? '<span class="pkArt">' + pkImg(s[10]) + "</span>" : "") + '<span class="pkJaN">' + esc(s[1]) + "</span>" : "") + "<b>" + esc(ja ? s[9] || "" : s[1]) + "</b><small>" + esc(s[3].slice(0, 4)) + " · " + s[4] + " cards" +
+  $("pkBody").innerHTML = '<div class="pkScroll" id="pkSetsScroll"><div class="pkChips"><button data-lang="en" aria-pressed="' + (lang === "en") + '">Pokémon</button><button data-lang="ja" aria-pressed="' + ja + '">Pokémon 日本語</button><button data-lang="yg" aria-pressed="' + yg + '">Yu-Gi-Oh!</button></div><div class="pkChips">' + series.map(s => '<button data-series="' + esc(s) + '" aria-pressed="' + (s === PK.series) + '">' + esc(s) + "</button>").join("") + "</div>" +
+    '<div class="pkNote">' + (ja ? sets.length + " Japanese sets with card pictures, " + esc(y0) + " to today. Cards show an English translation beside them." : yg ? sets.length + " Yu-Gi-Oh! booster sets, " + esc(y0) + " to today. Each card’s text shows beside it." : sets.length + " sets, " + esc(y0) + " to today. Pick one to open a pack.") + "</div>" +
+    '<div class="pkSets">' + list.map(s => '<button class="pkSet" data-set="' + esc(s[0]) + '">' + (s[6] ? pkImg(s[6]) : ja || yg ? (s[10] ? '<span class="pkArt' + (yg ? " yg" : "") + '">' + pkImg(s[10]) + "</span>" : "") + (ja ? '<span class="pkJaN">' + esc(s[1]) + "</span>" : "") : "") + "<b>" + esc(ja ? s[9] || "" : s[1]) + "</b><small>" + esc(s[3].slice(0, 4)) + " · " + s[4] + " cards" +
       (have[s[0]] ? ' · <span class="pkHave">' + have[s[0]] + " yours</span>" : "") + "</small></button>").join("") + "</div></div>";
   if (PK.scrollSets) { $("pkSetsScroll").scrollTop = PK.scrollSets; PK.scrollSets = 0; }
 }
 function pkPackHtml(set) {
   let h = 0; for (const ch of set[0]) h = (h * 31 + ch.charCodeAt(0)) % 360;
   const bg = "linear-gradient(160deg, hsl(" + h + ",55%,22%) 0%, hsl(" + (h + 40) % 360 + ",60%,38%) 35%, hsl(" + (h + 80) % 360 + ",65%,52%) 70%, hsl(" + (h + 110) % 360 + ",80%,72%) 100%)";
-  const m = pkMix(set);
-  return '<div class="pkPack" style="background:' + bg + '"><div class="pkPTop"></div>' + (set[6] ? pkImg(set[6]) + "<i></i>" : set[10] ? pkImg(set[10], "pkPArt") + '<em class="pkPN pkPNa">' + esc(set[1]) + "</em>" : '<em class="pkPN">' + esc(set[1]) + "</em><i></i>") + "<u>" + (m.c + m.u + m.v + 1) + " CARDS</u></div>";
+  if (pkYg(set) && set[10]) return '<div class="pkPack pkYgPack">' + pkImg(set[10], "pkYgP") + "</div>";   // the real pack
+  return '<div class="pkPack" style="background:' + bg + '"><div class="pkPTop"></div>' + (set[6] ? pkImg(set[6]) + "<i></i>" : set[10] ? pkImg(set[10], "pkPArt") + '<em class="pkPN pkPNa">' + esc(set[1]) + "</em>" : '<em class="pkPN">' + esc(set[1]) + "</em><i></i>") + "<u>" + pkPackN(set) + " CARDS</u></div>";
 }
 function pkPeople() { let l = null; try { l = JSON.parse(LS.getItem("pkPeople") || "null"); } catch (e) {} return Array.isArray(l) && l.length ? l : ["Me", "Passenger", "Back seat"]; }
 function pkSetView() {
   const set = pkSetOf(PK.setId); if (!set) { PK.view = "sets"; return pkSetsView(); }
-  const m = pkMix(set), ppl = pkPeople(), who = LS.getItem("pkWhoNow") || ppl[0];
-  const ja = pkJa(set);
+  const ppl = pkPeople(), who = LS.getItem("pkWhoNow") || ppl[0];
+  const ja = pkJa(set), yg = pkYg(set);
   $("pkBody").innerHTML = '<div class="pkSetView">' + pkPackHtml(set) + '<div class="pkSetInfo"><h3>' + (set[7] ? pkImg(set[7]) : "") + esc(set[1]) + "</h3>" +
     (ja && set[9] ? '<div class="pkEnN">' + esc(set[9]) + "</div>" : "") +
-    '<div class="pkSub">' + (ja ? "Japanese · " : "") + esc(set[2]) + " · " + esc(new Date(set[3] + "T12:00:00").toLocaleDateString([], { month: "long", year: "numeric" })) + " · " + set[5] + " cards</div>" +
-    '<div class="pkMix"><span>' + m.c + " Common</span><span>" + m.u + " Uncommon</span>" + (m.v ? "<span>" + m.v + (ja ? " Mirror Holo" : " Reverse Holo") + "</span>" : "") + "<span>1 Rare or better</span></div>" +
+    '<div class="pkSub">' + (ja ? "Japanese · " + esc(set[2]) : yg ? "Yu-Gi-Oh!" + (set[9] ? " · " + esc(set[9]) : "") : esc(set[2])) + " · " + esc(new Date(set[3] + "T12:00:00").toLocaleDateString([], { month: "long", year: "numeric" })) + " · " + set[5] + " cards</div>" +
+    '<div class="pkMix">' + pkMixHtml(set) + "</div>" +
     '<div class="pkWhoL">Who’s opening?</div><div class="pkWho">' + ppl.map(p => '<button data-who="' + esc(p) + '" aria-pressed="' + (p === who) + '">' + esc(p) + "</button>").join("") +
     '<button data-pk="addwho" aria-label="Add a name">+ Name</button></div>' +
     '<div class="pkBtns" style="margin-top:22px"><button class="pkBig" data-pk="open">Open a pack</button><button data-pk="sets">‹ All sets</button></div></div></div>';
-  pkCards(set[0]).catch(() => {});
+  pkCards(set[0]).then(() => {                                   // Yu-Gi-Oh!: what's in a pack depends on the set's rarities
+    const mx = $("pkBody").querySelector(".pkSetView .pkMix");
+    if (yg && mx && PK.view === "set" && PK.setId === set[0]) mx.innerHTML = pkMixHtml(set);
+  }).catch(() => {});
   if (ja) pkJaNamesFill([set]);                                   // start loading the cards while they choose
 }
 
@@ -10148,38 +10289,39 @@ async function pkOpen() {
 function pkDeal(run, set, pack, who) {
   const st = $("pkStage"), W = st.clientWidth, H = st.clientHeight, n = pack.length;
   const at = (ms, f) => run.timers.push(setTimeout(() => { if (!run.dead) f(); }, ms));
-  const ja = pkJa(set);
-  let ch = Math.max(120, H - 74), cw = Math.round(ch * .716);
-  if (cw > W - 2 * 200) { cw = Math.max(100, W - 2 * 200); ch = Math.round(cw / .716); }   // room for the pile and the buttons
-  // Japanese: the English goes in a panel to the right of the card, so the card moves left
-  if (ja && cw > W - 160 - 290) { cw = Math.max(100, W - 160 - 290); ch = Math.round(cw / .716); }
-  const tw = ja ? Math.min(440, W - 160 - cw - 40) : 0;
-  const cx = ja ? 150 + Math.max(0, (W - 150 - cw - tw - 24) / 2) : (W - cw) / 2, cy = Math.max(6, (H - 50 - ch) / 2);
+  const ja = pkJa(set), yg = pkYg(set), tp = ja || yg, AR = yg ? .686 : .716;   // tp: a text panel beside the card
+  let ch = Math.max(120, H - 74), cw = Math.round(ch * AR);
+  if (cw > W - 2 * 200) { cw = Math.max(100, W - 2 * 200); ch = Math.round(cw / AR); }   // room for the pile and the buttons
+  // Japanese (the English) and Yu-Gi-Oh! (the card's text): a panel to the right of the card, so the card moves left
+  if (tp && cw > W - 160 - 290) { cw = Math.max(100, W - 160 - 290); ch = Math.round(cw / AR); }
+  const tw = tp ? Math.min(440, W - 160 - cw - 40) : 0;
+  const cx = tp ? 150 + Math.max(0, (W - 150 - cw - tw - 24) / 2) : (W - cw) / 2, cy = Math.max(6, (H - 50 - ch) / 2);
   const pw = Math.max(40, Math.min(cw * .42, (W - cw) / 2 - 40)), ps = pw / cw;              // the pile of seen cards
   const px = Math.max(pw / 2 + 10, cx - 30 - pw / 2) - cw / 2, py = cy;                      // (scaled around its middle)
-  const side = !ja && W - cw >= 2 * 200;
-  if (ja) { const hn = $("pkHint"); hn.style.left = (cx - 20) + "px"; hn.style.right = "auto"; hn.style.width = (cw + 40) + "px"; }
+  const side = !tp && W - cw >= 2 * 200;
+  if (tp) { const hn = $("pkHint"); hn.style.left = (cx - 20) + "px"; hn.style.right = "auto"; hn.style.width = (cw + 40) + "px"; }
   const pack$ = st.querySelector(".pkPack");
-  const lastI = n - 1, big = pkHit(pack[lastI].c[2]);
+  const lastI = n - 1, big = yg ? ygHit(pack[lastI].c[2]) : pkHit(pack[lastI].c[2]);
   let h = "";
   pack.forEach((x, i) => {
-    const r = x.c[2], holo = x.v || r === "Rare Holo" || pkHit(r);
+    const r = x.c[2], holo = yg ? !ygLow(r) && r !== "Rare" : x.v || r === "Rare Holo" || pkHit(r);
     h += '<div class="pkCard" data-i="' + i + '" style="width:' + cw + "px;height:" + ch + "px;transform:translate(" + cx + "px," + (cy + 40) + "px);opacity:0;z-index:" + (30 - i) + '"><div class="pkIn"><div class="pkB"></div><div class="pkF' +
       (holo ? " pkHolo" : "") + '">' + pkImg(x.c[5] || x.c[4]) + "</div></div></div>";
   });
-  h += '<div class="pkGlow" id="pkGlow"></div><div class="pkCap" id="pkCap" style="top:' + (cy + ch + 8) + "px;" + (ja ? "left:" + (cx - 20) + "px;right:auto;width:" + (cw + 40) + "px" : "") + '"></div>' +
-    (ja ? '<div class="pkTr" id="pkTr" style="left:' + (cx + cw + 24) + "px;width:" + tw + "px;top:" + cy + 'px;bottom:12px"></div>' : "") +
+  h += '<div class="pkGlow" id="pkGlow"></div><div class="pkCap" id="pkCap" style="top:' + (cy + ch + 8) + "px;" + (tp ? "left:" + (cx - 20) + "px;right:auto;width:" + (cw + 40) + "px" : "") + '"></div>' +
+    (tp ? '<div class="pkTr" id="pkTr" style="left:' + (cx + cw + 24) + "px;width:" + tw + "px;top:" + cy + 'px;bottom:12px"></div>' : "") +
     '<div class="pkCount" id="pkCount"></div>' +
-    '<div class="pkAfter' + (side ? " side" : ja ? " ja" : "") + '" id="pkAfter"' + (ja ? ' style="left:' + (cx + cw + 24) + "px;width:" + tw + 'px"' : "") + '><div class="pkBtns"><button class="pkBig" data-pk="open">Open another</button><button data-pk="tab-trip">See this trip</button><button data-pk="set">‹ Back</button></div></div>';
+    '<div class="pkAfter' + (side ? " side" : tp ? " ja" : "") + '" id="pkAfter"' + (tp ? ' style="left:' + (cx + cw + 24) + "px;width:" + tw + 'px"' : "") + '><div class="pkBtns"><button class="pkBig" data-pk="open">Open another</button><button data-pk="tab-trip">See this trip</button><button data-pk="set">‹ Back</button></div></div>';
   st.insertAdjacentHTML("beforeend", h);
   const els = [...st.querySelectorAll(".pkCard")];
   const put = (i, x, y, s, rot) => { els[i].style.transform = "translate(" + x + "px," + y + "px)" + (rot ? " rotate(" + rot + "deg)" : "") + (s && s !== 1 ? " scale(" + s + ")" : ""); };
   const cap = i => {
     const x = pack[i], c = x.c, r = x.v ? (ja ? "Mirror Holo" : "Reverse Holo") : pkShort(c[2]) || "Card";
-    const cls = i === lastI && big ? "h" : x.v || pkHit(c[2]) || c[2] === "Rare Holo" ? "r" : c[2] === "Uncommon" ? "u" : "";
+    const cls = i === lastI && big ? "h" : yg ? (ygLow(c[2]) ? "" : c[2] === "Rare" ? "u" : "r") : x.v || pkHit(c[2]) || c[2] === "Rare Holo" ? "r" : c[2] === "Uncommon" ? "u" : "";
     $("pkCap").innerHTML = "<b>" + esc(c[1]) + '</b><span class="pkLbl on ' + cls + '">' + esc(r) + "</span>";
     $("pkCount").textContent = (i + 1) + " / " + n;
     if (ja) pkTrInto($("pkTr"), c[0], c[1], () => !run.dead && run.idx === i);
+    if (yg) { $("pkTr").innerHTML = ygInfoHtml(c[1], c[7]); $("pkTr").scrollTop = 0; }
   };
   run.idx = -1; run.busy = true;
   const show = i => {                                                // turn card i over in the middle
@@ -10194,8 +10336,9 @@ function pkDeal(run, set, pack, who) {
       at(1400, () => { els[i].classList.remove("shake"); els[i].classList.add("up"); });
       at(1800, () => {
         const c = pack[i].c;
-        $("pkCap").innerHTML = '<b class="pkHitB">✨ ' + esc(c[2]) + " ✨</b>" + (ja ? "" : " " + esc(c[1]) + " · " + esc(c[3]) + "/" + set[4] + " · pulled by " + esc(who));
+        $("pkCap").innerHTML = '<b class="pkHitB">✨ ' + esc(pkShort(c[2])) + " ✨</b>" + (tp ? "" : " " + esc(c[1]) + " · " + esc(c[3]) + "/" + set[4] + " · pulled by " + esc(who));
         if (ja) pkTrInto($("pkTr"), c[0], c[1], () => !run.dead && run.idx === i);
+        if (yg) { $("pkTr").innerHTML = ygInfoHtml(c[1], c[7]); $("pkTr").scrollTop = 0; }
         at(900, () => { run.busy = false; done(); });
       });
       return;
@@ -10203,7 +10346,7 @@ function pkDeal(run, set, pack, who) {
     els[i].classList.add("up"); cap(i);
     if (i === lastI) done();
   };
-  const done = () => { $("pkAfter").classList.add("on"); if (ja) $("pkTr").style.bottom = ($("pkAfter").offsetHeight + 20) + "px"; $("pkHint").textContent = n > 1 ? "Swipe right to look back" : ""; };
+  const done = () => { $("pkAfter").classList.add("on"); if (tp) $("pkTr").style.bottom = ($("pkAfter").offsetHeight + 20) + "px"; $("pkHint").textContent = n > 1 ? "Swipe right to look back" : ""; };
   const toPile = i => { els[i].style.zIndex = 40 + i; put(i, px + (i % 3) * 4, py + (i % 3) * 3, ps, -6 + (i % 3) * 4); };
   run.next = () => {
     if (run.busy || run.idx >= lastI) return;
@@ -10326,7 +10469,7 @@ function pkTrInto(box, id, ja, still) {
 function pkTileHtml(id, c, sub, badge) {
   return '<button class="pkTile" data-card="' + esc(id) + '">' + pkImg(c[4]) + (badge ? "<em>" + esc(badge) + "</em>" : "") + "<small>" + esc(sub) + "</small></button>";
 }
-function pkBest(ids, col) { return ids.slice().sort((a, b) => pkRank((col.c[a] || [])[1]) - pkRank((col.c[b] || [])[1]))[0]; }
+function pkBest(ids, col) { return ids.slice().sort((a, b) => pkRank((col.c[a] || [])[1], a) - pkRank((col.c[b] || [])[1], b))[0]; }
 function pkTripView() {
   const col = pkCol();
   if (!col.p.length) return pkMsg("No packs yet. Pick a set under Open packs and open one.<button class=\"pkMore\" data-pk=\"tab-open\">Open a pack</button>");
@@ -10335,7 +10478,7 @@ function pkTripView() {
   const packs = col.p.filter(p => p.k === PK.trip);
   const cards = []; packs.forEach(p => p.c.forEach(id => cards.push({ id, w: p.w })));
   const best = pkBest(cards.map(x => x.id), col), people = [...new Set(packs.map(p => p.w))];
-  cards.sort((a, b) => pkRank((col.c[a.id] || [])[1]) - pkRank((col.c[b.id] || [])[1]));
+  cards.sort((a, b) => pkRank((col.c[a.id] || [])[1], a.id) - pkRank((col.c[b.id] || [])[1], b.id));
   let h = '<div class="pkScroll"><div class="pkChips">' + keys.slice(0, 15).map((k, i) => '<button data-trip="' + esc(k) + '" aria-pressed="' + (k === PK.trip) + '">' + esc(i === 0 ? "Latest" : pkTripName(k).split(" · ").pop()) + "</button>").join("") + "</div>" +
     '<div class="pkTripH"><b>' + esc(pkTripName(PK.trip)) + "</b></div>" +
     '<div class="pkStats"><span>' + packs.length + " pack" + (packs.length > 1 ? "s" : "") + "</span><span>" + cards.length + " cards</span><span>Opened by " + esc(people.join(", ")) + "</span>" +
@@ -10352,7 +10495,7 @@ function pkColView() {
   if (PK.colSet !== "all" && !sets[PK.colSet]) PK.colSet = "all";
   let list = ids.filter(id => PK.colSet === "all" || col.c[id][2] === PK.colSet);
   const num = s => { const m = String(s).match(/\d+/); return m ? +m[0] : 9999; };
-  if (PK.colSort === "rare") list.sort((a, b) => pkRank(col.c[a][1]) - pkRank(col.c[b][1]) || (first[b] || 0) - (first[a] || 0));
+  if (PK.colSort === "rare") list.sort((a, b) => pkRank(col.c[a][1], a) - pkRank(col.c[b][1], b) || (first[b] || 0) - (first[a] || 0));
   else if (PK.colSort === "new") list.sort((a, b) => (first[b] || 0) - (first[a] || 0));
   else list.sort((a, b) => col.c[a][2] === col.c[b][2] ? num(col.c[a][3]) - num(col.c[b][3]) : col.c[a][2] < col.c[b][2] ? -1 : 1);
   const total = Object.values(count).reduce((a, n) => a + n, 0), setName = id => { const s = pkSetOf(id); return s ? (s[8] === "ja" ? s[9] || s[1] : s[1]) : id; };
@@ -10373,9 +10516,9 @@ function pkZoom(id) {
   const n = packs.reduce((a, p) => a + p.c.filter(x => x === id).length, 0);
   const z = document.createElement("div"); z.className = "pkZoom"; z.id = "pkZoomBox";
   z.innerHTML = pkImg(c[5] || c[4]) + "<div><h3>" + esc(c[6] || c[0]) + "</h3>" + (c[6] ? '<div class="pkEnN">' + esc(c[0]) + "</div>" : "") + '<span class="pkR">' + esc(c[1] || "Card") + "</span><p>" +
-    esc((set ? pkSetName(set) : c[2]) + " · card " + c[3] + (set ? " of " + set[4] : "")) + "<br>" + (n > 1 ? "You have " + n + "<br>" : "") +
+    esc((set ? pkSetName(set) : c[2].replace(/^yg:/, "")) + (id.startsWith("yg:") ? " · " + c[3] : " · card " + c[3] + (set ? " of " + set[4] : ""))) + "<br>" + (n > 1 ? "You have " + n + "<br>" : "") +
     (firstP ? "First pulled by " + esc(firstP.w) + ", " + esc(new Date(firstP.t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })) + "<br>Trip: " + esc(pkTripName(firstP.k)) : "") +
-    "</p>" + (id.startsWith("ja:") ? '<div class="pkTr pkTrZ" id="pkZTr"></div>' : "") + '<div class="pkBtns"><button data-pk="unzoom">Close</button></div></div>';
+    "</p>" + (id.startsWith("ja:") ? '<div class="pkTr pkTrZ" id="pkZTr"></div>' : id.startsWith("yg:") && ygTxAll()[id] ? '<div class="pkTr pkTrZ">' + ygInfoHtml("", ygTxAll()[id]) + "</div>" : "") + '<div class="pkBtns"><button data-pk="unzoom">Close</button></div></div>';
   $("pkBody").appendChild(z);
   if (id.startsWith("ja:")) pkTrInto($("pkZTr"), id, c[0], () => !!$("pkZoomBox"));
 }
@@ -10400,7 +10543,7 @@ $("pkBody").addEventListener("click", e => {
   if (d.cset) { PK.colSet = d.cset; PK.colN = 120; pkColView(); return; }
   if (d.card) { pkZoom(d.card); return; }
   switch (d.pk) {
-    case "retry": if (PK.lang === "ja") PK.jaFresh = false; else PK.sets = null; pkSetsView(); break;
+    case "retry": if (PK.lang === "ja") PK.jaFresh = false; else if (PK.lang === "yg") PK.ygSets = null; else PK.sets = null; pkSetsView(); break;
     case "sets": PK.view = "sets"; pkSetsView(); break;
     case "set": pkStop(); PK.view = "set"; pkSetView(); break;
     case "open": pkOpen(); break;
@@ -13641,7 +13784,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 21 · Pokémon: Japanese set art";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 21 · Cards: Yu-Gi-Oh! packs";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

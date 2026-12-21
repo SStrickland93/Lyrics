@@ -250,6 +250,18 @@ async function runOne(seed, browser, issues) {
       if (/^en\/cards\//.test(pth)) return r.fulfill({ json: { name: 'Pikachu', hp: 60, attacks: [{ name: 'Gnaw', damage: R() < .5 ? 20 : 30, effect: '' }], set: { name: '151' } }, headers: cors });
       return r.fulfill({ status: 404, json: {}, headers: cors });
     }
+    if (u.includes('db.ygoprodeck.com/api/v7/')) {   // Yu-Gi-Oh!: the set list and one set's cards (old style, new style, all foil)
+      if (R() < .08) return r.abort();
+      if (u.includes('cardsets.php')) return r.fulfill({ json: [['Phantom Nightmare', 'PHNI', '2024-02-08'], ['Legend of Blue Eyes White Dragon', 'LOB', '2002-03-08'], ['Battles of Legend: Monstrous Revenge', 'BLMR', '2023-06-22'], ['Structure Deck: Test', 'SDT', '2020-01-01'], ['Future Set', 'FUT', '2099-01-01']]
+        .map(([set_name, set_code, tcg_date]) => ({ set_name, set_code, tcg_date, num_of_cards: 60, set_image: R() < .8 ? 'https://images.ygoprodeck.com/images/sets/' + set_code + '.jpg' : undefined })), headers: cors });
+      const set = decodeURIComponent((/cardset=([^&]+)/.exec(u) || [])[1] || ''), code = set === 'Phantom Nightmare' ? 'PHNI' : set.startsWith('Legend') ? 'LOB' : 'BLMR';
+      const rar = code === 'PHNI' ? ['Common', 'Common', 'Common', 'Super Rare', 'Ultra Rare', 'Secret Rare', 'Quarter Century Secret Rare'] : code === 'LOB' ? ['Common', 'Common', 'Short Print', 'Rare', 'Super Rare', 'Ultra Rare', 'Secret Rare'] : ['Ultra Rare', 'Ultra Rare', 'Secret Rare'];
+      return r.fulfill({ json: { data: Array.from({ length: 60 }, (_, i) => ({ id: 1000 + i, name: i % 8 === 0 ? 'A Monster With A Really Long Card Name' : 'Card ' + i, type: i % 3 ? 'Effect Monster' : 'Spell Card',
+        humanReadableCardType: i % 3 ? 'Effect Monster' : 'Quick-Play Spell', desc: 'If this card is Summoned: you can draw 1 card. '.repeat(1 + i % 6), atk: i % 3 ? 1800 : undefined, def: i % 3 ? 1200 : undefined, level: i % 3 ? 4 : undefined, race: i % 3 ? 'Dragon' : 'Quick-Play', attribute: i % 3 ? 'DARK' : undefined,
+        card_sets: [{ set_name: set, set_code: code + '-EN' + String(i).padStart(3, '0'), set_rarity: rar[i % rar.length], set_rarity_code: '(' + rar[i % rar.length].replace(/[^A-Z]/g, '') + ')' }, { set_name: 'Other Set', set_code: 'OTH-EN001', set_rarity: 'Common' }],
+        card_images: [{ image_url: 'https://images.ygoprodeck.com/images/cards/' + (1000 + i) + '.jpg', image_url_small: 'https://images.ygoprodeck.com/images/cards_small/' + (1000 + i) + '.jpg' }] })) }, headers: cors });
+    }
+    if (u.includes('images.ygoprodeck.com')) return R() < .9 ? r.fulfill({ body: PNG1, contentType: 'image/png' }) : r.abort();
     if (u.includes('assets.tcgdex.net')) return R() < .9 ? r.fulfill({ body: PNG1, contentType: 'image/png', headers: cors }) : r.abort();
     if (u.includes('images.pokemontcg.io')) return R() < .9 ? r.fulfill({ body: PNG1, contentType: 'image/png', headers: cors }) : r.abort();
     if (u.includes('site.api.espn.com')) return r.fulfill({ json: espn(u), headers: cors });
