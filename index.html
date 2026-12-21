@@ -9868,15 +9868,19 @@ async function pkGet(path) {
 async function pkSets(force) {
   if (PK.sets && !force) return PK.sets;
   let c = null; try { c = JSON.parse(LS.getItem("pkSets") || "null"); } catch (e) {}
-  if (c && c.l && !force && Date.now() - c.at < 7 * 864e5) return (PK.sets = c.l);
+  if (c && c.l && c.v === 2 && !force && Date.now() - c.at < 7 * 864e5) return (PK.sets = c.l);
   try {
     const raw = await pkGet("sets/en.json");
     const l = raw.filter(s => s && s.id && !/promo/i.test(s.name || "") && (s.total || 0) >= 10)
       .map(s => [s.id, s.name, s.series || "Other", (s.releaseDate || "").replace(/\//g, "-"), s.printedTotal || s.total || 0, s.total || 0,
         (s.images || {}).logo || "", (s.images || {}).symbol || ""])
       .sort((a, b) => b[3] < a[3] ? -1 : b[3] > a[3] ? 1 : 0);
-    LS.setItem("pkSets", JSON.stringify({ at: Date.now(), l }));
-    return (PK.sets = l);
+    // gallery and vault mini-sets (Trainer Gallery, Shiny Vault, …) come inside their main set's packs: fold them in
+    // ([9] = their ids; their cards join the main set's, in its rare slot)
+    l.forEach(s => { const m = pkParent(s[0]), main = m && l.find(x => x[0] === m); if (main) { (main[9] = main[9] || []).push(s[0]); main[5] += s[5]; s.sub = 1; } });
+    const out = l.filter(s => !s.sub);
+    LS.setItem("pkSets", JSON.stringify({ v: 2, at: Date.now(), l: out }));
+    return (PK.sets = out);
   } catch (e) { if (c && c.l) return (PK.sets = c.l); throw e; }
 }
 function pkSetOf(id) {
@@ -9886,8 +9890,13 @@ function pkSetOf(id) {
   if (!ja && !yg && !PK.sets) { try { const c = JSON.parse(LS.getItem("pkSets") || "null"); if (c && c.l) PK.sets = c.l; } catch (e) {} }
   const s = ((ja ? PK.jaSets : yg ? PK.ygSets : PK.sets) || []).find(s => s[0] === id) || null;
   if (s && ja && !s[9]) { const n = pkJaNames()[s[1]]; if (n) s[9] = n; }
+  if (!s && !ja && !yg && pkParent(id)) return pkSetOf(pkParent(id));   // a card pulled from a mini-set before they were folded in
   return s;
 }
+// A gallery or vault mini-set's main set: Brilliant Stars Trainer Gallery (swsh9tg) → Brilliant Stars (swsh9), …
+const PK_SUB = { sma: "sm115", swsh45sv: "swsh45", cel25c: "cel25", me55c: "me55" };
+const pkParent = id => PK_SUB[id] || ((/^(swsh\d+(?:pt\d+)?)(tg|gg)$/.exec(id) || [])[1]) || null;
+const pkMainId = id => pkParent(id) || id;
 const pkSetName = s => s ? (s[8] === "ja" ? (s[9] ? s[9] + " (" + s[1] + ")" : s[1]) : s[1]) : "";
 
 /* Japanese sets (the Japanese chip). TCGdex (tcgdex.dev; free, no key) has the Japanese sets, cards, rarities and
@@ -10106,8 +10115,14 @@ async function pkCards(id) {
     if (!c.length) throw new Error("no pictures");
     pkKeep(id, c);
   }
+  if (c && !id.includes(":")) {                                    // kept from before its mini-sets were folded in
+    const subs = (pkSetOf(id) || [])[9] || [];
+    if (subs.length && !subs.every(sb => c.some(x => String(x[0]).startsWith(sb + "-")))) c = null;
+  }
   if (!c) {
-    const raw = await pkGet("cards/en/" + id + ".json");
+    const subs = (pkSetOf(id) || [])[9] || [];
+    const raws = await Promise.all([pkGet("cards/en/" + id + ".json")].concat(subs.map(sb => pkGet("cards/en/" + sb + ".json").catch(() => []))));
+    const raw = [].concat(...raws);
     c = raw.map(x => [x.id, x.name, x.rarity || "", x.number || "", (x.images || {}).small || "", (x.images || {}).large || "",
       x.supertype === "Energy" && (x.subtypes || []).includes("Basic") ? 1 : 0]);
     pkKeep(id, c);
@@ -10219,7 +10234,7 @@ async function pkSetsView() {
   const sets = ja ? PK.jaSets : yg ? PK.ygSets : PK.sets;
   if (ja) pkJaNamesFill(sets);
   const col = pkCol(), have = {};
-  Object.keys(col.c).forEach(id => { const s = col.c[id][2]; have[s] = (have[s] || 0) + 1; });
+  Object.keys(col.c).forEach(id => { const s = pkMainId(col.c[id][2]); have[s] = (have[s] || 0) + 1; });
   const series = ["All"]; sets.forEach(s => { if (!series.includes(s[2])) series.push(s[2]); });
   if (!series.includes(PK.series)) PK.series = "All";
   const list = sets.filter(s => PK.series === "All" || s[2] === PK.series);
@@ -10491,9 +10506,9 @@ function pkColView() {
   if (!ids.length) return pkMsg("Your collection is empty. Every card you pull lands here.<button class=\"pkMore\" data-pk=\"tab-open\">Open a pack</button>");
   const count = {}, first = {};
   for (let i = col.p.length - 1; i >= 0; i--) col.p[i].c.forEach(id => { count[id] = (count[id] || 0) + 1; if (!first[id]) first[id] = col.p[i].t; });
-  const sets = {}; ids.forEach(id => { const s = col.c[id][2]; sets[s] = (sets[s] || 0) + 1; });
+  const sets = {}; ids.forEach(id => { const s = pkMainId(col.c[id][2]); sets[s] = (sets[s] || 0) + 1; });
   if (PK.colSet !== "all" && !sets[PK.colSet]) PK.colSet = "all";
-  let list = ids.filter(id => PK.colSet === "all" || col.c[id][2] === PK.colSet);
+  let list = ids.filter(id => PK.colSet === "all" || pkMainId(col.c[id][2]) === PK.colSet);
   const num = s => { const m = String(s).match(/\d+/); return m ? +m[0] : 9999; };
   if (PK.colSort === "rare") list.sort((a, b) => pkRank(col.c[a][1], a) - pkRank(col.c[b][1], b) || (first[b] || 0) - (first[a] || 0));
   else if (PK.colSort === "new") list.sort((a, b) => (first[b] || 0) - (first[a] || 0));
@@ -13784,7 +13799,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 21 · Cards: Yu-Gi-Oh! packs";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 21 · Cards: gallery sets folded in";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
