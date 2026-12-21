@@ -26,6 +26,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] More → Pokémon is now **Cards**, with Yu-Gi-Oh! booster packs (YGOPRODeck) beside the Pokémon ones, card text in a panel beside each card, all in the same collection (#PR).
 - [x] Japanese set tiles and packs show card artwork (TCGdex has no Japanese logos) and built-in English set names (#203).
 - [x] Japanese Pokémon packs (29 sets TCGdex has pictures for, 2022–2025) with an English panel beside each card: official English text when the card was printed in English, otherwise a machine translation (#202).
 - [x] Pokémon pack opening shows one big card at a time: swipe left (or tap) for the next, right to look back; the rare slot still glows and shakes before it turns (#201).
