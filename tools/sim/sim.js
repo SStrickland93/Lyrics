@@ -226,6 +226,16 @@ async function runOne(seed, browser, issues) {
       }));
       return r.fulfill({ json: { events, meta: { total: events.length } }, headers: cors });
     }
+    if (u.includes('raw.githubusercontent.com/PokemonTCG/')) {   // Pokémon: the set list and one set's cards; sometimes slow or failing
+      if (R() < .08) return r.abort();
+      if (u.endsWith('/sets/en.json')) return r.fulfill({ json: [['sv3pt5', '151', 'Scarlet & Violet', '2023/09/22'], ['base1', 'Base', 'Base', '1999/01/09'], ['swsh7', 'Evolving Skies', 'Sword & Shield', '2021/08/27'], ['svp', 'SV Black Star Promos', 'Scarlet & Violet', '2023/01/01'], ['odd', 'A Set With A Very Long Name That Wraps', 'Other', '2010/05/05']]
+        .map(([id, name, series, releaseDate]) => ({ id, name, series, releaseDate, printedTotal: 40, total: 44, images: { logo: R() < .8 ? 'https://images.pokemontcg.io/' + id + '/logo.png' : undefined, symbol: 'https://images.pokemontcg.io/' + id + '/symbol.png' } })), headers: cors });
+      const id = (/cards\/en\/([^/.]+)\.json/.exec(u) || [])[1] || 'x';
+      const rar = id === 'odd' ? ['Promo'] : ['Common', 'Common', 'Common', 'Uncommon', 'Uncommon', 'Rare', 'Rare Holo', 'Double Rare', 'Illustration Rare', 'Special Illustration Rare', 'Hyper Rare', undefined];
+      return r.fulfill({ json: Array.from({ length: 44 }, (_, i) => ({ id: id + '-' + (i + 1), name: i % 9 === 0 ? 'Pokémon With A Long Name ex' : 'Card ' + (i + 1), number: String(i + 1), rarity: rar[i % rar.length],
+        supertype: i === 43 ? 'Energy' : 'Pokémon', subtypes: i === 43 ? ['Basic'] : ['Stage 1'], images: { small: 'https://images.pokemontcg.io/' + id + '/' + (i + 1) + '.png', large: 'https://images.pokemontcg.io/' + id + '/' + (i + 1) + '_hires.png' } })), headers: cors });
+    }
+    if (u.includes('images.pokemontcg.io')) return R() < .9 ? r.fulfill({ body: PNG1, contentType: 'image/png', headers: cors }) : r.abort();
     if (u.includes('site.api.espn.com')) return r.fulfill({ json: espn(u), headers: cors });
     if (u.includes('open-meteo.com')) return r.fulfill({ json: meteo(u), headers: cors });
     if (u.includes('photon.komoot.io')) return r.fulfill({ json: photon(u), headers: cors });
