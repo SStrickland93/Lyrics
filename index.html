@@ -2151,7 +2151,7 @@
     <div id="tmKeyRow"><label for="tmKey">Ticketmaster API key (free at developer.ticketmaster.com)</label>
     <input id="tmKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
     <div class="row">
-      <div style="flex:1"><label for="tmZip">ZIP code</label><input id="tmZip" type="text" inputmode="numeric" maxlength="5" autocomplete="off"></div>
+      <div style="flex:1"><label for="tmZip">ZIP code (only if the radio can't tell where you are)</label><input id="tmZip" type="text" inputmode="numeric" maxlength="5" autocomplete="off"></div>
       <div style="flex:1"><label for="tmRadius">Distance</label>
         <select id="tmRadius"><option value="25">25 miles</option><option value="50">50 miles</option><option value="100">100 miles</option><option value="200">200 miles</option></select></div>
     </div>
@@ -6443,11 +6443,33 @@ async function showTopArtists() {
   return names.slice(0, SHOW_MAX_ARTISTS);
 }
 
-async function showFind(name, key, zip, radius) {
+/* Where to search: where you are (the map's GPS fix, else the browser's), with the town name for the note;
+   the ZIP code only when neither is known. */
+async function showWhere() {
+  let pt = MAP.me ? MAP.me.slice() : null;
+  if (!pt && navigator.geolocation) pt = await new Promise(res => navigator.geolocation.getCurrentPosition(p => res([p.coords.latitude, p.coords.longitude]), () => res(null), { maximumAge: 30 * 60e3, timeout: 10000 }));
+  if (pt) { const town = await newsTown(); return { pt: pt, label: town || "you" }; }
+  const zip = tm.zip();
+  return /^\d{5}$/.test(zip) ? { zip: zip, label: zip } : null;
+}
+function geohash(lat, lon, len) {           // Ticketmaster's geoPoint
+  const B = "0123456789bcdefghjkmnpqrstuvwxyz", la = [-90, 90], lo = [-180, 180];
+  let h = "", bit = 0, ch = 0, even = true;
+  while (h.length < len) {
+    const r = even ? lo : la, v = even ? lon : lat, mid = (r[0] + r[1]) / 2;
+    if (v >= mid) { ch = ch * 2 + 1; r[0] = mid; } else { ch = ch * 2; r[1] = mid; }
+    even = !even;
+    if (++bit === 5) { h += B[ch]; bit = 0; ch = 0; }
+  }
+  return h;
+}
+
+async function showFind(name, key, where, radius) {
   const q = new URLSearchParams({
     apikey: key, keyword: name, classificationName: "music", countryCode: "US",
-    postalCode: zip, radius: radius, unit: "miles", size: "8", sort: "date,asc", locale: "*"
+    radius: radius, unit: "miles", size: "8", sort: "date,asc", locale: "*"
   });
+  if (where.pt) q.set("geoPoint", geohash(where.pt[0], where.pt[1], 9)); else q.set("postalCode", where.zip);
   const r = await fetchT("https://app.ticketmaster.com/discovery/v2/events.json?" + q, null, 10000);
   if (r.status === 401 || r.status === 403) { const e = new Error("key"); e.code = "key"; throw e; }
   if (r.status === 429) { const e = new Error("rate"); e.code = "rate"; throw e; }
@@ -6471,12 +6493,13 @@ async function showFind(name, key, zip, radius) {
   return out;
 }
 
-/* SeatGeek: the same artist-by-artist search. Events within the radius of the ZIP (geoip takes a US postal code),
+/* SeatGeek: the same artist-by-artist search. Events within the radius of where you are (lat/lon) or the ZIP (geoip),
    kept only when one of the performers is the artist by name. */
-async function sgFind(name, id, zip, radius) {
+async function sgFind(name, id, where, radius) {
   const q = new URLSearchParams({
-    client_id: id, q: name, geoip: zip, range: radius + "mi", per_page: "10", sort: "datetime_local.asc"
+    client_id: id, q: name, range: radius + "mi", per_page: "10", sort: "datetime_local.asc"
   });
+  if (where.pt) { q.set("lat", where.pt[0].toFixed(4)); q.set("lon", where.pt[1].toFixed(4)); } else q.set("geoip", where.zip);
   const r = await fetchT("https://api.seatgeek.com/2/events?" + q, null, 10000);
   if (r.status === 401 || r.status === 403) { const e = new Error("key"); e.code = "key"; throw e; }
   if (r.status === 429) { const e = new Error("rate"); e.code = "rate"; throw e; }
@@ -6516,22 +6539,32 @@ async function refreshShows(force) {
   const seq = ++showSeq;
   const list = $("showList"), note = $("showNote");
   const src = tm.src(), srcName = SHOW_SRC_NAME[src], find = src === "tm" ? showFind : sgFind;
-  const key = tm.key(), zip = tm.zip(), radius = tm.radius();
+  const key = tm.key(), radius = tm.radius();
   note.textContent = "";
-  if (!key || !/^\d{5}$/.test(zip)) {
+  if (!key) {
     showSetupOpen(true); list.innerHTML = "";
-    note.textContent = "Enter your " + srcName + (src === "tm" ? " key" : " Client ID") + " and ZIP code to see shows near you.";
+    note.textContent = "Enter your " + srcName + (src === "tm" ? " key" : " Client ID") + " to see shows near you.";
+    return;
+  }
+  list.innerHTML = '<div class="resMsg">Finding where you are…</div>';
+  const where = await showWhere();
+  if (seq !== showSeq) return;
+  if (!where) {
+    showSetupOpen(true); list.innerHTML = "";
+    note.textContent = "The radio doesn't know where you are yet. Enter a ZIP code, or try again once the map has your location.";
     return;
   }
   showSetupOpen(false);
 
-  const ck = "showsCache", cacheKey = src + "|" + zip + "|" + radius;
+  // Reuse the list for 12 hours unless you've moved more than about 15 miles (or changed the source or distance)
+  const ck = "showsCache", cacheKey = src + "|" + radius;
   if (!force) {
     try {
       const c = JSON.parse(LS.getItem(ck) || "null");
-      if (c && c.k === cacheKey && Date.now() - c.t < SHOW_TTL) {
+      const same = c && (where.pt ? c.pt && dist(where.pt, c.pt) < 24000 : c.zip === where.zip);
+      if (c && c.k === cacheKey && same && Date.now() - c.t < SHOW_TTL) {
         list.innerHTML = c.events.length ? showRows(c.events) : '<div class="resMsg">No upcoming shows found for your artists within ' + esc(radius) + ' miles.</div>';
-        note.textContent = c.events.length + " show" + (c.events.length === 1 ? "" : "s") + " within " + radius + " miles of " + zip + ". Checked " + agoText(c.t) + ".";
+        note.textContent = c.events.length + " show" + (c.events.length === 1 ? "" : "s") + " within " + radius + " miles of " + (c.label || where.label) + ". Checked " + agoText(c.t) + ".";
         return;
       }
     } catch (e) {}
@@ -6561,7 +6594,7 @@ async function refreshShows(force) {
     if (seq !== showSeq) return;
     list.innerHTML = '<div class="resMsg">Checking ' + (i + 1) + ' of ' + names.length + ' artists…</div>' + (events.length ? showRows(events.slice().sort((a, b) => a.date < b.date ? -1 : 1)) : "");
     try {
-      const found = await find(names[i], key, zip, radius);
+      const found = await find(names[i], key, where, radius);
       found.forEach(ev => { if (!byId[ev.id]) { byId[ev.id] = 1; events.push(ev); } });
     } catch (e) {
       if (e.code === "key" || e.code === "rate") { fatal = e.code; break; }
@@ -6582,8 +6615,8 @@ async function refreshShows(force) {
   } else if (failed > names.length / 2) {
     note.textContent = "Connection problems. Showing what loaded. Try Refresh.";
   } else {
-    note.textContent = events.length + " show" + (events.length === 1 ? "" : "s") + " within " + radius + " miles of " + zip + ", from " + names.length + " of your top artists.";
-    try { LS.setItem(ck, JSON.stringify({ k: cacheKey, t: Date.now(), events: events })); } catch (e) {}
+    note.textContent = events.length + " show" + (events.length === 1 ? "" : "s") + " within " + radius + " miles of " + where.label + ", from " + names.length + " of your top artists.";
+    try { LS.setItem(ck, JSON.stringify({ k: cacheKey, pt: where.pt || null, zip: where.zip || "", label: where.label, t: Date.now(), events: events })); } catch (e) {}
   }
   list.innerHTML = events.length ? showRows(events) : '<div class="resMsg">No upcoming shows found for your artists within ' + esc(radius) + ' miles.</div>';
 }
@@ -6605,7 +6638,7 @@ $("tmSave").onclick = () => {
   const src = $("showSrc").value === "tm" ? "tm" : "sg";
   const key = $(src === "tm" ? "tmKey" : "sgId").value.trim(), zip = $("tmZip").value.trim();
   if (!key) { $("showNote").textContent = src === "tm" ? "Paste your Ticketmaster API key first." : "Paste your SeatGeek Client ID first."; return; }
-  if (!/^\d{5}$/.test(zip)) { $("showNote").textContent = "Enter a 5-digit US ZIP code."; return; }
+  if (zip && !/^\d{5}$/.test(zip)) { $("showNote").textContent = "Enter a 5-digit US ZIP code, or leave it empty."; return; }
   LS.setItem("showSrc", src); LS.setItem(src === "tm" ? "tmKey" : "sgId", key);
   LS.setItem("tmZip", zip); LS.setItem("tmRadius", $("tmRadius").value);
   try { LS.removeItem("showsCache"); } catch (e) {}
@@ -12791,7 +12824,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 21 · Shows from SeatGeek";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 21 · Shows near where you are";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
