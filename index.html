@@ -1856,6 +1856,7 @@
     <div class="setRow" id="resumeRow" hidden><span class="lbl">Start Spotify when the app opens<small style="display:block;font-size:.78rem;color:#7f8e9b">If nothing is playing, carry on where you left off. Wakes Spotify on the radio if it isn’t running</small></span><button id="resumeBtn">On</button></div>
     <div class="setRow" id="spOpenRow" hidden><span class="lbl">Open lyrics when Spotify starts<small id="spOpenNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="spOpenBtn">On</button></div>
     <div class="setRow" id="mediaRow" hidden><span class="lbl">Radio media buttons<small id="mediaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="mediaCardBtn" hidden>Allow…</button><button id="mediaBtn">Auto</button></div>
+    <div class="setRow" id="swRow" hidden><span class="lbl">Show song changes instantly<small id="swNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="swBtn">Allow…</button></div>
     <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
     <div class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
     <div class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
@@ -5767,7 +5768,36 @@ $("mediaBtn").onclick = () => {
   renderMediaRow();
 };
 $("mediaCardBtn").onclick = () => { try { NATIVE.askMediaCard(); } catch (e) {} setTimeout(renderMediaRow, 500); };
-renderOverlayRow(); renderBootRows(); renderMediaRow(); bootResume(true);
+/* Show song changes instantly: with Notification access, the app hears Spotify (on the radio) or the radio's
+   Bluetooth music change song the moment it happens, so a skip on the steering wheel, in Spotify or on the
+   phone shows straight away instead of at the next check with Spotify (5 s, 10 s on Save data). The Android
+   side sends the new title; if it's in the queue it goes up at once (as a skip in the app does), and Spotify is
+   asked every half second until it says the same. */
+function swState() { try { return NATIVE && NATIVE.songWatch ? String(NATIVE.songWatch()) : "none"; } catch (e) { return "none"; } }
+function renderSwRow() {
+  const st = swState();
+  $("swRow").hidden = st === "none";
+  if (st === "none") return;
+  $("swBtn").textContent = st === "on" ? "On" : "Allow…";
+  $("swNote").textContent = st === "on" ? "Skips on the steering wheel, in Spotify or on your phone show at once"
+    : "So skips on the steering wheel, in Spotify or on your phone show at once. Turn on Lyrics under Notification access";
+}
+window.lyricsSongWatchRow = renderSwRow;
+$("swBtn").onclick = () => { try { NATIVE.askSongWatch(); } catch (e) {} };
+const swNorm = x => String(x || "").toLowerCase().replace(/\s+/g, " ").trim();
+window.lyricsSongHint = (title, artist) => {
+  if (!LS.getItem("refresh") || spHeld()) return "ok";
+  if (title && S.item && swNorm(S.item.name) === swNorm(title)) return "ok";      // already showing it (a skip in the app, too)
+  if (!SK.guess) { SK.base = S.id; SK.past = []; SK.n = 0; }
+  if (S.id && SK.past.indexOf(S.id) < 0) SK.past.push(S.id);
+  SK.until = Date.now() + 6000;                                                  // Spotify's web side may lag the player a moment
+  const list = UN.qFor === SK.base && UN.qAt && UN.list || [];
+  const k = title ? list.findIndex(t => swNorm(t.name) === swNorm(title)) : -1;
+  if (k >= 0) skipShow(k);
+  if (!polling) schedulePoll(250);
+  return "ok";
+};
+renderOverlayRow(); renderBootRows(); renderMediaRow(); renderSwRow(); bootResume(true);
 
 /* ---------- Queue ---------- */
 
@@ -12715,7 +12745,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 20 · Skips show the next song at once";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 21 · Song changes from Spotify show at once";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
