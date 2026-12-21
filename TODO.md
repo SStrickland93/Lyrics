@@ -26,6 +26,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Home's Liked Songs tile opens the My Liked list (filter, Play all, Shuffle) instead of starting the songs straight away (#PR).
 - [x] Pokémon gallery and vault mini-sets (Trainer Gallery, Galarian Gallery, Shiny Vault, Classic Collection) folded into their main sets (#205).
 - [x] More → Pokémon is now **Cards**, with Yu-Gi-Oh! booster packs (YGOPRODeck) beside the Pokémon ones, card text in a panel beside each card, all in the same collection (#204).
 - [x] Japanese set tiles and packs show card artwork (TCGdex has no Japanese logos) and built-in English set names (#203).
