@@ -26,7 +26,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] Pokémon pack opening shows one big card at a time: swipe left (or tap) for the next, right to look back; the rare slot still glows and shakes before it turns (#PR).
+- [x] Pokémon pack opening shows one big card at a time: swipe left (or tap) for the next, right to look back; the rare slot still glows and shakes before it turns (#201).
 - [x] Pokémon cards in More: open virtual booster packs of any English set (1999 to today) with the era's real rarity mix and a reveal for the rare slot, cards saved by trip and in an all-time collection with doubles, set progress and a big view of each card (#200).
 - [x] Shows tab also lists your Sports teams' next games: opponent, date, time, city, TV (#199).
 - [x] Shows search near where you are on the map instead of a typed ZIP code (ZIP only as a fallback) (#198).
