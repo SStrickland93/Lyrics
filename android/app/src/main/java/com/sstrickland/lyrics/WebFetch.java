@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 final class WebFetch {
     interface Done { void result(int status, String body, String error); }
 
-    private static final String[] ALLOWED = { "https://site.api.espn.com/", "https://api.nhtsa.gov/recalls/", "https://api.mymemory.translated.net/get?", "https://api.rss2json.com/v1/api.json?" };
+    private static final String[] ALLOWED = { "https://site.api.espn.com/", "https://api.nhtsa.gov/recalls/", "https://api.mymemory.translated.net/get?", "https://api.rss2json.com/v1/api.json?", "https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master/" };
 
     static boolean allowed(String url) {
         if (url == null) return false;

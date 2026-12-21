@@ -203,6 +203,113 @@
   #newsPanel { display: none; position: fixed; top: var(--tpad, 0px); right: 0; bottom: var(--bpad, 0px); width: 560px; max-width: 94vw; z-index: 7;
     flex-direction: column; background: rgba(14,21,28,.97); border-left: 2px solid #3a4856; box-shadow: -14px 0 40px rgba(0,0,0,.6); text-shadow: none; }
   #newsPanel.show { display: flex; }
+  /* Pokémon cards (More → Pokémon): open virtual booster packs of any real set, keep what you pull by trip.
+     Full width like Home; only transforms and opacity animate (the radio's SD665). */
+  #pkPanel { display: none; position: fixed; z-index: 7; top: var(--tpad, 0px); left: 0; right: 0; bottom: var(--bpad, 0px);
+    flex-direction: column; background: #0e151c; text-shadow: none; }
+  #pkPanel.show { display: flex; }
+  body.pkOn #lyrics { visibility: hidden; }
+  #pkHead { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #2a3846; flex: none; }
+  #pkHead h2 { margin: 0; font-size: 1.3rem; flex: 1; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  #pkHead h2 svg { width: 28px; height: 28px; fill: currentColor; flex: none; }
+  #pkHead button { min-height: 44px; padding: 6px 16px; border-radius: 22px; background: #1d2a36; white-space: nowrap; }
+  #pkHead button[aria-pressed="true"] { background: #ffd1a6; color: #1a1320; }
+  #pkHead button em { font-style: normal; margin-left: 6px; padding: 0 7px; border-radius: 10px; background: rgba(255,255,255,.16); font-size: .85rem; }
+  #pkHead #pkClose { padding: 6px 14px; }
+  #pkBody { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .pkScroll { position: absolute; inset: 0; overflow-y: auto; padding: 12px 16px 20px; }
+  .pkChips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .pkChips::-webkit-scrollbar { display: none; }
+  .pkChips button { flex: none; min-height: 44px; padding: 6px 16px; border-radius: 22px; background: #1d2a36; font-size: .95rem; white-space: nowrap; }
+  .pkChips button[aria-pressed="true"] { background: #e8eef3; color: #111; }
+  .pkNote { color: #8fa3b3; font-size: .95rem; margin: 4px 2px 12px; }
+  .pkSets { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .pkSet { min-height: 118px; border-radius: 18px; background: #18232e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; }
+  .pkSet img { max-width: 180px; height: 52px; object-fit: contain; }
+  .pkSet b { font-size: .98rem; text-align: center; }
+  .pkSet small { color: #8fa3b3; font-size: .82rem; }
+  .pkSet .pkHave { color: #ffd1a6; }
+  /* one set: the pack and who's opening */
+  .pkSetView { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 5vw; padding: 16px; }
+  .pkPack { position: relative; width: 190px; height: 310px; flex: none; border-radius: 10px; overflow: hidden; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  .pkPack .pkPTop { position: absolute; left: 0; right: 0; top: 0; height: 34px; background: inherit; transition: transform .5s cubic-bezier(.3,.6,.4,1), opacity .5s; }
+  .pkPack::before, .pkPack::after { content: ""; position: absolute; left: 0; right: 0; height: 14px; z-index: 1;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 3px, rgba(0,0,0,.18) 3px 6px); }
+  .pkPack::before { top: 0; } .pkPack::after { bottom: 0; }
+  .pkPack img { position: absolute; left: 15px; top: 44px; width: 160px; height: 90px; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.6)); }
+  .pkPack i { position: absolute; left: 50%; top: 150px; width: 104px; height: 104px; margin-left: -52px; border-radius: 50%; opacity: .9;
+    background: radial-gradient(circle, #fff 0 12px, #222 13px 19px, transparent 20px), linear-gradient(#e8414a 0 47%, #222 47% 53%, #f4f4f4 53%); }
+  .pkPack u { position: absolute; left: 0; right: 0; bottom: 22px; text-align: center; text-decoration: none; font-weight: 800; font-size: .8rem; letter-spacing: .12em; color: #fff; text-shadow: 0 1px 3px #000; }
+  .pkSetInfo { max-width: 560px; }
+  .pkSetInfo h3 { margin: 0; font-size: 2rem; display: flex; align-items: center; gap: 12px; }
+  .pkSetInfo h3 img { height: 40px; }
+  .pkSetInfo .pkSub { color: #8fa3b3; margin-top: 4px; }
+  .pkMix { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .pkMix span { padding: 5px 12px; border-radius: 14px; background: #1d2a36; font-size: .9rem; }
+  .pkWhoL { margin-top: 20px; color: #cbbfd8; font-weight: 650; }
+  .pkWho { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+  .pkWho button { min-height: 48px; padding: 6px 20px; border-radius: 24px; background: #1d2a36; font-size: 1.05rem; }
+  .pkWho button[aria-pressed="true"] { background: #e8eef3; color: #111; }
+  .pkWho input { min-height: 46px; width: 170px; padding: 0 14px; border-radius: 23px; border: 1px solid #3a4856; background: #101820; color: inherit; font: inherit; }
+  .pkBig { margin-top: 22px; min-height: 66px; padding: 0 40px; border-radius: 33px; background: #ffd1a6 !important; color: #1a1320 !important; font-weight: 800; font-size: 1.3rem; }
+  .pkBtns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pkBtns button { min-height: 50px; padding: 0 22px; border-radius: 25px; background: #1d2a36; font-size: 1.05rem; }
+  .pkBtns .pkBig { margin-top: 0; min-height: 54px; font-size: 1.1rem; }
+  /* opening */
+  .pkStage { position: absolute; inset: 0; overflow: hidden; }
+  .pkStage .pkPack { position: absolute; left: 50%; top: 50%; margin: -155px 0 0 -95px; z-index: 30; transition: transform .6s cubic-bezier(.4,0,.6,1), opacity .4s; }
+  .pkStage .pkPack.shake { animation: pkShake .5s linear; }
+  @keyframes pkShake { 0%,100% { transform: rotate(0) } 20% { transform: rotate(-4deg) } 40% { transform: rotate(4deg) } 60% { transform: rotate(-3deg) } 80% { transform: rotate(2deg) } }
+  .pkStage .pkPack.torn .pkPTop { transform: translate(140px, -90px) rotate(35deg); opacity: 0; }
+  .pkStage .pkPack.gone { transform: translateY(70vh); opacity: 0; }
+  .pkCard { position: absolute; left: 0; top: 0; perspective: 900px; transition: transform .5s cubic-bezier(.3,.7,.4,1), opacity .4s, filter .4s; will-change: transform; }
+  .pkCard .pkIn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .42s cubic-bezier(.4,0,.3,1); }
+  .pkCard.up .pkIn { transform: rotateY(180deg); }
+  .pkCard .pkF, .pkCard .pkB { position: absolute; inset: 0; border-radius: 5%/3.6%; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,.5); }
+  .pkCard .pkF { transform: rotateY(180deg); background: #2a3846; }
+  .pkCard .pkF img { width: 100%; height: 100%; display: block; }
+  .pkB { background: radial-gradient(circle, #ffd77a 0 9%, #1a1320 9.5% 12%, transparent 12.5%), radial-gradient(circle, #2f5fa8 0 26%, #1d3c78 27%); border: 5px solid #d9b45a; }
+  .pkB::after { content: ""; position: absolute; inset: 7px; border-radius: 4px; border: 2px solid rgba(255,215,122,.5); }
+  .pkHolo::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .55;
+    background: linear-gradient(115deg, transparent 20%, rgba(255,80,160,.35) 32%, rgba(255,230,80,.35) 42%, rgba(80,255,180,.35) 52%, rgba(80,160,255,.35) 62%, transparent 75%);
+    background-size: 260% 100%; animation: pkHolo 4s linear infinite; }
+  @keyframes pkHolo { from { background-position: 100% 0 } to { background-position: -160% 0 } }
+  .pkCard.dim { filter: brightness(.35); }
+  .pkLbl { position: absolute; left: 0; top: 0; text-align: center; font-weight: 700; font-size: .8rem; color: #aab4bd; opacity: 0; transition: opacity .3s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pkLbl.on { opacity: 1; }
+  .pkLbl.u { color: #8fd6a0; } .pkLbl.r { color: #9cc7ff; } .pkLbl.h { color: #ffd77a; }
+  .pkGlow { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; opacity: 0; z-index: 38; transition: transform .6s cubic-bezier(.3,.7,.4,1), opacity .5s;
+    background: radial-gradient(closest-side, rgba(255,215,122,.85), rgba(255,140,60,.4) 55%, transparent); }
+  .pkGlow.on { opacity: 1; animation: pkPulse .9s ease-in-out infinite alternate; }
+  @keyframes pkPulse { from { filter: brightness(.8) } to { filter: brightness(1.25) } }
+  .pkBanner { position: absolute; left: 0; right: 0; top: 10px; text-align: center; z-index: 50; opacity: 0; transform: scale(.9); transition: opacity .3s, transform .4s cubic-bezier(.3,1.6,.5,1); pointer-events: none; }
+  .pkBanner.on { opacity: 1; transform: none; }
+  .pkBanner b { display: inline-block; padding: 8px 22px; border-radius: 24px; font-size: 1.25rem; font-weight: 900; color: #1a1320; background: linear-gradient(90deg, #ffd77a, #ff9db0, #a8c8ff); }
+  .pkBanner div { margin-top: 6px; color: #cbbfd8; font-weight: 600; }
+  .pkHint { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: #8fa3b3; font-size: .95rem; pointer-events: none; }
+  .pkAfter { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; z-index: 60; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .pkAfter.on { opacity: 1; pointer-events: auto; }
+  .pkAfter.side { left: auto; right: 20px; bottom: auto; top: 50%; transform: translateY(-50%); width: 190px; }
+  .pkAfter.side .pkBtns { flex-direction: column; } .pkAfter.side .pkBtns button { width: 100%; }
+  /* collection grids */
+  .pkGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 14px 12px; }
+  .pkTile { position: relative; padding: 0; background: none; border-radius: 6px; min-height: 0; display: block; text-align: center; }
+  .pkTile img { width: 100%; aspect-ratio: 245 / 342; border-radius: 5%/3.6%; display: block; background: #18232e; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+  .pkTile small { display: block; margin-top: 4px; color: #8fa3b3; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pkTile em { position: absolute; top: -6px; right: -6px; font-style: normal; background: #ffd1a6; color: #1a1320; font-weight: 900; font-size: .78rem; padding: 1px 7px; border-radius: 9px; }
+  .pkStats { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 12px; }
+  .pkStats span { padding: 6px 14px; border-radius: 14px; background: #18232e; font-weight: 650; font-size: .92rem; }
+  .pkStats .best { background: rgba(255,209,166,.16); color: #ffd1a6; }
+  .pkTripH { font-size: 1.15rem; margin: 2px 0 2px; }
+  .pkMore { display: block; margin: 16px auto 0; min-height: 48px; padding: 0 24px; border-radius: 24px; background: #1d2a36; }
+  .pkZoom { position: absolute; inset: 0; z-index: 70; background: rgba(8,10,14,.93); display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 16px; }
+  .pkZoom img { height: 100%; max-height: 440px; aspect-ratio: 245 / 342; border-radius: 4.5%/3.3%; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+  .pkZoom h3 { margin: 0; font-size: 2rem; }
+  .pkZoom .pkR { display: inline-block; margin-top: 8px; padding: 5px 14px; border-radius: 14px; background: linear-gradient(90deg, #ffd77a, #ff9db0, #a8c8ff); color: #1a1320; font-weight: 800; }
+  .pkZoom p { color: #cbbfd8; font-size: 1.05rem; line-height: 1.6; margin: 14px 0 18px; }
+  @media (max-height: 640px) { .pkPack { zoom: .78; } }
+  @media (max-height: 540px) { .pkPack { zoom: .62; } .pkSetInfo h3 { font-size: 1.6rem; } .pkWhoL { margin-top: 12px; } }
+  .pkMsg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #cbbfd8; text-align: center; padding: 20px; }
   #newsHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #newsHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
   #newsHead button { min-height: 44px; padding: 6px 14px; }
@@ -1664,7 +1771,7 @@
 
   /* Tabs on the right, Settings and the warning chips stay clear of the bar. */
   body.dock #queuePanel, body.dock #jamPanel, body.dock #histPanel, body.dock #topPanel, body.dock #showPanel, body.dock #homePanel,
-  body.dock #likedPanel, body.dock #sportsPanel, body.dock #truckPanel, body.dock #tripsPanel, body.dock #newsPanel, body.dock #more {
+  body.dock #likedPanel, body.dock #sportsPanel, body.dock #truckPanel, body.dock #tripsPanel, body.dock #newsPanel, body.dock #pkPanel, body.dock #more {
     bottom: calc(var(--bpad, 0px) + var(--dockH) + var(--dockGap) * 2); }
   body.dock #alerts { position: fixed; z-index: 6; left: calc(20px * var(--k)); top: calc(var(--tpad, 0px) + 64px * var(--k)); max-width: 60vw; margin: 0; }
   body.dock #status, body.dock #net { position: fixed; z-index: 11; left: 50%; transform: translateX(-50%); margin: 0; max-width: 80vw; text-align: center;
@@ -1921,6 +2028,7 @@
       <button id="jamBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h3v3h-3z"/></svg><span>Requests</span></button>
       <button id="sportsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg><span>Sports</span></button>
       <button id="newsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h14v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zm2 2v3h10V6zm0 5v2h4v-2zm6 0v2h4v-2zm-6 4v2h4v-2zm6 0v2h4v-2zm8-8h2v11a2 2 0 0 1-2 2z"/></svg><span>News</span></button>
+      <button id="pkBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 7.9 7h-4.1a4 4 0 0 0-7.6 0H4.1A8 8 0 0 1 12 4zm0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 10a8 8 0 0 1-7.9-7h4.1a4 4 0 0 0 7.6 0h4.1A8 8 0 0 1 12 20z"/></svg><span>Pokémon</span></button>
       <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
       <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
       <button id="rpBtn" aria-label="Report a problem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h2v20H5zm3 1h11l-2.5 4.5L19 12H8z"/></svg><span>Report</span></button>
@@ -2039,6 +2147,10 @@
   <div id="newsHead"><h2>News</h2><div id="newsTabs" role="group" aria-label="Which news"><button data-tab="world" aria-pressed="true">World</button><button data-tab="us" aria-pressed="false">US</button><button data-tab="local" aria-pressed="false">Local</button></div><button id="newsRefresh" aria-label="Refresh the news">Refresh</button><button id="newsClose" aria-label="Close news">&times;</button></div>
   <div id="newsSrc" role="group" aria-label="Sources"></div>
   <div id="newsBody"></div>
+</aside>
+<aside id="pkPanel" aria-label="Pokémon cards">
+  <div id="pkHead"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 7.9 7h-4.1a4 4 0 0 0-7.6 0H4.1A8 8 0 0 1 12 4zm0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 10a8 8 0 0 1-7.9-7h4.1a4 4 0 0 0 7.6 0h4.1A8 8 0 0 1 12 20z"/></svg>Pokémon</h2><button id="pkTabOpen" aria-pressed="true">Open packs</button><button id="pkTabTrip" aria-pressed="false">This trip</button><button id="pkTabCol" aria-pressed="false">Collection</button><button id="pkClose" aria-label="Close Pokémon cards">&times;</button></div>
+  <div id="pkBody"></div>
 </aside>
 <div id="clockScr" hidden><div id="clkInner"><div id="clkTime"></div><div id="clkDate"></div><div id="clkWx"></div><div id="clkMore"></div></div></div>
 <div id="recap" role="dialog" aria-label="Drive recap" hidden></div>
@@ -9575,6 +9687,403 @@ function newsOpen(url) {
   (function go() { if (YW.on && YW.kind === "web" && YW.shown) NATIVE.webNav(url); else if (YW.on && ++n < 20) setTimeout(go, 150); })();
 }
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "newsBtn" && NEWS.open) setNews(false); }, true);
+/* ---------- Pokémon cards: open virtual booster packs ---------- */
+// For passengers: pick any English Pokémon TCG set (1999 to today), open a pack with that era's real mix of rarities,
+// and keep what you pull, grouped by the drive you pulled it on. Nothing is bought or traded: it's only for fun.
+// Data: the Pokémon TCG API's open card list (github.com/PokemonTCG/pokemon-tcg-data, the data behind pokemontcg.io),
+// read from GitHub (no key, no daily limit); card pictures from images.pokemontcg.io (sw.js keeps the ones you've
+// seen). If the browser can't reach GitHub, the Android app fetches it instead.
+// Stored: LS.pkSets (the set list, a week), LS["pkS:<set>"] (the last 4 sets' cards), LS.pkCol (your collection:
+// c = card id → [name, rarity, set id, number, small picture, big picture], p = packs, newest first:
+// { s: set id, t: when, w: who opened it, k: trip key, c: [card ids, in the pack's order], v: reverse-holo slots }).
+const PK_DATA = "https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master/";
+const PK = { open: false, tab: "open", view: "sets", sets: null, series: LS.getItem("pkSeries") || "All", setId: null, cards: {},
+  run: null, colSet: "all", colSort: "rare", colN: 120, trip: null, viaApp: false, loading: false, err: "" };
+const PK_BALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 7.9 7h-4.1a4 4 0 0 0-7.6 0H4.1A8 8 0 0 1 12 4zm0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 10a8 8 0 0 1-7.9-7h4.1a4 4 0 0 0 7.6 0h4.1A8 8 0 0 1 12 20z"/></svg>';
+// How often each kind of rare turns up in the rare slot (relative weights; only kinds the set has count).
+// Roughly the published pull rates: ex / V about 1 in 6 packs, illustration rares 1 in 13, special ones 1 in 30+.
+const PK_W = { "Rare": 60, "Rare Holo": 30, "Double Rare": 16, "Rare Holo EX": 10, "Rare Holo GX": 10, "Rare Holo V": 12, "Rare Holo VMAX": 6,
+  "Rare Holo VSTAR": 6, "Rare Ultra": 5, "Ultra Rare": 6, "Illustration Rare": 7, "Special Illustration Rare": 2.5, "Hyper Rare": 1.5,
+  "Rare Secret": 1.5, "Rare Rainbow": 1.5, "ACE SPEC Rare": 4, "Amazing Rare": 4, "Radiant Rare": 4, "Shiny Rare": 6, "Shiny Ultra Rare": 2,
+  "Rare Shiny": 4, "Rare Shiny GX": 2, "Rare BREAK": 5, "Rare Prime": 5, "LEGEND": 3, "Rare Holo LV.X": 5, "Rare Holo Star": 2,
+  "Trainer Gallery Rare Holo": 6, "Classic Collection": 5, "Promo": 0 };
+const pkW = r => PK_W[r] !== undefined ? PK_W[r] : 3;
+const pkHit = r => !!r && r !== "Common" && r !== "Uncommon" && r !== "Rare" && r !== "Rare Holo";   // gets the big reveal
+const pkRank = r => r === "Common" ? 1000 : r === "Uncommon" ? 500 : r === "Rare" ? 100 : pkW(r);   // lower = rarer
+const pkShort = r => ({ "Special Illustration Rare": "Special Illus. Rare", "Trainer Gallery Rare Holo": "Trainer Gallery" }[r] || r || "");
+const pkImg = (u, cls) => '<img src="' + esc(u) + '"' + (/^https:\/\/images\.pokemontcg\.io\//.test(u) ? ' crossorigin="anonymous"' : "") + ' alt="" loading="lazy" decoding="async"' + (cls ? ' class="' + cls + '"' : "") + ">";
+
+async function pkGet(path) {
+  const url = PK_DATA + path, nat = window.LyricsNative && window.LyricsNative.fetchText ? window.LyricsNative : null;
+  if (!PK.viaApp || !nat) {
+    try {
+      const r = await fetchT(url, null, 25000);
+      if (!r.ok) throw new Error("Card data " + r.status);
+      return await r.json();
+    } catch (e) {
+      if (!nat || /^Card data \d/.test(e.message || "")) throw e;
+      PK.viaApp = true;
+    }
+  }
+  return espnViaApp(nat, url, "Card data");
+}
+// The set list, newest first, without promo sets (they aren't sold in packs).
+async function pkSets(force) {
+  if (PK.sets && !force) return PK.sets;
+  let c = null; try { c = JSON.parse(LS.getItem("pkSets") || "null"); } catch (e) {}
+  if (c && c.l && !force && Date.now() - c.at < 7 * 864e5) return (PK.sets = c.l);
+  try {
+    const raw = await pkGet("sets/en.json");
+    const l = raw.filter(s => s && s.id && !/promo/i.test(s.name || "") && (s.total || 0) >= 10)
+      .map(s => [s.id, s.name, s.series || "Other", (s.releaseDate || "").replace(/\//g, "-"), s.printedTotal || s.total || 0, s.total || 0,
+        (s.images || {}).logo || "", (s.images || {}).symbol || ""])
+      .sort((a, b) => b[3] < a[3] ? -1 : b[3] > a[3] ? 1 : 0);
+    LS.setItem("pkSets", JSON.stringify({ at: Date.now(), l }));
+    return (PK.sets = l);
+  } catch (e) { if (c && c.l) return (PK.sets = c.l); throw e; }
+}
+const pkSetOf = id => (PK.sets || []).find(s => s[0] === id) || null;
+// One set's cards: [id, name, rarity, number, small, large, basic energy?]
+async function pkCards(id) {
+  if (PK.cards[id]) return PK.cards[id];
+  let c = null; try { c = JSON.parse(LS.getItem("pkS:" + id) || "null"); } catch (e) {}
+  if (!c) {
+    const raw = await pkGet("cards/en/" + id + ".json");
+    c = raw.map(x => [x.id, x.name, x.rarity || "", x.number || "", (x.images || {}).small || "", (x.images || {}).large || "",
+      x.supertype === "Energy" && (x.subtypes || []).includes("Basic") ? 1 : 0]);
+    const keep = (LS.getItem("pkSL") || "").split(",").filter(k => k && k !== id);
+    keep.unshift(id); keep.slice(4).forEach(k => LS.removeItem("pkS:" + k));
+    LS.setItem("pkS:" + id, JSON.stringify(c)); LS.setItem("pkSL", keep.slice(0, 4).join(","));
+  }
+  return (PK.cards[id] = c);
+}
+// What one pack of this set holds. Scarlet & Violet on (2023+): 4 common, 3 uncommon, 2 reverse holo, 1 rare or
+// better. 2002–2022: 5 common, 3 uncommon, 1 reverse holo, 1 rare. Before that: 7 common, 3 uncommon, 1 rare.
+function pkMix(set) {
+  const y = +String(set[3]).slice(0, 4) || 2023;
+  return y >= 2023 ? { c: 4, u: 3, v: 2 } : y >= 2002 ? { c: 5, u: 3, v: 1 } : { c: 7, u: 3, v: 0 };
+}
+function pkBuild(set, cards) {
+  const pool = cards.filter(c => !c[6]), m = pkMix(set);
+  const C = pool.filter(c => c[2] === "Common"), U = pool.filter(c => c[2] === "Uncommon");
+  const R = pool.filter(c => c[2] && c[2] !== "Common" && c[2] !== "Uncommon" && pkW(c[2]) > 0);
+  const used = new Set(), out = [];
+  const take = arr => { const a = arr.filter(c => !used.has(c[0])), c = a[Math.floor(Math.random() * a.length)] || arr[Math.floor(Math.random() * arr.length)]; if (c) used.add(c[0]); return c; };
+  if (!C.length || !U.length || !R.length) {                       // a set without the usual rarities: any 10
+    for (let i = 0; i < 10 && pool.length; i++) out.push({ c: take(pool), v: 0 });
+    return out.filter(x => x.c);
+  }
+  for (let i = 0; i < m.c; i++) out.push({ c: take(C), v: 0 });
+  for (let i = 0; i < m.u; i++) out.push({ c: take(U), v: 0 });
+  const revPool = pool.filter(c => c[2] === "Common" || c[2] === "Uncommon" || c[2] === "Rare");
+  for (let i = 0; i < m.v; i++) out.push({ c: take(revPool), v: 1 });
+  const tiers = {}; R.forEach(c => { (tiers[c[2]] = tiers[c[2]] || []).push(c); });
+  const names = Object.keys(tiers), tot = names.reduce((a, r) => a + pkW(r), 0);
+  let x = Math.random() * tot, tier = names[0];
+  for (const r of names) { x -= pkW(r); if (x <= 0) { tier = r; break; } }
+  out.push({ c: take(tiers[tier]), v: 0 });
+  return out.filter(x => x.c);
+}
+
+// ----- the collection -----
+function pkCol() { try { const c = JSON.parse(LS.getItem("pkCol") || "null"); if (c && c.c && c.p) return c; } catch (e) {} return { c: {}, p: [] }; }
+// Packs opened during one drive share a trip; with no drive going (or no GPS), packs within 3 hours of each other do.
+function pkTripKey(col) {
+  if (typeof TRIP !== "undefined" && TRIP.cur) return "d" + TRIP.cur.start;
+  const last = col.p[0];
+  return last && Date.now() - last.t < 3 * 3600e3 ? last.k : "s" + Date.now();
+}
+function pkTripName(k) {
+  const at = +k.slice(1), day = new Date(at).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  if (k[0] === "d") {
+    if (typeof TRIP !== "undefined" && TRIP.cur && TRIP.cur.start === at) return "Driving now" + (TRIP.cur.fromName ? " from " + TRIP.cur.fromName : "") + " · " + day;
+    const t = typeof tripList === "function" ? tripList().find(x => x.start === at) : null;
+    if (t && typeof tripRoute === "function") return tripRoute(t) + " · " + day;
+    return "Drive · " + day;
+  }
+  return day;
+}
+function pkSave(set, pack, who) {
+  const col = pkCol(), k = pkTripKey(col);
+  pack.forEach(x => { const c = x.c; col.c[c[0]] = [c[1], c[2], set[0], c[3], c[4], c[5]]; });
+  col.p.unshift({ s: set[0], t: Date.now(), w: who, k, c: pack.map(x => x.c[0]), v: pack.map((x, i) => x.v ? i : -1).filter(i => i >= 0) });
+  if (!LS.setItem("pkCol", JSON.stringify(col))) flash("Storage is full: this pack wasn't saved.");
+  PK.trip = k;
+  pkCounts();
+}
+function pkCounts() {
+  const col = pkCol(), k = col.p[0] ? col.p[0].k : null;
+  const tn = k ? col.p.filter(p => p.k === k).reduce((a, p) => a + p.c.length, 0) : 0;
+  const all = Object.keys(col.c).length;
+  $("pkTabTrip").innerHTML = "This trip" + (tn ? "<em>" + tn + "</em>" : "");
+  $("pkTabCol").innerHTML = "Collection" + (all ? "<em>" + all + "</em>" : "");
+}
+
+// ----- the panel -----
+function setPk(open) {
+  PK.open = open;
+  if (open) { setQueue(false); setJam(false); if (histOpen) setHist(false); if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false); if (SP.open) setSports(false); if (TR.open) setTruck(false); if (TRIPS.open) setTrips(false); if (NEWS.open) setNews(false); }
+  $("pkPanel").classList.toggle("show", open);
+  $("pkBtn").setAttribute("aria-expanded", String(open));
+  document.body.classList.toggle("pkOn", open);
+  if (!open) { pkStop(); return; }
+  pkCounts(); pkRender();
+}
+function pkTab(t) {
+  pkStop();
+  PK.tab = t; if (t === "open" && PK.view === "open") PK.view = PK.setId ? "set" : "sets";
+  pkRender();
+}
+function pkRender() {
+  ["Open", "Trip", "Col"].forEach(n => $("pkTab" + n).setAttribute("aria-pressed", String((n === "Open" && PK.tab === "open") || (n === "Trip" && PK.tab === "trip") || (n === "Col" && PK.tab === "col"))));
+  if (PK.tab === "trip") return pkTripView();
+  if (PK.tab === "col") return pkColView();
+  if (PK.view === "set" && PK.setId) return pkSetView();
+  pkSetsView();
+}
+const pkMsg = (h) => { $("pkBody").innerHTML = '<div class="pkMsg">' + h + "</div>"; };
+async function pkSetsView() {
+  PK.view = "sets";
+  if (!PK.sets) {
+    pkMsg("Loading the sets…");
+    try { await pkSets(); } catch (e) { pkMsg("Couldn't load the card sets" + (navigator.onLine === false ? " (no connection)" : "") + '.<button class="pkMore" data-pk="retry">Try again</button>'); return; }
+    if (!PK.open || PK.tab !== "open" || PK.view !== "sets") return;
+  }
+  const col = pkCol(), have = {};
+  Object.keys(col.c).forEach(id => { const s = col.c[id][2]; have[s] = (have[s] || 0) + 1; });
+  const series = ["All"]; PK.sets.forEach(s => { if (!series.includes(s[2])) series.push(s[2]); });
+  if (!series.includes(PK.series)) PK.series = "All";
+  const list = PK.sets.filter(s => PK.series === "All" || s[2] === PK.series);
+  const y0 = PK.sets.length ? PK.sets[PK.sets.length - 1][3].slice(0, 4) : "";
+  $("pkBody").innerHTML = '<div class="pkScroll" id="pkSetsScroll"><div class="pkChips">' + series.map(s => '<button data-series="' + esc(s) + '" aria-pressed="' + (s === PK.series) + '">' + esc(s) + "</button>").join("") + "</div>" +
+    '<div class="pkNote">' + PK.sets.length + " sets, " + esc(y0) + " to today. Pick one to open a pack.</div>" +
+    '<div class="pkSets">' + list.map(s => '<button class="pkSet" data-set="' + esc(s[0]) + '">' + (s[6] ? pkImg(s[6]) : "") + "<b>" + esc(s[1]) + "</b><small>" + esc(s[3].slice(0, 4)) + " · " + s[4] + " cards" +
+      (have[s[0]] ? ' · <span class="pkHave">' + have[s[0]] + " yours</span>" : "") + "</small></button>").join("") + "</div></div>";
+  if (PK.scrollSets) { $("pkSetsScroll").scrollTop = PK.scrollSets; PK.scrollSets = 0; }
+}
+function pkPackHtml(set) {
+  let h = 0; for (const ch of set[0]) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  const bg = "linear-gradient(160deg, hsl(" + h + ",55%,22%) 0%, hsl(" + (h + 40) % 360 + ",60%,38%) 35%, hsl(" + (h + 80) % 360 + ",65%,52%) 70%, hsl(" + (h + 110) % 360 + ",80%,72%) 100%)";
+  const m = pkMix(set);
+  return '<div class="pkPack" style="background:' + bg + '"><div class="pkPTop"></div>' + (set[6] ? pkImg(set[6]) : "") + "<i></i><u>" + (m.c + m.u + m.v + 1) + " CARDS</u></div>";
+}
+function pkPeople() { let l = null; try { l = JSON.parse(LS.getItem("pkPeople") || "null"); } catch (e) {} return Array.isArray(l) && l.length ? l : ["Me", "Passenger", "Back seat"]; }
+function pkSetView() {
+  const set = pkSetOf(PK.setId); if (!set) { PK.view = "sets"; return pkSetsView(); }
+  const m = pkMix(set), ppl = pkPeople(), who = LS.getItem("pkWhoNow") || ppl[0];
+  $("pkBody").innerHTML = '<div class="pkSetView">' + pkPackHtml(set) + '<div class="pkSetInfo"><h3>' + (set[7] ? pkImg(set[7]) : "") + esc(set[1]) + "</h3>" +
+    '<div class="pkSub">' + esc(set[2]) + " · " + esc(new Date(set[3] + "T12:00:00").toLocaleDateString([], { month: "long", year: "numeric" })) + " · " + set[5] + " cards</div>" +
+    '<div class="pkMix"><span>' + m.c + " Common</span><span>" + m.u + " Uncommon</span>" + (m.v ? "<span>" + m.v + " Reverse Holo</span>" : "") + "<span>1 Rare or better</span></div>" +
+    '<div class="pkWhoL">Who’s opening?</div><div class="pkWho">' + ppl.map(p => '<button data-who="' + esc(p) + '" aria-pressed="' + (p === who) + '">' + esc(p) + "</button>").join("") +
+    '<button data-pk="addwho" aria-label="Add a name">+ Name</button></div>' +
+    '<div class="pkBtns" style="margin-top:22px"><button class="pkBig" data-pk="open">Open a pack</button><button data-pk="sets">‹ All sets</button></div></div></div>';
+  pkCards(set[0]).catch(() => {});                                   // start loading the cards while they choose
+}
+
+// ----- opening a pack -----
+function pkStop() { const r = PK.run; if (!r) return; r.dead = true; r.timers.forEach(clearTimeout); PK.run = null; }
+function pkLoadImg(u) {
+  return new Promise(res => { if (!u) return res(); const i = new Image(); if (/^https:\/\/images\.pokemontcg\.io\//.test(u)) i.crossOrigin = "anonymous";
+    const t = setTimeout(res, 10000); i.onload = i.onerror = () => { clearTimeout(t); res(); }; i.src = u; });
+}
+async function pkOpen() {
+  const set = pkSetOf(PK.setId); if (!set || PK.loading) return;
+  const who = LS.getItem("pkWhoNow") || pkPeople()[0];
+  PK.loading = true;
+  pkStop();
+  const run = PK.run = { dead: false, timers: [], i: 0, step: null };
+  PK.view = "open";
+  $("pkBody").innerHTML = '<div class="pkStage" id="pkStage">' + pkPackHtml(set) + '<div class="pkHint" id="pkHint">Opening…</div></div>';
+  let cards;
+  try { cards = await pkCards(set[0]); } catch (e) { PK.loading = false; if (!run.dead) pkMsg("Couldn't load this set’s cards" + (navigator.onLine === false ? " (no connection)" : "") + '.<button class="pkMore" data-pk="open">Try again</button>'); return; }
+  const pack = pkBuild(set, cards);
+  if (!pack.length) { PK.loading = false; pkMsg("This set has no cards to open."); return; }
+  pkSave(set, pack, who);
+  const last = pack[pack.length - 1].c, hit = pkHit(last[2]);
+  // Pictures first, so no card flips over to a blank. The shake and tear play while they load.
+  const pack$ = $("pkStage").querySelector(".pkPack");
+  pack$.classList.add("shake");
+  await Promise.all(pack.map(x => pkLoadImg(x.c[4])).concat(hit ? [pkLoadImg(last[5])] : []));
+  PK.loading = false;
+  if (run.dead) return;
+  pkDeal(run, set, pack, who);
+}
+function pkDeal(run, set, pack, who) {
+  const st = $("pkStage"), W = st.clientWidth, H = st.clientHeight, n = pack.length;
+  const at = (ms, f) => run.timers.push(setTimeout(() => { if (!run.dead) f(); }, ms));
+  const perRow = Math.ceil(n / 2), gap = Math.max(12, Math.round(W * .02));
+  // The buttons for afterwards go in a column on the right when there's room beside the cards, otherwise under them.
+  const fit = (w, h) => { let ch = Math.floor((h - 2 * 26) / 2), cw = Math.round(ch * .716);
+    if (perRow * cw + (perRow - 1) * gap > w - 40) { cw = Math.floor((w - 40 - (perRow - 1) * gap) / perRow); ch = Math.round(cw / .716); } return [cw, ch]; };
+  let [cw, ch] = fit(W, H - 40), side = W - (perRow * cw + (perRow - 1) * gap) >= 2 * 210;
+  if (!side) [cw, ch] = fit(W, H - 100);
+  const x0 = (W - (side ? 210 : 0) - (perRow * cw + (perRow - 1) * gap)) / 2, y0 = Math.max(8, (H - (side ? 30 : 90) - (2 * ch + 26)) / 2);
+  const slot = i => ({ x: x0 + (i % perRow) * (cw + gap), y: y0 + Math.floor(i / perRow) * (ch + 26) });
+  const cx = (W - cw) / 2, cy = (H - ch) / 2;
+  const pack$ = st.querySelector(".pkPack");
+  let h = "";
+  pack.forEach((x, i) => {
+    const c = x.c, r = c[2], cls = i === n - 1 && pkHit(r) ? "h" : x.v || pkHit(r) || r === "Rare Holo" ? "r" : r === "Uncommon" ? "u" : "";
+    h += '<div class="pkCard" data-i="' + i + '" style="width:' + cw + "px;height:" + ch + "px;transform:translate(" + cx + "px," + (cy + 40) + 'px);opacity:0;z-index:' + (10 + i) + '"><div class="pkIn"><div class="pkB"></div><div class="pkF' +
+      (x.v || r === "Rare Holo" || pkHit(r) ? " pkHolo" : "") + '">' + pkImg(c[4]) + "</div></div></div>" +
+      '<div class="pkLbl ' + cls + '" style="width:' + (cw + gap) + "px;transform:translate(" + (slot(i).x - gap / 2) + "px," + (slot(i).y + ch + 3) + 'px)">' + esc(x.v ? "Reverse Holo" : pkShort(r) || "Card") + "</div>";
+  });
+  h += '<div class="pkGlow" id="pkGlow"></div><div class="pkBanner" id="pkBanner"></div><div class="pkAfter' + (side ? " side" : "") + '" id="pkAfter"><div class="pkBtns"><button class="pkBig" data-pk="open">Open another</button><button data-pk="tab-trip">See this trip</button><button data-pk="set">‹ Back</button></div></div>';
+  st.insertAdjacentHTML("beforeend", h);
+  const els = [...st.querySelectorAll(".pkCard")], lbls = [...st.querySelectorAll(".pkLbl")];
+  const place = (i, x, y, s) => { els[i].style.transform = "translate(" + x + "px," + y + "px)" + (s ? " scale(" + s + ")" : ""); };
+  // tear the top off, the cards rise out, the pack drops away, the cards deal out face down
+  at(450, () => pack$.classList.add("torn"));
+  at(900, () => els.forEach((e, i) => { e.style.opacity = 1; place(i, cx, cy - 30 - i); }));
+  at(1300, () => { pack$.classList.add("gone"); $("pkHint").textContent = "Tap to flip faster"; });
+  els.forEach((e, i) => at(1500 + i * 90, () => { const s = slot(i); place(i, s.x, s.y); }));
+  const lastI = n - 1, big = pkHit(pack[lastI].c[2]);
+  const flip = i => { els[i].classList.add("up"); lbls[i].classList.add("on"); };
+  // then they flip one at a time; a tap flips the next one now
+  run.step = () => {
+    if (run.i < lastI) { flip(run.i++); if (run.i < lastI) { run.next = setTimeout(() => { if (!run.dead) run.step(); }, 620); run.timers.push(run.next); } else { run.next = setTimeout(() => { if (!run.dead) run.step(); }, big ? 500 : 700); run.timers.push(run.next); } return; }
+    if (run.i === lastI) {
+      run.i++;
+      if (!big) { flip(lastI); return finish(); }
+      // the rare slot: it glows, rises to the middle, then turns over
+      const s = slot(lastI), gl = $("pkGlow"), gs = Math.max(cw, ch) * 1.9;
+      gl.style.width = gl.style.height = gs + "px";
+      gl.style.transform = "translate(" + (s.x + cw / 2 - gs / 2) + "px," + (s.y + ch / 2 - gs / 2) + "px)";
+      gl.classList.add("on");
+      $("pkHint").textContent = "";
+      at(1100, () => {
+        const sc = Math.min((H - 70) / ch, 2.6);
+        els.forEach((e, i) => { if (i !== lastI) e.classList.add("dim"); });
+        els[lastI].style.zIndex = 40; place(lastI, cx, cy + 20, sc);
+        gl.style.transform = "translate(" + (W / 2 - gs / 2) + "px," + (cy + 20 + ch / 2 - gs / 2) + "px) scale(" + sc + ")";
+      });
+      at(1750, () => { els[lastI].classList.add("up"); });
+      at(2150, () => {
+        const c = pack[lastI].c;
+        $("pkBanner").innerHTML = "<b>✨ " + esc(c[2]) + " ✨</b><div>" + esc(c[1]) + " · " + esc(c[3]) + "/" + set[4] + " · pulled by " + esc(who) + "</div>";
+        $("pkBanner").classList.add("on");
+        $("pkHint").textContent = "Tap to put it back";
+        run.wait = true;
+      });
+      return;
+    }
+  };
+  const finish = () => { lbls[lastI].classList.add("on"); $("pkHint").textContent = ""; $("pkAfter").classList.add("on"); run.done = true; };
+  run.back = () => {
+    run.wait = false;
+    $("pkBanner").classList.remove("on"); $("pkGlow").classList.remove("on");
+    els.forEach(e => e.classList.remove("dim"));
+    const s = slot(lastI); place(lastI, s.x, s.y); flip(lastI);
+    at(400, finish);
+  };
+  at(1500 + n * 90 + 400, () => run.step());
+  run.tap = () => {
+    if (run.wait) return run.back();
+    if (run.i < lastI && run.i > 0) { clearTimeout(run.next); run.step(); }
+  };
+}
+
+// ----- trip and collection views -----
+function pkTileHtml(id, c, sub, badge) {
+  return '<button class="pkTile" data-card="' + esc(id) + '">' + pkImg(c[4]) + (badge ? "<em>" + esc(badge) + "</em>" : "") + "<small>" + esc(sub) + "</small></button>";
+}
+function pkBest(ids, col) { return ids.slice().sort((a, b) => pkRank((col.c[a] || [])[1]) - pkRank((col.c[b] || [])[1]))[0]; }
+function pkTripView() {
+  const col = pkCol();
+  if (!col.p.length) return pkMsg("No packs yet. Pick a set under Open packs and open one.<button class=\"pkMore\" data-pk=\"tab-open\">Open a pack</button>");
+  const keys = []; col.p.forEach(p => { if (!keys.includes(p.k)) keys.push(p.k); });
+  if (!PK.trip || !keys.includes(PK.trip)) PK.trip = keys[0];
+  const packs = col.p.filter(p => p.k === PK.trip);
+  const cards = []; packs.forEach(p => p.c.forEach(id => cards.push({ id, w: p.w })));
+  const best = pkBest(cards.map(x => x.id), col), people = [...new Set(packs.map(p => p.w))];
+  cards.sort((a, b) => pkRank((col.c[a.id] || [])[1]) - pkRank((col.c[b.id] || [])[1]));
+  let h = '<div class="pkScroll"><div class="pkChips">' + keys.slice(0, 15).map((k, i) => '<button data-trip="' + esc(k) + '" aria-pressed="' + (k === PK.trip) + '">' + esc(i === 0 ? "Latest" : pkTripName(k).split(" · ").pop()) + "</button>").join("") + "</div>" +
+    '<div class="pkTripH"><b>' + esc(pkTripName(PK.trip)) + "</b></div>" +
+    '<div class="pkStats"><span>' + packs.length + " pack" + (packs.length > 1 ? "s" : "") + "</span><span>" + cards.length + " cards</span><span>Opened by " + esc(people.join(", ")) + "</span>" +
+    (best && col.c[best] ? '<span class="best">Best: ' + esc(col.c[best][0]) + " (" + esc(pkShort(col.c[best][1])) + ")</span>" : "") + "</div>" +
+    '<div class="pkGrid">' + cards.map(x => { const c = col.c[x.id]; return c ? pkTileHtml(x.id, c, x.w, "") : ""; }).join("") + "</div></div>";
+  $("pkBody").innerHTML = h;
+}
+function pkColView() {
+  const col = pkCol(), ids = Object.keys(col.c);
+  if (!ids.length) return pkMsg("Your collection is empty. Every card you pull lands here.<button class=\"pkMore\" data-pk=\"tab-open\">Open a pack</button>");
+  const count = {}, first = {};
+  for (let i = col.p.length - 1; i >= 0; i--) col.p[i].c.forEach(id => { count[id] = (count[id] || 0) + 1; if (!first[id]) first[id] = col.p[i].t; });
+  const sets = {}; ids.forEach(id => { const s = col.c[id][2]; sets[s] = (sets[s] || 0) + 1; });
+  if (PK.colSet !== "all" && !sets[PK.colSet]) PK.colSet = "all";
+  let list = ids.filter(id => PK.colSet === "all" || col.c[id][2] === PK.colSet);
+  const num = s => { const m = String(s).match(/\d+/); return m ? +m[0] : 9999; };
+  if (PK.colSort === "rare") list.sort((a, b) => pkRank(col.c[a][1]) - pkRank(col.c[b][1]) || (first[b] || 0) - (first[a] || 0));
+  else if (PK.colSort === "new") list.sort((a, b) => (first[b] || 0) - (first[a] || 0));
+  else list.sort((a, b) => col.c[a][2] === col.c[b][2] ? num(col.c[a][3]) - num(col.c[b][3]) : col.c[a][2] < col.c[b][2] ? -1 : 1);
+  const total = Object.values(count).reduce((a, n) => a + n, 0), setName = id => { const s = pkSetOf(id); return s ? s[1] : id; };
+  const order = Object.keys(sets).sort((a, b) => sets[b] - sets[a]);
+  let h = '<div class="pkScroll" id="pkColScroll"><div class="pkStats"><span>' + ids.length + " different cards</span><span>" + total + " pulled</span><span>" + col.p.length + " packs</span><span>" + order.length + " set" + (order.length > 1 ? "s" : "") + "</span></div>" +
+    '<div class="pkChips"><button data-csort="rare" aria-pressed="' + (PK.colSort === "rare") + '">Rarest first</button><button data-csort="new" aria-pressed="' + (PK.colSort === "new") + '">Newest</button><button data-csort="num" aria-pressed="' + (PK.colSort === "num") + '">Set order</button></div>' +
+    '<div class="pkChips"><button data-cset="all" aria-pressed="' + (PK.colSet === "all") + '">All sets</button>' +
+    order.map(s => { const st = pkSetOf(s); return '<button data-cset="' + esc(s) + '" aria-pressed="' + (PK.colSet === s) + '">' + esc(setName(s)) + " · " + sets[s] + (st ? "/" + st[5] : "") + "</button>"; }).join("") + "</div>" +
+    '<div class="pkGrid">' + list.slice(0, PK.colN).map(id => pkTileHtml(id, col.c[id], pkShort(col.c[id][1]) || col.c[id][0], count[id] > 1 ? "×" + count[id] : "")).join("") + "</div>" +
+    (list.length > PK.colN ? '<button class="pkMore" data-pk="more">Show more (' + (list.length - PK.colN) + ")</button>" : "") + "</div>";
+  const keep = $("pkColScroll") ? $("pkColScroll").scrollTop : 0;
+  $("pkBody").innerHTML = h;
+  if (PK.keepScroll) { $("pkColScroll").scrollTop = keep; PK.keepScroll = false; }
+}
+function pkZoom(id) {
+  const col = pkCol(), c = col.c[id]; if (!c) return;
+  const packs = col.p.filter(p => p.c.includes(id)), firstP = packs[packs.length - 1], set = pkSetOf(c[2]);
+  const n = packs.reduce((a, p) => a + p.c.filter(x => x === id).length, 0);
+  const z = document.createElement("div"); z.className = "pkZoom"; z.id = "pkZoomBox";
+  z.innerHTML = pkImg(c[5] || c[4]) + "<div><h3>" + esc(c[0]) + '</h3><span class="pkR">' + esc(c[1] || "Card") + "</span><p>" +
+    esc((set ? set[1] : c[2]) + " · card " + c[3] + (set ? " of " + set[4] : "")) + "<br>" + (n > 1 ? "You have " + n + "<br>" : "") +
+    (firstP ? "First pulled by " + esc(firstP.w) + ", " + esc(new Date(firstP.t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })) + "<br>Trip: " + esc(pkTripName(firstP.k)) : "") +
+    '</p><div class="pkBtns"><button data-pk="unzoom">Close</button></div></div>';
+  $("pkBody").appendChild(z);
+}
+
+$("pkBtn").onclick = () => setPk(!PK.open);
+$("pkClose").onclick = () => setPk(false);
+$("pkTabOpen").onclick = () => pkTab("open");
+$("pkTabTrip").onclick = () => { const col = pkCol(); PK.trip = col.p[0] ? col.p[0].k : null; pkTab("trip"); };
+$("pkTabCol").onclick = () => { PK.colN = 120; pkTab("col"); };
+$("pkBody").addEventListener("click", e => {
+  const z = $("pkZoomBox");
+  if (z && (e.target === z || e.target.closest('[data-pk="unzoom"]'))) { z.remove(); return; }
+  const b = e.target.closest("button");
+  if (!b) { if (PK.run && PK.run.tap && e.target.closest("#pkStage")) PK.run.tap(); return; }
+  const d = b.dataset;
+  if (d.series) { PK.series = d.series; LS.setItem("pkSeries", d.series); pkSetsView(); return; }
+  if (d.set) { PK.scrollSets = $("pkSetsScroll") ? $("pkSetsScroll").scrollTop : 0; PK.setId = d.set; PK.view = "set"; pkSetView(); return; }
+  if (d.who) { LS.setItem("pkWhoNow", d.who); b.parentNode.querySelectorAll("[data-who]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return; }
+  if (d.trip) { PK.trip = d.trip; pkTripView(); return; }
+  if (d.csort) { PK.colSort = d.csort; PK.colN = 120; pkColView(); return; }
+  if (d.cset) { PK.colSet = d.cset; PK.colN = 120; pkColView(); return; }
+  if (d.card) { pkZoom(d.card); return; }
+  switch (d.pk) {
+    case "retry": PK.sets = null; pkSetsView(); break;
+    case "sets": PK.view = "sets"; pkSetsView(); break;
+    case "set": pkStop(); PK.view = "set"; pkSetView(); break;
+    case "open": pkOpen(); break;
+    case "more": PK.colN += 120; PK.keepScroll = true; pkColView(); break;
+    case "tab-trip": { const col = pkCol(); PK.trip = col.p[0] ? col.p[0].k : null; pkTab("trip"); break; }
+    case "tab-open": pkTab("open"); break;
+    case "addwho": {
+      const w = b.parentNode, inp = document.createElement("input");
+      inp.placeholder = "Name"; inp.maxLength = 16; inp.enterKeyHint = "done"; inp.setAttribute("aria-label", "Name");
+      b.replaceWith(inp); inp.focus();
+      const done = () => {
+        const v = inp.value.trim().replace(/\s+/g, " ");
+        if (v) { const l = pkPeople().filter(p => p.toLowerCase() !== v.toLowerCase()); l.push(v); LS.setItem("pkPeople", JSON.stringify(l.slice(-6))); LS.setItem("pkWhoNow", v); }
+        if (PK.view === "set" && PK.tab === "open") pkSetView();
+      };
+      inp.addEventListener("keydown", ev => { if (ev.key === "Enter") inp.blur(); });
+      inp.addEventListener("blur", done, { once: true });
+      break;
+    }
+  }
+});
+// Another tile, or Home / Map / Truck on the bar, closes it (the grid itself opens over it).
+$("sideBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "pkBtn" && b.id !== "gridX" && b.id !== "sleepBtn" && PK.open) setPk(false); }, true);
+$("dockApps").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "dkMore" && PK.open) setPk(false); }, true);
 if (NATIVE && navigator.geolocation) {
   $("tripsBtn").hidden = false;
   // A drive left open when the radio powered off: close it now (with its recap) if it's been a while.
@@ -12791,7 +13300,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 21 · Shows from SeatGeek";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 21 · Pokémon card packs";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

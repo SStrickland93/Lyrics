@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page update): More → Pokémon, open a few packs with a passenger, and say whether the flips run smoothly and the cards are big enough. *Needs Stephen.*
 - [ ] Get a free SeatGeek Client ID (README → Shows near you) and paste it in Shows → Settings. *Needs Stephen.*
 - [ ] On the truck radio (after the app update): Settings → Show song changes instantly → Allow…, turn on Lyrics, then skip with the steering wheel and in Spotify and say whether the new song shows right away. *Needs Stephen.*
 - [ ] Log in to Spotify again (Trips panel → Log in again, or Settings) so the app can turn the drive playlists that are already public private. *Needs Stephen.*
@@ -25,6 +26,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Pokémon cards in More: open virtual booster packs of any English set (1999 to today) with the era's real rarity mix and a reveal for the rare slot, cards saved by trip and in an all-time collection with doubles, set progress and a big view of each card (#PR).
 - [x] Shows card uses SeatGeek (free Client ID) while the Ticketmaster key is pending; Ticketmaster stays as a choice under Where to look (#197).
 - [x] Show song changes instantly: with Notification access the app hears Spotify / Bluetooth music change song and shows it at once (#196).
 - [x] Skipping shows the next song at once (from the queue, then confirmed with Spotify every half second); the app also checks Spotify right when a song ends (#195).

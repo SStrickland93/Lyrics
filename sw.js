@@ -4,7 +4,7 @@
    radar, Spotify, lyrics and the app itself always come from the network as before.
    Tiles are only stored as you view them; nothing is bulk-downloaded (OpenStreetMap's usage policy forbids that).
    Team logos for the Sports panel (from ESPN's image server) are kept the same way, in their own small cache,
-   so they show at once and still appear in dead zones.
+   so they show at once and still appear in dead zones. Pokémon card pictures you've pulled are kept the same way.
    The app itself (this page) is kept too, so it opens with no signal (a garage, a dead zone) instead of the
    radio's "no connection" screen. Opening the app always tries the network first and saves what it gets;
    only when there's no answer within a few seconds does it fall back to the saved copy. */
@@ -19,6 +19,10 @@ const PAGE_CACHE = "app-page-v1";
 const PAGE_KEY = new URL("./", self.location).href;   // one saved copy of the app, whatever the address's ?query
 const PAGE_WAIT = 4000;                 // weak signal: after this long, open the saved copy instead of waiting
 const LOGO_URLS = /^https:\/\/a\.espncdn\.com\/(combiner\/i\?img=\/)?i\/teamlogos\//;
+// Pokémon card pictures and set logos (More → Pokémon): kept once seen, so your collection shows in dead zones.
+const CARD_CACHE = "pk-cards-v1";
+const MAX_CARDS = 400;                  // small card pictures are 100-200 KB: about 60 MB at most
+const CARD_URLS = /^https:\/\/images\.pokemontcg\.io\//;
 
 // Save the app straight away, so the very next start can already happen offline.
 self.addEventListener("install", e => e.waitUntil((async () => {
@@ -30,7 +34,7 @@ self.addEventListener("install", e => e.waitUntil((async () => {
 })()));
 self.addEventListener("activate", e => e.waitUntil((async () => {
   const names = await caches.keys();
-  await Promise.all(names.filter(n => (n.startsWith("map-tiles-") && n !== TILE_CACHE) || (n.startsWith("app-page-") && n !== PAGE_CACHE) || (n.startsWith("team-logos-") && n !== LOGO_CACHE)).map(n => caches.delete(n)));
+  await Promise.all(names.filter(n => (n.startsWith("map-tiles-") && n !== TILE_CACHE) || (n.startsWith("app-page-") && n !== PAGE_CACHE) || (n.startsWith("team-logos-") && n !== LOGO_CACHE) || (n.startsWith("pk-cards-") && n !== CARD_CACHE)).map(n => caches.delete(n)));
   await self.clients.claim();
 })()));
 
@@ -40,6 +44,7 @@ self.addEventListener("fetch", e => {
   if (req.mode === "navigate" && req.url.startsWith(PAGE_KEY) && new URL(req.url).pathname === new URL(PAGE_KEY).pathname) e.respondWith(page(e, req));
   else if (TILE_HOSTS.test(req.url)) e.respondWith(tile(e, req, TILE_CACHE, MAX_TILES, REFRESH_AFTER));
   else if (LOGO_URLS.test(req.url)) e.respondWith(tile(e, req, LOGO_CACHE, MAX_LOGOS, LOGO_REFRESH));
+  else if (CARD_URLS.test(req.url)) e.respondWith(tile(e, req, CARD_CACHE, MAX_CARDS, 365 * 86400000));
   // everything else: untouched
 });
 
