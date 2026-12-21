@@ -278,14 +278,18 @@
   .pkLbl { position: absolute; left: 0; top: 0; text-align: center; font-weight: 700; font-size: .8rem; color: #aab4bd; opacity: 0; transition: opacity .3s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pkLbl.on { opacity: 1; }
   .pkLbl.u { color: #8fd6a0; } .pkLbl.r { color: #9cc7ff; } .pkLbl.h { color: #ffd77a; }
-  .pkGlow { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; opacity: 0; z-index: 38; transition: transform .6s cubic-bezier(.3,.7,.4,1), opacity .5s;
+  .pkGlow { position: absolute; left: 0; top: 0; border-radius: 50%; pointer-events: none; opacity: 0; z-index: 20; transition: transform .6s cubic-bezier(.3,.7,.4,1), opacity .5s;
     background: radial-gradient(closest-side, rgba(255,215,122,.85), rgba(255,140,60,.4) 55%, transparent); }
   .pkGlow.on { opacity: 1; animation: pkPulse .9s ease-in-out infinite alternate; }
   @keyframes pkPulse { from { filter: brightness(.8) } to { filter: brightness(1.25) } }
-  .pkBanner { position: absolute; left: 0; right: 0; top: 10px; text-align: center; z-index: 50; opacity: 0; transform: scale(.9); transition: opacity .3s, transform .4s cubic-bezier(.3,1.6,.5,1); pointer-events: none; }
-  .pkBanner.on { opacity: 1; transform: none; }
-  .pkBanner b { display: inline-block; padding: 8px 22px; border-radius: 24px; font-size: 1.25rem; font-weight: 900; color: #1a1320; background: linear-gradient(90deg, #ffd77a, #ff9db0, #a8c8ff); }
-  .pkBanner div { margin-top: 6px; color: #cbbfd8; font-weight: 600; }
+  .pkCard.shake .pkIn { animation: pkShake .45s linear 3; }
+  .pkCap { position: absolute; left: 0; right: 0; text-align: center; font-size: 1.05rem; color: #cbbfd8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 12px; pointer-events: none; }
+  .pkCap b { color: #f2efe6; margin-right: 10px; }
+  .pkCap .pkLbl { position: static; display: inline; font-size: 1rem; }
+  .pkCap .pkHitB { display: inline-block; padding: 3px 14px; border-radius: 16px; color: #1a1320; background: linear-gradient(90deg, #ffd77a, #ff9db0, #a8c8ff); font-weight: 900; }
+  .pkCount { position: absolute; right: 18px; top: 10px; color: #8fa3b3; font-weight: 700; font-size: 1.05rem; pointer-events: none; }
+  .pkStage { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pkStage img { pointer-events: none; -webkit-user-drag: none; }
   .pkHint { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: #8fa3b3; font-size: .95rem; pointer-events: none; }
   .pkAfter { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; z-index: 60; opacity: 0; transition: opacity .3s; pointer-events: none; }
   .pkAfter.on { opacity: 1; pointer-events: auto; }
@@ -10006,84 +10010,102 @@ async function pkOpen() {
   // Pictures first, so no card flips over to a blank. The shake and tear play while they load.
   const pack$ = $("pkStage").querySelector(".pkPack");
   pack$.classList.add("shake");
-  await Promise.all(pack.map(x => pkLoadImg(x.c[4])).concat(hit ? [pkLoadImg(last[5])] : []));
+  await Promise.all(pack.map(x => pkLoadImg(x.c[5] || x.c[4])));
   PK.loading = false;
   if (run.dead) return;
   pkDeal(run, set, pack, who);
 }
+// The cards come out as a face-down stack and turn over one at a time, big enough to read on the radio.
+// Swipe left (or tap) for the next card, swipe right to look at the last one again. Cards you've seen go to a small
+// pile on the left. The rare slot comes last: anything better than a plain Rare glows and shakes before it turns.
 function pkDeal(run, set, pack, who) {
   const st = $("pkStage"), W = st.clientWidth, H = st.clientHeight, n = pack.length;
   const at = (ms, f) => run.timers.push(setTimeout(() => { if (!run.dead) f(); }, ms));
-  const perRow = Math.ceil(n / 2), gap = Math.max(12, Math.round(W * .02));
-  // The buttons for afterwards go in a column on the right when there's room beside the cards, otherwise under them.
-  const fit = (w, h) => { let ch = Math.floor((h - 2 * 26) / 2), cw = Math.round(ch * .716);
-    if (perRow * cw + (perRow - 1) * gap > w - 40) { cw = Math.floor((w - 40 - (perRow - 1) * gap) / perRow); ch = Math.round(cw / .716); } return [cw, ch]; };
-  let [cw, ch] = fit(W, H - 40), side = W - (perRow * cw + (perRow - 1) * gap) >= 2 * 210;
-  if (!side) [cw, ch] = fit(W, H - 100);
-  const x0 = (W - (side ? 210 : 0) - (perRow * cw + (perRow - 1) * gap)) / 2, y0 = Math.max(8, (H - (side ? 30 : 90) - (2 * ch + 26)) / 2);
-  const slot = i => ({ x: x0 + (i % perRow) * (cw + gap), y: y0 + Math.floor(i / perRow) * (ch + 26) });
-  const cx = (W - cw) / 2, cy = (H - ch) / 2;
+  let ch = Math.max(120, H - 74), cw = Math.round(ch * .716);
+  if (cw > W - 2 * 200) { cw = Math.max(100, W - 2 * 200); ch = Math.round(cw / .716); }   // room for the pile and the buttons
+  const cx = (W - cw) / 2, cy = Math.max(6, (H - 50 - ch) / 2);
+  const pw = Math.max(40, Math.min(cw * .42, (W - cw) / 2 - 40)), ps = pw / cw;              // the pile of seen cards
+  const px = Math.max(pw / 2 + 10, cx - 30 - pw / 2) - cw / 2, py = cy;                      // (scaled around its middle)
+  const side = W - cw >= 2 * 200;
   const pack$ = st.querySelector(".pkPack");
+  const lastI = n - 1, big = pkHit(pack[lastI].c[2]);
   let h = "";
   pack.forEach((x, i) => {
-    const c = x.c, r = c[2], cls = i === n - 1 && pkHit(r) ? "h" : x.v || pkHit(r) || r === "Rare Holo" ? "r" : r === "Uncommon" ? "u" : "";
-    h += '<div class="pkCard" data-i="' + i + '" style="width:' + cw + "px;height:" + ch + "px;transform:translate(" + cx + "px," + (cy + 40) + 'px);opacity:0;z-index:' + (10 + i) + '"><div class="pkIn"><div class="pkB"></div><div class="pkF' +
-      (x.v || r === "Rare Holo" || pkHit(r) ? " pkHolo" : "") + '">' + pkImg(c[4]) + "</div></div></div>" +
-      '<div class="pkLbl ' + cls + '" style="width:' + (cw + gap) + "px;transform:translate(" + (slot(i).x - gap / 2) + "px," + (slot(i).y + ch + 3) + 'px)">' + esc(x.v ? "Reverse Holo" : pkShort(r) || "Card") + "</div>";
+    const r = x.c[2], holo = x.v || r === "Rare Holo" || pkHit(r);
+    h += '<div class="pkCard" data-i="' + i + '" style="width:' + cw + "px;height:" + ch + "px;transform:translate(" + cx + "px," + (cy + 40) + "px);opacity:0;z-index:" + (30 - i) + '"><div class="pkIn"><div class="pkB"></div><div class="pkF' +
+      (holo ? " pkHolo" : "") + '">' + pkImg(x.c[5] || x.c[4]) + "</div></div></div>";
   });
-  h += '<div class="pkGlow" id="pkGlow"></div><div class="pkBanner" id="pkBanner"></div><div class="pkAfter' + (side ? " side" : "") + '" id="pkAfter"><div class="pkBtns"><button class="pkBig" data-pk="open">Open another</button><button data-pk="tab-trip">See this trip</button><button data-pk="set">‹ Back</button></div></div>';
+  h += '<div class="pkGlow" id="pkGlow"></div><div class="pkCap" id="pkCap" style="top:' + (cy + ch + 8) + 'px"></div>' +
+    '<div class="pkCount" id="pkCount"></div>' +
+    '<div class="pkAfter' + (side ? " side" : "") + '" id="pkAfter"><div class="pkBtns"><button class="pkBig" data-pk="open">Open another</button><button data-pk="tab-trip">See this trip</button><button data-pk="set">‹ Back</button></div></div>';
   st.insertAdjacentHTML("beforeend", h);
-  const els = [...st.querySelectorAll(".pkCard")], lbls = [...st.querySelectorAll(".pkLbl")];
-  const place = (i, x, y, s) => { els[i].style.transform = "translate(" + x + "px," + y + "px)" + (s ? " scale(" + s + ")" : ""); };
-  // tear the top off, the cards rise out, the pack drops away, the cards deal out face down
-  at(450, () => pack$.classList.add("torn"));
-  at(900, () => els.forEach((e, i) => { e.style.opacity = 1; place(i, cx, cy - 30 - i); }));
-  at(1300, () => { pack$.classList.add("gone"); $("pkHint").textContent = "Tap to flip faster"; });
-  els.forEach((e, i) => at(1500 + i * 90, () => { const s = slot(i); place(i, s.x, s.y); }));
-  const lastI = n - 1, big = pkHit(pack[lastI].c[2]);
-  const flip = i => { els[i].classList.add("up"); lbls[i].classList.add("on"); };
-  // then they flip one at a time; a tap flips the next one now
-  run.step = () => {
-    if (run.i < lastI) { flip(run.i++); if (run.i < lastI) { run.next = setTimeout(() => { if (!run.dead) run.step(); }, 620); run.timers.push(run.next); } else { run.next = setTimeout(() => { if (!run.dead) run.step(); }, big ? 500 : 700); run.timers.push(run.next); } return; }
-    if (run.i === lastI) {
-      run.i++;
-      if (!big) { flip(lastI); return finish(); }
-      // the rare slot: it glows, rises to the middle, then turns over
-      const s = slot(lastI), gl = $("pkGlow"), gs = Math.max(cw, ch) * 1.9;
+  const els = [...st.querySelectorAll(".pkCard")];
+  const put = (i, x, y, s, rot) => { els[i].style.transform = "translate(" + x + "px," + y + "px)" + (rot ? " rotate(" + rot + "deg)" : "") + (s && s !== 1 ? " scale(" + s + ")" : ""); };
+  const cap = i => {
+    const x = pack[i], c = x.c, r = x.v ? "Reverse Holo" : pkShort(c[2]) || "Card";
+    const cls = i === lastI && big ? "h" : x.v || pkHit(c[2]) || c[2] === "Rare Holo" ? "r" : c[2] === "Uncommon" ? "u" : "";
+    $("pkCap").innerHTML = "<b>" + esc(c[1]) + '</b><span class="pkLbl on ' + cls + '">' + esc(r) + "</span>";
+    $("pkCount").textContent = (i + 1) + " / " + n;
+  };
+  run.idx = -1; run.busy = true;
+  const show = i => {                                                // turn card i over in the middle
+    run.idx = i;
+    if (i === lastI && big && !run.bigDone) {
+      run.busy = true; run.bigDone = true;
+      $("pkCap").innerHTML = ""; $("pkCount").textContent = n + " / " + n; $("pkHint").textContent = "";
+      const gl = $("pkGlow"), gs = Math.max(cw, ch) * 1.5;
       gl.style.width = gl.style.height = gs + "px";
-      gl.style.transform = "translate(" + (s.x + cw / 2 - gs / 2) + "px," + (s.y + ch / 2 - gs / 2) + "px)";
-      gl.classList.add("on");
-      $("pkHint").textContent = "";
-      at(1100, () => {
-        const sc = Math.min((H - 70) / ch, 2.6);
-        els.forEach((e, i) => { if (i !== lastI) e.classList.add("dim"); });
-        els[lastI].style.zIndex = 40; place(lastI, cx, cy + 20, sc);
-        gl.style.transform = "translate(" + (W / 2 - gs / 2) + "px," + (cy + 20 + ch / 2 - gs / 2) + "px) scale(" + sc + ")";
-      });
-      at(1750, () => { els[lastI].classList.add("up"); });
-      at(2150, () => {
-        const c = pack[lastI].c;
-        $("pkBanner").innerHTML = "<b>✨ " + esc(c[2]) + " ✨</b><div>" + esc(c[1]) + " · " + esc(c[3]) + "/" + set[4] + " · pulled by " + esc(who) + "</div>";
-        $("pkBanner").classList.add("on");
-        $("pkHint").textContent = "Tap to put it back";
-        run.wait = true;
+      gl.style.transform = "translate(" + (W / 2 - gs / 2) + "px," + (cy + ch / 2 - gs / 2) + "px)";
+      gl.classList.add("on"); els[i].classList.add("shake");
+      at(1400, () => { els[i].classList.remove("shake"); els[i].classList.add("up"); });
+      at(1800, () => {
+        const c = pack[i].c;
+        $("pkCap").innerHTML = '<b class="pkHitB">✨ ' + esc(c[2]) + " ✨</b> " + esc(c[1]) + " · " + esc(c[3]) + "/" + set[4] + " · pulled by " + esc(who);
+        at(900, () => { run.busy = false; done(); });
       });
       return;
     }
+    els[i].classList.add("up"); cap(i);
+    if (i === lastI) done();
   };
-  const finish = () => { lbls[lastI].classList.add("on"); $("pkHint").textContent = ""; $("pkAfter").classList.add("on"); run.done = true; };
-  run.back = () => {
-    run.wait = false;
-    $("pkBanner").classList.remove("on"); $("pkGlow").classList.remove("on");
-    els.forEach(e => e.classList.remove("dim"));
-    const s = slot(lastI); place(lastI, s.x, s.y); flip(lastI);
-    at(400, finish);
+  const done = () => { $("pkAfter").classList.add("on"); $("pkHint").textContent = n > 1 ? "Swipe right to look back" : ""; };
+  const toPile = i => { els[i].style.zIndex = 40 + i; put(i, px + (i % 3) * 4, py + (i % 3) * 3, ps, -6 + (i % 3) * 4); };
+  run.next = () => {
+    if (run.busy || run.idx >= lastI) return;
+    toPile(run.idx); show(run.idx + 1);
   };
-  at(1500 + n * 90 + 400, () => run.step());
-  run.tap = () => {
-    if (run.wait) return run.back();
-    if (run.i < lastI && run.i > 0) { clearTimeout(run.next); run.step(); }
+  run.prev = () => {
+    if (run.busy || run.idx <= 0) return;
+    const i = run.idx; put(i, cx, cy);
+    $("pkGlow").classList.remove("on");
+    // the card going back sits on the stack (face up, under the one you're looking at)
+    els[i].style.zIndex = 30 - i;
+    run.idx = i - 1; els[i - 1].style.zIndex = 70; put(i - 1, cx, cy); cap(i - 1);
+    $("pkAfter").classList.remove("on"); $("pkHint").textContent = "Swipe or tap for the next card";
   };
+  // tear the top off, the stack rises out, the pack drops away, the first card turns over
+  at(450, () => pack$.classList.add("torn"));
+  at(900, () => els.forEach((e, i) => { e.style.opacity = 1; put(i, cx + i * 1.5, cy - i * 1.5); }));
+  at(1300, () => pack$.classList.add("gone"));
+  at(1700, () => { $("pkHint").textContent = "Swipe or tap for the next card"; run.busy = false; show(0); });
+  // Swipe: the card follows your finger; let go past 60 px (or tap) to move on.
+  let sx = null, sy = 0, moved = false;
+  st.onpointerdown = e => { if (e.target.closest("button") || run.busy) return; sx = e.clientX; sy = e.clientY; moved = false; };
+  st.onpointermove = e => {
+    if (sx === null || run.idx < 0) return;
+    const dx = e.clientX - sx; if (Math.abs(dx) > 8) moved = true;
+    if (moved) { els[run.idx].style.transition = "none"; put(run.idx, cx + dx, cy, 1, dx / 25); }
+  };
+  const up = e => {
+    if (sx === null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
+    if (run.idx < 0) return;
+    els[run.idx].style.transition = "";
+    if (!moved || dx < -60) { if (run.idx < lastI) run.next(); else put(run.idx, cx, cy); }
+    else if (dx > 60 && Math.abs(dx) > Math.abs(dy)) { if (run.idx > 0) run.prev(); else put(run.idx, cx, cy); }
+    else put(run.idx, cx, cy);
+  };
+  st.onpointerup = up; st.onpointercancel = e => { if (sx !== null) { sx = null; if (run.idx >= 0) { els[run.idx].style.transition = ""; put(run.idx, cx, cy); } } };
 }
 
 // ----- trip and collection views -----
@@ -10152,7 +10174,7 @@ $("pkBody").addEventListener("click", e => {
   const z = $("pkZoomBox");
   if (z && (e.target === z || e.target.closest('[data-pk="unzoom"]'))) { z.remove(); return; }
   const b = e.target.closest("button");
-  if (!b) { if (PK.run && PK.run.tap && e.target.closest("#pkStage")) PK.run.tap(); return; }
+  if (!b) return;
   const d = b.dataset;
   if (d.series) { PK.series = d.series; LS.setItem("pkSeries", d.series); pkSetsView(); return; }
   if (d.set) { PK.scrollSets = $("pkSetsScroll") ? $("pkSetsScroll").scrollTop : 0; PK.setId = d.set; PK.view = "set"; pkSetView(); return; }
@@ -13403,7 +13425,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 21 · Pokémon card packs";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 21 · Pokémon: swipe through the pack";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
