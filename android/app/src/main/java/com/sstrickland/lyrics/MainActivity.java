@@ -69,6 +69,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     private long updateReadySince = 0;
     private LyricsOverlay overlay;
     private MediaLink media;               // the app as a media player: radio buttons, steering wheel, lock screen
+    private SongWatch songWatch;           // Spotify's song changes the moment they happen (Notification access)
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private static final int REQ_LOCATION = 7;
@@ -165,6 +166,12 @@ public class MainActivity extends Activity implements Updater.Callback {
             }
         });
         media.setMode(BootReceiver.prefs(this).getString("mediaMode", "auto"));
+        songWatch = new SongWatch(this, handler, new SongWatch.Out() {
+            @Override public void changed(String pkg, String title, String artist) {
+                runJs("window.lyricsSongHint&&lyricsSongHint(" + JSONObject.quote(title) + "," + JSONObject.quote(artist) + "," + JSONObject.quote(pkg) + ")");
+            }
+        });
+        songWatch.start();
 
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
@@ -429,6 +436,13 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         @JavascriptInterface
         public void askMediaCard() { handler.post(new Runnable() { @Override public void run() { askNotify(true); } }); }
+
+        /** Settings → Show song changes instantly: "on", "noperm" or "none" (see SongWatch). */
+        @JavascriptInterface
+        public String songWatch() { return songWatch == null ? "none" : songWatch.state(); }
+
+        @JavascriptInterface
+        public void askSongWatch() { handler.post(new Runnable() { @Override public void run() { if (songWatch != null) songWatch.ask(); } }); }
 
         /** Whether Spotify is installed on the radio itself. */
         @JavascriptInterface
@@ -1148,6 +1162,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         super.onResume();
         resumed = true;
         if (media != null) media.resumed();
+        if (songWatch != null) { songWatch.start(); runJs("window.lyricsSongWatchRow&&lyricsSongWatchRow()"); }
         maybeInstallUpdate(false);
         Updater.check(this, false, this);
     }
@@ -1301,6 +1316,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         handler.removeCallbacksAndMessages(null);
         if (overlay != null) overlay.hide();
         if (media != null) { media.destroy(); media = null; }
+        if (songWatch != null) { songWatch.stop(); songWatch = null; }
         if (voice != null) { voice.shutdown(); voice = null; }
         if (voiceIn != null) { voiceIn.destroy(); voiceIn = null; }
         if (obd != null) { obd.stop(); obd = null; }

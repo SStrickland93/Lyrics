@@ -4,7 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
-- [ ] On the truck radio: skip a few songs and say whether the new song now shows right away (needs the page update). *Needs Stephen.*
+- [ ] On the truck radio (after the app update): Settings → Show song changes instantly → Allow…, turn on Lyrics, then skip with the steering wheel and in Spotify and say whether the new song shows right away. *Needs Stephen.*
 - [ ] Log in to Spotify again (Trips panel → Log in again, or Settings) so the app can turn the drive playlists that are already public private. *Needs Stephen.*
 - [ ] On the truck radio: open More → Requests, tap Turn on song requests once, then have a passenger scan the code, search and add a song (needs the page update; the app update just removes the old "Send Jam to car" share option). *Needs Stephen.*
 - [ ] Make the problem reports key (README → Report a problem) and paste it in Settings → Problem reports key, then send a test report from the radio. *Needs Stephen.*
@@ -24,6 +24,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Show song changes instantly: with Notification access the app hears Spotify / Bluetooth music change song and shows it at once (#196).
 - [x] Skipping shows the next song at once (from the queue, then confirmed with Spotify every half second); the app also checks Spotify right when a song ends (#195).
 - [x] Museums list leaves out art shops and galleries; National parks come from a built-in list so they always load (#194).
 - [x] National parks and Museums buttons under "Where to?" on the map (#193).
