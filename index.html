@@ -421,6 +421,7 @@
   .trStats div { background: rgba(255,255,255,.05); border-radius: 10px; padding: 6px 10px; }
   .trStats em { display: block; font-style: normal; font-size: 1.3rem; font-weight: 800; }
   .trStats span { color: #8fa3b3; font-size: .78rem; }
+  .trCard small.trSmooth { margin-top: 6px; }
   .mtRow { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #17232e; border-radius: 12px; margin-bottom: 8px; }
   .mtRow .mtTxt { flex: 1; min-width: 0; }
   .mtRow .mtTxt small { display: block; color: #8fa3b3; font-size: .82rem; }
@@ -10082,6 +10083,7 @@ window.lyricsObd = json => {
   TR.st = d.state; TR.msg = d.msg || "";
   if (d.state === "connected") {
     TR.d = d;
+    if (typeof d.kmh === "number") smAdd(d.kmh / 3.6, Date.now(), "obd");
     trEconomy(d);
     trHints(d);
     lowFuelCheck(d);
@@ -10267,6 +10269,56 @@ function rdUse() { if (!RD.n) return false; RD.n--; rdSave(true); rdBadge(); ret
 document.addEventListener("visibilitychange", () => { if (document.hidden && RD.t) rdSave(true); });
 rdBadge();
 
+/* ---------- Smooth driving score (idea 54) ----------
+   Hard braking and fast starts counted per drive. Speed comes from the OBD adapter when it's connected
+   (the truck's own speed sensor), otherwise from the GPS's Doppler speed (only fixes better than 25 m).
+   Each reading is the median of the last 3 and the change is measured over 1.5-4 s, so one noisy fix can't count.
+   Hard brake: slowing 7 mph a second or more (3.1 m/s², the usual insurance-app line). Fast start:
+   speeding up 6 mph a second or more (2.7 m/s²; a truck rarely does that by accident). One count per event:
+   the next needs the change to settle under half the line first. No per-frame work: runs on each reading. */
+const SM = { buf: [], raw: [], src: "", obdAt: 0, armB: true, armF: true };
+const SM_BRAKE = 3.13, SM_FAST = 2.68;
+function smAdd(v, now, src) {
+  const cur = TRIP.cur;
+  if (src === "gps" && now - SM.obdAt < 4000) return;          // the adapter's speed is better while it's coming in
+  if (src === "obd") SM.obdAt = now;
+  if (!cur || !(v >= 0) || v > 70) { SM.buf = []; SM.raw = []; return; }
+  const r = SM.raw, rl = r[r.length - 1];
+  if (rl && (now - rl[1] > 4000 || now <= rl[1] || src !== SM.src)) { r.length = 0; SM.buf = []; }   // a gap or the other source: start over
+  SM.src = src;
+  r.push([v, now]); if (r.length > 3) r.shift();
+  if (r.length < 3) return;
+  // Median of the last 3 readings, dated at the middle one: a single bad reading (20, 14, 20) disappears,
+  // a real change (20, 16, 12) goes through unchanged.
+  const med = [r[0][0], r[1][0], r[2][0]].sort((x, y) => x - y)[1];
+  smStep(med, r[1][1], cur);
+}
+function smStep(v, now, cur) {
+  const b = SM.buf, last = b[b.length - 1];
+  if (last && now - last[1] > 4000) b.length = 0;
+  b.push([v, now]);
+  while (b.length > 1 && now - b[0][1] > 4000) b.shift();
+  let old = null;
+  for (let i = b.length - 2; i >= 0; i--) if (now - b[i][1] >= 1500) { old = b[i]; break; }
+  if (!old || Math.max(old[0], v) < 2) return;
+  const a = (v - old[0]) / ((now - old[1]) / 1000);
+  if (a <= -SM_BRAKE && SM.armB) { SM.armB = false; cur.hb = (cur.hb || 0) + 1; tripSave(); if (TRIPS.open) tripsRender(); }
+  else if (a > -SM_BRAKE / 2) SM.armB = true;
+  if (a >= SM_FAST && SM.armF) { SM.armF = false; cur.fs = (cur.fs || 0) + 1; tripSave(); if (TRIPS.open) tripsRender(); }
+  else if (a < SM_FAST / 2) SM.armF = true;
+}
+// 100 = no hard brakes or fast starts. Each hard brake costs 8 points per 10 miles (a fast start 5.6),
+// so one on a 10-mile drive leaves 92; drives under 5 miles count as 5 so a short hop isn't ruined by one stop.
+function smScore(hb, fs, mi) {
+  const pen = ((hb || 0) + 0.7 * (fs || 0)) * 10 / Math.max(mi || 0, 5);
+  return Math.max(0, Math.min(100, Math.round(100 - 8 * pen)));
+}
+const smWord = (n, one) => n + " " + one + (n === 1 ? "" : "s");
+function smLine(hb, fs) {
+  if (!hb && !fs) return "No hard brakes or fast starts";
+  return [hb ? smWord(hb, "hard brake") : "", fs ? smWord(fs, "fast start") : ""].filter(Boolean).join(" · ");
+}
+
 const TRIP = { cur: null, watch: null, moveN: 0, last: null, lastAt: 0, stillSince: 0, saveT: 0, parkUpAt: 0, parkUpPt: null };
 try { TRIP.cur = JSON.parse(LS.getItem("tripCur") || "null"); } catch (e) {}
 const tripList = () => { try { return JSON.parse(LS.getItem("trips") || "[]"); } catch (e) { return []; } };
@@ -10286,6 +10338,7 @@ function tripFix(p) {
   if (sp === null && TRIP.last && now > TRIP.lastAt) sp = dist(TRIP.last, pt) / ((now - TRIP.lastAt) / 1000);
   sp = sp || 0;
   TRIP.sp = sp; TRIP.spAt = now;
+  if (acc <= 25 && typeof c.speed === "number" && !isNaN(c.speed)) smAdd(c.speed, now, "gps");
   const cur = TRIP.cur;
   if (!cur) {
     TRIP.moveN = sp >= 4 ? TRIP.moveN + 1 : 0;
@@ -10310,8 +10363,8 @@ function tripFix(p) {
   TRIP.last = pt; TRIP.lastAt = now;
 }
 function tripStart(pt) {
-  TRIP.cur = { start: Date.now(), from: pt, m: 0, moveS: 0, maxMs: 0, songs: [], fromName: "", last: pt, lastAt: Date.now() };
-  TRIP.stillSince = 0;
+  TRIP.cur = { start: Date.now(), from: pt, m: 0, moveS: 0, maxMs: 0, songs: [], fromName: "", last: pt, lastAt: Date.now(), hb: 0, fs: 0, sm: 1 };
+  TRIP.stillSince = 0; SM.buf = []; SM.raw = [];
   if (typeof trTripReset === "function" && TR.st !== "connected") trTripReset();
   if (S.item && S.playing) tripSong(S.item);
   rdDriveStart();
@@ -10348,6 +10401,7 @@ async function tripEnd(late) {
     avg: cur.moveS > 60 ? Math.round(mi / (cur.moveS / 3600)) : 0, max: Math.round((cur.maxMs || 0) * 2.23694),
     from: cur.fromName || "", to: "", fromPt: cur.from.map(v => +v.toFixed(4)), toPt: cur.last.map(v => +v.toFixed(4)),
     songs: cur.songs.length, top: top ? top.s.name + " · " + top.s.by : "",
+    hb: cur.hb || 0, fs: cur.fs || 0, sm: cur.sm ? smScore(cur.hb, cur.fs, mi) : null,
     mpg: TR.trip && TR.trip.at > cur.start && typeof trTripMpg === "function" && trTripMpg() ? +trTripMpg().toFixed(1) : null,
   };
   Object.assign(t, tripCost(cur, mi));
@@ -10424,7 +10478,9 @@ setInterval(() => plPrivateSweep().catch(() => {}), 6 * 3600e3);
 function tripStatsHtml(t) {
   const cell = (v, l) => "<div><em>" + v + "</em><span>" + l + "</span></div>";
   return '<div class="trStats">' + cell(t.mi, "miles") + cell(t.min < 60 ? t.min + "m" : Math.floor(t.min / 60) + "h " + (t.min % 60) + "m", "time") +
-    cell(t.avg || "—", "avg mph") + cell(t.max || "—", "top mph") + cell(t.mpg || "—", "mpg") + (t.cost ? cell("$" + t.cost.toFixed(2), "fuel") : "") + cell(t.songs, "songs") + "</div>";
+    cell(t.avg || "—", "avg mph") + cell(t.max || "—", "top mph") + cell(t.mpg || "—", "mpg") + (t.cost ? cell("$" + t.cost.toFixed(2), "fuel") : "") + cell(t.songs, "songs") +
+    (typeof t.sm === "number" ? cell(t.sm, "smooth") : "") + "</div>" +
+    (typeof t.sm === "number" ? '<small class="trSmooth">' + esc(smLine(t.hb, t.fs)) + "</small>" : "");
 }
 function recapShow(t, late) {
   const box = $("recap");
@@ -10750,10 +10806,14 @@ const TRIPS = { open: false };
 function tripsRender() {
   const list = tripList(), m = mtGet();
   let h = "";
-  if (TRIP.cur) h += '<div class="trCard"><b>Driving now</b><small>' + tripMi(TRIP.cur.m).toFixed(1) + " mi · " + Math.round((Date.now() - TRIP.cur.start) / 60000) + " min · " + TRIP.cur.songs.length + " songs so far</small></div>";
+  if (TRIP.cur) h += '<div class="trCard"><b>Driving now</b><small>' + tripMi(TRIP.cur.m).toFixed(1) + " mi · " + Math.round((Date.now() - TRIP.cur.start) / 60000) + " min · " + TRIP.cur.songs.length + " songs so far" +
+    (TRIP.cur.sm ? " · " + esc(smLine(TRIP.cur.hb, TRIP.cur.fs)).replace(/^No /, "no ") : "") + "</small></div>";
   const mon = new Date().toISOString().slice(0, 7), mt = list.filter(t => new Date(t.start).toISOString().slice(0, 7) === mon);
   if (mt.length) { const mi = mt.reduce((a, t) => a + (t.mi || 0), 0), c = mt.reduce((a, t) => a + (t.cost || 0), 0);
-    h += '<div class="trCard"><b>This month</b><small>' + mt.length + " drive" + (mt.length > 1 ? "s" : "") + " · " + Math.round(mi).toLocaleString() + " mi" + (c ? " · about $" + c.toFixed(2) + " in fuel" : "") + "</small></div>"; }
+    const sd = mt.filter(t => typeof t.sm === "number"), smi = sd.reduce((a, t) => a + Math.max(t.mi || 0, 1), 0);
+    const sAvg = sd.length ? Math.round(sd.reduce((a, t) => a + t.sm * Math.max(t.mi || 0, 1), 0) / smi) : null;
+    h += '<div class="trCard"><b>This month</b><small>' + mt.length + " drive" + (mt.length > 1 ? "s" : "") + " · " + Math.round(mi).toLocaleString() + " mi" + (c ? " · about $" + c.toFixed(2) + " in fuel" : "") +
+      (sAvg !== null ? " · smooth score " + sAvg + " (" + sd.reduce((a, t) => a + (t.hb || 0), 0) + " hard brakes, " + sd.reduce((a, t) => a + (t.fs || 0), 0) + " fast starts)" : "") + "</small></div>"; }
   h += "<h3>Recent drives</h3>" + (list.length ? list.slice(0, 30).map((t, i) => '<div class="trCard"><b>' + esc(tripRoute(t)) + "</b><small>" +
     esc(new Date(t.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + (t.top ? " · 🎵 " + esc(t.top) : "") + "</small>" +
     tripStatsHtml(t) + (t.pl ? '<button data-pl="' + esc(t.pl) + '">▶ Soundtrack</button>' : "") + "</div>").join("")
