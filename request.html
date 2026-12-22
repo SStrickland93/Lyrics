@@ -13,7 +13,10 @@
   it can search and see what's playing, nothing else) and the name of a relay topic on ntfy.sh. The part after
   # never leaves the phone: it isn't sent to this site. The page takes it out of the address bar straight away
   and keeps it only in this tab. Add sends the song to the radio through the relay; the radio checks it and adds
-  it to its Spotify queue, then answers on "<topic>-ack". When the pass runs out (about 40 to 60 minutes after
+  it to its Spotify queue, then answers on "<topic>-ack". The Lyrics tab shows the lines the radio is showing:
+  while it's open the page says so on the relay every few minutes, the radio then sends the song's lines (and any
+  timing nudge) on "<topic>-lyr", and this page runs them against the song position it gets from Spotify itself.
+  When the pass runs out (about 40 to 60 minutes after
   the code was shown) the page says to scan the code in the car again.
 -->
 <style>
@@ -46,6 +49,26 @@
   body.gone #main { display: none; }
   #gone p { color: var(--dim); }
   footer { margin-top: 26px; color: #6f8291; font-size: 0.8rem; }
+  #top { position: sticky; top: 0; z-index: 2; background: #0b1219; margin: 0 -14px; padding: 8px 14px 6px; }
+  #tabs { display: flex; gap: 8px; margin: 0 0 8px; }
+  #lyrHead { display: none; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  body.lyr #lyrHead { display: block; }
+  #tabs button { flex: 1; height: 44px; border-radius: 22px; border: 2px solid #3a4c5c; background: transparent; color: var(--dim);
+                 font: inherit; font-weight: 700; }
+  #tabs button[aria-selected="true"] { background: var(--acc); border-color: var(--acc); color: #06210f; }
+  #lyrView { display: none; }
+  body.lyr #lyrView { display: block; }
+  body.lyr #addView { display: none; }
+  #lyrSong { font-weight: 700; }
+  #lyrBy { color: var(--dim); font-size: 0.9rem; }
+  #lyrNote { color: var(--dim); font-size: 0.9rem; }
+  #lyrLines { padding: 25vh 0 45vh; }
+  #lyrLines p { margin: 0; padding: 7px 0; font-size: 1.25rem; line-height: 1.35; color: #6f8291; transition: color .25s; }
+  #lyrLines p.on { color: var(--ink); font-weight: 700; }
+  #lyrLines p.gap { color: #46586a; }
+  #lyrLines.plain { padding: 8px 0 24px; }
+  #lyrLines.plain p { color: var(--ink); font-size: 1.1rem; padding: 3px 0; }
+  #lyrLines.plain p:empty { height: 14px; }
 </style>
 </head>
 <body>
@@ -54,6 +77,21 @@
   <p>This link has run out. Open <b>Requests</b> on the car's screen and scan the new code with your camera.</p>
 </div>
 <div id="main">
+  <div id="top">
+    <div id="tabs" role="tablist">
+      <button id="tabAdd" type="button" role="tab" aria-selected="true">Add songs</button>
+      <button id="tabLyr" type="button" role="tab" aria-selected="false">Lyrics</button>
+    </div>
+    <div id="lyrHead">
+      <div id="lyrSong"></div>
+      <div id="lyrBy"></div>
+      <div id="lyrNote" role="status"></div>
+    </div>
+  </div>
+  <div id="lyrView">
+    <div id="lyrLines"></div>
+  </div>
+  <div id="addView">
   <h1>Add a song to the car</h1>
   <input id="q" type="search" placeholder="Search for a song or artist" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search Spotify">
   <div id="msg" role="status"></div>
@@ -63,6 +101,7 @@
   <h2>Up next</h2>
   <div id="next"><div class="empty">Checking…</div></div>
   <footer>Songs you add play after the ones already queued in the car. Nothing is kept after you close this tab.</footer>
+  </div>
 </div>
 <script>
 "use strict";
@@ -222,11 +261,152 @@ async function loadQueue() {
   fill($("next"), ((j && j.queue) || []).filter(Boolean).slice(0, 5), false, "Nothing queued yet.");
 }
 
+/* ---------- Lyrics: the lines the car is showing, kept in time here ----------
+   Song and position come from Spotify (this pass can see what's playing), checked every 10 s and right when the
+   song should end. The lines and the timing shift come from the radio on "<topic>-lyr", and only while this tab
+   is open (a ping every 3 minutes tells the radio someone is watching). Between checks the current line moves on
+   a timer set for the next line, so the phone does no work per frame. */
+const LY = { on: false, es: null, cur: null, at: 0, got: {}, have: "", parts: {}, pingAt: 0, pollT: 0, lineT: 0, idx: -2,
+             askedFor: "", waitT: 0 };
+function lyrOpen(on) {
+  LY.on = on;
+  document.body.classList.toggle("lyr", on);
+  $("tabAdd").setAttribute("aria-selected", String(!on)); $("tabLyr").setAttribute("aria-selected", String(on));
+  if (on) { lyrListen(); lyrPoll(); lyrPing(true); }
+  else { clearTimeout(LY.pollT); clearTimeout(LY.lineT); if (LY.es) { LY.es.close(); LY.es = null; } }
+  window.scrollTo(0, 0);
+}
+$("tabAdd").onclick = () => lyrOpen(false);
+$("tabLyr").onclick = () => lyrOpen(true);
+
+function lyrPing(force) {
+  if (!LY.on || expired()) return;
+  if (!force && Date.now() - LY.pingAt < 170000) return;
+  LY.pingAt = Date.now();
+  fetch(RELAY + topic(), { method: "POST", body: JSON.stringify({ w: 1, k: tok().slice(-16), s: LY.cur ? LY.cur.id : "", h: LY.have }) }).catch(() => {});
+}
+function lyrListen() {
+  if (LY.es) return;
+  const es = LY.es = new EventSource(RELAY + topic() + "-lyr/sse?since=" + (Math.floor(Date.now() / 1000) - 20));
+  es.onmessage = e => {
+    let m = null, o = null;
+    try { m = JSON.parse(e.data); o = JSON.parse(m.message); } catch (err) { return; }
+    if (o && typeof o.s === "string") lyrGot(o);
+  };
+}
+function b64dec(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "=";
+  const b = atob(s), u = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  return u;
+}
+async function lyrGot(o) {
+  const key = o.s + ":" + o.v;
+  let g = LY.got[o.s];
+  if (o.d == null) {                                       // timing nudge only
+    if (g && g.v === o.v && typeof o.sh === "number") { g.sh = o.sh; if (LY.cur && LY.cur.id === o.s) lyrTick(); }
+    return;
+  }
+  const P = LY.parts[key] = LY.parts[key] || [];
+  P[o.c] = o.d;
+  for (let i = 0; i < o.m; i++) if (P[i] == null) return;
+  delete LY.parts[key];
+  let text = P.join("");
+  try {
+    if (o.z) {
+      if (!window.DecompressionStream) { lyrNote("This phone's browser is too old to show the lyrics."); return; }
+      text = await new Response(new Blob([b64dec(text)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+    }
+    const j = JSON.parse(text);
+    g = LY.got[o.s] = { v: o.v, sh: typeof o.sh === "number" ? o.sh : 0, l: Array.isArray(j.l) ? j.l : null, p: j.p || "", e: !!j.e };
+  } catch (e) { return; }
+  const ids = Object.keys(LY.got); if (ids.length > 6) delete LY.got[ids[0]];
+  LY.have = key;
+  if (LY.cur && LY.cur.id === o.s) lyrShow();
+}
+
+function lyrNote(t) { $("lyrNote").textContent = t || ""; }
+function lyrSec() {
+  const c = LY.cur;
+  if (!c) return 0;
+  return (c.progress + (c.playing ? performance.now() - LY.at : 0)) / 1000;
+}
+async function lyrPoll() {
+  clearTimeout(LY.pollT);
+  if (!LY.on) return;
+  if (expired()) { gone(); return; }
+  let next = 10000;
+  const t0 = performance.now();
+  const r = await api("GET", "/me/player/currently-playing", { additional_types: "track,episode" });
+  if (!LY.on) return;
+  if (r && r.status === 200) {
+    let j = null; try { j = await r.json(); } catch (e) {}
+    const it = j && j.item;
+    const was = LY.cur && LY.cur.id;
+    if (it && it.id) {
+      LY.cur = { id: it.id, name: it.name || "", by: who(it), dur: it.duration_ms || 0, progress: j.progress_ms || 0, playing: !!j.is_playing };
+      LY.at = (t0 + performance.now()) / 2;               // the answer is from about halfway through the request
+      const left = LY.cur.dur - lyrSec() * 1000;
+      if (LY.cur.playing && left > 0 && left < next) next = left + 800;
+    } else LY.cur = null;
+    if ((LY.cur && LY.cur.id) !== was) lyrShow();
+    else lyrTick();
+  } else if (r && r.status === 204) { if (LY.cur) { LY.cur = null; lyrShow(); } }
+  else if (r && r.status === 429) next = 30000;
+  lyrPing(false);
+  LY.pollT = setTimeout(lyrPoll, next);
+}
+
+function lyrShow() {
+  clearTimeout(LY.lineT); clearTimeout(LY.waitT);
+  const c = LY.cur, box = $("lyrLines");
+  LY.idx = -2; box.textContent = ""; box.className = "";
+  $("lyrSong").textContent = c ? c.name : ""; $("lyrBy").textContent = c ? c.by : "";
+  if (!c) { lyrNote("Nothing is playing in the car."); return; }
+  const g = LY.got[c.id];
+  if (!g) {
+    lyrNote("Getting the lyrics from the car\u2026");
+    if (LY.askedFor !== c.id) { LY.askedFor = c.id; setTimeout(() => { if (LY.cur && LY.cur.id === c.id && !LY.got[c.id]) lyrPing(true); }, 6000); }
+    LY.waitT = setTimeout(() => { if (LY.cur && LY.cur.id === c.id && !LY.got[c.id])
+      lyrNote("The car hasn't sent lyrics for this song. Is the Lyrics app open on the radio?"); }, 25000);
+    return;
+  }
+  if (g.l && g.l.length) {
+    g.l.forEach(x => { const p = document.createElement("p"); p.textContent = x[1] || "\u266a"; if (!x[1]) p.className = "gap"; box.appendChild(p); });
+    lyrNote(g.e ? "Timing estimated, as on the car's screen." : "");
+    lyrTick();
+  } else if (g.p) {
+    box.className = "plain";
+    g.p.split("\n").forEach(t => { const p = document.createElement("p"); p.textContent = t; box.appendChild(p); });
+    lyrNote("Words only: these lyrics aren't timed.");
+  } else lyrNote("No lyrics for this song.");
+}
+// Light the current line and set a timer for the next one.
+function lyrTick() {
+  clearTimeout(LY.lineT);
+  const c = LY.cur, g = c && LY.got[c.id];
+  if (!LY.on || !g || !g.l || !g.l.length) return;
+  const pos = lyrSec() + g.sh, L = g.l;
+  let i = -1; while (i + 1 < L.length && L[i + 1][0] <= pos) i++;
+  if (i !== LY.idx) {
+    const ps = $("lyrLines").children;
+    if (ps[LY.idx]) ps[LY.idx].classList.remove("on");
+    LY.idx = i;
+    const p = ps[i] || ps[0];
+    if (ps[i]) ps[i].classList.add("on");
+    if (p && document.visibilityState === "visible") p.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  if (c.playing && i + 1 < L.length) LY.lineT = setTimeout(lyrTick, Math.max(50, (L[i + 1][0] - pos) * 1000 + 20));
+}
+
 if (expired()) gone();
 else {
   loadQueue();
   setInterval(() => { if (expired()) gone(); else loadQueue(); }, 30000);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { if (expired()) gone(); else loadQueue(); } });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") { clearTimeout(LY.pollT); clearTimeout(LY.lineT); return; }
+    if (expired()) gone(); else { loadQueue(); if (LY.on) { lyrPoll(); lyrPing(false); } }
+  });
 }
 </script>
 </body>
