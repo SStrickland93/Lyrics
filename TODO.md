@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page and app update): leave Settings → Speak severe weather warnings On and say whether a warning is read out on a stormy drive. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): open Queue and say whether the No lyrics marks are on the right songs. *Needs Stephen.*
 - [ ] On the truck radio: set Sports → Live score updates to Ticker + big moments for a game, and after a game played with the app off, check the catch-up card on the next start. *Needs Stephen.*
 - [ ] Next time the radio says "Log in to Spotify again", scan its QR code with the phone and check the radio logs itself in. *Needs Stephen.*
@@ -64,7 +65,6 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 27. Speed limit drop warning: a quiet chime and a note when the limit is about to drop ahead.
 - [ ] 29. Share my ETA: a QR code on the trip card opens a live page on someone's phone with where you are and when you'll arrive.
 - [ ] 30. Commute heads-up: on weekday mornings the start-of-drive briefing adds the time to Work and whether traffic is worse than usual.
-- [ ] 31. Spoken weather alerts: NWS warnings (tornado, flood, ice) where you are or on the route are spoken once.
 
 **Truck**
 - [ ] 33. Mileage log for taxes: tag drives business or personal in Trips and export a monthly mileage sheet.
@@ -77,6 +77,7 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 
 ## Done
 
+- [x] 31. Severe weather warnings spoken once (tornado, flood, ice and other NWS warnings where you are or on the route ahead), waiting for other speech instead of cutting in (#219).
 - [x] Free card packs at the start of each new drive (1–4, one per rider, or off), given once the truck is moving after the app starts (#223).
 - [x] 37. News read aloud: **Read top 5** in News (or "read the news") reads the top 5 headlines in a calm voice (#216).
 - [x] 38. Free card pack for every 25 miles driven, always with a rare hit; counted in the background, with an "Only free packs" switch in Cards (#220).

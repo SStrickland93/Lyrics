@@ -2081,6 +2081,7 @@
     <div class="setRow"><span class="lbl">Preview weather on the map</span><button id="wxPrevBtn">Live</button></div>
     <div data-k="speed lag slow" class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
     <div data-k="navigation speech speak" class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
+    <div data-k="weather storm tornado flood ice alert speech speak" class="setRow"><span class="lbl">Speak severe weather warnings<small style="display:block;font-size:.78rem;color:#7f8e9b">Tornado, flood, ice and other NWS warnings where you are or on your route, said once</small></span><button id="wwBtn">On</button></div>
     <div data-k="tomtom key" class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
       <input id="ttKeyInput" type="text" placeholder="TomTom API key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="TomTom API key">
       <button id="ttKeySave">Save</button></div>
@@ -5323,6 +5324,7 @@ function voiceOn() { return !!VOICES[voiceStyle]; }
 function say(text) {
   const v = VOICES[voiceStyle];
   if (!v || !text) return;
+  if (wwHold(text, () => say(text))) return;
   const nat = window.LyricsNative;
   if (nat && nat.speak) { try { nat.speak(text, v.pitch, v.rate); return; } catch (e) {} }
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
@@ -6083,11 +6085,20 @@ async function zoneShape(url) {
   return ALERT.zones[url];
 }
 
+// Where the truck is: the map's GPS fix, or the drive log's when the map is closed (its watch stops then).
+function alertHere() {
+  if (MAP.watch !== null && MAP.me) return MAP.me;
+  return TRIP.last && Date.now() - TRIP.lastAt < 180000 ? TRIP.last : MAP.me;
+}
 async function checkAlerts(force) {
-  if (!MAP.me || ALERT.busy) return;
-  if (!force && ALERT.from && Date.now() - ALERT.at < 600000 && dist(ALERT.from, MAP.me) < 16000) return;
-  ALERT.busy = true; ALERT.at = Date.now(); ALERT.from = MAP.me.slice();
-  const me = MAP.me.slice();
+  const here = alertHere();
+  if (!here || ALERT.busy) return;
+  if (!force && ALERT.from && Date.now() - ALERT.at < 600000 && dist(ALERT.from, here) < 16000) {
+    if (MAP.map && ALERT.list.length && !ALERT.layer) renderAlerts();   // found while the map was closed
+    return;
+  }
+  ALERT.busy = true; ALERT.at = Date.now(); ALERT.from = here.slice();
+  const me = here.slice();
   try {
     const pts = [me].concat([0, 90, 180, 270].map(d => offsetPt(me, ALERT_M, d)));
     const states = Array.from(new Set((await Promise.all(pts.map(stateAt))).filter(Boolean)));
@@ -6106,13 +6117,14 @@ async function checkAlerts(force) {
       }
       if (!rs.length) continue;
       const d = nearRings(me, rs);
-      if (d <= ALERT_M) out.push({ id: f.id || pr.id, event: pr.event, headline: pr.headline, area: pr.areaDesc, severity: pr.severity || "Unknown",
+      if (d <= ALERT_M) out.push({ id: f.id || pr.id, key: pr.id || f.id, refs: (pr.references || []).map(r => r.identifier || r["@id"]).filter(Boolean), event: pr.event, headline: pr.headline, area: pr.areaDesc, severity: pr.severity || "Unknown",
         ends: pr.ends || pr.expires, desc: pr.description || "", instruction: pr.instruction || "", d: d, rings: rs });
     }
     const rank = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3, Unknown: 4 };
     out.sort((a, b) => (rank[a.severity] - rank[b.severity]) || (a.d - b.d));
     ALERT.list = out;
     renderAlerts();
+    wwCheck(me);
   } catch (e) {
     // Leave the last list up; try again at the next check.
   } finally { ALERT.busy = false; }
@@ -6152,7 +6164,102 @@ function openAlerts(focusId) {
 addEventListener("scroll", () => { if (scrollX || scrollY) scrollTo(0, 0); }, { passive: true });
 $("alertBtn").onclick = () => { if ($("alertPanel").hidden) openAlerts(); else $("alertPanel").hidden = true; };
 $("alertClose").onclick = () => { $("alertPanel").hidden = true; };
-setInterval(() => { if (MAP.open) checkAlerts(false); }, 60000);
+setInterval(() => { if (MAP.open || (TRIP.cur && wwOn())) checkAlerts(false); }, 60000);
+
+/* ---------- Severe weather warnings, spoken ----------
+   A dangerous NWS warning (tornado, flood, ice, blizzard, severe storm, hurricane…, or anything the NWS calls
+   Extreme) where the truck is, or on the route ahead, is said once, besides showing on the map. Checked by
+   checkAlerts above, also while the map is closed during a drive. Said only when nothing else is speaking (it
+   waits up to a minute), and other speech (turns, voice answers, sports) waits while it plays, so neither cuts
+   the other off. Said keys (and the ones they update) in LS wwSaid {key: ends ms}. Switch: LS wwSay = "0" off. */
+const WW = { until: 0, start: 0, other: 0, wait: null };
+const WW_EVENTS = /tornado|flood|ice storm|freez|winter storm|blizzard|snow squall|severe thunderstorm|hurricane|tropical storm|storm surge|extreme wind|dust storm|high wind|extreme cold/i;
+function wwOn() { return LS.getItem("wwSay") !== "0"; }
+function wwWorth(a) {
+  return a.severity === "Extreme" || (/warning|emergency/i.test(a.event || "") && WW_EVENTS.test(a.event || ""));
+}
+function wwSaidMap() { try { return JSON.parse(LS.getItem("wwSaid") || "{}"); } catch (e) { return {}; } }
+// Does the route ahead (next ~80 km) cross the alert's area? Bounding boxes first, so big zone outlines stay cheap.
+function wwOnRoute(a) {
+  if (!MAP.route || !MAP.stops.length || !MAP.me) return false;
+  let c;
+  try { c = MAP.route.coords.slice(nearestOnRoute().i); } catch (e) { return false; }
+  const boxes = a.rings.map(r => { let y0 = 90, y1 = -90, x0 = 180, x1 = -180; for (const q of r) { if (q[0] < y0) y0 = q[0]; if (q[0] > y1) y1 = q[0]; if (q[1] < x0) x0 = q[1]; if (q[1] > x1) x1 = q[1]; } return [y0, y1, x0, x1]; });
+  let run = 0, last = null;
+  const step = Math.max(1, Math.floor(c.length / 400));
+  for (let i = 0; i < c.length && run < 80000; i += step) {
+    const q = c[i];
+    if (last) run += dist(last, q);
+    last = q;
+    for (let k = 0; k < a.rings.length; k++) {
+      const b = boxes[k];
+      if (q[0] >= b[0] && q[0] <= b[1] && q[1] >= b[2] && q[1] <= b[3] && inRing(q, a.rings[k])) return run || 1;
+    }
+  }
+  return false;
+}
+function wwUntil(iso) {
+  const t = new Date(iso || "");
+  return isNaN(t) ? "" : ", until " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/:00/, "");
+}
+function wwCheck(me) {
+  if (!wwOn()) return;
+  const said = wwSaidMap(), now = Date.now(), parts = [], shown = [];
+  for (const k in said) if (said[k] < now) delete said[k];
+  for (const a of ALERT.list) {
+    if (!wwWorth(a) || said[a.key] || a.refs.some(r => said[r])) continue;
+    const here = a.d < 1000, ahead = here ? false : wwOnRoute(a);
+    if (!here && !ahead) continue;
+    const ends = Date.parse(a.ends || "") || now + 6 * 3600e3;
+    said[a.key] = ends; a.refs.forEach(r => { said[r] = ends; });
+    if (parts.length < 2) {
+      parts.push((a.event || "Weather warning") + (here ? " where you are" : " on your route, " + (ahead < 1600 ? "just ahead" : "about " + miSay(ahead) + " ahead")) + wwUntil(a.ends) + ".");
+      shown.push(a.event || "Weather warning");
+    }
+  }
+  if (!parts.length) return;
+  LS.setItem("wwSaid", JSON.stringify(said));
+  const text = (parts.length > 1 ? "Weather warnings. " : "Weather warning. ") + parts.join(" ") + " Details are on the map.";
+  if (typeof vcBar === "function") vcBar("⚠ " + shown.join(" · "), "National Weather Service", 30000);
+  wwSpeak(text, 0);
+}
+function wwSpeakingNow() {
+  const nat = window.LyricsNative;
+  if (nat && nat.speaking) { try { return !!nat.speaking(); } catch (e) {} }
+  if (window.speechSynthesis && speechSynthesis.speaking) return true;
+  return Date.now() < WW.other;
+}
+// Waits (up to a minute) for other speech to finish, then says the warning and holds other speech while it plays.
+function wwSpeak(text, tries) {
+  clearTimeout(WW.wait);
+  if (tries < 60 && (wwSpeakingNow() || Date.now() < WW.until)) { WW.wait = setTimeout(() => wwSpeak(text, tries + 1), 1000); return; }
+  const v = VOICES[voiceStyle] || VOICES.normal, nat = window.LyricsNative;
+  WW.start = Date.now(); WW.until = WW.start + Math.min(45000, 1500 + text.length * 75 / (v.rate || 1));
+  if (nat && nat.speak) { try { nat.speak(text, v.pitch, v.rate); return; } catch (e) {} }
+  if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US"; u.pitch = Math.min(2, v.pitch); u.rate = v.rate;
+    u.onend = u.onerror = () => { WW.until = 0; };
+    speechSynthesis.speak(u);
+  }
+}
+// Called first by every other speaker: true = a warning is being said, so `retry` runs once it's done.
+function wwHold(text, retry) {
+  const now = Date.now();
+  if (now < WW.until) {
+    const nat = window.LyricsNative;
+    let done = false;
+    if (now - WW.start > 1500 && nat && nat.speaking) { try { done = !nat.speaking(); } catch (e) {} }
+    if (!done) { setTimeout(retry, Math.min(1000, WW.until - now) + 200); return true; }
+    WW.until = 0;
+  }
+  WW.other = now + 1000 + String(text || "").length * 75;   // older apps can't say whether they're speaking
+  return false;
+}
+function renderWwBtn() { $("wwBtn").textContent = wwOn() ? "On" : "Off"; }
+$("wwBtn").onclick = () => { LS.setItem("wwSay", wwOn() ? "0" : "1"); renderWwBtn(); };
+renderWwBtn();
 
 /* ---------- Lyrics over Google Maps (Android app only) ----------
    The app can float a strip with the current lyric line over other apps. The page keeps it fed with
@@ -8070,6 +8177,7 @@ function spHeadsUp() {
 }
 function spSay(text) {
   if (voiceOn()) { say(text); return; }
+  if (wwHold(text, () => spSay(text))) return;
   const nat = window.LyricsNative;
   if (nat && nat.speak) { try { nat.speak(text, 1, 1); return; } catch (e) {} }
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; speechSynthesis.speak(u); }
@@ -10838,6 +10946,8 @@ async function newsReadAloud() {
   const top = newsTop(tab, 5);
   if (!top.length) { newsHush(true); return st.err || "No headlines right now."; }
   const text = newsSpeech(tab, top), nat = window.LyricsNative;
+  await new Promise(r => { const go = () => { if (!wwHold(text, go)) r(); }; go(); });   // a weather warning being said goes first
+  if (gen !== NWS.gen) return "";
   let sent = false;
   if (nat && nat.speak) { try { nat.speak(text, 0.95, 0.88); sent = true; } catch (e) {} }
   if (!sent && window.speechSynthesis && window.SpeechSynthesisUtterance) {
@@ -14685,6 +14795,7 @@ function vcBar(main, sub, ms) {
 }
 function vcSay(text, sub) {
   vcBar(text, sub, 5000);
+  if (wwHold(text, () => vcSay(text, sub))) return;
   const v = VOICES[voiceStyle] || VOICES.normal;
   try { if (NATIVE && NATIVE.speak) { NATIVE.speak(text, v.pitch, v.rate); return; } } catch (e) {}
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.pitch = Math.min(2, v.pitch); u.rate = v.rate; speechSynthesis.speak(u); }
@@ -15171,7 +15282,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Free card packs at drive start";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Spoken weather warnings";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
