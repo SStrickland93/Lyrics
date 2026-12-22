@@ -59,7 +59,6 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 **Everyday use**
 - [ ] 23. Passenger unlock: a "Passenger is using it" button that allows typing and browsing while moving, a few minutes at a time.
 - [ ] 24. "What can I say?": by voice or a double tap on the mic, a card of voice commands grouped by topic.
-- [ ] 25. Faster start-up: load Cards, Sports and News only when first opened, so lyrics and the map are ready sooner.
 
 **Map and driving**
 - [ ] 27. Speed limit drop warning: a quiet chime and a note when the limit is about to drop ahead.
@@ -77,6 +76,7 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 
 ## Done
 
+- [x] 25. Faster start-up: the app opens its saved copy at once and updates in the background, the player stops re-measuring the screen every second, Leaflet is kept on the device, Sports headlines load only when the panel is open. (Lazy-loading the Cards/Sports/News code was measured and saved almost nothing, so it wasn't done.) (#224)
 - [x] 31. Severe weather warnings spoken once (tornado, flood, ice and other NWS warnings where you are or on the route ahead), waiting for other speech instead of cutting in (#219).
 - [x] Free card packs at the start of each new drive (1–4, one per rider, or off), given once the truck is moving after the app starts (#223).
 - [x] 37. News read aloud: **Read top 5** in News (or "read the news") reads the top 5 headlines in a calm voice (#216).
