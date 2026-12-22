@@ -75,7 +75,7 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 
 ## Done
 
-- [x] Free card packs at the start of each new drive (1–4, one per rider, or off), given once the truck is moving after the app starts (#PR).
+- [x] Free card packs at the start of each new drive (1–4, one per rider, or off), given once the truck is moving after the app starts (#223).
 - [x] 38. Free card pack for every 25 miles driven, always with a rare hit; counted in the background, with an "Only free packs" switch in Cards (#220).
 - [x] 39 and 40. No lyrics mark on songs in Queue, and songs with no lyrics checked again once a week (#222).
 - [x] 35 and 36: Sports live updates have a **Ticker + big moments** choice (your team's scores, lead changes and the final, not every play), and a **catch-up card** shows the final and top players of a game your team played while the app was off (#218).
