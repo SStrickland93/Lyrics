@@ -94,7 +94,21 @@
            display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 10px; padding: 10px 14px;
            border-radius: 20px; background: rgba(14,21,28,.97); border: 2px solid var(--gdc, #1db954); box-shadow: 0 10px 30px rgba(0,0,0,.6);
            color: #fff; font-size: 1.05rem; text-shadow: none; }
-  #gdBox[hidden] { display: none; }
+  #gdBox[hidden], #grBox[hidden] { display: none; }
+  #grBox { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 59; width: min(620px, 94vw); padding: 10px 14px;
+           border-radius: 20px; background: rgba(14,21,28,.97); border: 2px solid var(--gdc, #1db954); box-shadow: 0 10px 30px rgba(0,0,0,.6);
+           color: #fff; font-size: 1.05rem; text-shadow: none; }
+  #grHead { font-size: .85rem; color: #9fb0bf; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .grG { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.08); }
+  .grG:first-child { border-top: 0; }
+  .grG img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+  .grG b { display: block; font-size: 1.1rem; }
+  .grG small { display: block; font-size: .85rem; color: #a9b7c4; margin-top: 2px; }
+  .grG i { font-style: normal; display: inline-block; min-width: 1.6em; margin-right: 6px; padding: 0 5px; border-radius: 6px; text-align: center; background: #555; font-size: .9rem; }
+  .grG i.grW { background: #1db954; color: #04140a; } .grG i.grL { background: #c0392b; }
+  #grBtns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+  #grBtns button { min-height: 48px; padding: 6px 18px; border-radius: 24px; }
+  #grGo { background: #1db954; color: #04140a; font-weight: 700; }
   #gdBox button { min-height: 48px; padding: 6px 18px; border-radius: 24px; }
   #gdGo { background: #1db954; color: #04140a; font-weight: 700; }
   #plBox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; text-shadow: none; }
@@ -1997,6 +2011,7 @@
 </nav>
 
 <div id="vcBar" role="status" aria-live="polite" hidden></div>
+<div id="grBox" role="dialog" aria-label="Games you missed" hidden><div id="grHead">While you were away</div><div id="grList"></div><div id="grBtns"><button id="grGo" type="button">All scores</button><button id="grNo" type="button">OK</button></div></div>
 <div id="gdBox" role="dialog" aria-label="Game-day music" hidden><span id="gdText"></span><button id="gdGo" type="button">Play fight song + hype mix</button><button id="gdNo" type="button">Not now</button></div>
 <pre id="plBig" role="dialog" aria-label="Problem log, large text. Tap to close." hidden></pre>
 <div id="rpBox" role="dialog" aria-label="Report a problem" hidden>
@@ -7465,7 +7480,7 @@ const SP_TEAMS = [
 ];
 const SP_GROUPS = { "college-football": "80", "mens-college-basketball": "50" };   // all FBS / all Division I on the scoreboard
 const SP_API = "https://site.api.espn.com/apis/site/v2/sports/";
-const SP = { data: {}, open: false, busy: false, seen: {}, scores: {} };
+const SP = { data: {}, open: false, busy: false, seen: {}, scores: {}, live: {}, bigAt: {} };
 // Your teams: the six you started with, plus any you add (stored on the device).
 function spOn() {
   try { const l = JSON.parse(LS.getItem("spList") || "null"); if (Array.isArray(l)) return l; } catch (e) {}
@@ -7483,7 +7498,8 @@ const SP_LEAGUES = [
   { sport: "basketball", league: "womens-college-basketball", lg: "Women's college basketball", groups: ["50"] }
 ];
 const SP_ADD = { lg: null, teams: null, q: "" };
-function spAlerts() { return LS.getItem("spAlerts") || "ticker"; }     // off | ticker | voice
+function spAlerts() { return LS.getItem("spAlerts") || "ticker"; }     // off | ticker | big (big moments spoken) | voice (every score)
+const SP_ALERT_TXT = { ticker: "Ticker", big: "Ticker + big moments", voice: "Ticker + every score", off: "Off" };
 // ESPN data. Some head units' browsers can't reach ESPN ("Failed to fetch") while the app itself can, so if the
 // browser's request fails the Android app fetches it instead, and keeps doing so for the rest of the session.
 async function espnGet(path, q) {
@@ -7556,6 +7572,7 @@ async function spLoad(t, force) {
   const done = games.filter(g => g.state === "post");
   d.ev = live || next || done[done.length - 1] || null;
   d.last = d.ev && d.ev.state === "pre" ? done[done.length - 1] || null : null;
+  d.done = done.slice(-4);                      // the last few results, for the final call-out and the catch-up card
   spDraw();                                     // show the card now; the extras fill in below
   const extras = [];
   // Live (and just finished): the league scoreboard has the score as it happens, the down & distance / count,
@@ -7746,8 +7763,10 @@ function spRenderTeams() {
     const L = SP_LEAGUES[SP_ADD.lg - 1];
     h += '<div class="spAddBar"><button data-act="lgBack">&larr; ' + esc(L.lg) + '</button><input id="spFind" class="kbTop" type="search" enterkeyhint="search" placeholder="Type a team or city" autocomplete="off" value="' + esc(SP_ADD.q) + '"></div><div id="spFound"></div>';
   }
-  h += '<h3>During a game</h3><div class="setRow"><span class="lbl">Live score updates<small style="display:block;font-size:.78rem;color:#7f8e9b">A score ticker over the lyrics and map; Voice also reads out each score</small></span>' +
-    '<button id="spAlertsBtn">' + (alerts === "off" ? "Off" : alerts === "voice" ? "Ticker + voice" : "Ticker") + "</button></div>" +
+  h += '<h3>During a game</h3><div class="setRow"><span class="lbl">Live score updates<small style="display:block;font-size:.78rem;color:#7f8e9b">A score ticker over the lyrics and map. Big moments also says your team\'s scores, lead changes and the final (in basketball just lead changes and the final); Every score reads out each one</small></span>' +
+    '<button id="spAlertsBtn">' + (SP_ALERT_TXT[alerts] || "Ticker") + "</button></div>" +
+    '<div class="setRow"><span class="lbl">Catch-up card<small style="display:block;font-size:.78rem;color:#7f8e9b">When one of your teams played while the app was off, the next start shows the final and the top players</small></span>' +
+    '<button id="grBtn">' + (grOn() ? "On" : "Off") + "</button></div>" +
     '<div class="setRow"><span class="lbl">Last-play cartoon<small style="display:block;font-size:.78rem;color:#7f8e9b">Draws the latest play in your team\'s stadium; tap it to watch it big. Nothing is saved</small></span>' +
     '<button id="spHLBtn">' + (spHLOn() ? "On" : "Off") + "</button></div>" +
     '<div class="spLast">Scores, teams and headlines from ESPN.</div>';
@@ -7800,6 +7819,7 @@ async function spRefresh(force) {
   spDraw();
   spTicker();
   spHeadsUp();
+  grCheck();
 }
 // Score ticker while one of your teams is playing; reads out score changes if you chose Voice.
 function spTicker() {
@@ -7813,17 +7833,126 @@ function spTicker() {
   }).join("");
   live.forEach(d => {
     const ev = d.ev, key = ev.id, sc = (ev.away.score || 0) + "-" + (ev.home.score || 0), prev = SP.scores[key];
-    SP.scores[key] = sc;
-    if (prev === undefined || prev === sc || mode !== "voice") return;
+    SP.scores[key] = sc; SP.live[key] = d.t.k;
+    if (prev === undefined || prev === sc || (mode !== "voice" && mode !== "big")) return;
     const me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home;
     const [pa, ph] = prev.split("-").map(Number);
     const scorer = Number(ev.home.score) > ph ? ev.home : Number(ev.away.score) > pa ? ev.away : null;
     if (!scorer) return;
     const play = ev.last && /touchdown|field goal|safety|home run/i.test(ev.last.type + " " + ev.last.text) ? (ev.last.type || "").replace(/\s*(Good|Pass|Rush|Run)$/i, "") : "";
     const lead = Number(me.score) > Number(them.score) ? me : them, trail = lead === me ? them : me;
-    spSay((play ? play + ", " + scorer.name + "! " : scorer.name + " score! ") + (me.score === them.score ? "Tied at " + me.score : lead.name + " " + lead.score + ", " + trail.name + " " + trail.score) + ".");
+    const line = me.score === them.score ? "Tied at " + me.score : lead.name + " " + lead.score + ", " + trail.name + " " + trail.score;
+    if (mode === "big") {
+      const was = Math.sign((ev.home.me ? ph - pa : pa - ph)), now = Math.sign(Number(me.score) - Number(them.score));
+      const head = spBig(d, key, scorer, play, was, now);
+      if (head) spSay(head + " " + line + ".");
+      return;
+    }
+    spSay((play ? play + ", " + scorer.name + "! " : scorer.name + " score! ") + line + ".");
+  });
+  spFinals(mode);
+}
+/* Big moments (live updates set to "Ticker + big moments"): your team's scores, lead changes and ties, and the
+   final, without the other team's points that don't change who leads. Basketball scores too often for that, so
+   there it's only lead changes and ties, at most one every 3 minutes. was / now: -1 behind, 0 level, 1 ahead. */
+function spBig(d, key, scorer, play, was, now) {
+  const mine = scorer.me, swing = was !== now;
+  if (d.t.sport === "basketball") {
+    if (!swing || Date.now() - (SP.bigAt[key] || 0) < 3 * 60000) return "";
+    SP.bigAt[key] = Date.now();
+  } else if (!mine && !swing) return "";
+  const what = play && mine ? play + ", " + scorer.name + "! " : "";
+  if (now === 0) return (what || scorer.name + " score!").trim();
+  if (swing) return what + (was === 0 ? "" : "Lead change, ") + scorer.name + " in front!";
+  return (what || scorer.name + " score!").trim();
+}
+// A game the ticker followed has ended: say the final (with voice on) and show it for a moment.
+function spFinals(mode) {
+  Object.keys(SP.live).forEach(id => {
+    const d = SP.data[SP.live[id]];
+    if (!d) { delete SP.live[id]; return; }
+    const ev = [d.ev].concat(d.done || []).find(x => x && x.id === id);
+    if (ev && ev.state === "in") return;
+    delete SP.live[id];
+    if (!ev || ev.state !== "post") return;
+    grMark(id);                                  // seen it end: no catch-up card for this one
+    if (mode === "off") return;
+    const txt = spFinalText(ev);
+    vcBar(txt, "Final", 15000);
+    if (mode === "voice" || mode === "big") spSay(txt);
   });
 }
+function spFinalText(ev) {
+  const me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home;
+  const a = Number(me.score), b = Number(them.score);
+  if (a === b) return "Final: " + me.name + " and " + them.name + " tie, " + a + " to " + b + ".";
+  return "Final: " + (a > b ? me.name + " beat " + them.name + ", " + a + " to " + b : them.name + " beat " + me.name + ", " + b + " to " + a) + ".";
+}
+/* ---------- Catch-up card ----------
+   When one of your teams finished a game the app never saw (it was off, or in the background, the whole time),
+   the next check after start shows a card with the final and the top players, and says the result if live updates
+   are spoken. Uses the schedules the background check already loads (no Sports panel needed), plus one scoreboard
+   read per missed game for the top players. LS grSeen = { ids: games already seen or shown, t: team key → first
+   seen }; a team's earlier results are marked seen the first time, so a new install or a new team shows nothing old. */
+const GR = { busy: false, hideT: 0 };
+function grOn() { return LS.getItem("grOn") !== "off"; }
+function grState() {
+  try { const o = JSON.parse(LS.getItem("grSeen") || "null"); if (o && Array.isArray(o.ids) && o.t) return o; } catch (e) {}
+  return { ids: [], t: {} };
+}
+function grSave(o) { o.ids = o.ids.slice(-80); LS.setItem("grSeen", JSON.stringify(o)); }
+function grMark(id) { const o = grState(); if (o.ids.indexOf(id) < 0) { o.ids.push(id); grSave(o); } }
+async function grCheck() {
+  if (GR.busy) return;
+  const o = grState(), now = Date.now(), miss = [];
+  let dirty = false;
+  spOn().forEach(t => {
+    const d = SP.data[t.k]; if (!d || !d.at) return;
+    const first = !o.t[t.k];
+    if (first) { o.t[t.k] = now; dirty = true; }
+    (d.done || []).forEach(ev => {
+      if (!ev || ev.state !== "post" || o.ids.indexOf(ev.id) >= 0) return;
+      if (first || !grOn() || now - Date.parse(ev.date) > 3 * 864e5) { o.ids.push(ev.id); dirty = true; return; }
+      if (!miss.some(m => m.ev.id === ev.id)) miss.push({ t: t, d: d, ev: ev });
+    });
+  });
+  if (dirty) grSave(o);
+  if (!miss.length) return;
+  GR.busy = true;
+  try {
+    miss.sort((a, b) => Date.parse(b.ev.date) - Date.parse(a.ev.date));
+    const show = miss.slice(0, 3);
+    await Promise.all(show.map(async m => {           // the top players are on the scoreboard, not the schedule
+      try {
+        const q = { dates: spEtDay(m.ev.date) }; if (SP_GROUPS[m.t.league]) q.groups = SP_GROUPS[m.t.league];
+        const sb = await espnGet(m.t.sport + "/" + m.t.league + "/scoreboard", q);
+        const hit = (sb.events || []).find(x => x.id === m.ev.id);
+        if (hit) { const e = spEvent(hit, m.t.id); if (e.state === "post") m.ev = e; }
+      } catch (e) {}
+    }));
+    const o2 = grState(); miss.forEach(m => { if (o2.ids.indexOf(m.ev.id) < 0) o2.ids.push(m.ev.id); }); grSave(o2);
+    grShow(show);
+  } finally { GR.busy = false; }
+}
+function grShow(list) {
+  $("grList").innerHTML = list.map(m => {
+    const ev = m.ev, me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home;
+    const wl = me.win ? "W" : them.win ? "L" : Number(me.score) > Number(them.score) ? "W" : Number(me.score) < Number(them.score) ? "L" : "T";
+    const mine = (ev.leaders || []).filter(L => L.team === m.t.id), top = (mine.length ? mine : ev.leaders || []).slice(0, 3);
+    const day = new Date(ev.date).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    return '<div class="grG" style="--tc:' + esc(m.d.color || "#3a4856") + '">' + (me.logo ? '<img src="' + esc(me.logo) + '" alt="" crossorigin="anonymous">' : "") +
+      '<div><b><i class="gr' + wl + '">' + wl + "</i>" + esc(me.name + " " + me.score + ", " + them.name + " " + them.score) + "</b><small>" + esc(day + " · " + (ev.home.me || ev.neutral ? "vs " : "at ") + them.name) + "</small>" +
+      (top.length ? "<small>" + top.map(L => esc(L.who + " " + L.val)).join(" · ") + "</small>" : "") + "</div></div>";
+  }).join("");
+  $("grBox").style.setProperty("--gdc", hexColor(list[0].d.color) || "#1db954");
+  $("grBox").hidden = false;
+  clearTimeout(GR.hideT); GR.hideT = setTimeout(grHide, 120000);
+  const mode = spAlerts();
+  if (mode === "voice" || mode === "big") spSay("While you were away. " + list.map(m => spFinalText(m.ev).replace(/^Final: /, "")).join(" "));
+}
+function grHide() { clearTimeout(GR.hideT); $("grBox").hidden = true; }
+$("grNo").onclick = grHide;
+$("grGo").onclick = () => { grHide(); setSports(true); };
 /* Heads-up about 15 minutes before one of your teams plays: the matchup and the TV channel, shown and spoken once
    per game (unless live score updates are Off). Uses the schedule already loaded, so it costs nothing extra. */
 function spHeadsUp() {
@@ -12156,9 +12285,12 @@ $("sportsBody").addEventListener("click", e => {
     else spOn().forEach(t => { const d = SP.data[t.k]; if (d && d.ev) HL.note(t, d); });
     spRenderTeams(); spRenderCards();
   } else if (b.id === "spAlertsBtn") {
-    const order = ["ticker", "voice", "off"], next = order[(order.indexOf(spAlerts()) + 1) % order.length];
+    const order = ["ticker", "big", "voice", "off"], next = order[(order.indexOf(spAlerts()) + 1) % order.length];
     LS.setItem("spAlerts", next); spRenderTeams(); spTicker();
-    if (next === "voice") spSay("Score updates on.");
+    if (next === "big") spSay("Big moments on.");
+    if (next === "voice") spSay("Every score on.");
+  } else if (b.id === "grBtn") {
+    LS.setItem("grOn", grOn() ? "off" : "on"); spRenderTeams(); if (!grOn()) grHide();
   } else if (b.hasAttribute("data-rm")) {
     const list = spOn().slice(), t = list.splice(Number(b.getAttribute("data-rm")), 1)[0];
     spSave(list); if (t) delete SP.data[t.k];
@@ -14813,7 +14945,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Spotify login by phone";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Big moments and catch-up card";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
