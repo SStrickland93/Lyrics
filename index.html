@@ -1715,6 +1715,10 @@
   .hcard.foryou .noart { background: linear-gradient(135deg, #1db954 0%, #1a7f8e 45%, #6a2bd6 100%); }
   .hcard.gm0 .noart { background: linear-gradient(135deg, #e0892b, #8e3a1a); } .hcard.gm1 .noart { background: linear-gradient(135deg, #2b8ee0, #1a2f8e); }
   .hcard.gm2 .noart { background: linear-gradient(135deg, #d62b6a, #5a1a8e); } .hcard.gm3 .noart { background: linear-gradient(135deg, #2bd6a0, #1a5e8e); }
+  .hcard.nr .noart { background: linear-gradient(135deg, #f5a524 0%, #e0466b 50%, #7a2bd6 100%); }
+  .nrShelf h3 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .nrShelf h3 button { min-height: 40px; padding: 4px 14px; font-size: 0.95rem; font-weight: 600; }
+  .nrShelf h3 button[aria-pressed="true"] { background: #1db954; color: #04140a; }
   .hcard.gm4 .noart { background: linear-gradient(135deg, #d6c42b, #8e5a1a); }
   .dGrid .hcard img, .dGrid .hcard .noart { width: 100%; height: auto; aspect-ratio: 1; }
   .dFoot { padding: 12px 16px 20px; color: #7f8e9b; font-size: .8rem; }
@@ -9245,7 +9249,7 @@ async function plPrivateSweep() {
     catch (e) { if (e.status === 400 && size > 10) { size = 10; off = -size; continue; } return; }
     const items = j.items || [];
     for (const x of items) {
-      const nm = (x && x.name) || "", ours = /^Drive · /.test(nm) || nm === SET_BOX_NAME || nm === FY_NAME || nm === JAM_BOX_NAME || nm.startsWith(GM_PREFIX);
+      const nm = (x && x.name) || "", ours = /^Drive · /.test(nm) || nm === SET_BOX_NAME || nm === FY_NAME || nm === NR_NAME || nm === JAM_BOX_NAME || nm.startsWith(GM_PREFIX);
       if (!ours || (me && x.owner && x.owner.id !== me.id)) continue;
       if (!all && x.public === false) continue;
       if (await plPrivate(x.id)) fixed++; else failed++;
@@ -11577,6 +11581,7 @@ function homeRender() {
   if (!d || homeStack.length) return;      // an album or artist page is open
   let h = "";
   if (f === "all") h += '<div class="hgrid">' + [{ kind: "liked" }].concat(d.recent || []).slice(0, 8).map(homeTile).join("") + '</div>';
+  if (f === "all" || f === "albums") h += nrShelf();
   if (f === "all" || f === "playlists") {
     h += fyShelf();
     h += homeShelf("Made by Spotify (saved in your library)", d.spotify);
@@ -11621,7 +11626,7 @@ async function refreshHome(force) {
   const pl2Real = pl1 && pl1.next ? await safe(() => homeGet("/me/playlists", { limit: "50", offset: "50" })) : null;
   if (seq !== homeSeq) return;
   const old = homeData || {};
-  const plAll = ((pl1 && pl1.items) || []).concat((pl2Real && pl2Real.items) || []).filter(x => x && x.uri && x.name && x.name !== SET_BOX_NAME && x.name !== JAM_BOX_NAME && x.name !== FY_NAME && x.name.indexOf(GM_PREFIX) !== 0);   // the app's own helper playlists
+  const plAll = ((pl1 && pl1.items) || []).concat((pl2Real && pl2Real.items) || []).filter(x => x && x.uri && x.name && x.name !== SET_BOX_NAME && x.name !== JAM_BOX_NAME && x.name !== FY_NAME && x.name !== NR_NAME && x.name.indexOf(GM_PREFIX) !== 0);   // the app's own helper playlists
   const toPl = p => ({ kind: "playlist", uri: p.uri, name: p.name, img: homeImg(p.images, 200),
     sub: p.owner && p.owner.display_name ? "By " + p.owner.display_name : "Playlist" });
   const spotify = plAll.filter(p => p.owner && p.owner.id === "spotify").map(toPl);
@@ -12456,6 +12461,161 @@ function fyShelf() {
       : '<div class="resMsg">Your daily mix is being made from your listening. It appears here in a minute.</div>') + gm + '</div></section>';
 }
 
+/* ---------- New from your artists ----------
+   Spotify doesn't give apps its Release Radar, so once a day the app reads the newest albums and singles of
+   your top artists (and the ones you follow), up to 40 artists, and Home shows what came out in the last four
+   weeks, newest first. Optional (off until you turn it on from the shelf): a private playlist
+   "New This Week · Your Artists" with the songs from the last week's releases, updated when something new comes out. */
+const NR_NAME = "New This Week · Your Artists", NR_DAYS = 28, NR_ARTISTS = 40, NR_KEEP = 30, NR_PL_MAX = 80;
+let nrBusy = false, nrErr = "", nrFailAt = 0, nrId = LS.getItem("nrId") || "";
+function nrData() { try { return JSON.parse(LS.getItem("nrData") || "null"); } catch (e) { return null; } }
+function nrPlInfo() { try { return JSON.parse(LS.getItem("nrPlInfo") || "null"); } catch (e) { return null; } }
+const nrPlOn = () => LS.getItem("nrPl") === "1";
+function nrAge(date) {   // whole days since a "YYYY-MM-DD" release date, or null when Spotify gives only the year or month
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date || "");
+  if (!m) return null;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  return Math.round((t - new Date(+m[1], +m[2] - 1, +m[3])) / 864e5);
+}
+function nrWhen(date) {
+  const a = nrAge(date), m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(date || "");
+  if (a === null || !m) return "";
+  if (a <= 0) return "Today";
+  if (a === 1) return "Yesterday";
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  return a < 7 ? d.toLocaleDateString([], { weekday: "long" }) : d.toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
+async function nrPick() {
+  const [topS, topM, folA] = await Promise.all([      // same requests (and saved answers) as the For You mix
+    spPaced("/me/top/artists", { time_range: "short_term", limit: "30" }, 360),
+    spPaced("/me/top/artists", { time_range: "medium_term", limit: "30" }, 360),
+    spPaced("/me/following", { type: "artist", limit: "30" }, 360)
+  ]);
+  if (!topS && !topM && !folA) throw jamErr("err");
+  const fav = new Map();
+  [topS, topM].forEach(j => ((j && j.items) || []).forEach(a => a && a.id && !fav.has(a.id) && fav.set(a.id, a)));
+  ((folA && folA.artists && folA.artists.items) || []).forEach(a => a && a.id && !fav.has(a.id) && fav.set(a.id, a));
+  const artists = [...fav.values()].slice(0, NR_ARTISTS), rank = {};
+  if (!artists.length) throw jamErr("few");
+  artists.forEach((a, i) => { rank[a.id] = i; });
+  // Albums and singles asked for apart: Spotify lists an artist's albums before their singles, newest first in each.
+  let read = 0;
+  const found = new Map();
+  await Promise.all(artists.map(a => ["album", "single"].map(g =>
+    spPaced("/artists/" + a.id + "/albums", { include_groups: g, market: "from_token", limit: "10" }).then(j => {
+      if (!j) return;
+      read++;
+      (j.items || []).forEach(x => {
+        const age = x && nrAge(x.release_date);
+        if (!x || !x.id || !x.uri || age === null || age < 0 || age > NR_DAYS || found.has(x.id)) return;
+        const by = (x.artists || []).filter(y => y && y.name);
+        found.set(x.id, { id: x.id, uri: x.uri, name: x.name || "", img: homeImg(x.images, 200), date: x.release_date, n: x.total_tracks || 0,
+          who: by.slice(0, 2).map(y => y.name).join(", "), r: Math.min(...by.map(y => rank[y.id] === undefined ? 99 : rank[y.id]).concat(99)) });
+      });
+    }))).reduce((all, l) => all.concat(l), []));
+  if (!read || spHeld()) throw jamErr(spHeld() ? "held" : "err");   // cut short: try again later rather than keep half
+  // One of each release (clean and explicit versions, or the same single listed under two artists), newest first.
+  const seen = new Set();
+  return [...found.values()].sort((x, y) => y.date.localeCompare(x.date) || x.r - y.r)
+    .filter(x => { const k = x.name.toLowerCase().replace(/\s*[([].*$/, "") + "|" + x.who.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0, NR_KEEP);
+}
+
+async function nrFind(create) {
+  if (nrId) return nrId;
+  let size = 50;
+  for (let off = 0; off < 500; off += size) {
+    let j;
+    try { j = await spGet("/me/playlists", { limit: String(size), offset: String(off) }); }
+    catch (e) { if (e.status === 400 && size > 10) { size = 10; off = -size; continue; } throw e; }
+    const items = j.items || [], hit = items.find(x => x && x.name === NR_NAME);
+    if (hit) { nrId = hit.id; LS.setItem("nrId", nrId); return nrId; }
+    if (items.length < size) break;
+  }
+  if (!create) return null;
+  const body = { name: NR_NAME, description: "New songs from your top artists, out in the last week. Kept up to date by the Lyrics app.", public: false };
+  let r = await api("POST", "/me/playlists", null, body);
+  if (r && (r.status === 404 || r.status === 405)) {
+    const me = await api("GET", "/me");
+    if (me && me.ok) { const u = await me.json(); r = await api("POST", "/users/" + encodeURIComponent(u.id) + "/playlists", null, body); }
+  }
+  if (!r) throw jamErr("login");
+  if (r.status === 401 || r.status === 403) throw jamErr("perm");
+  if (!r.ok) throw jamErr("err");
+  nrId = (await r.json()).id; LS.setItem("nrId", nrId); plPrivate(nrId).catch(() => {});
+  return nrId;
+}
+
+// The playlist: every song of the last 7 days' releases (14 if that's very little), newest release first.
+async function nrPlaylist(items, force) {
+  let week = items.filter(x => nrAge(x.date) <= 7);
+  const songs = l => l.reduce((n, x) => n + (x.n || 1), 0);
+  if (songs(week) < 8) week = items.filter(x => nrAge(x.date) <= 14);
+  const ids = week.map(x => x.id).join(","), old = nrPlInfo();
+  if (!force && old && old.ids === ids && old.id === nrId && nrId) return;
+  const uris = [];
+  for (const x of week) {
+    if (uris.length >= NR_PL_MAX) break;
+    const j = await spPaced("/albums/" + x.id + "/tracks", { market: "from_token", limit: "10" });
+    ((j && j.items) || []).forEach(t => { if (t && t.uri && uris.length < NR_PL_MAX && uris.indexOf(t.uri) < 0) uris.push(t.uri); });
+  }
+  if (week.length && !uris.length) throw jamErr(spHeld() ? "held" : "err");
+  const id = await nrFind(true);
+  let r = await api("PUT", "/playlists/" + encodeURIComponent(id) + "/items", null, { uris: uris });
+  if (r && (r.status === 404 || r.status === 405)) r = await api("PUT", "/playlists/" + encodeURIComponent(id) + "/tracks", null, { uris: uris });
+  if (r && r.status === 404) { nrId = ""; LS.removeItem("nrId"); throw jamErr("gone"); }   // deleted in Spotify: a new one next time
+  if (!r || !r.ok) throw jamErr(r && (r.status === 401 || r.status === 403) ? "perm" : "err");
+  LS.setItem("nrPlInfo", JSON.stringify({ id: id, uri: "spotify:playlist:" + id, ids: ids, n: uris.length, at: Date.now() }));
+  delete homePageCache["pl:spotify:playlist:" + id];
+}
+
+async function nrMake(force) {
+  if (nrBusy || spHeld() || !LS.getItem("refresh")) return false;
+  const d = nrData();
+  if (!force && d && d.day === fyToday() && (!nrPlOn() || (nrPlInfo() && nrPlInfo().day === d.day))) return false;
+  if (!force && Date.now() - nrFailAt < 30 * 60 * 1000) return false;
+  nrBusy = true; nrErr = "";
+  if (homeOpen && !homeStack.length) homeRender();
+  try {
+    let items = d && d.items;
+    if (force || !d || d.day !== fyToday()) {
+      items = await nrPick();
+      LS.setItem("nrData", JSON.stringify({ day: fyToday(), at: Date.now(), items: items }));
+    }
+    if (nrPlOn()) {
+      await nrPlaylist(items || [], force);
+      const pi = nrPlInfo(); if (pi) { pi.day = fyToday(); LS.setItem("nrPlInfo", JSON.stringify(pi)); }
+    }
+    return true;
+  } catch (e) {
+    nrFailAt = Date.now();
+    nrErr = spHeld() || e.code === "held" ? spHoldText() : e.code === "few" ? "Spotify hasn't told the app your top artists yet."
+      : e.code === "perm" ? "Spotify didn't allow it. Log in again in Settings to give the app permission."
+      : e.code === "login" ? "Log in to Spotify first." : "Couldn't reach Spotify. Try again in a moment.";
+    return false;
+  }
+  finally { nrBusy = false; if (homeOpen && !homeStack.length) homeRender(); }
+}
+setTimeout(() => nrMake(false), 70000);                      // after For You and the genre mixes have had their turn
+setInterval(() => nrMake(false), 60 * 60 * 1000);
+
+function nrShelf() {
+  const d = nrData(), on = nrPlOn(), pi = on && nrPlInfo();
+  if (!nrBusy && (!d || d.day !== fyToday() || (on && !pi))) setTimeout(() => nrMake(false), 0);
+  if (!d && !nrBusy && !nrErr && !LS.getItem("refresh")) return "";
+  const items = (d && d.items) || [];
+  const sub = x => [nrWhen(x.date), x.who].filter(Boolean).join(" · ");   // the day first: the card cuts long text short
+  const pl = on && pi ? homeCard({ kind: "playlist foryou nr", uri: pi.uri, name: "New This Week", img: "",
+    sub: pi.n ? pi.n + " songs" : "Nothing new this week" }) : "";
+  let rail = pl + items.map(x => homeCard({ kind: "album", uri: x.uri, name: x.name, img: x.img, sub: sub(x) })).join("");
+  if (nrBusy) rail += '<div class="resMsg">' + (on && d ? "Making your New This Week playlist…" : "Looking for new releases from your top artists…") + '</div>';
+  else if (nrErr) rail += '<div class="resMsg">New releases couldn\'t be checked. ' + esc(nrErr) + ' <button data-act="nrNew">Try again</button></div>';
+  else if (d && !items.length) rail += '<div class="resMsg">Nothing new from your top artists in the last four weeks.</div>';
+  return '<section class="hshelf nrShelf"><h3>New from your artists <button data-act="nrPl" aria-pressed="' + on + '">' +
+    (on ? "Weekly playlist: On" : "Make a weekly playlist") + '</button></h3><div class="hrail">' + rail + '</div></section>';
+}
+
 // An artist's albums and singles. Spotify now gives apps like this one (Development Mode) at most 10 per
 // request, so it's read in pages of 10: the first page says how many there are, the rest load 5 at a time.
 async function artistReleases(id) {
@@ -12568,6 +12728,12 @@ $("homeBody").addEventListener("click", e => {
       act.disabled = true; act.textContent = "Picking songs…";
       const back = homePage && homePage.context;
       gmMake(true).then(ok => { if (ok && back && homeStack.length) homePlaylistPage(back); else if (!ok && act.isConnected) { act.disabled = false; act.textContent = "Couldn't make new mixes. Try again"; flash(gmErr); } });
+      return;
+    }
+    if (a === "nrNew") { act.disabled = true; act.textContent = "Checking…"; nrMake(true).then(ok => { if (!ok) flash(nrErr || "Couldn't check new releases."); }); return; }
+    if (a === "nrPl") {
+      if (nrPlOn()) { LS.removeItem("nrPl"); homeRender(); flash("The New This Week playlist stays in Spotify but won't be updated."); }
+      else { LS.setItem("nrPl", "1"); nrErr = ""; nrFailAt = 0; nrMake(false); }
       return;
     }
     if (a === "fyNew") {
