@@ -5,9 +5,12 @@
    Tiles are only stored as you view them; nothing is bulk-downloaded (OpenStreetMap's usage policy forbids that).
    Team logos for the Sports panel (from ESPN's image server) are kept the same way, in their own small cache,
    so they show at once and still appear in dead zones. Pokémon card pictures you've pulled are kept the same way.
-   The app itself (this page) is kept too, so it opens with no signal (a garage, a dead zone) instead of the
-   radio's "no connection" screen. Opening the app always tries the network first and saves what it gets;
-   only when there's no answer within a few seconds does it fall back to the saved copy. */
+   The app itself (this page) is kept too, so it opens straight away, also with no signal (a garage, a dead
+   zone), instead of waiting for GitHub on a slow connection. Opening the app shows the saved copy at once and
+   checks GitHub for a newer one in the background (usually a tiny "not changed" answer); a newer one is saved
+   and the page is told, so it switches to it at the start of the next song. An address with a query (an
+   update reload "?v=", "?reset", a Spotify login) still asks the network first, with the saved copy only as
+   a fallback after a few seconds. */
 const TILE_CACHE = "map-tiles-v1";
 const MAX_TILES = 4000;                 // roughly 60-80 MB at most; the oldest tiles are dropped first
 const REFRESH_AFTER = 14 * 86400000;    // tiles older than two weeks are shown, then quietly refreshed
@@ -22,6 +25,9 @@ const LOGO_URLS = /^https:\/\/a\.espncdn\.com\/(combiner\/i\?img=\/)?i\/teamlogo
 // Pokémon card pictures (the small ones) and set logos (More → Pokémon): kept once seen, so your collection shows in dead zones.
 const CARD_CACHE = "pk-cards-v1";
 const MAX_CARDS = 400;                  // small card pictures are 100-200 KB: about 60 MB at most
+// The map's code (Leaflet, a fixed version that never changes): kept once fetched, so the map opens without the network.
+const LIB_CACHE = "app-lib-v1";
+const LIB_URLS = /^https:\/\/unpkg\.com\/leaflet@1\.9\.4\/dist\/leaflet\.(js|css)$/;
 const CARD_URLS = /^https:\/\/(images\.pokemontcg\.io\/[^?]*\/[^/_?]+\.png|assets\.tcgdex\.net\/[^?]*\/low\.webp)$/;   // not the big _hires pictures (600 KB each)
 
 // Save the app straight away, so the very next start can already happen offline.
@@ -34,7 +40,7 @@ self.addEventListener("install", e => e.waitUntil((async () => {
 })()));
 self.addEventListener("activate", e => e.waitUntil((async () => {
   const names = await caches.keys();
-  await Promise.all(names.filter(n => (n.startsWith("map-tiles-") && n !== TILE_CACHE) || (n.startsWith("app-page-") && n !== PAGE_CACHE) || (n.startsWith("team-logos-") && n !== LOGO_CACHE) || (n.startsWith("pk-cards-") && n !== CARD_CACHE)).map(n => caches.delete(n)));
+  await Promise.all(names.filter(n => (n.startsWith("map-tiles-") && n !== TILE_CACHE) || (n.startsWith("app-page-") && n !== PAGE_CACHE) || (n.startsWith("team-logos-") && n !== LOGO_CACHE) || (n.startsWith("pk-cards-") && n !== CARD_CACHE) || (n.startsWith("app-lib-") && n !== LIB_CACHE)).map(n => caches.delete(n)));
   await self.clients.claim();
 })()));
 
@@ -44,6 +50,7 @@ self.addEventListener("fetch", e => {
   if (req.mode === "navigate" && req.url.startsWith(PAGE_KEY) && new URL(req.url).pathname === new URL(PAGE_KEY).pathname) e.respondWith(page(e, req));
   else if (TILE_HOSTS.test(req.url)) e.respondWith(tile(e, req, TILE_CACHE, MAX_TILES, REFRESH_AFTER));
   else if (LOGO_URLS.test(req.url)) e.respondWith(tile(e, req, LOGO_CACHE, MAX_LOGOS, LOGO_REFRESH));
+  else if (LIB_URLS.test(req.url)) e.respondWith(tile(e, req, LIB_CACHE, 10, 365 * 86400000));
   else if (CARD_URLS.test(req.url)) e.respondWith(tile(e, req, CARD_CACHE, MAX_CARDS, 365 * 86400000));
   // everything else: untouched
 });
@@ -77,9 +84,26 @@ async function tile(e, req, name, max, refresh) {
 function isPage(res) {
   return res && res.ok && res.type === "basic" && /text\/html/i.test(res.headers.get("content-type") || "");
 }
-// Opening the app: the network's copy when it answers (and save it), otherwise the saved copy.
+// The newest copy from GitHub ("no-cache" asks GitHub whether it changed, so an unchanged page costs only a short
+// answer). A different one is saved for next time, and the page that just opened is told about it.
+async function pageRefresh(e, cache, saved) {
+  try {
+    const res = await fetch(PAGE_KEY, { cache: "no-cache" });
+    if (!isPage(res)) return;
+    const [now, was] = await Promise.all([res.clone().text(), saved.text()]);
+    if (now === was) return;
+    await cache.put(PAGE_KEY, res);
+    const c = e.resultingClientId ? await self.clients.get(e.resultingClientId) : null;
+    (c ? [c] : await self.clients.matchAll({ type: "window" })).forEach(w => w.postMessage({ lyricsPage: "new" }));
+  } catch (err) { /* offline: try again on the next start */ }
+}
+// Opening the app: the saved copy at once, and look for a newer one in the background (see the top).
 async function page(e, req) {
   const cache = await caches.open(PAGE_CACHE);
+  if (!new URL(req.url).search) {
+    const hit = await cache.match(PAGE_KEY);
+    if (hit) { e.waitUntil(pageRefresh(e, cache, hit.clone())); return hit; }
+  }
   const net = fetch(req).then(res => {
     if (isPage(res)) e.waitUntil(cache.put(PAGE_KEY, res.clone()).catch(() => {}));
     return res;

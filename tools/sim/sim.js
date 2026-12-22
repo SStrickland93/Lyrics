@@ -151,7 +151,7 @@ async function runOne(seed, browser, issues) {
     const req = r.request(), u = req.url(), m = req.method();
     if (u.startsWith('file:')) return r.continue();
     const lf = /unpkg\.com\/leaflet@1\.9\.4\/dist\/(.*)$/.exec(u);
-    if (lf) { const f = path.join(LEAFLET, lf[1].split('?')[0]); if (fs.existsSync(f)) return r.fulfill({ body: fs.readFileSync(f), contentType: f.endsWith('.css') ? 'text/css' : f.endsWith('.png') ? 'image/png' : 'application/javascript' }); }
+    if (lf) { const f = path.join(LEAFLET, lf[1].split('?')[0]); if (fs.existsSync(f)) return r.fulfill({ body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*' }, contentType: f.endsWith('.css') ? 'text/css' : f.endsWith('.png') ? 'image/png' : 'application/javascript' }); }
     if (!st.net) return r.abort('internetdisconnected');
     const cors = { 'access-control-allow-origin': '*' };
     if (u.includes('art.example')) return r.fulfill({ body: ART, contentType: 'image/svg+xml' });
