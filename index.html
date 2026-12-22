@@ -666,7 +666,8 @@
   .qrow { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
   .qrow .n { width: 1.6em; flex: none; text-align: right; color: #7f8e9b; font-size: 0.9rem; }
   .qrow img, .qrow .noart { width: 46px; height: 46px; flex: none; border-radius: 6px; background: #223040; object-fit: cover; }
-  .qrow .t { min-width: 0; }
+  .qrow .t { min-width: 0; flex: 1; }
+  .qrow .nolyr { flex: none; padding: 2px 8px; border-radius: 10px; border: 1px solid #5a6876; color: #9aa8b5; font-size: 0.75rem; white-space: nowrap; }
   .qrow b, .qrow small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .qrow b { font-weight: 650; }
   button.qrow { width: 100%; min-height: 62px; border: 0; background: none; color: inherit; font: inherit; text-align: left;
@@ -2594,7 +2595,28 @@ function cachePut(id, data) {
     while (keys.length > 150) delete c[keys.shift()];              // room for a whole playlist saved ahead
     LS.setItem("lyricCache", JSON.stringify(c));
   } catch (e) { /* storage full or blocked: just skip caching */ }
+  noLyrDel(id);
 }
+
+/* Songs with no lyrics found (LS noLyr {id: [name, artist, album, duration_ms, lastChecked]}, newest 300).
+   Queue marks them, and noLyrRecheck() asks again for any not checked in a week, since LRCLIB keeps adding songs. */
+const NOLYR_WEEK = 7 * 864e5;
+function noLyrLoad() { try { return JSON.parse(LS.getItem("noLyr") || "{}") || {}; } catch (e) { return {}; } }
+function noLyrSave(m) {
+  try {
+    const k = Object.keys(m).sort((a, b) => m[a][4] - m[b][4]);
+    while (k.length > 300) delete m[k.shift()];
+    LS.setItem("noLyr", JSON.stringify(m));
+  } catch (e) {}
+}
+function noLyrHas(id) { return !!(id && noLyrLoad()[id]); }
+function noLyrPut(item) {
+  if (!item || !item.id || !item.name || !item.artists || !item.artists[0]) return;
+  const m = noLyrLoad();
+  m[item.id] = [item.name, item.artists[0].name, (item.album && item.album.name) || "", item.duration_ms || 0, Date.now()];
+  noLyrSave(m);
+}
+function noLyrDel(id) { const m = noLyrLoad(); if (m[id]) { delete m[id]; noLyrSave(m); } }
 
 /* ---------- Auth (Authorization Code with PKCE) ---------- */
 
@@ -2854,8 +2876,8 @@ async function lyrAhead(q) {
   try {
     await new Promise(w => setTimeout(w, 4000));                  // let the playing song's lyrics go first
     for (const t of next) {
-      if (t.id === S.id || cacheGet(t.id) || mineGet(t.id)) continue;
-      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); }
+      if (t.id === S.id || cacheGet(t.id) || mineGet(t.id) || noLyrHas(t.id)) continue;   // misses: the weekly re-check
+      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); else noLyrPut(t); }
       catch (e) { break; }                                        // offline or busy: try again next song
       await new Promise(w => setTimeout(w, 1500));
     }
@@ -2945,7 +2967,7 @@ async function loadLyrics(item) {
       if (S.id === item.id) { $("status").textContent = "Couldn't reach the lyrics service, retrying…"; S.id = null; }
       return;
     }
-    if (data && (data.syncedLyrics || data.plainLyrics)) cachePut(item.id, data);
+    if (data && (data.syncedLyrics || data.plainLyrics)) cachePut(item.id, data); else noLyrPut(item);
   }
   if (S.id !== item.id) return; // song changed while we were fetching
   S.found = data;
@@ -5998,7 +6020,8 @@ function queueRow(t, n) {
   const by = t.artists ? t.artists.map(a => a.name).join(", ") : (t.show ? t.show.name : "");
   const inner = (n ? '<span class="n">' + n + '</span>' : '') +
     (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="noart"></div>') +
-    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(by) + '</small></span>';
+    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(by) + '</small></span>' +
+    (t.id && noLyrHas(t.id) && !mineGet(t.id) ? NOLYR_MARK : '');
   // Songs coming up are buttons: tap one to play it now.
   return n ? '<button type="button" class="qrow" data-n="' + n + '" data-uri="' + esc(t.uri || "") + '" data-id="' + esc(t.id || "") +
     '" aria-label="Play ' + esc(t.name) + ' now">' + inner + '</button>' : '<div class="qrow">' + inner + '</div>';
@@ -6021,10 +6044,61 @@ async function refreshQueue() {
     html += '<div class="qlabel">Next up</div>';
     html += items.length ? items.map((t, i) => queueRow(t, i + 1)).join("") : '<div class="resMsg">Nothing queued after this song.</div>';
     box.innerHTML = html;
+    queueLyrCheck(items, seq);
   } catch (e) {
     if (seq === queueSeq) box.innerHTML = '<div class="resMsg">No connection. Tap Refresh to try again.</div>';
   }
 }
+
+/* No-lyrics marks: while Queue is open, the next 10 songs not looked up yet are checked one at a time
+   (not on Save data). Found lyrics go in the lyric cache, so they're also ready offline; misses get the mark. */
+const NOLYR_MARK = '<span class="nolyr">No lyrics</span>';
+async function queueLyrCheck(items, seq) {
+  if (dataSaver()) return;
+  const todo = items.slice(0, 10).filter(t => t && t.id && t.type !== "episode" && t.artists && t.artists[0] && t.album && t.duration_ms &&
+    !cacheGet(t.id) && !mineGet(t.id) && !noLyrHas(t.id));
+  for (const t of todo) {
+    if (seq !== queueSeq || !queueOpen) return;
+    let d;
+    try { d = await fetchLyrics(t); } catch (e) { return; }      // offline or busy: try again next time Queue opens
+    if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d);
+    else {
+      noLyrPut(t);
+      if (seq !== queueSeq) return;
+      $("queueList").querySelectorAll("button.qrow").forEach(row => {
+        if (row.getAttribute("data-id") === t.id && !row.querySelector(".nolyr")) row.insertAdjacentHTML("beforeend", NOLYR_MARK);
+      });
+    }
+    await new Promise(w => setTimeout(w, 800));
+  }
+}
+
+/* Weekly re-check: a few minutes after start and every 6 hours, songs marked "no lyrics" that weren't checked for
+   a week are looked up again (up to 15 a run, one every 3 s; not on Save data). Hits go in the lyric cache. */
+let noLyrBusy = false;
+async function noLyrRecheck() {
+  if (noLyrBusy || dataSaver() || navigator.onLine === false) return 0;
+  const m = noLyrLoad(), now = Date.now();
+  const due = Object.keys(m).filter(id => now - m[id][4] > NOLYR_WEEK && !mineGet(id)).sort((a, b) => m[a][4] - m[b][4]).slice(0, 15);
+  if (!due.length) return 0;
+  noLyrBusy = true;
+  let found = 0;
+  try {
+    for (const id of due) {
+      const e = m[id];
+      const item = { id: id, name: e[0], artists: [{ name: e[1] }], album: { name: e[2] }, duration_ms: e[3] };
+      let d;
+      try { d = await fetchLyrics(item); } catch (er) { break; }  // offline or busy: the rest wait for the next run
+      if (d && (d.syncedLyrics || d.plainLyrics)) { cachePut(id, d); found++; }
+      else noLyrPut(item);                                          // checked: next look in a week
+      await new Promise(w => setTimeout(w, 3000));
+    }
+  } finally { noLyrBusy = false; }
+  if (found) plog("info", "Weekly re-check found lyrics for " + found + " song" + (found > 1 ? "s" : "") + " that had none");
+  return found;
+}
+setTimeout(noLyrRecheck, 150000);
+setInterval(noLyrRecheck, 6 * 3600e3);
 
 /* Tap a song in Next up to play it now, without playing the songs before it.
    One request, never a skip per song: inside the playlist, album or Liked Songs you're playing, Spotify is
@@ -11591,8 +11665,8 @@ async function lyrCtx() {
     let n = 0;
     for (const t of tracks) {
       if (!S.ctx || S.ctx.uri !== c || n >= 80) break;
-      if (cacheGet(t.id) || mineGet(t.id)) continue;
-      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); }
+      if (cacheGet(t.id) || mineGet(t.id) || noLyrHas(t.id)) continue;
+      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); else noLyrPut(t); }
       catch (e) { break; }                                        // offline or busy: stop for now
       n++;
       await wait(dataSaver() ? 5000 : 2000);
@@ -14445,7 +14519,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Report repeated errors";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · No-lyrics marks";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

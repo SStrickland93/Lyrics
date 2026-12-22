@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page update): open Queue and say whether the No lyrics marks are on the right songs. *Needs Stephen.*
 - [ ] On the truck radio: open Requests, have a passenger scan the code and tap **Lyrics**, and say whether the lines keep up with the song (and follow a Sync tap). Needs the page update. *Needs Stephen.*
 - [ ] On the truck radio: before a game, tap Play on the game-day card (or say "play the game day mix") and check the fight song is the right one for each team. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): open Home, look at New from your artists, and try Make a weekly playlist. *Needs Stephen.*
@@ -32,7 +33,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 Ideas from Stephen's two brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
 
-Already picked from these lists: #1 timing that fixes itself (#207), #11 new from your artists (#210) and #14 game-day pump-up (#208) and #20 monthly music recap (#209) and #4 lyrics on passengers' phones (#211) are done.
+Already picked from these lists: #1 timing that fixes itself (#207), #11 new from your artists (#210) and #14 game-day pump-up (#208) and #20 monthly music recap (#209) and #4 lyrics on passengers' phones (#211) and #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#PR) are done.
 
 **Music and lyrics**
 - [ ] 2. Glance mode at speed: over about 45 mph show only the current and next line, much bigger; full lyrics when parked.
@@ -50,8 +51,6 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 17. Name that tune: a passenger game; title and lyrics hidden for 20 seconds while everyone guesses on their phones.
 - [ ] 18. Finish the lyric: the next line is blanked and passengers type their guess on their phones.
 - [ ] 19. Finish the song when you park: on arrival the music pauses at the end of the song, not mid-line.
-- [ ] 39. No-lyrics marker in Queue: a small mark on songs with no lyrics found.
-- [ ] 40. Re-check missing lyrics: songs with no lyrics are checked again once a week, as LRCLIB keeps adding songs.
 
 **Everyday use**
 - [ ] 21. Spotify sign-in by phone: when the radio's login runs out, a QR code lets you log in again on the phone.
@@ -80,6 +79,7 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 
 ## Done
 
+- [x] 39 and 40. No lyrics mark on songs in Queue, and songs with no lyrics checked again once a week (#PR).
 - [x] 26. Report repeated errors: the same error 5 times in one drive files a problem report with the error log by itself (Settings, off unless turned on) (#213).
 - [x] Passengers can follow the synced lyrics on their phone: Lyrics tab on the Requests page, using the radio's own lines and timing (#211).
 - [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#209).
