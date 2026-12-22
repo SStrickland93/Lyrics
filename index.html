@@ -192,6 +192,10 @@
   #sleepLeft { position: absolute; right: -4px; bottom: -4px; min-width: 22px; padding: 1px 4px; border-radius: 10px; background: #ffd77a; color: #111;
     font: 800 11px/16px system-ui, sans-serif; font-style: normal; text-align: center; }
   #sleepLeft[hidden] { display: none; }
+  #pkRoadN { position: absolute; right: -4px; top: -4px; min-width: 22px; padding: 1px 5px; border-radius: 11px; background: #ffd77a; color: #111;
+             font-size: .8rem; font-style: normal; font-weight: 800; line-height: 20px; text-align: center; text-shadow: none; pointer-events: none; }
+  #pkRoadN[hidden] { display: none; }
+  #sideBtns #pkRoadN { right: auto; left: calc(50% + 8px * var(--k)); top: calc(2px * var(--k)); }
   #sideBtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   #sideBtns button { min-height: 44px; padding: 8px 16px; border-radius: 22px; }
   #sideBtns .brk { flex-basis: 100%; height: 0; margin: -10px 0 0; }
@@ -244,6 +248,15 @@
   .pkChips button { flex: none; min-height: 44px; padding: 6px 16px; border-radius: 22px; background: #1d2a36; font-size: .95rem; white-space: nowrap; }
   .pkChips button[aria-pressed="true"] { background: #e8eef3; color: #111; }
   .pkNote { color: #8fa3b3; font-size: .95rem; margin: 4px 2px 12px; }
+  .pkRoad { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 12px; padding: 10px 14px 14px;
+            border-radius: 14px; background: #16222d; color: #c9d5df; font-size: .95rem; overflow: hidden; }
+  .pkRoad b { color: #ffd77a; }
+  .pkRoad.in { margin: 14px 0 0; padding: 6px 8px 10px 14px; }
+  .pkRoad.in button { min-height: 36px; }
+  .pkRoad > i { position: absolute; left: 0; bottom: 0; height: 4px; background: #ffd77a; border-radius: 0 2px 2px 0; }
+  .pkRoad button { min-height: 40px; padding: 0 14px; border-radius: 20px; background: #1d2a36; font-size: .9rem; margin-left: auto; }
+  .pkRoad button[aria-pressed="true"] { background: #4a3d12; color: #ffd77a; }
+  .pkBtns .pkRoadB { background: #4a3d12; color: #ffd77a; }
   .pkSets { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
   .pkSet { min-height: 118px; border-radius: 18px; background: #18232e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; }
   .pkSet img { max-width: 180px; height: 52px; object-fit: contain; }
@@ -682,7 +695,8 @@
   .qrow { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
   .qrow .n { width: 1.6em; flex: none; text-align: right; color: #7f8e9b; font-size: 0.9rem; }
   .qrow img, .qrow .noart { width: 46px; height: 46px; flex: none; border-radius: 6px; background: #223040; object-fit: cover; }
-  .qrow .t { min-width: 0; }
+  .qrow .t { min-width: 0; flex: 1; }
+  .qrow .nolyr { flex: none; padding: 2px 8px; border-radius: 10px; border: 1px solid #5a6876; color: #9aa8b5; font-size: 0.75rem; white-space: nowrap; }
   .qrow b, .qrow small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .qrow b { font-weight: 650; }
   button.qrow { width: 100%; min-height: 62px; border: 0; background: none; color: inherit; font: inherit; text-align: left;
@@ -2155,7 +2169,7 @@
       <button id="jamBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h3v3h-3z"/></svg><span>Requests</span></button>
       <button id="sportsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg><span>Sports</span></button>
       <button id="newsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h14v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zm2 2v3h10V6zm0 5v2h4v-2zm6 0v2h4v-2zm-6 4v2h4v-2zm6 0v2h4v-2zm8-8h2v11a2 2 0 0 1-2 2z"/></svg><span>News</span></button>
-      <button id="pkBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v13h9V5H5zm13 1.2 1.6.5a2 2 0 0 1 1.3 2.5l-3.4 11.3a2 2 0 0 1-2.2 1.4l.6-2.3 3.1-10.3-1 -.3V6.2z"/></svg><span>Cards</span></button>
+      <button id="pkBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v13h9V5H5zm13 1.2 1.6.5a2 2 0 0 1 1.3 2.5l-3.4 11.3a2 2 0 0 1-2.2 1.4l.6-2.3 3.1-10.3-1 -.3V6.2z"/></svg><span>Cards</span><em id="pkRoadN" hidden></em></button>
       <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
       <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
       <button id="rpBtn" aria-label="Report a problem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h2v20H5zm3 1h11l-2.5 4.5L19 12H8z"/></svg><span>Report</span></button>
@@ -2670,7 +2684,28 @@ function cachePut(id, data) {
     while (keys.length > 150) delete c[keys.shift()];              // room for a whole playlist saved ahead
     LS.setItem("lyricCache", JSON.stringify(c));
   } catch (e) { /* storage full or blocked: just skip caching */ }
+  noLyrDel(id);
 }
+
+/* Songs with no lyrics found (LS noLyr {id: [name, artist, album, duration_ms, lastChecked]}, newest 300).
+   Queue marks them, and noLyrRecheck() asks again for any not checked in a week, since LRCLIB keeps adding songs. */
+const NOLYR_WEEK = 7 * 864e5;
+function noLyrLoad() { try { return JSON.parse(LS.getItem("noLyr") || "{}") || {}; } catch (e) { return {}; } }
+function noLyrSave(m) {
+  try {
+    const k = Object.keys(m).sort((a, b) => m[a][4] - m[b][4]);
+    while (k.length > 300) delete m[k.shift()];
+    LS.setItem("noLyr", JSON.stringify(m));
+  } catch (e) {}
+}
+function noLyrHas(id) { return !!(id && noLyrLoad()[id]); }
+function noLyrPut(item) {
+  if (!item || !item.id || !item.name || !item.artists || !item.artists[0]) return;
+  const m = noLyrLoad();
+  m[item.id] = [item.name, item.artists[0].name, (item.album && item.album.name) || "", item.duration_ms || 0, Date.now()];
+  noLyrSave(m);
+}
+function noLyrDel(id) { const m = noLyrLoad(); if (m[id]) { delete m[id]; noLyrSave(m); } }
 
 /* ---------- Auth (Authorization Code with PKCE) ---------- */
 
@@ -3058,8 +3093,8 @@ async function lyrAhead(q) {
   try {
     await new Promise(w => setTimeout(w, 4000));                  // let the playing song's lyrics go first
     for (const t of next) {
-      if (t.id === S.id || cacheGet(t.id) || mineGet(t.id)) continue;
-      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); }
+      if (t.id === S.id || cacheGet(t.id) || mineGet(t.id) || noLyrHas(t.id)) continue;   // misses: the weekly re-check
+      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); else noLyrPut(t); }
       catch (e) { break; }                                        // offline or busy: try again next song
       await new Promise(w => setTimeout(w, 1500));
     }
@@ -3149,7 +3184,7 @@ async function loadLyrics(item) {
       if (S.id === item.id) { $("status").textContent = "Couldn't reach the lyrics service, retrying…"; S.id = null; }
       return;
     }
-    if (data && (data.syncedLyrics || data.plainLyrics)) cachePut(item.id, data);
+    if (data && (data.syncedLyrics || data.plainLyrics)) cachePut(item.id, data); else noLyrPut(item);
   }
   if (S.id !== item.id) return; // song changed while we were fetching
   S.found = data;
@@ -6396,7 +6431,8 @@ function queueRow(t, n) {
   const by = t.artists ? t.artists.map(a => a.name).join(", ") : (t.show ? t.show.name : "");
   const inner = (n ? '<span class="n">' + n + '</span>' : '') +
     (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="noart"></div>') +
-    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(by) + '</small></span>';
+    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(by) + '</small></span>' +
+    (t.id && noLyrHas(t.id) && !mineGet(t.id) ? NOLYR_MARK : '');
   // Songs coming up are buttons: tap one to play it now.
   return n ? '<button type="button" class="qrow" data-n="' + n + '" data-uri="' + esc(t.uri || "") + '" data-id="' + esc(t.id || "") +
     '" aria-label="Play ' + esc(t.name) + ' now">' + inner + '</button>' : '<div class="qrow">' + inner + '</div>';
@@ -6419,10 +6455,61 @@ async function refreshQueue() {
     html += '<div class="qlabel">Next up</div>';
     html += items.length ? items.map((t, i) => queueRow(t, i + 1)).join("") : '<div class="resMsg">Nothing queued after this song.</div>';
     box.innerHTML = html;
+    queueLyrCheck(items, seq);
   } catch (e) {
     if (seq === queueSeq) box.innerHTML = '<div class="resMsg">No connection. Tap Refresh to try again.</div>';
   }
 }
+
+/* No-lyrics marks: while Queue is open, the next 10 songs not looked up yet are checked one at a time
+   (not on Save data). Found lyrics go in the lyric cache, so they're also ready offline; misses get the mark. */
+const NOLYR_MARK = '<span class="nolyr">No lyrics</span>';
+async function queueLyrCheck(items, seq) {
+  if (dataSaver()) return;
+  const todo = items.slice(0, 10).filter(t => t && t.id && t.type !== "episode" && t.artists && t.artists[0] && t.album && t.duration_ms &&
+    !cacheGet(t.id) && !mineGet(t.id) && !noLyrHas(t.id));
+  for (const t of todo) {
+    if (seq !== queueSeq || !queueOpen) return;
+    let d;
+    try { d = await fetchLyrics(t); } catch (e) { return; }      // offline or busy: try again next time Queue opens
+    if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d);
+    else {
+      noLyrPut(t);
+      if (seq !== queueSeq) return;
+      $("queueList").querySelectorAll("button.qrow").forEach(row => {
+        if (row.getAttribute("data-id") === t.id && !row.querySelector(".nolyr")) row.insertAdjacentHTML("beforeend", NOLYR_MARK);
+      });
+    }
+    await new Promise(w => setTimeout(w, 800));
+  }
+}
+
+/* Weekly re-check: a few minutes after start and every 6 hours, songs marked "no lyrics" that weren't checked for
+   a week are looked up again (up to 15 a run, one every 3 s; not on Save data). Hits go in the lyric cache. */
+let noLyrBusy = false;
+async function noLyrRecheck() {
+  if (noLyrBusy || dataSaver() || navigator.onLine === false) return 0;
+  const m = noLyrLoad(), now = Date.now();
+  const due = Object.keys(m).filter(id => now - m[id][4] > NOLYR_WEEK && !mineGet(id)).sort((a, b) => m[a][4] - m[b][4]).slice(0, 15);
+  if (!due.length) return 0;
+  noLyrBusy = true;
+  let found = 0;
+  try {
+    for (const id of due) {
+      const e = m[id];
+      const item = { id: id, name: e[0], artists: [{ name: e[1] }], album: { name: e[2] }, duration_ms: e[3] };
+      let d;
+      try { d = await fetchLyrics(item); } catch (er) { break; }  // offline or busy: the rest wait for the next run
+      if (d && (d.syncedLyrics || d.plainLyrics)) { cachePut(id, d); found++; }
+      else noLyrPut(item);                                          // checked: next look in a week
+      await new Promise(w => setTimeout(w, 3000));
+    }
+  } finally { noLyrBusy = false; }
+  if (found) plog("info", "Weekly re-check found lyrics for " + found + " song" + (found > 1 ? "s" : "") + " that had none");
+  return found;
+}
+setTimeout(noLyrRecheck, 150000);
+setInterval(noLyrRecheck, 6 * 3600e3);
 
 /* Tap a song in Next up to play it now, without playing the songs before it.
    One request, never a skip per song: inside the playlist, album or Liked Songs you're playing, Spotify is
@@ -9983,6 +10070,35 @@ if (trOk()) {
    private Spotify playlist (only the newest 10 are kept), miles go towards maintenance reminders, and the
    spot is saved as "where you parked" (also sent to your Spotify settings playlist, so the Lyrics page on
    your phone shows it on its map). Uses its own GPS watch, so it works with the map closed. */
+/* Free card packs for miles: every RD_MI miles driven earns a free pack in Cards, which always has a rare hit in its
+   rare slot. Counted here from the drive's GPS steps (tripFix), so miles count without Cards ever being opened.
+   LS.pkRoad = { m: metres towards the next pack, n: free packs waiting, all: free packs earned so far }.
+   LS.pkRoadOnly = "1": Cards opens only free packs (so packs are something to look forward to on a long drive). */
+const RD_MI = 25, RD_M = RD_MI * 1609.34;
+const RD = (() => { try { const r = JSON.parse(LS.getItem("pkRoad") || "null"); if (r && r.m >= 0 && r.n >= 0) return r; } catch (e) {} return { m: 0, n: 0, all: 0 }; })();
+const rdOnly = () => LS.getItem("pkRoadOnly") === "1";
+function rdSave(now) {
+  if (now) { clearTimeout(RD.t); RD.t = 0; } else if (RD.t) return;
+  RD.t = setTimeout(() => { RD.t = 0; LS.setItem("pkRoad", JSON.stringify({ m: Math.round(RD.m), n: RD.n, all: RD.all || 0 })); }, now ? 0 : 20000);
+}
+function rdAdd(m) {
+  RD.m += m;
+  if (RD.m < RD_M) return rdSave();
+  RD.m -= RD_M; if (RD.m >= RD_M) RD.m = 0;                            // never more than one pack for one GPS step
+  RD.n = Math.min(99, RD.n + 1); RD.all = (RD.all || 0) + 1;
+  rdSave(true); rdBadge();
+  flash(RD_MI + " more miles: a free card pack is waiting in Cards.");
+  if (typeof rdStrip === "function") rdStrip();
+}
+function rdBadge() {
+  const e = $("pkRoadN"); if (!e) return;
+  e.hidden = !RD.n; e.textContent = RD.n;
+  $("pkBtn").setAttribute("aria-label", RD.n ? "Cards, " + RD.n + " free pack" + (RD.n > 1 ? "s" : "") + " waiting" : "Cards");
+}
+function rdUse() { if (!RD.n) return false; RD.n--; rdSave(true); rdBadge(); return true; }
+document.addEventListener("visibilitychange", () => { if (document.hidden && RD.t) rdSave(true); });
+rdBadge();
+
 const TRIP = { cur: null, watch: null, moveN: 0, last: null, lastAt: 0, stillSince: 0, saveT: 0, parkUpAt: 0, parkUpPt: null };
 try { TRIP.cur = JSON.parse(LS.getItem("tripCur") || "null"); } catch (e) {}
 const tripList = () => { try { return JSON.parse(LS.getItem("trips") || "[]"); } catch (e) { return []; } };
@@ -10009,7 +10125,7 @@ function tripFix(p) {
   } else {
     if (TRIP.last) {
       const step = dist(TRIP.last, pt), dt = Math.min(10, (now - TRIP.lastAt) / 1000);
-      if (step > Math.max(5, acc * .5) && step < 3000) cur.m += step;
+      if (step > Math.max(5, acc * .5) && step < 3000) { cur.m += step; rdAdd(step); }
       if (sp > 1) cur.moveS += dt;
     }
     cur.maxMs = Math.max(cur.maxMs || 0, sp);
@@ -10996,8 +11112,9 @@ function ygMix(cards) {
   const tiers = [...new Set(cards.map(c => c[2]))].sort((a, b) => ygW(b) - ygW(a));   // all-foil sets: 4 of the
   return { k: "foil", base: tiers[0], parts: [[4, tiers[0]]].concat(tiers.length > 1 ? [[1, "rarer card"]] : [[1, tiers[0]]]) };   // usual kind, 1 rarer
 }
-function ygBuild(cards) {
+function ygBuild(cards, boost) {
   const m = ygMix(cards), used = new Set(), out = [];
+  const best = arr => { const h = boost ? arr.filter(c => ygHit(c[2])) : []; return h.length ? h : arr; };
   if (!m) return out;
   const take = arr => { const a = arr.filter(c => !used.has(c[0])), c = a[Math.floor(Math.random() * a.length)] || arr[Math.floor(Math.random() * arr.length)]; if (c) used.add(c[0]); return c; };
   const pick = arr => {
@@ -11010,12 +11127,12 @@ function ygBuild(cards) {
   if (m.k === "foil") {
     const B = cards.filter(c => c[2] === m.base), up = cards.filter(c => c[2] !== m.base);
     for (let i = 0; i < 4; i++) out.push({ c: take(B), v: 0 });
-    out.push({ c: up.length ? pick(up) : take(B), v: 0 });
+    out.push({ c: up.length ? pick(best(up)) : take(B), v: 0 });
   } else {
     const L = cards.filter(c => ygLow(c[2])), S = cards.filter(c => c[2] === "Super Rare"), up = cards.filter(c => !ygLow(c[2]));
     for (let i = 0; i < m.parts[0][0]; i++) out.push({ c: take(L), v: 0 });
     if (m.k === "new") out.push({ c: take(S), v: 0 });
-    out.push({ c: pick(up), v: 0 });
+    out.push({ c: pick(best(up)), v: 0 });
   }
   return out.filter(x => x.c);
 }
@@ -11092,8 +11209,8 @@ function pkMix(set) {
   const y = +String(set[3]).slice(0, 4) || 2023;
   return y >= 2023 ? { c: 4, u: 3, v: 2 } : y >= 2002 ? { c: 5, u: 3, v: 1 } : { c: 7, u: 3, v: 0 };
 }
-function pkBuild(set, cards) {
-  if (pkYg(set)) return ygBuild(cards);
+function pkBuild(set, cards, boost) {                                   // boost: a free pack, the rare slot is always a hit
+  if (pkYg(set)) return ygBuild(cards, boost);
   const pool = cards.filter(c => !c[6]), m = pkMix(set);
   const C = pool.filter(c => c[2] === "Common"), U = pool.filter(c => c[2] === "Uncommon");
   const R = pool.filter(c => c[2] && c[2] !== "Common" && c[2] !== "Uncommon" && pkW(c[2]) > 0);
@@ -11109,7 +11226,7 @@ function pkBuild(set, cards) {
   const revPool = pool.filter(c => c[2] === "Common" || c[2] === "Uncommon" || c[2] === "Rare");
   for (let i = 0; i < m.v; i++) out.push({ c: take(revPool), v: 1 });
   const tiers = {}; R.forEach(c => { (tiers[c[2]] = tiers[c[2]] || []).push(c); });
-  const names = Object.keys(tiers), tot = names.reduce((a, r) => a + pkW(r), 0);
+  const all = Object.keys(tiers), hits = boost ? all.filter(pkHit) : [], names = hits.length ? hits : all, tot = names.reduce((a, r) => a + pkW(r), 0);
   let x = Math.random() * tot, tier = names[0];
   for (const r of names) { x -= pkW(r); if (x <= 0) { tier = r; break; } }
   out.push({ c: take(tiers[tier]), v: 0 });
@@ -11134,11 +11251,11 @@ function pkTripName(k) {
   }
   return day;
 }
-function pkSave(set, pack, who) {
+function pkSave(set, pack, who, road) {
   const col = pkCol(), k = pkTripKey(col);
   pack.forEach(x => { const c = x.c; col.c[c[0]] = [c[1], c[2], set[0], c[3], c[4], c[5]]; });
   if (pkYg(set)) ygTxSave(pack);
-  col.p.unshift({ s: set[0], t: Date.now(), w: who, k, c: pack.map(x => x.c[0]), v: pack.map((x, i) => x.v ? i : -1).filter(i => i >= 0) });
+  col.p.unshift({ s: set[0], t: Date.now(), w: who, k, c: pack.map(x => x.c[0]), v: pack.map((x, i) => x.v ? i : -1).filter(i => i >= 0), ...(road ? { r: 1 } : {}) });
   if (!LS.setItem("pkCol", JSON.stringify(col))) flash("Storage is full: this pack wasn't saved.");
   PK.trip = k;
   pkCounts();
@@ -11173,6 +11290,19 @@ function pkRender() {
   if (PK.view === "set" && PK.setId) return pkSetView();
   pkSetsView();
 }
+// Free packs for miles (RD, next to the drive code): how far to the next one, and how many are waiting.
+function rdHtml(inSet) {
+  const left = Math.max(0, RD_MI - RD.m / 1609.34), pct = Math.min(100, RD.m / RD_M * 100);
+  return '<div class="pkRoad' + (inSet ? " in" : "") + '" id="pkRoad"><span>' + (inSet ? "Next free pack in " + left.toFixed(1) + " mi · always a rare hit" :
+    (RD.n ? "<b>" + RD.n + " free pack" + (RD.n > 1 ? "s" : "") + " from driving</b> · pick a set to open " + (RD.n > 1 ? "them" : "it") + " · " : "") +
+    left.toFixed(1) + " mi to the next" + (RD.n ? "" : " free pack") + ". Free packs always have a rare hit.") + "</span>" +
+    '<button data-pk="roadonly" aria-pressed="' + rdOnly() + '">Only free packs</button><i style="width:' + pct.toFixed(1) + '%"></i></div>';
+}
+function rdStrip() {                                                   // a pack was just earned: refresh what's on screen
+  if (!PK.open || PK.run || PK.loading) return;
+  if (PK.tab === "open" && PK.view === "set") pkSetView();
+  else { const e = $("pkRoad"); if (e) e.outerHTML = rdHtml(false); }
+}
 const pkMsg = (h) => { $("pkBody").innerHTML = '<div class="pkMsg">' + h + "</div>"; };
 async function pkSetsView() {
   PK.view = "sets";
@@ -11190,7 +11320,7 @@ async function pkSetsView() {
   if (!series.includes(PK.series)) PK.series = "All";
   const list = sets.filter(s => PK.series === "All" || s[2] === PK.series);
   const y0 = sets.length ? sets[sets.length - 1][3].slice(0, 4) : "";
-  $("pkBody").innerHTML = '<div class="pkScroll" id="pkSetsScroll"><div class="pkChips"><button data-lang="en" aria-pressed="' + (lang === "en") + '">Pokémon</button><button data-lang="ja" aria-pressed="' + ja + '">Pokémon 日本語</button><button data-lang="yg" aria-pressed="' + yg + '">Yu-Gi-Oh!</button></div><div class="pkChips">' + series.map(s => '<button data-series="' + esc(s) + '" aria-pressed="' + (s === PK.series) + '">' + esc(s) + "</button>").join("") + "</div>" +
+  $("pkBody").innerHTML = '<div class="pkScroll" id="pkSetsScroll"><div class="pkChips"><button data-lang="en" aria-pressed="' + (lang === "en") + '">Pokémon</button><button data-lang="ja" aria-pressed="' + ja + '">Pokémon 日本語</button><button data-lang="yg" aria-pressed="' + yg + '">Yu-Gi-Oh!</button></div>' + rdHtml(false) + '<div class="pkChips">' + series.map(s => '<button data-series="' + esc(s) + '" aria-pressed="' + (s === PK.series) + '">' + esc(s) + "</button>").join("") + "</div>" +
     '<div class="pkNote">' + (ja ? sets.length + " Japanese sets with card pictures, " + esc(y0) + " to today. Cards show an English translation beside them." : yg ? sets.length + " Yu-Gi-Oh! booster sets, " + esc(y0) + " to today. Each card’s text shows beside it." : sets.length + " sets, " + esc(y0) + " to today. Pick one to open a pack.") + "</div>" +
     '<div class="pkSets">' + list.map(s => '<button class="pkSet" data-set="' + esc(s[0]) + '">' + (s[6] ? pkImg(s[6]) : ja || yg ? (s[10] ? '<span class="pkArt' + (yg ? " yg" : "") + '">' + pkImg(s[10]) + "</span>" : "") + (ja ? '<span class="pkJaN">' + esc(s[1]) + "</span>" : "") : "") + "<b>" + esc(ja ? s[9] || "" : s[1]) + "</b><small>" + esc(s[3].slice(0, 4)) + " · " + s[4] + " cards" +
       (have[s[0]] ? ' · <span class="pkHave">' + have[s[0]] + " yours</span>" : "") + "</small></button>").join("") + "</div></div>";
@@ -11213,7 +11343,8 @@ function pkSetView() {
     '<div class="pkMix">' + pkMixHtml(set) + "</div>" +
     '<div class="pkWhoL">Who’s opening?</div><div class="pkWho">' + ppl.map(p => '<button data-who="' + esc(p) + '" aria-pressed="' + (p === who) + '">' + esc(p) + "</button>").join("") +
     '<button data-pk="addwho" aria-label="Add a name">+ Name</button></div>' +
-    '<div class="pkBtns" style="margin-top:22px"><button class="pkBig" data-pk="open">Open a pack</button><button data-pk="sets">‹ All sets</button></div></div></div>';
+    '<div class="pkBtns" style="margin-top:22px">' + (RD.n ? '<button class="pkBig pkRoadB" data-pk="road">Open a free pack (' + RD.n + ")</button>" : "") +
+    (rdOnly() ? "" : '<button class="pkBig" data-pk="open">Open a pack</button>') + '<button data-pk="sets">‹ All sets</button></div>' + rdHtml(true) + "</div></div>";
   pkCards(set[0]).then(() => {                                   // Yu-Gi-Oh!: what's in a pack depends on the set's rarities
     const mx = $("pkBody").querySelector(".pkSetView .pkMix");
     if (yg && mx && PK.view === "set" && PK.setId === set[0]) mx.innerHTML = pkMixHtml(set);
@@ -11227,8 +11358,9 @@ function pkLoadImg(u) {
   return new Promise(res => { if (!u) return res(); const i = new Image(); if (PK_CORS.test(u)) i.crossOrigin = "anonymous";
     const t = setTimeout(res, 10000); i.onload = i.onerror = () => { clearTimeout(t); res(); }; i.src = u; });
 }
-async function pkOpen() {
+async function pkOpen(road) {
   const set = pkSetOf(PK.setId); if (!set || PK.loading) return;
+  if (road ? !RD.n : rdOnly()) return pkSetView();
   const who = LS.getItem("pkWhoNow") || pkPeople()[0];
   PK.loading = true;
   pkStop();
@@ -11236,10 +11368,11 @@ async function pkOpen() {
   PK.view = "open";
   $("pkBody").innerHTML = '<div class="pkStage" id="pkStage">' + pkPackHtml(set) + '<div class="pkHint" id="pkHint">Opening…</div></div>';
   let cards;
-  try { cards = await pkCards(set[0]); } catch (e) { PK.loading = false; if (!run.dead) pkMsg("Couldn't load this set’s cards" + (navigator.onLine === false ? " (no connection)" : "") + '.<button class="pkMore" data-pk="open">Try again</button>'); return; }
-  const pack = pkBuild(set, cards);
+  try { cards = await pkCards(set[0]); } catch (e) { PK.loading = false; if (!run.dead) pkMsg("Couldn't load this set’s cards" + (navigator.onLine === false ? " (no connection)" : "") + '.<button class="pkMore" data-pk="' + (road ? "road" : "open") + '">Try again</button>'); return; }
+  const pack = pkBuild(set, cards, road);
   if (!pack.length) { PK.loading = false; pkMsg("This set has no cards to open."); return; }
-  pkSave(set, pack, who);
+  if (road && !rdUse()) { PK.loading = false; return pkSetView(); }
+  pkSave(set, pack, who, road);
   const last = pack[pack.length - 1].c, hit = pkHit(last[2]);
   // Pictures first, so no card flips over to a blank. The shake and tear play while they load.
   const pack$ = $("pkStage").querySelector(".pkPack");
@@ -11247,12 +11380,12 @@ async function pkOpen() {
   await Promise.all(pack.map(x => pkLoadImg(x.c[5] || x.c[4])));
   PK.loading = false;
   if (run.dead) return;
-  pkDeal(run, set, pack, who);
+  pkDeal(run, set, pack, who, road);
 }
 // The cards come out as a face-down stack and turn over one at a time, big enough to read on the radio.
 // Swipe left (or tap) for the next card, swipe right to look at the last one again. Cards you've seen go to a small
 // pile on the left. The rare slot comes last: anything better than a plain Rare glows and shakes before it turns.
-function pkDeal(run, set, pack, who) {
+function pkDeal(run, set, pack, who, road) {
   const st = $("pkStage"), W = st.clientWidth, H = st.clientHeight, n = pack.length;
   const at = (ms, f) => run.timers.push(setTimeout(() => { if (!run.dead) f(); }, ms));
   const ja = pkJa(set), yg = pkYg(set), tp = ja || yg, AR = yg ? .686 : .716;   // tp: a text panel beside the card
@@ -11277,7 +11410,8 @@ function pkDeal(run, set, pack, who) {
   h += '<div class="pkGlow" id="pkGlow"></div><div class="pkCap" id="pkCap" style="top:' + (cy + ch + 8) + "px;" + (tp ? "left:" + (cx - 20) + "px;right:auto;width:" + (cw + 40) + "px" : "") + '"></div>' +
     (tp ? '<div class="pkTr" id="pkTr" style="left:' + (cx + cw + 24) + "px;width:" + tw + "px;top:" + cy + 'px;bottom:12px"></div>' : "") +
     '<div class="pkCount" id="pkCount"></div>' +
-    '<div class="pkAfter' + (side ? " side" : tp ? " ja" : "") + '" id="pkAfter"' + (tp ? ' style="left:' + (cx + cw + 24) + "px;width:" + tw + 'px"' : "") + '><div class="pkBtns"><button class="pkBig" data-pk="open">Open another</button><button data-pk="tab-trip">See this trip</button><button data-pk="set">‹ Back</button></div></div>';
+    '<div class="pkAfter' + (side ? " side" : tp ? " ja" : "") + '" id="pkAfter"' + (tp ? ' style="left:' + (cx + cw + 24) + "px;width:" + tw + 'px"' : "") + '><div class="pkBtns">' +
+    (RD.n && (road || rdOnly()) ? '<button class="pkBig pkRoadB" data-pk="road">Free pack (' + RD.n + ")</button>" : rdOnly() ? "" : '<button class="pkBig" data-pk="open">Open another</button>') + '<button data-pk="tab-trip">See this trip</button><button data-pk="set">‹ Back</button></div></div>';
   st.insertAdjacentHTML("beforeend", h);
   const els = [...st.querySelectorAll(".pkCard")];
   const put = (i, x, y, s, rot) => { els[i].style.transform = "translate(" + x + "px," + y + "px)" + (rot ? " rotate(" + rot + "deg)" : "") + (s && s !== 1 ? " scale(" + s + ")" : ""); };
@@ -11447,7 +11581,7 @@ function pkTripView() {
   cards.sort((a, b) => pkRank((col.c[a.id] || [])[1], a.id) - pkRank((col.c[b.id] || [])[1], b.id));
   let h = '<div class="pkScroll"><div class="pkChips">' + keys.slice(0, 15).map((k, i) => '<button data-trip="' + esc(k) + '" aria-pressed="' + (k === PK.trip) + '">' + esc(i === 0 ? "Latest" : pkTripName(k).split(" · ").pop()) + "</button>").join("") + "</div>" +
     '<div class="pkTripH"><b>' + esc(pkTripName(PK.trip)) + "</b></div>" +
-    '<div class="pkStats"><span>' + packs.length + " pack" + (packs.length > 1 ? "s" : "") + "</span><span>" + cards.length + " cards</span><span>Opened by " + esc(people.join(", ")) + "</span>" +
+    '<div class="pkStats"><span>' + packs.length + " pack" + (packs.length > 1 ? "s" : "") + "</span><span>" + cards.length + " cards</span>" + (packs.some(p => p.r) ? "<span>" + packs.filter(p => p.r).length + " free from driving</span>" : "") + "<span>Opened by " + esc(people.join(", ")) + "</span>" +
     (best && col.c[best] ? '<span class="best">Best: ' + esc(col.c[best][0]) + " (" + esc(pkShort(col.c[best][1])) + ")</span>" : "") + "</div>" +
     '<div class="pkGrid">' + cards.map(x => { const c = col.c[x.id]; return c ? pkTileHtml(x.id, c, x.w, "") : ""; }).join("") + "</div></div>";
   $("pkBody").innerHTML = h;
@@ -11513,6 +11647,8 @@ $("pkBody").addEventListener("click", e => {
     case "sets": PK.view = "sets"; pkSetsView(); break;
     case "set": pkStop(); PK.view = "set"; pkSetView(); break;
     case "open": pkOpen(); break;
+    case "road": pkOpen(true); break;
+    case "roadonly": LS.setItem("pkRoadOnly", rdOnly() ? "0" : "1"); if (PK.view === "set" && PK.tab === "open") pkSetView(); else b.setAttribute("aria-pressed", String(rdOnly())); break;
     case "more": PK.colN += 120; PK.keepScroll = true; pkColView(); break;
     case "tab-trip": { const col = pkCol(); PK.trip = col.p[0] ? col.p[0].k : null; pkTab("trip"); break; }
     case "tab-open": pkTab("open"); break;
@@ -12137,8 +12273,8 @@ async function lyrCtx() {
     let n = 0;
     for (const t of tracks) {
       if (!S.ctx || S.ctx.uri !== c || n >= 80) break;
-      if (cacheGet(t.id) || mineGet(t.id)) continue;
-      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); }
+      if (cacheGet(t.id) || mineGet(t.id) || noLyrHas(t.id)) continue;
+      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); else noLyrPut(t); }
       catch (e) { break; }                                        // offline or busy: stop for now
       n++;
       await wait(dataSaver() ? 5000 : 2000);
