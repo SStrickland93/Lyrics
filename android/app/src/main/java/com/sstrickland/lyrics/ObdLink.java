@@ -18,7 +18,8 @@ import java.util.regex.Pattern;
 /**
  * Truck gauges from an ELM327 OBD-II adapter over classic Bluetooth (the common cheap ones; pair it
  * in Android's Bluetooth settings first). Reads engine speed, road speed, coolant, fuel level, load,
- * intake air, battery voltage and the check-engine light / trouble codes, and sends them to the page
+ * intake air, battery voltage and the check-engine light / trouble codes (with the freeze frame: what the engine
+ * was doing when the code set), and sends them to the page
  * about once a second (window.lyricsObd(json)). Only reads: it never clears codes or changes anything.
  * If the adapter can't be reached (truck off, adapter asleep), it tries again after 15 s, then waits longer
  * each time (30 s, then 1, 2, 4 and 5 minutes): each try makes the radio's Bluetooth search for the adapter, and on
@@ -235,6 +236,16 @@ final class ObdLink {
                     v.put("codes", (A & 0x7F) > 0 ? codes(cmd("03", 5000), can, "43") : new JSONArray());
                 }
                 v.put("pending", codes(cmd("07", 5000), can, "47"));    // seen once, not (yet) bad enough for the light
+                JSONArray cs = v.optJSONArray("codes");
+                String key = cs == null ? "" : cs.toString();
+                if (cs == null || cs.length() == 0) { v.remove("ff"); ffFor = null; ffTry = null; }
+                else if (!key.equals(ffFor)) {                          // new set of codes: read the freeze frame once
+                    if (!key.equals(ffTry)) { ffTry = key; ffTries = 0; }
+                    if (ffTries++ < 3) {
+                        JSONObject f = freeze();
+                        if (f != null) { v.put("ff", f); ffFor = key; }
+                    }
+                }
             }
             if (can && cycle % 30 == 15) tires(v, cycle % 60 == 15);
             else if (can) toyota(v, cycle);
@@ -245,6 +256,45 @@ final class ObdLink {
             long wait = 1000 - (System.currentTimeMillis() - t0);
             if (wait > 0) Thread.sleep(wait);
         }
+    }
+
+    /* Freeze frame (mode 02, frame 0): what the engine was doing when the code that turned the light on was set.
+       PID 02 names that code; the other values are the same PIDs as live data, saved by the engine computer at that
+       moment. Sent as ff = {c, rpm, kmh, coolC, load, intakeC, thr, fuelSys, stft, ltft, kpa, runS, at}; values the
+       truck didn't save are left out. Read once for each new set of stored codes (up to 3 tries). */
+    private String ffFor, ffTry;
+    private int ffTries;
+    private static final String[] FF_PIDS = { "0C", "0D", "05", "04", "0F", "11", "03", "06", "07", "0B", "1F" };
+    private static final String[] FF_KEYS = { "rpm", "kmh", "coolC", "load", "intakeC", "thr", "fuelSys", "stft", "ltft", "kpa", "runS" };
+
+    private JSONObject freeze() throws Exception {
+        String r = clean(cmd("020200", 2500));
+        int i = r.indexOf("420200");
+        if (i < 0 || r.length() < i + 10) return null;
+        String c = r.substring(i + 6, i + 10);
+        if (c.equals("0000") || !c.matches("[0-9A-F]{4}")) return null;     // no freeze frame stored
+        int n = Integer.parseInt(c.substring(0, 1), 16);
+        JSONObject f = new JSONObject();
+        f.put("c", "PCBU".charAt(n >> 2) + String.valueOf(n & 3) + c.substring(1));
+        for (int k = 0; k < FF_PIDS.length; k++) {
+            String pid = FF_PIDS[k];
+            String a = clean(cmd("02" + pid + "00", 1500));
+            int j = a.indexOf("42" + pid + "00");
+            if (j < 0 || a.length() < j + 8 || !a.substring(j + 6, j + 8).matches("[0-9A-F]{2}")) continue;
+            int A = Integer.parseInt(a.substring(j + 6, j + 8), 16);
+            int B = a.length() >= j + 10 && a.substring(j + 8, j + 10).matches("[0-9A-F]{2}") ? Integer.parseInt(a.substring(j + 8, j + 10), 16) : -1;
+            String key = FF_KEYS[k];
+            switch (pid) {
+                case "0C": if (B >= 0) f.put(key, (A * 256 + B) / 4); break;
+                case "1F": if (B >= 0) f.put(key, A * 256 + B); break;              // seconds since the engine started
+                case "05": case "0F": f.put(key, A - 40); break;
+                case "04": case "11": f.put(key, Math.round(A * 100 / 255.0)); break;
+                case "06": case "07": f.put(key, Math.round((A - 128) * 100 / 128.0)); break;   // fuel trim, %
+                default: f.put(key, A); break;                                  // 0D km/h, 0B kPa, 03 fuel system bits
+            }
+        }
+        f.put("at", System.currentTimeMillis());
+        return f;
     }
 
     /* Tire pressures and temperatures from Toyota's tire pressure computer (CAN id 750, extended address 2A,
