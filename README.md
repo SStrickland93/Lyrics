@@ -130,6 +130,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
   - Atlanta Falcons
 - Each card shows:
   - the record and standing;
+  - tap the team's name for its **standings table**: the whole division (NFL, MLB, NBA, NHL) or conference (MLS, WNBA, college), with your team highlighted. Where a team has both, two buttons switch between its division and its conference. Columns follow the sport (W-L, Pct, games back and streak; points for hockey and soccer; conference and overall records for college). Read from ESPN's standings when you open it and kept for 30 minutes; nothing is fetched in the background;
   - the next game, with local time and TV channel;
   - the last result;
   - three headlines about the team (fetched only while the Sports panel is open, so they don't add to start-up).

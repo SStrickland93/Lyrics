@@ -87,7 +87,6 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 - [ ] 56. Maintenance by engine hours: oil change reminders count idling and towing hours, not just miles.
 
 **Sports, News and Cards**
-- [ ] 57. Standings table: tap a team's standing to see the whole conference or division.
 - [ ] 58. Save a story for later: star a headline while driving, and read the Saved list when parked.
 - [ ] 59. Pick your News: hide sources or topics you don't want in each tab.
 - [ ] 60. Passenger collections: each passenger picks their name once, gets their own Cards collection, and can trade doubles.
@@ -95,6 +94,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 ## Done
 
 - [x] 55 + 56. Idle time and fuel burned idling per drive and per month (Trips), engine hours, and the oil change counting idle hours (33 mi each) and heavy-load miles (towing, by engine load; adapter only) (#231).
+- [x] 57. Standings table: tap a team's name in Sports to see its whole division or conference, with a switch between the two where a team has both (#230).
 - [x] 51. Leave-by times: games and shows in the next 30 hours on the Shows tab say "Leave by 6:10 PM for kickoff · 42 min drive", from the drive from where the truck is plus a cushion for parking; tap it to route there (#229).
 - [x] 54. Smooth driving score: hard brakes and fast starts counted for each drive, with a score out of 100 in the drive recap and Trips (#227).
 - [x] 25. Faster start-up: the app opens its saved copy at once and updates in the background, the player stops re-measuring the screen every second, Leaflet is kept on the device, Sports headlines load only when the panel is open. (Lazy-loading the Cards/Sports/News code was measured and saved almost nothing, so it wasn't done.) (#224)
