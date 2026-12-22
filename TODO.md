@@ -74,11 +74,11 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 35. Only the big moments: a voice setting that speaks your team's scores, lead changes and the final only.
 - [ ] 36. Catch-up card: if a team played while the app was off, the next start shows the final score and top players.
 - [ ] 37. News read aloud: a button that reads the top 5 headlines while you drive.
-- [ ] 38. Packs for miles: a free card pack for every 25 miles driven.
 
 ## Done
 
 - [x] 37. News read aloud: **Read top 5** in News (or "read the news") reads the top 5 headlines in a calm voice (#216).
+- [x] 38. Free card pack for every 25 miles driven, always with a rare hit; counted in the background, with an "Only free packs" switch in Cards (#220).
 - [x] 39 and 40. No lyrics mark on songs in Queue, and songs with no lyrics checked again once a week (#222).
 - [x] 35 and 36: Sports live updates have a **Ticker + big moments** choice (your team's scores, lead changes and the final, not every play), and a **catch-up card** shows the final and top players of a game your team played while the app was off (#218).
 - [x] 21. Log in to Spotify with your phone: when the radio's login runs out, the Connect screen shows a QR code; log in on the phone and the radio logs itself in (#221).
