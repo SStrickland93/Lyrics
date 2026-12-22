@@ -92,6 +92,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] Shows → Your teams: each game's small tile shows your team's logo vs the opponent's (#PR)
 - [x] 53. Route comes back by itself when the app restarts mid-trip (map reopens, "Picking the route back up"; Settings → Map to turn off) (#226)
 - [x] 48. Saved places: ☆ any place in Where to? or on the trip card, give it a name (Grandma's, the gym), one-tap ★ chips under Home and Work, voice "navigate to Grandma's", "add a stop at the gym" and "save this place as …" (#228).
 - [x] Whole-app code review, and fixes for everything it found: Spotify login renewed one at a time, outside links no longer take over the app (and only the app's page reaches the radio), news reading and other speech take turns, background Spotify lists paced and the song check kept going during a slow-down, weather warnings not lost on an update, full storage frees caches before song timings, settings playlist sealed; simulator no longer flags the line during Time them (#233).
