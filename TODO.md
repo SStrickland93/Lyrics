@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio: set Sports → Live score updates to Ticker + big moments for a game, and after a game played with the app off, check the catch-up card on the next start. *Needs Stephen.*
 - [ ] On the truck radio: open Requests, have a passenger scan the code and tap **Lyrics**, and say whether the lines keep up with the song (and follow a Sync tap). Needs the page update. *Needs Stephen.*
 - [ ] On the truck radio: before a game, tap Play on the game-day card (or say "play the game day mix") and check the fight song is the right one for each team. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): open Home, look at New from your artists, and try Make a weekly playlist. *Needs Stephen.*
@@ -74,13 +75,12 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 34. Towing mode: lower transmission and coolant warning limits and spaced-out break reminders while pulling a trailer.
 
 **Sports, News and Cards**
-- [ ] 35. Only the big moments: a voice setting that speaks your team's scores, lead changes and the final only.
-- [ ] 36. Catch-up card: if a team played while the app was off, the next start shows the final score and top players.
 - [ ] 37. News read aloud: a button that reads the top 5 headlines while you drive.
 - [ ] 38. Packs for miles: a free card pack for every 25 miles driven.
 
 ## Done
 
+- [x] 35 and 36: Sports live updates have a **Ticker + big moments** choice (your team's scores, lead changes and the final, not every play), and a **catch-up card** shows the final and top players of a game your team played while the app was off (#PR).
 - [x] Passengers can follow the synced lyrics on their phone: Lyrics tab on the Requests page, using the radio's own lines and timing (#211).
 - [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#209).
 - [x] Game-day fight song and hype mix offered with the 15-minute game heads-up, plus "play the game day mix" by voice (#208).
