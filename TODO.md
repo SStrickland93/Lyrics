@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page update): drive with the adapter connected, then look at Trips for the idling on the drive and this month, and at the oil change row (Idle + towing). *Needs Stephen.*
 - [ ] On the truck radio (after the page update): Cards → Collection, check your cards are all under Me, have a passenger open a pack under their name, and try a trade of spares. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): on a game or show day, open Shows and check the Leave by time looks right for the drive (#229). *Needs Stephen.*
 - [ ] On the truck radio (after the page and app update): leave Settings → Speak severe weather warnings On and say whether a warning is read out on a stormy drive. *Needs Stephen.*
@@ -39,7 +40,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 Ideas from Stephen's brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
 
-Already picked from these lists and done: #1 timing that fixes itself (#207), #4 lyrics on passengers' phones (#211), #11 new from your artists (#210), #14 game-day pump-up (#208), #20 monthly music recap (#209), #21 Spotify sign-in by phone (#221), #22 Settings sections and search (#214), #25 faster start-up (#224), #26 reports that file themselves (#213), #28 parking near the destination (#215), #31 spoken weather warnings (#219), #32 engine snapshot with trouble codes (#217), #35 big moments and #36 catch-up card (#218), #37 news read aloud (#216), #38 packs for miles (#220, #223), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222), #54 smooth driving score (#227), #60 a card collection for each passenger, with trading (#232).
+Already picked from these lists and done: #1 timing that fixes itself (#207), #4 lyrics on passengers' phones (#211), #11 new from your artists (#210), #14 game-day pump-up (#208), #20 monthly music recap (#209), #21 Spotify sign-in by phone (#221), #22 Settings sections and search (#214), #25 faster start-up (#224), #26 reports that file themselves (#213), #28 parking near the destination (#215), #31 spoken weather warnings (#219), #32 engine snapshot with trouble codes (#217), #35 big moments and #36 catch-up card (#218), #37 news read aloud (#216), #38 packs for miles (#220, #223), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222), #54 smooth driving score (#227), #60 a card collection for each passenger, with trading (#232), #55 idle time and #56 oil changes by engine hours (#231).
 
 **Music and lyrics**
 - [ ] 2. Glance mode at speed: over about 45 mph show only the current and next line, much bigger; full lyrics when parked.
@@ -82,6 +83,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 **Truck**
 - [ ] 33. Mileage log for taxes: tag drives business or personal in Trips and export a monthly mileage sheet.
 - [ ] 34. Towing mode: lower transmission and coolant warning limits and spaced-out break reminders while pulling a trailer.
+- [ ] 54. Smooth driving score: hard braking and fast starts counted per drive, shown in Trips.
 - [ ] 55. Idle time: minutes idling and fuel burned idling, per drive and per month.
 - [ ] 56. Maintenance by engine hours: oil change reminders count idling and towing hours, not just miles.
 
@@ -91,6 +93,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] 55 + 56. Idle time and fuel burned idling per drive and per month (Trips), engine hours, and the oil change counting idle hours (33 mi each) and heavy-load miles (towing, by engine load; adapter only) (#231).
 - [x] 57. Standings table: tap a team's name in Sports to see its whole division or conference, with a switch between the two where a team has both (#230).
 - [x] 51. Leave-by times: games and shows in the next 30 hours on the Shows tab say "Leave by 6:10 PM for kickoff · 42 min drive", from the drive from where the truck is plus a cushion for parking; tap it to route there (#229).
 - [x] 54. Smooth driving score: hard brakes and fast starts counted for each drive, with a score out of 100 in the drive recap and Trips (#227).
