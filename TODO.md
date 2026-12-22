@@ -80,7 +80,7 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 
 ## Done
 
-- [x] 22. Settings grouped into sections (Lyrics, Music, Map, Truck, Sports, App) with jump buttons and a search box (#PR).
+- [x] 22. Settings grouped into sections (Lyrics, Music, Map, Truck, Sports, App) with jump buttons and a search box (#214).
 - [x] Passengers can follow the synced lyrics on their phone: Lyrics tab on the Requests page, using the radio's own lines and timing (#211).
 - [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#209).
 - [x] Game-day fight song and hype mix offered with the 15-minute game heads-up, plus "play the game day mix" by voice (#208).
