@@ -60,7 +60,6 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 23. Passenger unlock: a "Passenger is using it" button that allows typing and browsing while moving, a few minutes at a time.
 - [ ] 24. "What can I say?": by voice or a double tap on the mic, a card of voice commands grouped by topic.
 - [ ] 25. Faster start-up: load Cards, Sports and News only when first opened, so lyrics and the map are ready sooner.
-- [ ] 26. Reports that file themselves: the same error 5 times in one drive sends a problem report on its own (off unless turned on).
 
 **Map and driving**
 - [ ] 27. Speed limit drop warning: a quiet chime and a note when the limit is about to drop ahead.
@@ -70,7 +69,6 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 31. Spoken weather alerts: NWS warnings (tornado, flood, ice) where you are or on the route are spoken once.
 
 **Truck**
-- [ ] 32. What the engine was doing: OBD freeze-frame data (speed, temperature, load) when a trouble code sets.
 - [ ] 33. Mileage log for taxes: tag drives business or personal in Trips and export a monthly mileage sheet.
 - [ ] 34. Towing mode: lower transmission and coolant warning limits and spaced-out break reminders while pulling a trailer.
 
@@ -81,6 +79,8 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 ## Done
 
 - [x] 35 and 36: Sports live updates have a **Ticker + big moments** choice (your team's scores, lead changes and the final, not every play), and a **catch-up card** shows the final and top players of a game your team played while the app was off (#218).
+- [x] 32. What the engine was doing when a trouble code set: the OBD freeze frame (speed, rpm, coolant, load, fuel trims and more) under the code on the Truck tab, kept with past codes (#217).
+- [x] 26. Report repeated errors: the same error 5 times in one drive files a problem report with the error log by itself (Settings, off unless turned on) (#213).
 - [x] Passengers can follow the synced lyrics on their phone: Lyrics tab on the Requests page, using the radio's own lines and timing (#211).
 - [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#209).
 - [x] Game-day fight song and hype mix offered with the 15-minute game heads-up, plus "play the game day mix" by voice (#208).
