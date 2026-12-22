@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page update): open Shows, tap a game and a concert, and check the map routes to the right venue. *Needs Stephen.*
 - [ ] On the truck radio (after the page and app update): have the news read aloud while navigating, and say whether a turn goes first and the headline is read again after. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): drive with the adapter connected, then look at Trips for the idling on the drive and this month, and at the oil change row (Idle + towing). *Needs Stephen.*
 - [ ] On the truck radio (after the page update): Cards → Collection, check your cards are all under Me, have a passenger open a pack under their name, and try a trade of spares. *Needs Stephen.*
@@ -92,6 +93,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] Shows: tapping a game or concert plots directions to its venue on the map (a stop when a trip is running); Tickets and Scores buttons keep the old taps (#PR).
 - [x] Spotify search: songs whose title is what you typed show before podcasts and albums with the same name (#236).
 - [x] Drop a pin on the map (hold a finger on it) to save that spot as a saved place or go there; saved places show as ★ marks on the map (#235).
 - [x] Shows → Your teams: each game's small tile shows your team's logo vs the opponent's (#234)
