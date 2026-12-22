@@ -3798,9 +3798,13 @@ function updateProgress() {
   const t = rawSec();
   const label = fmtTime(t);
   if (label !== S.lastClock) {
+    // The clocks tick every second but only change size when a digit is added (9:59 → 10:00, a new song):
+    // only then does the player need fitting to the screen again (fitSoon ignores the ticks themselves).
+    if (label.length !== (S.lastClock || "").length) fitSoon();
     S.lastClock = label;
     $("tElapsed").textContent = label;
-    $("tTotal").textContent = fmtTime(S.duration);
+    const tot = fmtTime(S.duration);
+    if ($("tTotal").textContent !== tot) { $("tTotal").textContent = tot; fitSoon(); }
   }
   const pct = Math.round(t / S.duration * 1000) / 10;
   if (pct !== S.lastBar) { S.lastBar = pct; setBar(pct / 100); }
@@ -4323,14 +4327,18 @@ function loadLeaflet() {
   if (window.L) return Promise.resolve();
   if (leafletLoad) return leafletLoad;
   leafletLoad = new Promise((ok, fail) => {
-    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = LEAFLET + "leaflet.css";
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.crossOrigin = "anonymous"; css.href = LEAFLET + "leaflet.css";
     document.head.appendChild(css);
-    const js = document.createElement("script"); js.src = LEAFLET + "leaflet.js";
+    const js = document.createElement("script"); js.crossOrigin = "anonymous"; js.src = LEAFLET + "leaflet.js";   // (CORS, so sw.js may keep it)
     js.onload = ok; js.onerror = () => { leafletLoad = null; fail(new Error("map")); };
     document.head.appendChild(js);
   });
   return leafletLoad;
 }
+
+// sw.js keeps the map's code on the device, so the first map of a drive opens without waiting for the network
+// (or with none). Fetched once in the quiet after start-up, so it's there before the map is first opened.
+setTimeout(() => { if (!window.L) ["leaflet.js", "leaflet.css"].forEach(f => fetch(LEAFLET + f, { mode: "cors" }).catch(() => {})); }, 15000);
 
 function mapNote(text) { $("mapNote").textContent = text || ""; $("mapNote").hidden = !text; }
 
@@ -7747,7 +7755,9 @@ async function spLoad(t, force) {
   const ev = d.ev, state = ev && ev.state, start = ev ? Date.parse(ev.date) : 0;
   const soon = ev && state === "pre" && start - now < 30 * 60000 && now - start < 6 * 3600000;
   const every = state === "in" ? 0 : soon ? 2 * 60000 : 30 * 60000;
-  if (!force && d.at && now - d.at < every && state !== "in") return d;
+  // Headlines are only shown in the panel: fetched while it's open, not in the background (less at start-up).
+  const wantNews = (SP.open || force) && (!d.newsAt || now - d.newsAt > 30 * 60000 || force);
+  if (!force && d.at && now - d.at < every && state !== "in" && !wantNews) return d;
   // The team's schedule (regular season and postseason): ESPN lets web pages read it, unlike the team page,
   // and it has the team's name, colours, logo, record and standing plus every game.
   const sched = q => espnGet(base + "teams/" + t.id + "/schedule", q);
@@ -7786,7 +7796,7 @@ async function spLoad(t, force) {
     } catch (err) {}
   })());
   // Headlines: ESPN's team news, the ones that actually mention the team first.
-  if (!d.newsAt || now - d.newsAt > 30 * 60000 || force) extras.push((async () => {
+  if (wantNews) extras.push((async () => {
     try {
       const n = await espnGet(base + "news", { team: t.id, limit: "30" });
       const arts = (n.articles || []).filter(a => a && a.headline);
@@ -14116,7 +14126,7 @@ lyr.addEventListener("contextmenu", e => { if (LYR.down) e.preventDefault(); });
 // Safety net: if the layout ever gets stuck, open the page with ?reset on the end of the address to clear the layout and bottom margin.
 try {
   if (/[?&]reset\b/.test(location.search)) {
-    ["layout", "bpad", "tpad"].forEach(k => LS.removeItem(k));
+    ["layout", "bpad", "tpad", "fitK"].forEach(k => LS.removeItem(k));
     history.replaceState(null, "", location.pathname);
   }
 } catch (e) {}
@@ -14144,7 +14154,14 @@ $("tpadMore").onclick = () => { tpad = Math.min(300, tpad + 20); applyTpad(); };
    Picks the largest size (--k, from 1 down to 0.5) at which the whole player column fits on the
    screen without scrolling, and re-checks whenever the screen, layout or song info changes. On a big
    screen nothing changes; on a short car radio the buttons, art and text shrink to fit. */
-var fitK = -1, fitPending = false;
+var fitK = -1, fitPending = false, fitAt = "";
+// The size found last time on this screen and layout: a start then needs a check or two instead of a whole search
+// (each try lays the page out again, slow on the radio), and the player doesn't show full size for a moment first.
+const fitKey = () => innerWidth + "x" + innerHeight + ":" + (LS.getItem("layout") || "");
+try {
+  const m = (LS.getItem("fitK") || "").split("|"), k = +m[1];
+  if (m[0] === fitKey() && k >= 0.5 && k <= 1) { fitK = k; fitAt = m[0]; document.documentElement.style.setProperty("--k", String(k)); }
+} catch (e) {}
 function sideNeeds() {
   const side = $("side"), kids = Array.from(side.children).filter(el => el.offsetParent !== null);
   if (!kids.length) return 0;
@@ -14176,17 +14193,19 @@ function fitScreen() {
 function fitScreenNow() {
   // Most checks (the clock ticking, a status message) change nothing: keep the current size if it
   // still fits and one step bigger wouldn't.
-  if (fitK > 0 && fitsAt(fitK) && (fitK >= 1 || !fitsAt(Math.min(1, fitK + 0.01)))) { fitsAt(fitK); return; }
+  if (fitK > 0 && fitsAt(fitK) && (fitK >= 1 || !fitsAt(Math.min(100, Math.round(fitK * 100) + 1) / 100))) { fitsAt(fitK); return; }
   let k = 1;
   if (!fitsAt(1)) {
-    let lo = 0.5, hi = 1;           // find the largest size that fits, to the nearest 1%
-    if (!fitsAt(lo)) hi = lo;
-    while (hi - lo > 0.01) { const mid = (lo + hi) / 2; if (fitsAt(mid)) lo = mid; else hi = mid; }
-    k = Math.floor(lo * 100) / 100;
+    // The largest whole percent that fits (lo fits, hi doesn't). Whole percents, so the check above holds next
+    // time: a search that rounded down left one size up still fitting, and every check searched all over again.
+    let lo = 50, hi = 100;
+    if (fitsAt(0.5)) while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (fitsAt(mid / 100)) lo = mid; else hi = mid; }
+    k = lo / 100;
     fitsAt(k);
   }
   if (k !== fitK) {
     fitK = k;
+    fitAt = fitKey(); LS.setItem("fitK", fitAt + "|" + k);
     if (typeof S !== "undefined") S.idx = -2;   // re-centre the current lyric line
     fitVol();
   }
@@ -14226,7 +14245,7 @@ window.addEventListener("resize", fitSoon);
 window.addEventListener("orientationchange", fitSoon);
 if (window.visualViewport) visualViewport.addEventListener("resize", fitSoon);
 if (window.ResizeObserver) new ResizeObserver(fitSoon).observe($("main"));
-if (window.MutationObserver) new MutationObserver(fitSoon).observe($("side"),
+if (window.MutationObserver) new MutationObserver(ms => { if (ms.some(m => !/^t(Elapsed|Total)$/.test((m.target.nodeType === 1 ? m.target : m.target.parentNode || {}).id))) fitSoon(); }).observe($("side"),
   { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden", "class", "src"] });
 $("artImg").addEventListener("load", fitSoon);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
@@ -14252,7 +14271,7 @@ function applyLayout() {
   $("layoutBtn").textContent = LAYOUT_NAMES[layoutMode];
   LS.setItem("layout", layoutMode);
   S.idx = -2;   // force the current line to re-centre in its new position
-  fitK = 0;     // measure the size afresh for the new layout
+  if (fitKey() !== fitAt) fitK = 0;     // measure the size afresh for a new layout (not the one it was found for)
   fitSoon();
 }
 $("layoutBtn").onclick = () => { layoutMode = LAYOUTS[(LAYOUTS.indexOf(layoutMode) + 1) % LAYOUTS.length]; applyLayout(); };
@@ -14470,10 +14489,14 @@ var pageUpdateReady = false;
 const PAGE_URL = location.origin + location.pathname;
 const LOADED_URL = location.href.split("#")[0];   // the copy this page actually came from
 function pageHash(t) { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+// A page is compared by its code (every page change bumps PAGE_BUILD in it). The running copy's is read from
+// the page itself: the app can open a saved copy (sw.js), so the browser's cache may already hold a newer one.
+const pageCode = html => (html.match(/<script>[\s\S]*?<\/script>/g) || []).map(x => x.slice(8, -9)).join("\n");
 async function fetchPageHash(fresh) {
-  const r = await fetch(fresh ? PAGE_URL + "?check=" + Date.now() : LOADED_URL, { cache: fresh ? "no-store" : "force-cache" });
+  if (!fresh) return pageHash(Array.from(document.scripts).filter(x => !x.src).map(x => x.text).join("\n"));
+  const r = await fetch(PAGE_URL + "?check=" + Date.now(), { cache: "no-store" });
   if (!r.ok) throw new Error("HTTP " + r.status);
-  return pageHash(await r.text());
+  return pageHash(pageCode(await r.text()));
 }
 let pageBase = null;
 function applyPageUpdate() {
@@ -14492,12 +14515,18 @@ async function checkPageUpdate() {
     if (pageBase === null) pageBase = await fetchPageHash(false);
     const now = await fetchPageHash(true);
     if (now !== pageBase) {
-      pageUpdateReady = true;
-      showVersion();
-      if (document.visibilityState === "hidden" || !S.id || !S.playing) applyPageUpdate();
+      pageNewer();
     }
   } catch (e) {}
 }
+// The app opened its saved copy and sw.js found a newer one on GitHub (and saved it): switch like above.
+function pageNewer() {
+  if (pageUpdateReady) return;
+  pageUpdateReady = true;
+  showVersion();
+  if (document.visibilityState === "hidden" || !S.id || !S.playing) applyPageUpdate();
+}
+if ("serviceWorker" in navigator) navigator.serviceWorker.onmessage = e => { if (e.data && e.data.lyricsPage === "new") pageNewer(); };
 // Settings → "Update now" (in the app): the app checks GitHub straight away and installs a newer
 // version at once, instead of waiting for its next check. Also picks up a newer page.
 function updNote(t) { $("updNote").textContent = t; }
@@ -14549,7 +14578,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
    teams, history, lyrics you typed and song timings. Not your Spotify login or anything that is just a
    cache. On the radio Android asks where to put it (a USB stick survives a factory reset); in a browser
    it downloads. Restore reads such a file back, keeps your Spotify login, and reloads the page. */
-const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|rpAutoSent|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt|gAccess|gRefresh|gExpires|gVerifier|reqTopic|reqKeys|reqLast|reqUntil)$|^(spc|bio):|^bk/;
+const BK_SKIP = /^(access|refresh|fitK|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|rpAutoSent|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt|gAccess|gRefresh|gExpires|gVerifier|reqTopic|reqKeys|reqLast|reqUntil)$|^(spc|bio):|^bk/;
 function bkNote(t) { $("bkNote").textContent = t; }
 function bkSave() {
   const d = new Date(), pad = n => String(n).padStart(2, "0");
@@ -15282,7 +15311,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Spoken weather warnings";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Faster start-up";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
@@ -15291,7 +15320,8 @@ function showVersion() {
 try {   // tidy the address after an update reload
   if (/[?&]v=/.test(location.search) && !/[?&](code|error)=/.test(location.search)) history.replaceState(null, "", PAGE_URL);
 } catch (e) {}
-setTimeout(() => checkPageUpdate().then(showVersion), 5000);
+// Opened through sw.js, it has already looked for a newer page; otherwise look a few seconds after start.
+setTimeout(() => (navigator.serviceWorker && navigator.serviceWorker.controller ? Promise.resolve() : checkPageUpdate()).then(showVersion), 5000);
 let pageCheckN = 0;
 setInterval(() => { if (!dataSaver() || ++pageCheckN % 6 === 0) checkPageUpdate(); }, 10 * 60 * 1000);   // hourly with Save data
 function renderDs() {
@@ -15328,7 +15358,10 @@ showVersion();
 
 /* QR code generator: "QRCode for JavaScript" by Kazuhiko Arase (http://www.d-project.com/), MIT license
    (http://www.opensource.org/licenses/mit-license.php). "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. */
-const QRGen = (function () {
+// Built the first time a code is drawn, not at every start.
+const QRGen = (() => { let m = null; const get = () => m || (m = QRMake());
+  return { get QRCode() { return get().QRCode; }, get Level() { return get().Level; } }; })();
+function QRMake() {
   const defs = {}, cache = {};
   function load(name) {
     if (!cache[name]) { const m = { exports: {} }; cache[name] = m; defs[name](m, m.exports, load); }
@@ -16573,7 +16606,7 @@ module.exports = QRCode;
 
   };
   return { QRCode: load("./index"), Level: load("./QRErrorCorrectLevel") };
-})();
+}
 </script>
 </body>
 </html>
