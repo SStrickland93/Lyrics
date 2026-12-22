@@ -33,7 +33,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 Ideas from Stephen's two brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
 
-Already picked from these lists: #1 timing that fixes itself (#207), #11 new from your artists (#210) and #14 game-day pump-up (#208) and #20 monthly music recap (#209) and #4 lyrics on passengers' phones (#211) are done, #28 parking near the destination (#215) are done.
+Already picked from these lists: #1 timing that fixes itself (#207), #11 new from your artists (#210) and #14 game-day pump-up (#208) and #20 monthly music recap (#209), #4 lyrics on passengers' phones (#211) and #28 parking near the destination (#215) are done.
 
 **Music and lyrics**
 - [ ] 2. Glance mode at speed: over about 45 mph show only the current and next line, much bigger; full lyrics when parked.
