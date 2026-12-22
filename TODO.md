@@ -1,6 +1,6 @@
 # Task list
 
-A running list of work for this app. Add new tasks under **Open**, and move them to **Done** (with the PR) when they're finished.
+A running list of work for this app. Add new tasks under **Open**, and move them to **Done** (with the PR) when they're finished. Ideas for later go under **Backlog**.
 
 ## Open
 
@@ -23,13 +23,66 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] On the truck radio: try a Spanish or Japanese song for lyrics translation (#150). Needs the page update; the fallback for radios whose browser can't reach MyMemory needs the app update. *Needs Stephen.*
 - [ ] On the truck radio: try the steering-wheel buttons (#140): Settings → Steering-wheel buttons → Add a button. *Needs Stephen.*
 - [ ] On the truck radio: try the month-test fixes (#157–#164): Like during a Spotify slow-down, everyday voice phrasings, a podcast, search with the keyboard up, voice "take me to…" right after starting. *Needs Stephen.*
+- [ ] On the truck radio: open History → Month recap after a few drives and say whether the counts look right. *Needs Stephen.*
 - [ ] Re-run the month test on the fixed app to confirm the 8 issues are gone (and make the test's own fixes listed in tools/sim/month-results.md).
 
 - [ ] On the truck radio: try Settings → Radio media buttons (Auto, then This app) with the steering wheel and the radio's own buttons, the song on the lock screen / media card, Start Spotify when the app opens, and Open lyrics when Spotify starts. *Needs Stephen.*
 
+## Backlog
+
+Ideas from Stephen's two brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
+
+Already picked from these lists: #1 timing that fixes itself (#207), #11 new from your artists (#210) and #14 game-day pump-up (#208) and #20 monthly music recap (#209) and #4 lyrics on passengers' phones (#211) are done.
+
+**Music and lyrics**
+- [ ] 2. Glance mode at speed: over about 45 mph show only the current and next line, much bigger; full lyrics when parked.
+- [ ] 3. Romanized lyrics: Japanese, Korean and Russian songs in English letters to sing along, alongside the translation.
+- [ ] 5. "Requested by" on screen: a passenger's name shows for a few seconds when their requested song comes on.
+- [ ] 6. Offline lyrics for all Liked songs: while parked on Wi-Fi, save lyrics for the whole Liked list.
+- [ ] 7. Lyric text options: a size slider and how many lines show above and below the current one.
+- [ ] 8. Songs you always skip: Liked songs skipped almost every time are listed, with a one-tap unlike.
+- [ ] 9. Kid mode: skip explicit songs (Spotify marks them) and blank swear words in the lyrics; a button turns it on.
+- [ ] 10. Save a favourite line: hold a lyric line to star it; saved lines form a collection, and one shows on the parked clock screen.
+- [ ] 12. Concert prep: when one of your artists plays near you in the next two weeks, a playlist from their recent setlists.
+- [ ] 13. Destination soundtrack: a route to a city offers songs about it or by artists from there.
+- [ ] 15. Time-of-day mixes: "Morning drive" or "Friday night" mixes from what you actually play at those times.
+- [ ] 16. Weather mixes: when rain or snow starts on the map, offer a matching mix (offered, never forced).
+- [ ] 17. Name that tune: a passenger game; title and lyrics hidden for 20 seconds while everyone guesses on their phones.
+- [ ] 18. Finish the lyric: the next line is blanked and passengers type their guess on their phones.
+- [ ] 19. Finish the song when you park: on arrival the music pauses at the end of the song, not mid-line.
+- [ ] 39. No-lyrics marker in Queue: a small mark on songs with no lyrics found.
+- [ ] 40. Re-check missing lyrics: songs with no lyrics are checked again once a week, as LRCLIB keeps adding songs.
+
+**Everyday use**
+- [ ] 21. Spotify sign-in by phone: when the radio's login runs out, a QR code lets you log in again on the phone.
+- [ ] 22. Tidier Settings: sections (Lyrics, Music, Map, Truck, Sports, App) and a search box at the top.
+- [ ] 23. Passenger unlock: a "Passenger is using it" button that allows typing and browsing while moving, a few minutes at a time.
+- [ ] 24. "What can I say?": by voice or a double tap on the mic, a card of voice commands grouped by topic.
+- [ ] 25. Faster start-up: load Cards, Sports and News only when first opened, so lyrics and the map are ready sooner.
+- [ ] 26. Reports that file themselves: the same error 5 times in one drive sends a problem report on its own (off unless turned on).
+
+**Map and driving**
+- [ ] 27. Speed limit drop warning: a quiet chime and a note when the limit is about to drop ahead.
+- [ ] 28. Parking near the destination: about 5 minutes out, the trip card lists the closest lots and garages.
+- [ ] 29. Share my ETA: a QR code on the trip card opens a live page on someone's phone with where you are and when you'll arrive.
+- [ ] 30. Commute heads-up: on weekday mornings the start-of-drive briefing adds the time to Work and whether traffic is worse than usual.
+- [ ] 31. Spoken weather alerts: NWS warnings (tornado, flood, ice) where you are or on the route are spoken once.
+
+**Truck**
+- [ ] 32. What the engine was doing: OBD freeze-frame data (speed, temperature, load) when a trouble code sets.
+- [ ] 33. Mileage log for taxes: tag drives business or personal in Trips and export a monthly mileage sheet.
+- [ ] 34. Towing mode: lower transmission and coolant warning limits and spaced-out break reminders while pulling a trailer.
+
+**Sports, News and Cards**
+- [ ] 35. Only the big moments: a voice setting that speaks your team's scores, lead changes and the final only.
+- [ ] 36. Catch-up card: if a team played while the app was off, the next start shows the final score and top players.
+- [ ] 37. News read aloud: a button that reads the top 5 headlines while you drive.
+- [ ] 38. Packs for miles: a free card pack for every 25 miles driven.
+
 ## Done
 
 - [x] Passengers can follow the synced lyrics on their phone: Lyrics tab on the Requests page, using the radio's own lines and timing (#211).
+- [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#209).
 - [x] Game-day fight song and hype mix offered with the 15-minute game heads-up, plus "play the game day mix" by voice (#208).
 - [x] New from your artists on Home: the last four weeks' releases from your top and followed artists, with an optional private "New This Week · Your Artists" playlist (#210).
 - [x] Lyric timing learns from Sync taps: each synced song starts where you tapped it, and the overall timing moves when songs keep running early or late (#207).
