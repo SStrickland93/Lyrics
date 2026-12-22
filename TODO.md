@@ -56,7 +56,6 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 
 **Everyday use**
 - [ ] 21. Spotify sign-in by phone: when the radio's login runs out, a QR code lets you log in again on the phone.
-- [ ] 22. Tidier Settings: sections (Lyrics, Music, Map, Truck, Sports, App) and a search box at the top.
 - [ ] 23. Passenger unlock: a "Passenger is using it" button that allows typing and browsing while moving, a few minutes at a time.
 - [ ] 24. "What can I say?": by voice or a double tap on the mic, a card of voice commands grouped by topic.
 - [ ] 25. Faster start-up: load Cards, Sports and News only when first opened, so lyrics and the map are ready sooner.
@@ -79,6 +78,7 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 
 ## Done
 
+- [x] 22. Settings grouped into sections (Lyrics, Music, Map, Truck, Sports, App) with jump buttons and a search box (#214).
 - [x] Parking near the destination: about 5 minutes out, the trip card lists the closest lots and garages; tap one to drive there (#215).
 - [x] 32. What the engine was doing when a trouble code set: the OBD freeze frame (speed, rpm, coolant, load, fuel trims and more) under the code on the Truck tab, kept with past codes (#217).
 - [x] 26. Report repeated errors: the same error 5 times in one drive files a problem report with the error log by itself (Settings, off unless turned on) (#213).

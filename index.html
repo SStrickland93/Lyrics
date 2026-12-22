@@ -1058,6 +1058,14 @@
   .setRow .val.wide { min-width: 0; text-align: right; font-size: .85rem; }
   .setRow button.danger { color: var(--err); }
   .setRow:last-child { border-bottom: 0; }
+  #moreHead h2 { flex: none; }
+  #setFind { flex: 1; min-width: 0; min-height: 44px; font-size: 1rem; padding: 4px 12px; border-radius: 22px; border: 1px solid #2a3846; background: #0f1922; color: #dfe7ee; }
+  #setJump { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; border-bottom: 1px solid #2a3846; }
+  #setJump button { min-height: 40px; padding: 4px 12px; border-radius: 20px; font-size: .9rem; }
+  .setSec h3 { margin: 16px 0 2px; font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent, #8fd3ff); }
+  .setSec .setRow:last-child { border-bottom: 0; }
+  .setSec[hidden], .setRow.sx, .keyRow.sx, #moreBody .sx { display: none; }
+  #setNone { padding: 24px 4px; color: #aab6c0; }
 
   /* ---------- Map view (replaces the lyrics side while it's open) ---------- */
   body.mapOn #lyrics { display: none; }
@@ -1993,65 +2001,81 @@
 <aside id="more" aria-label="Settings">
   <div id="moreHead">
     <h2>Settings</h2>
+    <input id="setFind" type="search" enterkeyhint="search" placeholder="Search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search settings">
     <button id="moreClose" aria-label="Close settings">&times;</button>
   </div>
+  <nav id="setJump" aria-label="Settings sections"><button data-sec="lyrics">Lyrics</button><button data-sec="music">Music</button><button data-sec="map">Map</button><button data-sec="truck">Truck</button><button data-sec="sports">Sports</button><button data-sec="app">App</button></nav>
   <div id="moreBody">
-    <div class="setRow"><span class="lbl">Karaoke lights</span><button id="karaoke">Off</button></div>
+    <div id="setNone" hidden>No setting matches that. Try a word like “map”, “voice” or “night”.</div>
+    <section class="setSec" id="sec-lyrics" data-sec="lyrics"><h3>Lyrics</h3>
+    <div data-k="glow highlight colour color" class="setRow"><span class="lbl">Karaoke lights</span><button id="karaoke">Off</button></div>
     <div class="setRow"><span class="lbl">Translate lyrics<small id="trNote" style="display:block;font-size:.78rem;color:#7f8e9b">English under each line of songs in another language</small></span><button id="trBtn">On</button></div>
-    <div class="setRow"><span class="lbl">Background</span><button id="bgMode">Fit to screen</button></div>
-    <div class="setRow"><span class="lbl">Layout</span><button id="layoutBtn">Dock</button></div>
-    <div class="setRow"><span class="lbl">Light look by day</span><button id="dayLookBtn">On</button></div>
-    <div class="setRow"><span class="lbl">Lyrics timing</span>
+    <div data-k="offset delay sync early late" class="setRow"><span class="lbl">Lyrics timing</span>
       <button id="earlier" class="step" title="Show lines earlier" aria-label="Show lines earlier">&minus;</button>
       <span id="offsetLabel" class="val">On time</span>
       <button id="later" class="step" title="Show lines later" aria-label="Show lines later">+</button></div>
     <div class="setRow"><span class="lbl">Learn timing from Sync<small id="sfxNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="sfxBtn">On</button></div>
-    <div class="setRow"><span class="lbl">Top margin</span>
-      <button id="tpadLess" class="step" title="Use more of the screen" aria-label="Smaller top margin">&minus;</button>
-      <span id="tpadLabel" class="val">0 px</span>
-      <button id="tpadMore" class="step" title="Move the page down from under the radio's top bar" aria-label="Bigger top margin">+</button></div>
-    <div class="setRow"><span class="lbl">Bottom margin</span>
-      <button id="padLess" class="step" title="Use more of the screen" aria-label="Smaller bottom margin">&minus;</button>
-      <span id="padLabel" class="val">0 px</span>
-      <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
-    <div class="setRow"><span class="lbl">Keep the music going<small style="display:block;font-size:.78rem;color:#7f8e9b">When Spotify starts repeating songs, play new ones picked for you</small></span><button id="kgBtn">On</button></div>
-    <div class="setRow" id="keyRow" hidden><span class="lbl">Steering-wheel buttons<small id="keyNote" style="display:block;font-size:.78rem;color:#7f8e9b">Give a button an action, and another for holding it</small></span><button id="keyAdd">Add a button</button></div>
-    <div id="keyList"></div>
+    <div class="setRow" id="spOpenRow" hidden><span class="lbl">Open lyrics when Spotify starts<small id="spOpenNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="spOpenBtn">On</button></div>
+    <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
+    </section>
+    <section class="setSec" id="sec-music" data-sec="music"><h3>Music</h3>
+    <div data-k="autoplay repeat recommendations" class="setRow"><span class="lbl">Keep the music going<small style="display:block;font-size:.78rem;color:#7f8e9b">When Spotify starts repeating songs, play new ones picked for you</small></span><button id="kgBtn">On</button></div>
+    <div class="setRow" id="resumeRow" hidden><span class="lbl">Start Spotify when the app opens<small style="display:block;font-size:.78rem;color:#7f8e9b">If nothing is playing, carry on where you left off. Wakes Spotify on the radio if it isn’t running</small></span><button id="resumeBtn">On</button></div>
+    <div class="setRow" id="swRow" hidden><span class="lbl">Show song changes instantly<small id="swNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="swBtn">Allow…</button></div>
+    <div data-k="steering wheel next previous" class="setRow" id="mediaRow" hidden><span class="lbl">Radio media buttons<small id="mediaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="mediaCardBtn" hidden>Allow…</button><button id="mediaBtn">Auto</button></div>
+    <div data-k="sign out login log in" class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
+    </section>
+    <section class="setSec" id="sec-map" data-sec="map"><h3>Map</h3>
     <div class="setRow"><span class="lbl">Map style</span><button id="mapStyleBtn">Standard</button></div>
     <div class="setRow"><span class="lbl">Weather effects</span><button id="wxFxBtn">On</button></div>
     <div class="setRow"><span class="lbl">Preview weather on the map</span><button id="wxPrevBtn">Live</button></div>
-    <div class="setRow"><span class="lbl">Save data<small id="dsNote" style="display:block;font-size:.78rem;color:#7f8e9b">Checks Spotify, traffic and scores less often</small></span><button id="dsBtn">Auto</button></div>
-    <div class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
-    <div class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
-    <div class="setRow" id="dimRow" hidden><span class="lbl">Screen at night<small style="display:block;font-size:.78rem;color:#7f8e9b">Lowers the screen brightness from dusk</small></span><button id="dimBtn">On</button></div>
-    <div class="setRow" id="dimLvlRow" hidden><span class="lbl">Night brightness<small style="display:block;font-size:.78rem;color:#7f8e9b">Dusk is halfway between this and full</small></span><span style="display:flex;align-items:center;gap:10px"><input type="range" id="dimLvl" min="5" max="90" step="5" value="35" style="width:220px"><b id="dimLvlTxt" style="min-width:3.2em">35%</b></span></div>
-    <div class="setRow"><span class="lbl">Temperature<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather on the map, the clock screen and the briefing</small></span><button id="tempBtn">°F</button></div>
-    <div class="setRow"><span class="lbl">Start-of-drive briefing<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather, fuel and anything that needs attention, spoken when you set off</small></span><button id="brfBtn">On</button></div>
-    <div class="setRow"><span class="lbl">Parked clock screen<small style="display:block;font-size:.78rem;color:#7f8e9b">After 3 minutes untouched while parked; tap to come back</small></span><button id="clockBtn">On</button></div>
-    <div class="setRow" id="bootRow" hidden><span class="lbl">Open when the truck starts<small id="bootNote" style="display:block;font-size:.78rem;color:#7f8e9b">Opens the app when the radio starts up</small></span><button id="bootBtn">On</button></div>
-    <div class="setRow" id="resumeRow" hidden><span class="lbl">Start Spotify when the app opens<small style="display:block;font-size:.78rem;color:#7f8e9b">If nothing is playing, carry on where you left off. Wakes Spotify on the radio if it isn’t running</small></span><button id="resumeBtn">On</button></div>
-    <div class="setRow" id="spOpenRow" hidden><span class="lbl">Open lyrics when Spotify starts<small id="spOpenNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="spOpenBtn">On</button></div>
-    <div class="setRow" id="mediaRow" hidden><span class="lbl">Radio media buttons<small id="mediaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="mediaCardBtn" hidden>Allow…</button><button id="mediaBtn">Auto</button></div>
-    <div class="setRow" id="swRow" hidden><span class="lbl">Show song changes instantly<small id="swNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="swBtn">Allow…</button></div>
-    <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
-    <div class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
-    <div class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
+    <div data-k="speed lag slow" class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
+    <div data-k="navigation speech speak" class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
+    <div data-k="tomtom key" class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
       <input id="ttKeyInput" type="text" placeholder="TomTom API key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="TomTom API key">
       <button id="ttKeySave">Save</button></div>
     <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
+    <div class="setRow"><span class="lbl">Temperature<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather on the map, the clock screen and the briefing</small></span><button id="tempBtn">°F</button></div>
+    </section>
+    <section class="setSec" id="sec-truck" data-sec="truck"><h3>Truck</h3>
+    <div class="setRow" id="bootRow" hidden><span class="lbl">Open when the truck starts<small id="bootNote" style="display:block;font-size:.78rem;color:#7f8e9b">Opens the app when the radio starts up</small></span><button id="bootBtn">On</button></div>
+    <div data-k="steering wheel keys controls" class="setRow" id="keyRow" hidden><span class="lbl">Steering-wheel buttons<small id="keyNote" style="display:block;font-size:.78rem;color:#7f8e9b">Give a button an action, and another for holding it</small></span><button id="keyAdd">Add a button</button></div>
+    <div id="keyList"></div>
+    <div data-k="briefing weather fuel" class="setRow"><span class="lbl">Start-of-drive briefing<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather, fuel and anything that needs attention, spoken when you set off</small></span><button id="brfBtn">On</button></div>
+    <div class="setRow"><span class="lbl">Parked clock screen<small style="display:block;font-size:.78rem;color:#7f8e9b">After 3 minutes untouched while parked; tap to come back</small></span><button id="clockBtn">On</button></div>
+    <div data-k="brightness dim" class="setRow" id="dimRow" hidden><span class="lbl">Screen at night<small style="display:block;font-size:.78rem;color:#7f8e9b">Lowers the screen brightness from dusk</small></span><button id="dimBtn">On</button></div>
+    <div class="setRow" id="dimLvlRow" hidden><span class="lbl">Night brightness<small style="display:block;font-size:.78rem;color:#7f8e9b">Dusk is halfway between this and full</small></span><span style="display:flex;align-items:center;gap:10px"><input type="range" id="dimLvl" min="5" max="90" step="5" value="35" style="width:220px"><b id="dimLvlTxt" style="min-width:3.2em">35%</b></span></div>
+    </section>
+    <section class="setSec" id="sec-sports" data-sec="sports"><h3>Sports</h3>
+    <div class="setRow" data-k="teams scores ticker voice cartoon espn game"><span class="lbl">Your teams<small id="setTeams" style="display:block;font-size:.78rem;color:#7f8e9b">Teams, live score updates and the last-play cartoon</small></span><button id="setSportsBtn">Open</button></div>
+    </section>
+    <section class="setSec" id="sec-app" data-sec="app"><h3>App</h3>
+    <div data-k="album art picture" class="setRow"><span class="lbl">Background</span><button id="bgMode">Fit to screen</button></div>
+    <div class="setRow"><span class="lbl">Layout</span><button id="layoutBtn">Dock</button></div>
+    <div data-k="dark mode theme" class="setRow"><span class="lbl">Light look by day</span><button id="dayLookBtn">On</button></div>
+    <div data-k="dark mode theme" class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
+    <div data-k="screen edge padding cut off" class="setRow"><span class="lbl">Top margin</span>
+      <button id="tpadLess" class="step" title="Use more of the screen" aria-label="Smaller top margin">&minus;</button>
+      <span id="tpadLabel" class="val">0 px</span>
+      <button id="tpadMore" class="step" title="Move the page down from under the radio's top bar" aria-label="Bigger top margin">+</button></div>
+    <div data-k="screen edge padding cut off" class="setRow"><span class="lbl">Bottom margin</span>
+      <button id="padLess" class="step" title="Use more of the screen" aria-label="Smaller bottom margin">&minus;</button>
+      <span id="padLabel" class="val">0 px</span>
+      <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
+    <div data-k="mobile hotspot data" class="setRow"><span class="lbl">Save data<small id="dsNote" style="display:block;font-size:.78rem;color:#7f8e9b">Checks Spotify, traffic and scores less often</small></span><button id="dsBtn">Auto</button></div>
     <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
     <div class="setRow"><span class="lbl">Report a problem<small id="rpState" style="display:block;font-size:.78rem;color:#7f8e9b">Sends a note and the problem log to Claude</small></span><button id="rpSetBtn">Report…</button></div>
-    <div class="setRow"><span class="lbl">Report repeated errors<small id="rpAutoNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="rpAutoBtn">Off</button></div>
-    <div class="setRow keyRow"><span class="lbl">Problem reports key<small>A GitHub key that can only file reports (see README). Shared with your other devices through your Spotify account, so you can paste it on your phone</small></span>
+    <div data-k="automatic auto send errors" class="setRow"><span class="lbl">Report repeated errors<small id="rpAutoNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="rpAutoBtn">Off</button></div>
+    <div data-k="github token" class="setRow keyRow"><span class="lbl">Problem reports key<small>A GitHub key that can only file reports (see README). Shared with your other devices through your Spotify account, so you can paste it on your phone</small></span>
       <input id="rpKeyInput" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Problem reports key">
       <button id="rpKeySave">Save</button></div>
     <div id="rpKeyNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Backup<small id="bkNote" style="display:block;font-size:.78rem;color:#7f8e9b">Settings, keys and your own lyrics, to a file</small></span><button id="bkSave">Save</button><button id="bkOpen">Restore</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
     <div class="setRow" id="bkaRow" hidden><span class="lbl">Automatic backup<small id="bkaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="bkaPick">Choose folder</button><button id="bkaNow" hidden>Back up now</button><button id="bkaLocal" hidden>Restore the app’s copy</button></div>
-    <div class="setRow"><span class="lbl">Cache<small style="display:block;font-size:.78rem;color:#7f8e9b">Clears itself before it gets full. Settings and your lyrics are kept.</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
-    <div class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
-    <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
+    <div data-k="storage space" class="setRow"><span class="lbl">Cache<small style="display:block;font-size:.78rem;color:#7f8e9b">Clears itself before it gets full. Settings and your lyrics are kept.</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
+    <div data-k="update version build" class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
+    </section>
   </div>
 </aside>
 
@@ -13682,11 +13706,69 @@ function setMore(open) {
     if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false);
   }
   $("more").classList.toggle("show", open);
-  if (open) { storageNote(); plNoteUpdate(); }
+  if (open) { storageNote(); plNoteUpdate(); setTeamsNote(); }
+  else if ($("setFind").value) { $("setFind").value = ""; setFilter(); }
   $("moreBtn").setAttribute("aria-expanded", String(open));
 }
 $("moreBtn").onclick = () => { setMore(!moreOpen); if (moreOpen) settingsSync(false); };
 $("moreClose").onclick = () => setMore(false);
+/* Settings sections and search. A row added straight under #moreBody (not inside a section) is moved into the section
+   its data-sec names, or App. Search matches every word against a row's label, note, buttons and data-k keywords;
+   a word that names a section shows that whole section. Rows that are hidden on purpose (not on this device) stay hidden. */
+(function setGroup() {
+  const body = $("moreBody");
+  [...body.children].forEach(el => {
+    if (el.tagName === "SECTION" || el.id === "setNone") return;
+    const sec = $("sec-" + (el.dataset.sec || "app")) || $("sec-app");
+    sec.appendChild(el);
+  });
+})();
+function setFilter() {
+  const words = $("setFind").value.toLowerCase().replace(/[^a-z0-9°]+/g, " ").trim().split(" ").filter(Boolean);
+  let any = false;
+  document.querySelectorAll("#moreBody .setSec").forEach(sec => {
+    const name = sec.querySelector("h3").textContent.toLowerCase();
+    const all = !words.length || words.every(w => name.startsWith(w));
+    let shown = 0, last = true;
+    [...sec.children].forEach(el => {
+      if (el.tagName === "H3") return;
+      let ok;
+      if (el.classList.contains("setRow") || el.classList.contains("keyRow")) {
+        const t = (el.textContent + " " + (el.dataset.k || "")).toLowerCase();
+        ok = last = all || words.every(w => t.includes(w));
+        if (ok && !el.hidden) shown++;
+      } else ok = all || last;   // a note or list that belongs to the row above it
+      el.classList.toggle("sx", !ok);
+    });
+    sec.hidden = !shown;
+    if (shown) any = true;
+  });
+  $("setNone").hidden = any;
+  $("moreBody").scrollTop = 0;
+}
+$("setFind").addEventListener("input", setFilter);
+$("setFind").addEventListener("keydown", e => {
+  if (e.key === "Enter") e.target.blur();
+  if (e.key === "Escape") { e.stopPropagation(); e.target.value = ""; setFilter(); }
+});
+$("setJump").addEventListener("click", e => {
+  const b = e.target.closest("button[data-sec]"); if (!b) return;
+  if ($("setFind").value) { $("setFind").value = ""; setFilter(); }
+  const body = $("moreBody"), sec = $("sec-" + b.dataset.sec);
+  body.scrollTop += sec.getBoundingClientRect().top - body.getBoundingClientRect().top - 4;
+});
+function setTeamsNote() {
+  let t = [];
+  try { t = spOn().map(x => x.label); } catch (e) {}
+  $("setTeams").textContent = t.length ? t.join(", ") : "Teams, live score updates and the last-play cartoon";
+}
+$("setSportsBtn").onclick = () => {
+  setMore(false); setSports(true);
+  setTimeout(() => {
+    const b = $("sportsBody"), t = $("sportsTeams"); if (!b || !t) return;
+    b.scrollTop += t.getBoundingClientRect().top - b.getBoundingClientRect().top - 8;
+  }, 60);
+};
 document.addEventListener("keydown", e => { if (e.key === "Escape" && moreOpen) setMore(false); });
 // Any other drawer opening closes Settings.
 ["homeBtn", "queueBtn", "jamBtn", "histBtn", "likedBtn", "topBtn", "showBtn"].forEach(id =>
@@ -14578,7 +14660,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Parking near the destination";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Settings sections and search";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
