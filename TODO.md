@@ -27,7 +27,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
-- [x] New from your artists on Home: the last four weeks' releases from your top and followed artists, with an optional private "New This Week · Your Artists" playlist (#PR).
+- [x] New from your artists on Home: the last four weeks' releases from your top and followed artists, with an optional private "New This Week · Your Artists" playlist (#210).
 - [x] Lyric timing learns from Sync taps: each synced song starts where you tapped it, and the overall timing moves when songs keep running early or late (#207).
 - [x] Home's Liked Songs tile opens the My Liked list (filter, Play all, Shuffle) instead of starting the songs straight away (#206).
 - [x] Pokémon gallery and vault mini-sets (Trainer Gallery, Galarian Gallery, Shiny Vault, Classic Collection) folded into their main sets (#205).
