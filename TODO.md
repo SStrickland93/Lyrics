@@ -68,7 +68,6 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 31. Spoken weather alerts: NWS warnings (tornado, flood, ice) where you are or on the route are spoken once.
 
 **Truck**
-- [ ] 32. What the engine was doing: OBD freeze-frame data (speed, temperature, load) when a trouble code sets.
 - [ ] 33. Mileage log for taxes: tag drives business or personal in Trips and export a monthly mileage sheet.
 - [ ] 34. Towing mode: lower transmission and coolant warning limits and spaced-out break reminders while pulling a trailer.
 
@@ -80,6 +79,7 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 ## Done
 
 - [x] 38. Free card pack for every 25 miles driven, always with a rare hit; counted in the background, with an "Only free packs" switch in Cards (#220).
+- [x] 32. What the engine was doing when a trouble code set: the OBD freeze frame (speed, rpm, coolant, load, fuel trims and more) under the code on the Truck tab, kept with past codes (#217).
 - [x] 26. Report repeated errors: the same error 5 times in one drive files a problem report with the error log by itself (Settings, off unless turned on) (#213).
 - [x] Passengers can follow the synced lyrics on their phone: Lyrics tab on the Requests page, using the radio's own lines and timing (#211).
 - [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#209).
