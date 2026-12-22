@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio: before a game, tap Play on the game-day card (or say "play the game day mix") and check the fight song is the right one for each team. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): More → Pokémon, open a few packs with a passenger, swipe through the cards, and say whether it runs smoothly. *Needs Stephen.*
 - [ ] Get a free SeatGeek Client ID (README → Shows near you) and paste it in Shows → Settings. *Needs Stephen.*
 - [ ] On the truck radio (after the app update): Settings → Show song changes instantly → Allow…, turn on Lyrics, then skip with the steering wheel and in Spotify and say whether the new song shows right away. *Needs Stephen.*

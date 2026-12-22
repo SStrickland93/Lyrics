@@ -90,6 +90,13 @@
            padding: 12px 22px; border-radius: 26px; background: rgba(14,21,28,.96); border: 2px solid #1db954;
            box-shadow: 0 10px 30px rgba(0,0,0,.6); font-size: 1.25rem; color: #fff; pointer-events: none; }
   #vcBar[hidden] { display: none; }
+  #gdBox { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 59; max-width: min(760px, 94vw);
+           display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 10px; padding: 10px 14px;
+           border-radius: 20px; background: rgba(14,21,28,.97); border: 2px solid var(--gdc, #1db954); box-shadow: 0 10px 30px rgba(0,0,0,.6);
+           color: #fff; font-size: 1.05rem; text-shadow: none; }
+  #gdBox[hidden] { display: none; }
+  #gdBox button { min-height: 48px; padding: 6px 18px; border-radius: 24px; }
+  #gdGo { background: #1db954; color: #04140a; font-weight: 700; }
   #plBox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; text-shadow: none; }
   #plBox[hidden] { display: none; }
   #rpBox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.6); display: flex; align-items: flex-start; justify-content: center; padding-top: 4vh; text-shadow: none; }
@@ -1940,6 +1947,7 @@
 </nav>
 
 <div id="vcBar" role="status" aria-live="polite" hidden></div>
+<div id="gdBox" role="dialog" aria-label="Game-day music" hidden><span id="gdText"></span><button id="gdGo" type="button">Play fight song + hype mix</button><button id="gdNo" type="button">Not now</button></div>
 <pre id="plBig" role="dialog" aria-label="Problem log, large text. Tap to close." hidden></pre>
 <div id="rpBox" role="dialog" aria-label="Report a problem" hidden>
   <div id="rpCard">
@@ -7239,12 +7247,14 @@ function spHeadsUp() {
   if (spAlerts() === "off") return;
   let done = []; try { done = JSON.parse(LS.getItem("spHeads") || "[]"); } catch (e) {}
   const now = Date.now(), shown = [], spoken = [];
+  let offer = null;
   spOn().forEach(t => {
     const d = SP.data[t.k], ev = d && d.ev;
     if (!ev || ev.state !== "pre" || /TBD|TBA/.test(ev.detail) || done.indexOf(ev.id) >= 0) return;
     const m = (Date.parse(ev.date) - now) / 60000;
     if (!(m > 0 && m <= 15.5)) return;
     done.push(ev.id);
+    if (!offer) offer = { t: t, ev: ev };
     const me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home, n = Math.max(1, Math.round(m));
     shown.push(me.name + (ev.home.me || ev.neutral ? " vs " : " at ") + them.name + " in " + n + " min" + (ev.tv ? " · " + ev.tv : ""));
     spoken.push(me.name + " play " + them.name + " in " + n + (n === 1 ? " minute" : " minutes") + (ev.tv ? ", on " + ev.tv.replace(/,/g, " and") : "") + ".");
@@ -7252,7 +7262,8 @@ function spHeadsUp() {
   if (!shown.length) return;
   LS.setItem("spHeads", JSON.stringify(done.slice(-20)));
   vcBar(shown.join("  ·  "), "Game time soon", 20000);
-  spSay("Heads-up: " + spoken.join(" "));
+  if (offer) gdShow(offer.t, offer.ev);
+  spSay("Heads-up: " + spoken.join(" ") + (offer ? " Want the fight song? Tap Play." : ""));
 }
 function spSay(text) {
   if (voiceOn()) { say(text); return; }
@@ -7260,6 +7271,93 @@ function spSay(text) {
   if (nat && nat.speak) { try { nat.speak(text, 1, 1); return; } catch (e) {} }
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; speechSynthesis.speak(u); }
 }
+/* ---------- Game-day music ----------
+   With the 15-minute heads-up, a card offers your team's fight song followed by a short hype mix of stadium
+   anthems. Nothing plays unless you tap Play (or say "play the game day mix"); the card goes after 3 minutes.
+   The fight song comes from a Spotify search for "<team> fight song", kept only when the result names the team
+   and sounds like a fight song, cached per team (LS gdFight, 30 days; a miss for 3). The anthems are looked up
+   once and their Spotify ids kept on the device (LS gdUris). */
+const GD_HYPE = [["Seven Nation Army", "The White Stripes"], ["Kernkraft 400", "Zombie Nation"], ["Sandstorm", "Darude"],
+  ["Thunderstruck", "AC/DC"], ["Enter Sandman", "Metallica"], ["Crazy Train", "Ozzy Osbourne"], ["Lose Yourself", "Eminem"],
+  ["'Till I Collapse", "Eminem"], ["Remember the Name", "Fort Minor"], ["Jump Around", "House of Pain"], ["All I Do Is Win", "DJ Khaled"],
+  ["Can't Hold Us", "Macklemore"], ["Welcome to the Jungle", "Guns N' Roses"], ["Eye of the Tiger", "Survivor"], ["We Will Rock You", "Queen"],
+  ["Centuries", "Fall Out Boy"], ["Hall of Fame", "The Script"], ["Kickstart My Heart", "Mötley Crüe"], ["Song 2", "Blur"],
+  ["Mr. Brightside", "The Killers"], ["Turn Down for What", "DJ Snake"], ["Sirius", "The Alan Parsons Project"], ["Blitzkrieg Bop", "Ramones"]];
+const GD_SPORT = { football: [["Hells Bells", "AC/DC"], ["Back In Black", "AC/DC"]], baseball: [["Centerfield", "John Fogerty"], ["Kashmir", "Led Zeppelin"]],
+  basketball: [["Space Jam", "Quad City DJ's"], ["Jump", "Kris Kross"]], hockey: [["Chelsea Dagger", "The Fratellis"], ["Shipping Up to Boston", "Dropkick Murphys"]],
+  soccer: [["Chelsea Dagger", "The Fratellis"], ["Tubthumping", "Chumbawamba"]] };
+const GD_SIZE = 10;
+const GD = { t: null, ev: null, hideT: 0, busy: false };
+function gdShow(t, ev) {
+  GD.t = t; GD.ev = ev;
+  const d = SP.data[t.k] || {}, me = ev.home.me ? ev.home : ev.away;
+  $("gdText").textContent = "Game day: " + me.name + "! Fight song and hype mix?";
+  $("gdBox").style.setProperty("--gdc", hexColor(d.color) || "#1db954");
+  $("gdGo").disabled = false; $("gdGo").textContent = "Play fight song + hype mix";
+  $("gdBox").hidden = false;
+  clearTimeout(GD.hideT); GD.hideT = setTimeout(gdHide, 180000);
+}
+function gdHide() { clearTimeout(GD.hideT); $("gdBox").hidden = true; }
+const hexColor = c => /^#?[0-9a-f]{6}$/i.test(c || "") ? "#" + String(c).replace("#", "") : "";
+// The team you'd want music for: the one just offered, else the one playing soonest (or now), else the first.
+function gdTeamNow() {
+  if (GD.t) return GD.t;
+  const list = spOn(), now = Date.now();
+  const soon = list.map(t => ({ t: t, ev: (SP.data[t.k] || {}).ev })).filter(x => x.ev && x.ev.state !== "post")
+    .sort((a, b) => Math.abs(Date.parse(a.ev.date) - now) - Math.abs(Date.parse(b.ev.date) - now))[0];
+  return soon ? soon.t : list[0] || null;
+}
+const gdBase = t => String(t.label || "").replace(/\s+(football|basketball|baseball|hockey|soccer|softball|volleyball)$/i, "").trim();
+const gdTxt = it => ((it.name || "") + " " + ((it.album || {}).name || "") + " " + (it.artists || []).map(a => a.name).join(" ")).toLowerCase();
+async function gdFight(t) {
+  let c = null; try { c = JSON.parse(LS.getItem("gdFight") || "{}"); } catch (e) { c = {}; }
+  const hit = c[t.k];
+  if (hit && Date.now() - hit.at < (hit.u ? 30 : 3) * 864e5) return hit.u ? hit : null;
+  const base = gdBase(t);
+  const j = await spFind(base + " fight song");
+  if (!j) return null;                                         // couldn't ask Spotify: try again next time
+  const words = (t.words || []).concat(base.split(" ")).map(w => String(w || "").toLowerCase()).filter(w => w.length > 3 && !/^(state|university|college|city)$/.test(w));
+  const it = ((j.tracks || {}).items || []).find(x => { const s = gdTxt(x); return words.some(w => s.indexOf(w) >= 0) && /fight|march|chant|chop|cheer|anthem|band|rise up|eyes of|hail|victory|song/.test(s); });
+  c[t.k] = it ? { u: it.uri, n: it.name, at: Date.now() } : { at: Date.now() };
+  LS.setItem("gdFight", JSON.stringify(c));
+  return it ? c[t.k] : null;
+}
+async function gdHype(sport) {
+  let c = null; try { c = JSON.parse(LS.getItem("gdUris") || "{}"); } catch (e) { c = {}; }
+  const pool = GD_HYPE.concat(GD_SPORT[sport] || []).sort(() => Math.random() - 0.5).slice(0, GD_SIZE + 3), out = [];
+  for (const [song, by] of pool) {
+    if (out.length >= GD_SIZE) break;
+    const key = (song + "|" + by).toLowerCase();
+    if (!c[key]) {
+      const j = await spFind(song + " " + by);
+      const a = by.toLowerCase().split(" ")[0], it = ((j || {}).tracks || {}).items ? j.tracks.items.find(x => gdTxt(x).indexOf(a) >= 0) : null;
+      if (!it) continue;
+      c[key] = it.uri;
+    }
+    if (out.indexOf(c[key]) < 0) out.push(c[key]);
+  }
+  LS.setItem("gdUris", JSON.stringify(c));
+  return out;
+}
+async function gdPlay() {
+  const t = gdTeamNow();
+  if (!t) return "Add a team in Sports first.";
+  if (!LS.getItem("refresh")) return "Log in to Spotify first.";
+  if (GD.busy) return "";
+  GD.busy = true; $("gdGo").disabled = true; $("gdGo").textContent = "Finding songs…";
+  try {
+    const [fight, hype] = await Promise.all([gdFight(t).catch(() => null), gdHype(t.sport).catch(() => [])]);
+    const uris = (fight ? [fight.u] : []).concat(hype);
+    if (!uris.length) return "Couldn't find the game-day songs on Spotify.";
+    const r = await api("PUT", "/me/player/play", null, { uris: uris });
+    if (!r || !r.ok) { if (r) await actionError(r); return "Spotify couldn't start the game-day mix."; }
+    schedulePoll(1200); gdHide();
+    return fight ? "Playing " + fight.n + ", then the hype mix." : "No fight song on Spotify for " + gdBase(t) + ". Playing the hype mix.";
+  } catch (e) { return "No connection. Couldn't start the game-day mix."; }
+  finally { GD.busy = false; if (!$("gdBox").hidden) { $("gdGo").disabled = false; $("gdGo").textContent = "Play fight song + hype mix"; } }
+}
+$("gdGo").onclick = () => gdPlay().then(msg => { if (msg) vcBar(msg, "", 5000); });
+$("gdNo").onclick = gdHide;
 /* ---------- Last-play clips (Sports) ----------
    A short cartoon of the latest play in a live game, drawn on the spot from ESPN's play text (type, yards, spot,
    direction, players' numbers). Nothing is recorded or saved: the clip is drawn frame by frame while it plays, then
@@ -13326,7 +13424,7 @@ $("bkFile").onchange = () => {
    "play <song / artist>", "next", "previous", "pause", "play", "like this song", "what's playing",
    "volume up / down", "navigate to <place>", "add a stop at <place>", "cancel the route",
    "how long until I get there", "what's the speed limit", "open / close the map", "more like this",
-   "never play this again", "play my daily mix" / "play my <genre> mix".
+   "never play this again", "play my daily mix" / "play my <genre> mix", "play the game day mix".
    The radio's Android speech recognizer does the listening (LyricsNative.listen → lyricsVoice);
    in desktop Chrome its own recognizer is used. Answers are shown at the top and spoken. */
 const VC = { on: false, hideT: 0, web: null };
@@ -13396,6 +13494,7 @@ const VC_CMDS = [
   [/^(?:play|resume|unpause|start|continue|keep (?:playing|going)|carry on)(?: (?:it|the music|the song|spotify|music|song|playing))?(?: again)?$/, () => { if (!S.playing) (S.id ? togglePlay() : startSpotify()); return ""; }],
   [/^(?:(?:play )?(?:more|something|songs|music) like (?:this|that|it)(?: song| one| artist)?|play (?:something )?similar|more of this)$/, () => moreLikeThis()],
   [/^(?:never play (?:this|that|it)(?: song)?(?: again)?|don't play (?:this|that|it)(?: song)? again|i (?:don't|do not) like (?:this|that)(?: song)?|i hate (?:this|that)(?: song)?)$/, () => neverAgain()],
+  [/^play (?:my |the |our |a )?(?:game ?day|fight song|hype)(?: and hype)?(?: mix| playlist| music| songs?)?$/, () => gdPlay()],
   [/^play (?:my |the )?(daily mix|daily|for you(?: mix)?|.+? mix)$/, m => vcMix(m[1])],
   [/^(?:(?:like|love|save|heart)(?: (?:this|the|it|that))?(?: song| track| one)?|i (?:really )?(?:like|love) (?:this|that|it)(?: song| one| track)?|add (?:this|it|that)(?: song| track| one)? to (?:my )?(?:liked songs|likes|favorites|favourites|library|liked)|save (?:this|it|that)(?: song| one)? to (?:my )?(?:liked songs|library|favorites|favourites))$/, () => { if (!S.item) return "Nothing is playing."; if (!S.liked) toggleLike(); return "Saved to your Liked Songs."; }],
   [/^(?:what(?:'s| is)? (?:this|playing|the song|this song|song is this)|what song is (?:this|playing)|who (?:sings|is singing) (?:this|it)|who(?:'s| is) this)/, () =>
@@ -13788,7 +13887,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 21 · Home Liked tile opens My Liked";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Game-day fight song and hype mix";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
