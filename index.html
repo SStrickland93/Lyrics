@@ -94,7 +94,21 @@
            display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px 10px; padding: 10px 14px;
            border-radius: 20px; background: rgba(14,21,28,.97); border: 2px solid var(--gdc, #1db954); box-shadow: 0 10px 30px rgba(0,0,0,.6);
            color: #fff; font-size: 1.05rem; text-shadow: none; }
-  #gdBox[hidden] { display: none; }
+  #gdBox[hidden], #grBox[hidden] { display: none; }
+  #grBox { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 59; width: min(620px, 94vw); padding: 10px 14px;
+           border-radius: 20px; background: rgba(14,21,28,.97); border: 2px solid var(--gdc, #1db954); box-shadow: 0 10px 30px rgba(0,0,0,.6);
+           color: #fff; font-size: 1.05rem; text-shadow: none; }
+  #grHead { font-size: .85rem; color: #9fb0bf; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+  .grG { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,.08); }
+  .grG:first-child { border-top: 0; }
+  .grG img { width: 40px; height: 40px; object-fit: contain; flex: none; }
+  .grG b { display: block; font-size: 1.1rem; }
+  .grG small { display: block; font-size: .85rem; color: #a9b7c4; margin-top: 2px; }
+  .grG i { font-style: normal; display: inline-block; min-width: 1.6em; margin-right: 6px; padding: 0 5px; border-radius: 6px; text-align: center; background: #555; font-size: .9rem; }
+  .grG i.grW { background: #1db954; color: #04140a; } .grG i.grL { background: #c0392b; }
+  #grBtns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+  #grBtns button { min-height: 48px; padding: 6px 18px; border-radius: 24px; }
+  #grGo { background: #1db954; color: #04140a; font-weight: 700; }
   #gdBox button { min-height: 48px; padding: 6px 18px; border-radius: 24px; }
   #gdGo { background: #1db954; color: #04140a; font-weight: 700; }
   #plBox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; text-shadow: none; }
@@ -178,6 +192,10 @@
   #sleepLeft { position: absolute; right: -4px; bottom: -4px; min-width: 22px; padding: 1px 4px; border-radius: 10px; background: #ffd77a; color: #111;
     font: 800 11px/16px system-ui, sans-serif; font-style: normal; text-align: center; }
   #sleepLeft[hidden] { display: none; }
+  #pkRoadN { position: absolute; right: -4px; top: -4px; min-width: 22px; padding: 1px 5px; border-radius: 11px; background: #ffd77a; color: #111;
+             font-size: .8rem; font-style: normal; font-weight: 800; line-height: 20px; text-align: center; text-shadow: none; pointer-events: none; }
+  #pkRoadN[hidden] { display: none; }
+  #sideBtns #pkRoadN { right: auto; left: calc(50% + 8px * var(--k)); top: calc(2px * var(--k)); }
   #sideBtns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   #sideBtns button { min-height: 44px; padding: 8px 16px; border-radius: 22px; }
   #sideBtns .brk { flex-basis: 100%; height: 0; margin: -10px 0 0; }
@@ -230,6 +248,16 @@
   .pkChips button { flex: none; min-height: 44px; padding: 6px 16px; border-radius: 22px; background: #1d2a36; font-size: .95rem; white-space: nowrap; }
   .pkChips button[aria-pressed="true"] { background: #e8eef3; color: #111; }
   .pkNote { color: #8fa3b3; font-size: .95rem; margin: 4px 2px 12px; }
+  .pkRoad { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 4px 0 12px; padding: 10px 14px 14px;
+            border-radius: 14px; background: #16222d; color: #c9d5df; font-size: .95rem; overflow: hidden; }
+  .pkRoad b { color: #ffd77a; }
+  .pkRoad.in { margin: 14px 0 0; padding: 6px 8px 10px 14px; }
+  .pkRoad.in button { min-height: 36px; }
+  .pkRoad > i { position: absolute; left: 0; bottom: 0; height: 4px; background: #ffd77a; border-radius: 0 2px 2px 0; }
+  .pkRoad button { min-height: 40px; padding: 0 14px; border-radius: 20px; background: #1d2a36; font-size: .9rem; }
+  .pkRoad span + button { margin-left: auto; }
+  .pkRoad button[aria-pressed="true"] { background: #4a3d12; color: #ffd77a; }
+  .pkBtns .pkRoadB { background: #4a3d12; color: #ffd77a; }
   .pkSets { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
   .pkSet { min-height: 118px; border-radius: 18px; background: #18232e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; }
   .pkSet img { max-width: 180px; height: 52px; object-fit: contain; }
@@ -352,6 +380,9 @@
   #newsHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
   #newsHead button { min-height: 44px; padding: 6px 14px; }
   #newsHead h2 { flex: 0 0 auto; }
+  #newsRead { display: flex; align-items: center; gap: 6px; border-radius: 22px; background: #1d2a36; white-space: nowrap; }
+  #newsRead svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+  #newsRead[aria-pressed="true"] { background: #2b5d8a; color: #fff; }
   #newsTabs { display: flex; flex: 1; gap: 4px; }
   #newsTabs button { min-height: 44px; padding: 6px 16px; border-radius: 22px; background: #1d2a36; }
   #newsTabs button[aria-pressed="true"] { background: #e8eef3; color: #111; }
@@ -471,6 +502,8 @@
   .tcNote { margin-top: 8px; }
   .tc b { font-size: 1.1rem; margin-right: 8px; }
   .tc small { display: block; color: #8fa3b3; font-size: .8rem; margin-top: 2px; }
+  .tcFF { margin-top: 6px; padding: 6px 10px; background: #1d2b38; border-radius: 8px; color: #c9d6e0; font-size: .85rem; line-height: 1.35; }
+  .tcFF b { font-size: .85rem; margin-right: 4px; }
   .truckHelp { color: #7f8e9b; font-size: .85rem; margin-top: 16px; line-height: 1.4; }
   #sportsHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #sportsHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
@@ -666,7 +699,8 @@
   .qrow { display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
   .qrow .n { width: 1.6em; flex: none; text-align: right; color: #7f8e9b; font-size: 0.9rem; }
   .qrow img, .qrow .noart { width: 46px; height: 46px; flex: none; border-radius: 6px; background: #223040; object-fit: cover; }
-  .qrow .t { min-width: 0; }
+  .qrow .t { min-width: 0; flex: 1; }
+  .qrow .nolyr { flex: none; padding: 2px 8px; border-radius: 10px; border: 1px solid #5a6876; color: #9aa8b5; font-size: 0.75rem; white-space: nowrap; }
   .qrow b, .qrow small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .qrow b { font-weight: 650; }
   button.qrow { width: 100%; min-height: 62px; border: 0; background: none; color: inherit; font: inherit; text-align: left;
@@ -784,13 +818,29 @@
   #offsetLabel { min-width: 8em; text-align: center; color: #aab6c0; }
 
   #setup {
-    position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--bg); z-index: 5;
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--bg); z-index: 2600;   /* over the dock and ticker: nothing there works without a login */
     display: none; align-items: center; justify-content: center; padding: 24px;
   }
   #setup.show { display: flex; }
   body.kbOn #setup { align-items: flex-start; overflow-y: auto; }   /* keyboard open: scrolls, so the Client ID box can come into view */
   #setup .box { max-width: 34rem; width: 100%; }
-  #setup h1 { font-size: 1.6rem; margin: 0 0 12px; }
+  #setup.phl { overflow-y: auto; }
+  #setup.phl .box { max-width: 56rem; display: flex; gap: 32px; align-items: center; margin: auto; }
+  #setup .manual { flex: 1; min-width: 0; }
+  #phlBox { flex: none; width: min(300px, 42vw); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  #phlBox[hidden] { display: none; }
+  #phlBox b { font-size: 1.15rem; }
+  #phlQr { background: #fff; padding: 10px; border-radius: 12px; line-height: 0; }
+  #phlCanvas { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
+  #phlNote { color: #b9c2ca; line-height: 1.45; font-size: 0.95rem; }
+  #phlNote.err { color: var(--err); }
+  @media (max-width: 640px) { #setup.phl .box { flex-direction: column; } #phlBox { width: min(300px, 90vw); } }
+  #phlDone { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--bg); z-index: 2700; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  #phlDone .box { max-width: 30rem; }
+  #phlDone p { color: #b9c2ca; line-height: 1.5; font-size: 1.1rem; }
+  #phlDone p.err { color: var(--err); }
+  #phlDone button { margin-top: 12px; padding: 10px 18px; }
+  #setup h1, #phlDone h1 { font-size: 1.6rem; margin: 0 0 12px; }
   #setup p { color: #b9c2ca; line-height: 1.5; }
   #setup label { display: block; margin: 18px 0 6px; font-weight: 600; }
   #setup input {
@@ -798,7 +848,8 @@
     background: var(--panel); border: 1px solid var(--dim); border-radius: 6px;
   }
   code { background: var(--panel); padding: 2px 6px; border-radius: 4px; user-select: all; }
-  #setupError { color: var(--err); margin-top: 12px; min-height: 1.4em; }
+  #setupError { color: var(--err); margin: 0 0 8px; line-height: 1.45; }
+  #setupError:empty { display: none; }
   #loginBtn { margin-top: 16px; background: var(--accent); color: #0b1219; border: 0; font-weight: 700; padding: 10px 18px; }
 
 
@@ -1056,6 +1107,14 @@
   .setRow .val.wide { min-width: 0; text-align: right; font-size: .85rem; }
   .setRow button.danger { color: var(--err); }
   .setRow:last-child { border-bottom: 0; }
+  #moreHead h2 { flex: none; }
+  #setFind { flex: 1; min-width: 0; min-height: 44px; font-size: 1rem; padding: 4px 12px; border-radius: 22px; border: 1px solid #2a3846; background: #0f1922; color: #dfe7ee; }
+  #setJump { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; border-bottom: 1px solid #2a3846; }
+  #setJump button { min-height: 40px; padding: 4px 12px; border-radius: 20px; font-size: .9rem; }
+  .setSec h3 { margin: 16px 0 2px; font-size: .85rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent, #8fd3ff); }
+  .setSec .setRow:last-child { border-bottom: 0; }
+  .setSec[hidden], .setRow.sx, .keyRow.sx, #moreBody .sx { display: none; }
+  #setNone { padding: 24px 4px; color: #aab6c0; }
 
   /* ---------- Map view (replaces the lyrics side while it's open) ---------- */
   body.mapOn #lyrics { display: none; }
@@ -1618,6 +1677,15 @@
   #fuelNote { margin-top: 8px; padding: 8px 10px; border-radius: 14px; background: rgba(255,179,64,.14); border: 1px solid rgba(255,179,64,.5); font-size: .92rem; color: #ffd9a0; }
   #fuelNote button { display: block; width: 100%; margin-top: 6px; min-height: 42px; border-radius: 22px; font-weight: 700; background: #ffb340; color: #2a1800; }
   #fuelNote button[hidden] { display: none; }
+  #parkNote { margin-top: 8px; padding: 8px 10px; border-radius: 14px; background: rgba(80,150,255,.13); border: 1px solid rgba(80,150,255,.5); font-size: .92rem; color: #cfe2ff; }
+  #parkNote[hidden] { display: none; }
+  #parkNote .pkH { display: flex; align-items: center; gap: 8px; }
+  #parkNote .pkH b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #parkNote .pkX { min-width: 40px; min-height: 40px; border-radius: 20px; font-size: 1.3rem; background: transparent; color: inherit; }
+  #parkNote button[data-park] { display: block; width: 100%; margin-top: 6px; min-height: 46px; padding: 6px 12px; border-radius: 14px; text-align: left; background: rgba(80,150,255,.2); color: #fff; }
+  #parkNote button[data-park] small { display: block; opacity: .8; font-size: .8rem; }
+  body[data-mapstyle="medieval"] #parkNote { background: rgba(30,70,140,.1); border-color: #2a4a80; color: #1a2f55; }
+  body[data-mapstyle="medieval"] #parkNote button[data-park] { background: rgba(30,70,140,.14); color: #1a2f55; }
   body[data-mapstyle="medieval"] #sunNote { color: #8a4a10; font-style: italic; }
   body[data-mapstyle="medieval"] #fuelNote { background: rgba(154,90,0,.12); border-color: #9a5a00; color: #5a3500; }
   #etaSrc.warn { color: #ffb4ab; }
@@ -1961,6 +2029,7 @@
 </nav>
 
 <div id="vcBar" role="status" aria-live="polite" hidden></div>
+<div id="grBox" role="dialog" aria-label="Games you missed" hidden><div id="grHead">While you were away</div><div id="grList"></div><div id="grBtns"><button id="grGo" type="button">All scores</button><button id="grNo" type="button">OK</button></div></div>
 <div id="gdBox" role="dialog" aria-label="Game-day music" hidden><span id="gdText"></span><button id="gdGo" type="button">Play fight song + hype mix</button><button id="gdNo" type="button">Not now</button></div>
 <pre id="plBig" role="dialog" aria-label="Problem log, large text. Tap to close." hidden></pre>
 <div id="rpBox" role="dialog" aria-label="Report a problem" hidden>
@@ -1982,64 +2051,82 @@
 <aside id="more" aria-label="Settings">
   <div id="moreHead">
     <h2>Settings</h2>
+    <input id="setFind" type="search" enterkeyhint="search" placeholder="Search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search settings">
     <button id="moreClose" aria-label="Close settings">&times;</button>
   </div>
+  <nav id="setJump" aria-label="Settings sections"><button data-sec="lyrics">Lyrics</button><button data-sec="music">Music</button><button data-sec="map">Map</button><button data-sec="truck">Truck</button><button data-sec="sports">Sports</button><button data-sec="app">App</button></nav>
   <div id="moreBody">
-    <div class="setRow"><span class="lbl">Karaoke lights</span><button id="karaoke">Off</button></div>
+    <div id="setNone" hidden>No setting matches that. Try a word like “map”, “voice” or “night”.</div>
+    <section class="setSec" id="sec-lyrics" data-sec="lyrics"><h3>Lyrics</h3>
+    <div data-k="glow highlight colour color" class="setRow"><span class="lbl">Karaoke lights</span><button id="karaoke">Off</button></div>
     <div class="setRow"><span class="lbl">Translate lyrics<small id="trNote" style="display:block;font-size:.78rem;color:#7f8e9b">English under each line of songs in another language</small></span><button id="trBtn">On</button></div>
-    <div class="setRow"><span class="lbl">Background</span><button id="bgMode">Fit to screen</button></div>
-    <div class="setRow"><span class="lbl">Layout</span><button id="layoutBtn">Dock</button></div>
-    <div class="setRow"><span class="lbl">Light look by day</span><button id="dayLookBtn">On</button></div>
-    <div class="setRow"><span class="lbl">Lyrics timing</span>
+    <div data-k="offset delay sync early late" class="setRow"><span class="lbl">Lyrics timing</span>
       <button id="earlier" class="step" title="Show lines earlier" aria-label="Show lines earlier">&minus;</button>
       <span id="offsetLabel" class="val">On time</span>
       <button id="later" class="step" title="Show lines later" aria-label="Show lines later">+</button></div>
     <div class="setRow"><span class="lbl">Learn timing from Sync<small id="sfxNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="sfxBtn">On</button></div>
-    <div class="setRow"><span class="lbl">Top margin</span>
-      <button id="tpadLess" class="step" title="Use more of the screen" aria-label="Smaller top margin">&minus;</button>
-      <span id="tpadLabel" class="val">0 px</span>
-      <button id="tpadMore" class="step" title="Move the page down from under the radio's top bar" aria-label="Bigger top margin">+</button></div>
-    <div class="setRow"><span class="lbl">Bottom margin</span>
-      <button id="padLess" class="step" title="Use more of the screen" aria-label="Smaller bottom margin">&minus;</button>
-      <span id="padLabel" class="val">0 px</span>
-      <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
-    <div class="setRow"><span class="lbl">Keep the music going<small style="display:block;font-size:.78rem;color:#7f8e9b">When Spotify starts repeating songs, play new ones picked for you</small></span><button id="kgBtn">On</button></div>
-    <div class="setRow" id="keyRow" hidden><span class="lbl">Steering-wheel buttons<small id="keyNote" style="display:block;font-size:.78rem;color:#7f8e9b">Give a button an action, and another for holding it</small></span><button id="keyAdd">Add a button</button></div>
-    <div id="keyList"></div>
+    <div class="setRow" id="spOpenRow" hidden><span class="lbl">Open lyrics when Spotify starts<small id="spOpenNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="spOpenBtn">On</button></div>
+    <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
+    </section>
+    <section class="setSec" id="sec-music" data-sec="music"><h3>Music</h3>
+    <div data-k="autoplay repeat recommendations" class="setRow"><span class="lbl">Keep the music going<small style="display:block;font-size:.78rem;color:#7f8e9b">When Spotify starts repeating songs, play new ones picked for you</small></span><button id="kgBtn">On</button></div>
+    <div class="setRow" id="resumeRow" hidden><span class="lbl">Start Spotify when the app opens<small style="display:block;font-size:.78rem;color:#7f8e9b">If nothing is playing, carry on where you left off. Wakes Spotify on the radio if it isn’t running</small></span><button id="resumeBtn">On</button></div>
+    <div class="setRow" id="swRow" hidden><span class="lbl">Show song changes instantly<small id="swNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="swBtn">Allow…</button></div>
+    <div data-k="steering wheel next previous" class="setRow" id="mediaRow" hidden><span class="lbl">Radio media buttons<small id="mediaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="mediaCardBtn" hidden>Allow…</button><button id="mediaBtn">Auto</button></div>
+    <div data-k="sign out login log in" class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
+    </section>
+    <section class="setSec" id="sec-map" data-sec="map"><h3>Map</h3>
     <div class="setRow"><span class="lbl">Map style</span><button id="mapStyleBtn">Standard</button></div>
     <div class="setRow"><span class="lbl">Weather effects</span><button id="wxFxBtn">On</button></div>
     <div class="setRow"><span class="lbl">Preview weather on the map</span><button id="wxPrevBtn">Live</button></div>
-    <div class="setRow"><span class="lbl">Save data<small id="dsNote" style="display:block;font-size:.78rem;color:#7f8e9b">Checks Spotify, traffic and scores less often</small></span><button id="dsBtn">Auto</button></div>
-    <div class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
-    <div class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
-    <div class="setRow" id="dimRow" hidden><span class="lbl">Screen at night<small style="display:block;font-size:.78rem;color:#7f8e9b">Lowers the screen brightness from dusk</small></span><button id="dimBtn">On</button></div>
-    <div class="setRow" id="dimLvlRow" hidden><span class="lbl">Night brightness<small style="display:block;font-size:.78rem;color:#7f8e9b">Dusk is halfway between this and full</small></span><span style="display:flex;align-items:center;gap:10px"><input type="range" id="dimLvl" min="5" max="90" step="5" value="35" style="width:220px"><b id="dimLvlTxt" style="min-width:3.2em">35%</b></span></div>
-    <div class="setRow"><span class="lbl">Temperature<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather on the map, the clock screen and the briefing</small></span><button id="tempBtn">°F</button></div>
-    <div class="setRow"><span class="lbl">Start-of-drive briefing<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather, fuel and anything that needs attention, spoken when you set off</small></span><button id="brfBtn">On</button></div>
-    <div class="setRow"><span class="lbl">Parked clock screen<small style="display:block;font-size:.78rem;color:#7f8e9b">After 3 minutes untouched while parked; tap to come back</small></span><button id="clockBtn">On</button></div>
-    <div class="setRow" id="bootRow" hidden><span class="lbl">Open when the truck starts<small id="bootNote" style="display:block;font-size:.78rem;color:#7f8e9b">Opens the app when the radio starts up</small></span><button id="bootBtn">On</button></div>
-    <div class="setRow" id="resumeRow" hidden><span class="lbl">Start Spotify when the app opens<small style="display:block;font-size:.78rem;color:#7f8e9b">If nothing is playing, carry on where you left off. Wakes Spotify on the radio if it isn’t running</small></span><button id="resumeBtn">On</button></div>
-    <div class="setRow" id="spOpenRow" hidden><span class="lbl">Open lyrics when Spotify starts<small id="spOpenNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="spOpenBtn">On</button></div>
-    <div class="setRow" id="mediaRow" hidden><span class="lbl">Radio media buttons<small id="mediaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="mediaCardBtn" hidden>Allow…</button><button id="mediaBtn">Auto</button></div>
-    <div class="setRow" id="swRow" hidden><span class="lbl">Show song changes instantly<small id="swNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="swBtn">Allow…</button></div>
-    <div class="setRow" id="overlayRow" hidden><span class="lbl">Lyrics over Google Maps</span><button id="overlayBtn">Off</button></div>
-    <div class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
-    <div class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
+    <div data-k="speed lag slow" class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
+    <div data-k="navigation speech speak" class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
+    <div data-k="weather storm tornado flood ice alert speech speak" class="setRow"><span class="lbl">Speak severe weather warnings<small style="display:block;font-size:.78rem;color:#7f8e9b">Tornado, flood, ice and other NWS warnings where you are or on your route, said once</small></span><button id="wwBtn">On</button></div>
+    <div data-k="tomtom key" class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
       <input id="ttKeyInput" type="text" placeholder="TomTom API key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="TomTom API key">
       <button id="ttKeySave">Save</button></div>
     <div id="ttSyncNote" class="syncNote" aria-live="polite"></div>
+    <div class="setRow"><span class="lbl">Temperature<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather on the map, the clock screen and the briefing</small></span><button id="tempBtn">°F</button></div>
+    </section>
+    <section class="setSec" id="sec-truck" data-sec="truck"><h3>Truck</h3>
+    <div class="setRow" id="bootRow" hidden><span class="lbl">Open when the truck starts<small id="bootNote" style="display:block;font-size:.78rem;color:#7f8e9b">Opens the app when the radio starts up</small></span><button id="bootBtn">On</button></div>
+    <div data-k="steering wheel keys controls" class="setRow" id="keyRow" hidden><span class="lbl">Steering-wheel buttons<small id="keyNote" style="display:block;font-size:.78rem;color:#7f8e9b">Give a button an action, and another for holding it</small></span><button id="keyAdd">Add a button</button></div>
+    <div id="keyList"></div>
+    <div data-k="briefing weather fuel" class="setRow"><span class="lbl">Start-of-drive briefing<small style="display:block;font-size:.78rem;color:#7f8e9b">Weather, fuel and anything that needs attention, spoken when you set off</small></span><button id="brfBtn">On</button></div>
+    <div class="setRow"><span class="lbl">Parked clock screen<small style="display:block;font-size:.78rem;color:#7f8e9b">After 3 minutes untouched while parked; tap to come back</small></span><button id="clockBtn">On</button></div>
+    <div data-k="brightness dim" class="setRow" id="dimRow" hidden><span class="lbl">Screen at night<small style="display:block;font-size:.78rem;color:#7f8e9b">Lowers the screen brightness from dusk</small></span><button id="dimBtn">On</button></div>
+    <div class="setRow" id="dimLvlRow" hidden><span class="lbl">Night brightness<small style="display:block;font-size:.78rem;color:#7f8e9b">Dusk is halfway between this and full</small></span><span style="display:flex;align-items:center;gap:10px"><input type="range" id="dimLvl" min="5" max="90" step="5" value="35" style="width:220px"><b id="dimLvlTxt" style="min-width:3.2em">35%</b></span></div>
+    </section>
+    <section class="setSec" id="sec-sports" data-sec="sports"><h3>Sports</h3>
+    <div class="setRow" data-k="teams scores ticker voice cartoon espn game"><span class="lbl">Your teams<small id="setTeams" style="display:block;font-size:.78rem;color:#7f8e9b">Teams, live score updates and the last-play cartoon</small></span><button id="setSportsBtn">Open</button></div>
+    </section>
+    <section class="setSec" id="sec-app" data-sec="app"><h3>App</h3>
+    <div data-k="album art picture" class="setRow"><span class="lbl">Background</span><button id="bgMode">Fit to screen</button></div>
+    <div class="setRow"><span class="lbl">Layout</span><button id="layoutBtn">Dock</button></div>
+    <div data-k="dark mode theme" class="setRow"><span class="lbl">Light look by day</span><button id="dayLookBtn">On</button></div>
+    <div data-k="dark mode theme" class="setRow"><span class="lbl">Day / night</span><button id="dayNightBtn">Auto (sunset)</button></div>
+    <div data-k="screen edge padding cut off" class="setRow"><span class="lbl">Top margin</span>
+      <button id="tpadLess" class="step" title="Use more of the screen" aria-label="Smaller top margin">&minus;</button>
+      <span id="tpadLabel" class="val">0 px</span>
+      <button id="tpadMore" class="step" title="Move the page down from under the radio's top bar" aria-label="Bigger top margin">+</button></div>
+    <div data-k="screen edge padding cut off" class="setRow"><span class="lbl">Bottom margin</span>
+      <button id="padLess" class="step" title="Use more of the screen" aria-label="Smaller bottom margin">&minus;</button>
+      <span id="padLabel" class="val">0 px</span>
+      <button id="padMore" class="step" title="Keep content above the cut-off edge" aria-label="Bigger bottom margin">+</button></div>
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
+    <div data-k="mobile hotspot data" class="setRow"><span class="lbl">Save data<small id="dsNote" style="display:block;font-size:.78rem;color:#7f8e9b">Checks Spotify, traffic and scores less often</small></span><button id="dsBtn">Auto</button></div>
     <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
     <div class="setRow"><span class="lbl">Report a problem<small id="rpState" style="display:block;font-size:.78rem;color:#7f8e9b">Sends a note and the problem log to Claude</small></span><button id="rpSetBtn">Report…</button></div>
-    <div class="setRow keyRow"><span class="lbl">Problem reports key<small>A GitHub key that can only file reports (see README). Shared with your other devices through your Spotify account, so you can paste it on your phone</small></span>
+    <div data-k="automatic auto send errors" class="setRow"><span class="lbl">Report repeated errors<small id="rpAutoNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="rpAutoBtn">Off</button></div>
+    <div data-k="github token" class="setRow keyRow"><span class="lbl">Problem reports key<small>A GitHub key that can only file reports (see README). Shared with your other devices through your Spotify account, so you can paste it on your phone</small></span>
       <input id="rpKeyInput" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Problem reports key">
       <button id="rpKeySave">Save</button></div>
     <div id="rpKeyNote" class="syncNote" aria-live="polite"></div>
     <div class="setRow"><span class="lbl">Backup<small id="bkNote" style="display:block;font-size:.78rem;color:#7f8e9b">Settings, keys and your own lyrics, to a file</small></span><button id="bkSave">Save</button><button id="bkOpen">Restore</button><input id="bkFile" type="file" accept=".json,application/json" hidden></div>
     <div class="setRow" id="bkaRow" hidden><span class="lbl">Automatic backup<small id="bkaNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="bkaPick">Choose folder</button><button id="bkaNow" hidden>Back up now</button><button id="bkaLocal" hidden>Restore the app’s copy</button></div>
-    <div class="setRow"><span class="lbl">Cache<small style="display:block;font-size:.78rem;color:#7f8e9b">Clears itself before it gets full. Settings and your lyrics are kept.</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
-    <div class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
-    <div class="setRow"><span class="lbl"></span><button id="logout" class="danger">Log out of Spotify</button></div>
+    <div data-k="storage space" class="setRow"><span class="lbl">Cache<small style="display:block;font-size:.78rem;color:#7f8e9b">Clears itself before it gets full. Settings and your lyrics are kept.</small></span><span id="storeUse" class="val wide">…</span><button id="storeClear">Clear caches</button></div>
+    <div data-k="update version build" class="setRow"><span class="lbl">App version<small id="updNote"></small></span><span id="appVer" class="val wide"></span><button id="updBtn" hidden>Update now</button></div>
+    </section>
   </div>
 </aside>
 
@@ -2086,7 +2173,7 @@
       <button id="jamBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm5 0h3v3h-3zm-5 5h3v3h-3zm5 0h3v3h-3zm-2.5-2.5h3v3h-3z"/></svg><span>Requests</span></button>
       <button id="sportsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V17h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg><span>Sports</span></button>
       <button id="newsBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h14v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2zm2 2v3h10V6zm0 5v2h4v-2zm6 0v2h4v-2zm-6 4v2h4v-2zm6 0v2h4v-2zm8-8h2v11a2 2 0 0 1-2 2z"/></svg><span>News</span></button>
-      <button id="pkBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v13h9V5H5zm13 1.2 1.6.5a2 2 0 0 1 1.3 2.5l-3.4 11.3a2 2 0 0 1-2.2 1.4l.6-2.3 3.1-10.3-1 -.3V6.2z"/></svg><span>Cards</span></button>
+      <button id="pkBtn" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v13h9V5H5zm13 1.2 1.6.5a2 2 0 0 1 1.3 2.5l-3.4 11.3a2 2 0 0 1-2.2 1.4l.6-2.3 3.1-10.3-1 -.3V6.2z"/></svg><span>Cards</span><em id="pkRoadN" hidden></em></button>
       <button id="truckBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v9H2zm12 3h4.2L21 12.3V15h-7zM6 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm11 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Truck</span></button>
       <button id="tripsBtn" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Trips</span></button>
       <button id="rpBtn" aria-label="Report a problem"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h2v20H5zm3 1h11l-2.5 4.5L19 12H8z"/></svg><span>Report</span></button>
@@ -2125,6 +2212,7 @@
       <button id="gmFall" hidden>Use Google Maps instead</button>
       <div id="etaSrc"></div>
       <div id="sunNote" hidden></div>
+      <div id="parkNote" hidden></div>
       <div id="fuelNote" hidden><span id="fuelTxt"></span><button id="fuelAdd">Add gas stop</button></div>
       <div id="rwStrip" hidden></div>
       <div id="fasterCard" hidden><span id="fasterTxt"></span><div><button id="fasterTake">Take it</button><button id="fasterKeep">Keep route</button></div></div>
@@ -2202,7 +2290,7 @@
   <div id="tripsBody"></div>
 </aside>
 <aside id="newsPanel" aria-label="News">
-  <div id="newsHead"><h2>News</h2><div id="newsTabs" role="group" aria-label="Which news"><button data-tab="world" aria-pressed="true">World</button><button data-tab="us" aria-pressed="false">US</button><button data-tab="local" aria-pressed="false">Local</button></div><button id="newsRefresh" aria-label="Refresh the news">Refresh</button><button id="newsClose" aria-label="Close news">&times;</button></div>
+  <div id="newsHead"><h2>News</h2><div id="newsTabs" role="group" aria-label="Which news"><button data-tab="world" aria-pressed="true">World</button><button data-tab="us" aria-pressed="false">US</button><button data-tab="local" aria-pressed="false">Local</button></div><button id="newsRead" aria-pressed="false" aria-label="Read the top 5 headlines aloud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg><span>Read top 5</span></button><button id="newsRefresh" aria-label="Refresh the news">Refresh</button><button id="newsClose" aria-label="Close news">&times;</button></div>
   <div id="newsSrc" role="group" aria-label="Sources"></div>
   <div id="newsBody"></div>
 </aside>
@@ -2355,13 +2443,20 @@
 
 <div id="setup" role="dialog" aria-labelledby="setupTitle">
   <div class="box">
-    <h1 id="setupTitle">Connect to Spotify</h1>
-    <p>In your Spotify developer dashboard, open your app's settings and add this exact redirect URI, then save:</p>
-    <p><code id="redirectShow"></code></p>
-    <label for="clientId">Client ID</label>
-    <input id="clientId" autocomplete="off" spellcheck="false">
-    <button id="loginBtn">Log in with Spotify</button>
-    <div id="setupError"></div>
+    <div id="phlBox" hidden>
+      <div id="phlQr"><canvas id="phlCanvas" aria-label="QR code to log in to Spotify with your phone"></canvas></div>
+      <b>Log in with your phone</b>
+      <div id="phlNote">Scan with the phone's camera and log in to Spotify there. No typing on this screen.</div>
+    </div>
+    <div class="manual">
+      <h1 id="setupTitle">Connect to Spotify</h1>
+      <div id="setupError"></div>
+      <p>In your Spotify developer dashboard, open your app's settings and add this exact redirect URI, then save:</p>
+      <p><code id="redirectShow"></code></p>
+      <label for="clientId">Client ID</label>
+      <input id="clientId" autocomplete="off" spellcheck="false">
+      <button id="loginBtn">Log in with Spotify</button>
+    </div>
   </div>
 </div>
 
@@ -2404,6 +2499,7 @@ function plog(kind, msg, where) {
     }
     clearTimeout(PL.saveT);
     PL.saveT = setTimeout(() => { try { LS.setItem("errLog", JSON.stringify(l)); } catch (e) {} }, 2000);
+    if (PL.onRepeat) PL.onRepeat(kind, m, where);               // Report repeated errors (set up with Report a problem)
   } catch (e) { /* never let the log itself cause trouble */ }
 }
 /* Speed on the radio, shown at the top of the Problem log: how long start-up took (page loaded, app ready,
@@ -2592,7 +2688,28 @@ function cachePut(id, data) {
     while (keys.length > 150) delete c[keys.shift()];              // room for a whole playlist saved ahead
     LS.setItem("lyricCache", JSON.stringify(c));
   } catch (e) { /* storage full or blocked: just skip caching */ }
+  noLyrDel(id);
 }
+
+/* Songs with no lyrics found (LS noLyr {id: [name, artist, album, duration_ms, lastChecked]}, newest 300).
+   Queue marks them, and noLyrRecheck() asks again for any not checked in a week, since LRCLIB keeps adding songs. */
+const NOLYR_WEEK = 7 * 864e5;
+function noLyrLoad() { try { return JSON.parse(LS.getItem("noLyr") || "{}") || {}; } catch (e) { return {}; } }
+function noLyrSave(m) {
+  try {
+    const k = Object.keys(m).sort((a, b) => m[a][4] - m[b][4]);
+    while (k.length > 300) delete m[k.shift()];
+    LS.setItem("noLyr", JSON.stringify(m));
+  } catch (e) {}
+}
+function noLyrHas(id) { return !!(id && noLyrLoad()[id]); }
+function noLyrPut(item) {
+  if (!item || !item.id || !item.name || !item.artists || !item.artists[0]) return;
+  const m = noLyrLoad();
+  m[item.id] = [item.name, item.artists[0].name, (item.album && item.album.name) || "", item.duration_ms || 0, Date.now()];
+  noLyrSave(m);
+}
+function noLyrDel(id) { const m = noLyrLoad(); if (m[id]) { delete m[id]; noLyrSave(m); } }
 
 /* ---------- Auth (Authorization Code with PKCE) ---------- */
 
@@ -2600,10 +2717,13 @@ const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf)))
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 function showSetup(msg) {
+  const lapsed = LS.getItem("spLapsed") === "1";
   $("redirectShow").textContent = REDIRECT;
-  $("clientId").value = LS.getItem("cid") || "";
-  $("setupError").textContent = msg || "";
+  if (!$("setup").classList.contains("show")) $("clientId").value = LS.getItem("cid") || "";
+  $("setupTitle").textContent = lapsed ? "Log in to Spotify again" : "Connect to Spotify";
+  $("setupError").textContent = msg || (lapsed ? "Spotify ended the app's login, so it can't see what's playing. Scan the code with your phone to log in again." : "");
   $("setup").classList.add("show");
+  phlShow();
 }
 
 async function login() {
@@ -2626,11 +2746,22 @@ async function tokenRequest(params) {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(params)
   });
+  if (r.status === 400 && params.grant_type === "refresh_token") {
+    // Spotify ended the login (password changed, app access removed, or the refresh token just ran out): asking
+    // again won't help, so drop it and show the Connect screen with the phone QR code.
+    let e = {}; try { e = await r.json(); } catch (err) {}
+    if (e.error === "invalid_grant") {
+      ["access", "refresh", "expires"].forEach(k => LS.removeItem(k));
+      LS.setItem("spLapsed", "1");
+      plog("warn", "Spotify login ran out (" + (e.error_description || e.error) + ")");
+      return null;
+    }
+  }
   if (!r.ok) throw new Error("Token request failed (" + r.status + ")");
   const j = await r.json();
   LS.setItem("access", j.access_token);
   LS.setItem("expires", String(Date.now() + j.expires_in * 1000));
-  if (j.refresh_token) LS.setItem("refresh", j.refresh_token);
+  if (j.refresh_token) { LS.setItem("refresh", j.refresh_token); LS.removeItem("spLapsed"); }
   return j.access_token;
 }
 
@@ -2644,9 +2775,11 @@ async function getToken() {
 
 async function handleCallback() {
   const q = new URLSearchParams(location.search);
+  if (q.has("pl")) { phlGo(q.get("pl")); return "away"; }          // a phone that scanned the radio's login code
   if (!q.has("code") && !q.has("error")) return;
   history.replaceState({}, "", REDIRECT);
   if (q.get("state") === "guest") { guestCallback(q); return; }     // the passengers' search-only pass (Song requests)
+  if (/^pl\./.test(q.get("state") || "")) { phlSend(q); return "away"; }   // the phone's login, for the radio
   if (q.has("error")) { showSetup("Spotify said: " + q.get("error")); return; }
   try {
     await tokenRequest({
@@ -2654,6 +2787,118 @@ async function handleCallback() {
       client_id: LS.getItem("cid"), code_verifier: LS.getItem("verifier")
     });
   } catch (e) { showSetup(e.message); }
+}
+
+/* ---------- Log in from a phone ----------
+   When the radio's Spotify login runs out (or on first setup, once the Client ID is in), the Connect screen shows a
+   QR code: this page's address with ?pl=<client id>.<topic>.<check>.<code challenge>. The phone opens it, goes
+   straight on to Spotify's login with the radio's challenge, and Spotify sends it back here with a one-time code.
+   The phone passes that code to the radio through ntfy.sh (the same free relay as Song requests) on a random topic
+   that is only in the QR. Only the radio holds the PKCE verifier, so the code is no use to anyone else, and the
+   phone keeps no token. The radio listens only while the Connect screen is up. */
+const PHL = { es: null, st: null, timer: null, wait: 3000, busy: false, shown: "" };
+const PHL_KEEP = 6 * 3600e3;          // the same code keeps working for 6 hours (and across a restart in that time)
+function phlState(cid) {
+  let st = null; try { st = JSON.parse(LS.getItem("phl") || "null"); } catch (e) {}
+  if (st && st.cid === cid && Date.now() - st.at < PHL_KEEP) return st;
+  const rnd = n => b64url(crypto.getRandomValues(new Uint8Array(n)));
+  st = { cid: cid, t: "lgn-" + rnd(15), n: rnd(9), v: rnd(48), at: Date.now() };
+  LS.setItem("phl", JSON.stringify(st));
+  return st;
+}
+async function phlShow() {
+  const cid = ($("clientId").value.trim() || LS.getItem("cid") || "").trim();
+  const ok = /^[0-9A-Za-z]{32}$/.test(cid) && typeof EventSource !== "undefined" && !!(window.crypto && crypto.subtle);
+  $("phlBox").hidden = !ok; $("setup").classList.toggle("phl", ok);
+  if (!ok) { phlStop(); return; }
+  const st = PHL.st = phlState(cid);
+  const ch = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(st.v)));
+  const url = REDIRECT + "?pl=" + [st.cid, st.t, st.n, ch].join(".");
+  if (url !== PHL.shown) {
+    try { drawQR(url, $("phlCanvas"), "L"); PHL.shown = url; }
+    catch (e) { $("phlBox").hidden = true; $("setup").classList.remove("phl"); return; }
+  }
+  phlListen();
+}
+function phlNote(text, err) { $("phlNote").textContent = text; $("phlNote").className = err ? "err" : ""; }
+function phlStop() {
+  clearTimeout(PHL.timer); PHL.timer = null;
+  if (PHL.es) { PHL.es.close(); PHL.es = null; }
+}
+function phlListen() {
+  if (!$("setup").classList.contains("show") || !PHL.st) { phlStop(); return; }
+  if (PHL.es && PHL.es.topic === PHL.st.t) return;
+  phlStop();
+  const st = PHL.st;
+  const es = PHL.es = new EventSource(REQ_RELAY + st.t + "/sse?since=" + Math.floor(st.at / 1000 - 60));   // catches a login sent while the radio was offline
+  es.topic = st.t;
+  es.onopen = () => { PHL.wait = 3000; };
+  es.onmessage = e => { let m = null; try { m = JSON.parse(e.data); } catch (err) { return; } if (m && m.event === "message") phlGot(m.message); };
+  es.onerror = () => {
+    if (PHL.es !== es) return;
+    es.close(); PHL.es = null;
+    PHL.timer = setTimeout(phlListen, PHL.wait);
+    PHL.wait = Math.min(PHL.wait * 2, 60000);
+  };
+}
+async function phlGot(text) {
+  let o = null; try { o = JSON.parse(text); } catch (e) { return; }
+  const st = PHL.st;
+  if (!o || !st || o.s !== st.n || PHL.busy) return;
+  if (o.e) { phlNote(o.e === "access_denied" ? "The login was cancelled on the phone. Scan again to try once more." : "Spotify said: " + o.e + ". Scan again to try once more.", true); return; }
+  if (typeof o.c !== "string" || !o.c) return;
+  PHL.busy = true;
+  phlNote("Got it. Logging in…");
+  let ok = false;
+  try {
+    ok = !!await tokenRequest({ grant_type: "authorization_code", code: o.c, redirect_uri: /^https?:\/\/\S+$/.test(o.r || "") ? o.r : REDIRECT,
+      client_id: st.cid, code_verifier: st.v });
+  } catch (e) { plog("warn", "Phone login: " + e.message); }
+  LS.removeItem("phl");                                   // a code is used once: the next login gets a new one
+  if (ok) {
+    LS.setItem("cid", st.cid); LS.removeItem("spLapsed");
+    phlStop(); phlNote("Logged in. Starting…");
+    setTimeout(() => location.reload(), 600);
+    return;
+  }
+  PHL.busy = false; PHL.st = null;
+  await phlShow();
+  phlNote("That login didn't work. Scan the new code to try again.", true);
+}
+
+// On the phone: off to Spotify with the radio's challenge.
+function phlGo(v) {
+  const [cid, t, n, ch] = String(v).split(".");
+  if (!/^[0-9A-Za-z]{32}$/.test(cid || "") || !/^lgn-[\w-]{10,60}$/.test(t || "") || !/^[\w-]{8,40}$/.test(n || "") || !/^[\w-]{43}$/.test(ch || "")) {
+    phlDone("This code doesn't look right. Scan the code on the radio again.", true); return;
+  }
+  location.replace("https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id: cid, response_type: "code", redirect_uri: REDIRECT, scope: SCOPE, state: "pl." + t + "." + n,
+    code_challenge_method: "S256", code_challenge: ch
+  }));
+}
+// Back on the phone from Spotify: hand the one-time code to the radio.
+async function phlSend(q) {
+  const [, t, n] = q.get("state").split(".");
+  const msg = { s: n, r: REDIRECT };
+  if (q.has("error")) msg.e = q.get("error"); else msg.c = q.get("code");
+  phlDone("Sending the login to the radio…");
+  try {
+    const r = await fetchT(REQ_RELAY + t, { method: "POST", body: JSON.stringify(msg) }, 12000);
+    if (!r.ok) throw new Error("relay " + r.status);
+    phlDone(msg.e ? "Spotify didn't log in (" + msg.e + "). Scan the code on the radio to try again." :
+      "Done. The radio is logging in to Spotify now and will start in a few seconds. You can close this page.");
+  } catch (e) { phlDone("Couldn't reach the radio's relay. Check the phone's internet, then scan the code on the radio again.", true); }
+}
+function phlDone(text, err) {
+  let d = $("phlDone");
+  if (!d) {
+    d = document.createElement("div"); d.id = "phlDone"; d.setAttribute("role", "dialog");
+    d.innerHTML = '<div class="box"><h1>Radio login</h1><p id="phlDoneTxt"></p><button id="phlDoneBtn">Open the app on this phone</button></div>';
+    document.body.appendChild(d);
+    $("phlDoneBtn").onclick = () => location.replace(REDIRECT);
+  }
+  $("phlDoneTxt").textContent = text; $("phlDoneTxt").className = err ? "err" : "";
 }
 
 
@@ -2852,8 +3097,8 @@ async function lyrAhead(q) {
   try {
     await new Promise(w => setTimeout(w, 4000));                  // let the playing song's lyrics go first
     for (const t of next) {
-      if (t.id === S.id || cacheGet(t.id) || mineGet(t.id)) continue;
-      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); }
+      if (t.id === S.id || cacheGet(t.id) || mineGet(t.id) || noLyrHas(t.id)) continue;   // misses: the weekly re-check
+      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); else noLyrPut(t); }
       catch (e) { break; }                                        // offline or busy: try again next song
       await new Promise(w => setTimeout(w, 1500));
     }
@@ -2943,7 +3188,7 @@ async function loadLyrics(item) {
       if (S.id === item.id) { $("status").textContent = "Couldn't reach the lyrics service, retrying…"; S.id = null; }
       return;
     }
-    if (data && (data.syncedLyrics || data.plainLyrics)) cachePut(item.id, data);
+    if (data && (data.syncedLyrics || data.plainLyrics)) cachePut(item.id, data); else noLyrPut(item);
   }
   if (S.id !== item.id) return; // song changed while we were fetching
   S.found = data;
@@ -4692,6 +4937,7 @@ function tripChanged(restoring) {
   if (n) tcOpen(true);
   $("sunNote").hidden = true; SUNN.at = 0; MAP.leftM = 0;
   if (!n) $("fuelNote").hidden = true;
+  parkRender();
   try { if (!n) { RW.pts = []; RW.key = ""; rwRender(); } } catch (e) {}
   MAP.follow = true; $("recenterBtn").hidden = true;
   if (!n) { if (MAP.me && MAP.map) mapShowMe(15); return; }
@@ -5086,6 +5332,7 @@ function voiceOn() { return !!VOICES[voiceStyle]; }
 function say(text) {
   const v = VOICES[voiceStyle];
   if (!v || !text) return;
+  if (wwHold(text, () => say(text))) return;
   const nat = window.LyricsNative;
   if (nat && nat.speak) { try { nat.speak(text, v.pitch, v.rate); return; } catch (e) {} }
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
@@ -5179,6 +5426,7 @@ function showTurn() {
   $("etaSrc").className = trafficNote ? (/^(Switched|Faster)/.test(trafficNote) ? "" : /^(Traffic ahead|Slowdown)/.test(trafficNote) ? "slow" : "warn") : (delay >= 5 ? "slow" : "");
   MAP.leftM = left;
   sunNote(sec, rt.duration);
+  parkCheck(sec);
 }
 
 /* ---------- Sunset on long drives ----------
@@ -5208,6 +5456,92 @@ function sunNote(sec, total) {
   if (el.textContent !== txt) el.textContent = txt;
   el.hidden = !txt;
 }
+
+/* ---------- Parking near the destination ----------
+   About 5 minutes out, the trip card lists the closest parking lots and garages to the final stop (up to 3,
+   nearest first, with the walk). Looked up once per destination: TomTom with a key, else OpenStreetMap.
+   Tap one to drive there instead (the destination's name stays on it); × hides the list. Not for Home, or
+   when the destination is already a parking place. Trips → Parking near the destination turns it off. */
+const PARK = { key: "", busy: false, list: null, hide: false };
+const PARK_SKIP = /^(street_side|lane|on_kerb|half_on_kerb|garage_boxes|carports|layby)$/;
+function parkKey() { const d = MAP.stops[MAP.stops.length - 1]; return d ? d.lat.toFixed(4) + "," + d.lon.toFixed(4) : ""; }
+function parkCheck(sec) {
+  const d = MAP.stops[MAP.stops.length - 1], key = parkKey();
+  if (!d || LS.getItem("parkNear") === "0") return;
+  if (PARK.key !== key) { PARK.key = key; PARK.list = null; PARK.hide = false; parkRender(); }
+  if (PARK.list || PARK.busy || sec > 330 || d.park || /\bpark(ing|ade)\b|\bgarage\b/i.test(d.name)) return;
+  const home = hwGet("home");
+  if (home && dist([home.lat, home.lon], [d.lat, d.lon]) < 200) return;
+  PARK.busy = true;
+  parkFind(d).then(list => {
+    PARK.busy = false;
+    if (PARK.key !== key) return;
+    PARK.list = list || [];                                          // a failed lookup isn't tried again for this place
+    parkRender();
+  });
+}
+async function parkFind(d) {
+  const at = [d.lat, d.lon];
+  let els = null;
+  if (ttKey()) {
+    try {
+      const r = await fetchT("https://api.tomtom.com/search/2/categorySearch/parking.json?key=" + encodeURIComponent(ttKey()) + "&lat=" + d.lat.toFixed(5) + "&lon=" + d.lon.toFixed(5) +
+        "&radius=800&limit=20&categorySet=7369,7313", null, 10000);
+      if (r.ok) els = ((await r.json()).results || []).filter(x => x.position).map(x => {
+        const poi = x.poi || {}, cats = (poi.categories || []).join(" ");
+        return { lat: x.position.lat, lon: x.position.lon, name: poi.name || "", kind: /garage/i.test(cats) ? "garage" : "lot" };
+      });
+    } catch (e) { plog("net", "TomTom parking: " + e.message); }
+  }
+  if (!els) {
+    try {
+      const r = await overpass("[out:json][timeout:9];nwr[amenity=parking](around:700," + d.lat.toFixed(5) + "," + d.lon.toFixed(5) + ");out center 60;", 10000);
+      if (!r.ok) return null;
+      els = [];
+      ((await r.json()).elements || []).forEach(e => {
+        const t = e.tags || {}, lat = e.lat !== undefined ? e.lat : e.center && e.center.lat, lon = e.lon !== undefined ? e.lon : e.center && e.center.lon;
+        if (lat === undefined || PARK_SKIP.test(t.parking || "") || /^(private|no|permit|residents)$/.test(t.access || "")) return;
+        if (t.capacity && Number(t.capacity) < 8) return;                // a handful of spaces behind a shop
+        els.push({ lat: lat, lon: lon, name: t.name || "", kind: /multi-storey|underground|rooftop/.test(t.parking || "") ? "garage" : "lot",
+                   fee: t.fee === "yes" ? "paid" : t.fee === "no" ? "free" : "", only: t.access === "customers" ? "customers" : "", cap: Number(t.capacity) || 0 });
+      });
+    } catch (e) { return null; }
+  }
+  const out = [];
+  els.forEach(e => {
+    e.walk = dist(at, [e.lat, e.lon]);
+    if (e.walk > 800 || out.some(x => dist([x.lat, x.lon], [e.lat, e.lon]) < 40)) return;
+    out.push(e);
+  });
+  // Nearest first, but a garage or a named lot a little further beats a plain one; customers-only lots go last.
+  const score = e => e.walk * (e.kind === "garage" || e.name ? 0.85 : 1) + (e.only ? 1e4 : 0);
+  return out.sort((a, b) => score(a) - score(b)).slice(0, 3);
+}
+function parkLabel(e) {
+  return e.name || (e.kind === "garage" ? "Parking garage" : "Parking lot");
+}
+function parkRender() {
+  const el = $("parkNote"), list = PARK.list;
+  if (!list || !list.length || PARK.hide || !MAP.stops.length || PARK.key !== parkKey()) { if (!el.hidden) { el.hidden = true; el.innerHTML = ""; } return; }
+  const d = MAP.stops[MAP.stops.length - 1];
+  el.innerHTML = '<div class="pkH"><b>🅿 Parking near ' + esc(d.name) + '</b><button class="pkX" aria-label="Hide parking">&times;</button></div>' +
+    list.map((e, i) => {
+      const w = Math.max(1, Math.round(e.walk * 1.3 / 80));          // streets aren't straight: about 80 m a minute on foot
+      const bits = [w + " min walk", e.kind === "garage" && e.name ? "garage" : "", e.fee, e.only ? "customers only" : "", e.cap >= 50 ? e.cap + " spaces" : ""].filter(Boolean).join(" · ");
+      return '<button data-park="' + i + '"><b>' + esc(parkLabel(e)) + "</b><small>" + esc(bits) + "</small></button>";
+    }).join("");
+  el.hidden = false;
+}
+$("parkNote").addEventListener("click", ev => {
+  ev.stopPropagation();
+  if (ev.target.closest(".pkX")) { PARK.hide = true; parkRender(); return; }
+  const b = ev.target.closest("button[data-park]");
+  if (!b || !PARK.list || !MAP.stops.length) return;
+  const e = PARK.list[Number(b.dataset.park)], d = MAP.stops[MAP.stops.length - 1];
+  MAP.stops[MAP.stops.length - 1] = { name: parkLabel(e) + " · " + d.name, sub: miles(e.walk * 1.3) + " walk to " + d.name, lat: e.lat, lon: e.lon, park: true };
+  tripChanged();
+  tempStatus("Driving to " + parkLabel(e) + ", " + Math.max(1, Math.round(e.walk * 1.3 / 80)) + " min walk from " + d.name, 4000);
+});
 
 /* ---------- Map style (Settings): Standard, Medieval, Dark fantasy ---------- */
 const MAP_STYLES = [["standard", "Standard"], ["satellite", "Satellite"], ["medieval", "Medieval"], ["dark", "Dark fantasy"]];
@@ -5759,11 +6093,20 @@ async function zoneShape(url) {
   return ALERT.zones[url];
 }
 
+// Where the truck is: the map's GPS fix, or the drive log's when the map is closed (its watch stops then).
+function alertHere() {
+  if (MAP.watch !== null && MAP.me) return MAP.me;
+  return TRIP.last && Date.now() - TRIP.lastAt < 180000 ? TRIP.last : MAP.me;
+}
 async function checkAlerts(force) {
-  if (!MAP.me || ALERT.busy) return;
-  if (!force && ALERT.from && Date.now() - ALERT.at < 600000 && dist(ALERT.from, MAP.me) < 16000) return;
-  ALERT.busy = true; ALERT.at = Date.now(); ALERT.from = MAP.me.slice();
-  const me = MAP.me.slice();
+  const here = alertHere();
+  if (!here || ALERT.busy) return;
+  if (!force && ALERT.from && Date.now() - ALERT.at < 600000 && dist(ALERT.from, here) < 16000) {
+    if (MAP.map && ALERT.list.length && !ALERT.layer) renderAlerts();   // found while the map was closed
+    return;
+  }
+  ALERT.busy = true; ALERT.at = Date.now(); ALERT.from = here.slice();
+  const me = here.slice();
   try {
     const pts = [me].concat([0, 90, 180, 270].map(d => offsetPt(me, ALERT_M, d)));
     const states = Array.from(new Set((await Promise.all(pts.map(stateAt))).filter(Boolean)));
@@ -5782,13 +6125,14 @@ async function checkAlerts(force) {
       }
       if (!rs.length) continue;
       const d = nearRings(me, rs);
-      if (d <= ALERT_M) out.push({ id: f.id || pr.id, event: pr.event, headline: pr.headline, area: pr.areaDesc, severity: pr.severity || "Unknown",
+      if (d <= ALERT_M) out.push({ id: f.id || pr.id, key: pr.id || f.id, refs: (pr.references || []).map(r => r.identifier || r["@id"]).filter(Boolean), event: pr.event, headline: pr.headline, area: pr.areaDesc, severity: pr.severity || "Unknown",
         ends: pr.ends || pr.expires, desc: pr.description || "", instruction: pr.instruction || "", d: d, rings: rs });
     }
     const rank = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3, Unknown: 4 };
     out.sort((a, b) => (rank[a.severity] - rank[b.severity]) || (a.d - b.d));
     ALERT.list = out;
     renderAlerts();
+    wwCheck(me);
   } catch (e) {
     // Leave the last list up; try again at the next check.
   } finally { ALERT.busy = false; }
@@ -5828,7 +6172,102 @@ function openAlerts(focusId) {
 addEventListener("scroll", () => { if (scrollX || scrollY) scrollTo(0, 0); }, { passive: true });
 $("alertBtn").onclick = () => { if ($("alertPanel").hidden) openAlerts(); else $("alertPanel").hidden = true; };
 $("alertClose").onclick = () => { $("alertPanel").hidden = true; };
-setInterval(() => { if (MAP.open) checkAlerts(false); }, 60000);
+setInterval(() => { if (MAP.open || (TRIP.cur && wwOn())) checkAlerts(false); }, 60000);
+
+/* ---------- Severe weather warnings, spoken ----------
+   A dangerous NWS warning (tornado, flood, ice, blizzard, severe storm, hurricane…, or anything the NWS calls
+   Extreme) where the truck is, or on the route ahead, is said once, besides showing on the map. Checked by
+   checkAlerts above, also while the map is closed during a drive. Said only when nothing else is speaking (it
+   waits up to a minute), and other speech (turns, voice answers, sports) waits while it plays, so neither cuts
+   the other off. Said keys (and the ones they update) in LS wwSaid {key: ends ms}. Switch: LS wwSay = "0" off. */
+const WW = { until: 0, start: 0, other: 0, wait: null };
+const WW_EVENTS = /tornado|flood|ice storm|freez|winter storm|blizzard|snow squall|severe thunderstorm|hurricane|tropical storm|storm surge|extreme wind|dust storm|high wind|extreme cold/i;
+function wwOn() { return LS.getItem("wwSay") !== "0"; }
+function wwWorth(a) {
+  return a.severity === "Extreme" || (/warning|emergency/i.test(a.event || "") && WW_EVENTS.test(a.event || ""));
+}
+function wwSaidMap() { try { return JSON.parse(LS.getItem("wwSaid") || "{}"); } catch (e) { return {}; } }
+// Does the route ahead (next ~80 km) cross the alert's area? Bounding boxes first, so big zone outlines stay cheap.
+function wwOnRoute(a) {
+  if (!MAP.route || !MAP.stops.length || !MAP.me) return false;
+  let c;
+  try { c = MAP.route.coords.slice(nearestOnRoute().i); } catch (e) { return false; }
+  const boxes = a.rings.map(r => { let y0 = 90, y1 = -90, x0 = 180, x1 = -180; for (const q of r) { if (q[0] < y0) y0 = q[0]; if (q[0] > y1) y1 = q[0]; if (q[1] < x0) x0 = q[1]; if (q[1] > x1) x1 = q[1]; } return [y0, y1, x0, x1]; });
+  let run = 0, last = null;
+  const step = Math.max(1, Math.floor(c.length / 400));
+  for (let i = 0; i < c.length && run < 80000; i += step) {
+    const q = c[i];
+    if (last) run += dist(last, q);
+    last = q;
+    for (let k = 0; k < a.rings.length; k++) {
+      const b = boxes[k];
+      if (q[0] >= b[0] && q[0] <= b[1] && q[1] >= b[2] && q[1] <= b[3] && inRing(q, a.rings[k])) return run || 1;
+    }
+  }
+  return false;
+}
+function wwUntil(iso) {
+  const t = new Date(iso || "");
+  return isNaN(t) ? "" : ", until " + t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(/:00/, "");
+}
+function wwCheck(me) {
+  if (!wwOn()) return;
+  const said = wwSaidMap(), now = Date.now(), parts = [], shown = [];
+  for (const k in said) if (said[k] < now) delete said[k];
+  for (const a of ALERT.list) {
+    if (!wwWorth(a) || said[a.key] || a.refs.some(r => said[r])) continue;
+    const here = a.d < 1000, ahead = here ? false : wwOnRoute(a);
+    if (!here && !ahead) continue;
+    const ends = Date.parse(a.ends || "") || now + 6 * 3600e3;
+    said[a.key] = ends; a.refs.forEach(r => { said[r] = ends; });
+    if (parts.length < 2) {
+      parts.push((a.event || "Weather warning") + (here ? " where you are" : " on your route, " + (ahead < 1600 ? "just ahead" : "about " + miSay(ahead) + " ahead")) + wwUntil(a.ends) + ".");
+      shown.push(a.event || "Weather warning");
+    }
+  }
+  if (!parts.length) return;
+  LS.setItem("wwSaid", JSON.stringify(said));
+  const text = (parts.length > 1 ? "Weather warnings. " : "Weather warning. ") + parts.join(" ") + " Details are on the map.";
+  if (typeof vcBar === "function") vcBar("⚠ " + shown.join(" · "), "National Weather Service", 30000);
+  wwSpeak(text, 0);
+}
+function wwSpeakingNow() {
+  const nat = window.LyricsNative;
+  if (nat && nat.speaking) { try { return !!nat.speaking(); } catch (e) {} }
+  if (window.speechSynthesis && speechSynthesis.speaking) return true;
+  return Date.now() < WW.other;
+}
+// Waits (up to a minute) for other speech to finish, then says the warning and holds other speech while it plays.
+function wwSpeak(text, tries) {
+  clearTimeout(WW.wait);
+  if (tries < 60 && (wwSpeakingNow() || Date.now() < WW.until)) { WW.wait = setTimeout(() => wwSpeak(text, tries + 1), 1000); return; }
+  const v = VOICES[voiceStyle] || VOICES.normal, nat = window.LyricsNative;
+  WW.start = Date.now(); WW.until = WW.start + Math.min(45000, 1500 + text.length * 75 / (v.rate || 1));
+  if (nat && nat.speak) { try { nat.speak(text, v.pitch, v.rate); return; } catch (e) {} }
+  if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US"; u.pitch = Math.min(2, v.pitch); u.rate = v.rate;
+    u.onend = u.onerror = () => { WW.until = 0; };
+    speechSynthesis.speak(u);
+  }
+}
+// Called first by every other speaker: true = a warning is being said, so `retry` runs once it's done.
+function wwHold(text, retry) {
+  const now = Date.now();
+  if (now < WW.until) {
+    const nat = window.LyricsNative;
+    let done = false;
+    if (now - WW.start > 1500 && nat && nat.speaking) { try { done = !nat.speaking(); } catch (e) {} }
+    if (!done) { setTimeout(retry, Math.min(1000, WW.until - now) + 200); return true; }
+    WW.until = 0;
+  }
+  WW.other = now + 1000 + String(text || "").length * 75;   // older apps can't say whether they're speaking
+  return false;
+}
+function renderWwBtn() { $("wwBtn").textContent = wwOn() ? "On" : "Off"; }
+$("wwBtn").onclick = () => { LS.setItem("wwSay", wwOn() ? "0" : "1"); renderWwBtn(); };
+renderWwBtn();
 
 /* ---------- Lyrics over Google Maps (Android app only) ----------
    The app can float a strip with the current lyric line over other apps. The page keeps it fed with
@@ -6004,7 +6443,8 @@ function queueRow(t, n) {
   const by = t.artists ? t.artists.map(a => a.name).join(", ") : (t.show ? t.show.name : "");
   const inner = (n ? '<span class="n">' + n + '</span>' : '') +
     (img ? '<img src="' + esc(img) + '" alt="">' : '<div class="noart"></div>') +
-    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(by) + '</small></span>';
+    '<span class="t"><b>' + esc(t.name) + '</b><small>' + esc(by) + '</small></span>' +
+    (t.id && noLyrHas(t.id) && !mineGet(t.id) ? NOLYR_MARK : '');
   // Songs coming up are buttons: tap one to play it now.
   return n ? '<button type="button" class="qrow" data-n="' + n + '" data-uri="' + esc(t.uri || "") + '" data-id="' + esc(t.id || "") +
     '" aria-label="Play ' + esc(t.name) + ' now">' + inner + '</button>' : '<div class="qrow">' + inner + '</div>';
@@ -6027,10 +6467,61 @@ async function refreshQueue() {
     html += '<div class="qlabel">Next up</div>';
     html += items.length ? items.map((t, i) => queueRow(t, i + 1)).join("") : '<div class="resMsg">Nothing queued after this song.</div>';
     box.innerHTML = html;
+    queueLyrCheck(items, seq);
   } catch (e) {
     if (seq === queueSeq) box.innerHTML = '<div class="resMsg">No connection. Tap Refresh to try again.</div>';
   }
 }
+
+/* No-lyrics marks: while Queue is open, the next 10 songs not looked up yet are checked one at a time
+   (not on Save data). Found lyrics go in the lyric cache, so they're also ready offline; misses get the mark. */
+const NOLYR_MARK = '<span class="nolyr">No lyrics</span>';
+async function queueLyrCheck(items, seq) {
+  if (dataSaver()) return;
+  const todo = items.slice(0, 10).filter(t => t && t.id && t.type !== "episode" && t.artists && t.artists[0] && t.album && t.duration_ms &&
+    !cacheGet(t.id) && !mineGet(t.id) && !noLyrHas(t.id));
+  for (const t of todo) {
+    if (seq !== queueSeq || !queueOpen) return;
+    let d;
+    try { d = await fetchLyrics(t); } catch (e) { return; }      // offline or busy: try again next time Queue opens
+    if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d);
+    else {
+      noLyrPut(t);
+      if (seq !== queueSeq) return;
+      $("queueList").querySelectorAll("button.qrow").forEach(row => {
+        if (row.getAttribute("data-id") === t.id && !row.querySelector(".nolyr")) row.insertAdjacentHTML("beforeend", NOLYR_MARK);
+      });
+    }
+    await new Promise(w => setTimeout(w, 800));
+  }
+}
+
+/* Weekly re-check: a few minutes after start and every 6 hours, songs marked "no lyrics" that weren't checked for
+   a week are looked up again (up to 15 a run, one every 3 s; not on Save data). Hits go in the lyric cache. */
+let noLyrBusy = false;
+async function noLyrRecheck() {
+  if (noLyrBusy || dataSaver() || navigator.onLine === false) return 0;
+  const m = noLyrLoad(), now = Date.now();
+  const due = Object.keys(m).filter(id => now - m[id][4] > NOLYR_WEEK && !mineGet(id)).sort((a, b) => m[a][4] - m[b][4]).slice(0, 15);
+  if (!due.length) return 0;
+  noLyrBusy = true;
+  let found = 0;
+  try {
+    for (const id of due) {
+      const e = m[id];
+      const item = { id: id, name: e[0], artists: [{ name: e[1] }], album: { name: e[2] }, duration_ms: e[3] };
+      let d;
+      try { d = await fetchLyrics(item); } catch (er) { break; }  // offline or busy: the rest wait for the next run
+      if (d && (d.syncedLyrics || d.plainLyrics)) { cachePut(id, d); found++; }
+      else noLyrPut(item);                                          // checked: next look in a week
+      await new Promise(w => setTimeout(w, 3000));
+    }
+  } finally { noLyrBusy = false; }
+  if (found) plog("info", "Weekly re-check found lyrics for " + found + " song" + (found > 1 ? "s" : "") + " that had none");
+  return found;
+}
+setTimeout(noLyrRecheck, 150000);
+setInterval(noLyrRecheck, 6 * 3600e3);
 
 /* Tap a song in Next up to play it now, without playing the songs before it.
    One request, never a skip per song: inside the playlist, album or Liked Songs you're playing, Spotify is
@@ -7195,7 +7686,7 @@ const SP_TEAMS = [
 ];
 const SP_GROUPS = { "college-football": "80", "mens-college-basketball": "50" };   // all FBS / all Division I on the scoreboard
 const SP_API = "https://site.api.espn.com/apis/site/v2/sports/";
-const SP = { data: {}, open: false, busy: false, seen: {}, scores: {} };
+const SP = { data: {}, open: false, busy: false, seen: {}, scores: {}, live: {}, bigAt: {} };
 // Your teams: the six you started with, plus any you add (stored on the device).
 function spOn() {
   try { const l = JSON.parse(LS.getItem("spList") || "null"); if (Array.isArray(l)) return l; } catch (e) {}
@@ -7213,7 +7704,8 @@ const SP_LEAGUES = [
   { sport: "basketball", league: "womens-college-basketball", lg: "Women's college basketball", groups: ["50"] }
 ];
 const SP_ADD = { lg: null, teams: null, q: "" };
-function spAlerts() { return LS.getItem("spAlerts") || "ticker"; }     // off | ticker | voice
+function spAlerts() { return LS.getItem("spAlerts") || "ticker"; }     // off | ticker | big (big moments spoken) | voice (every score)
+const SP_ALERT_TXT = { ticker: "Ticker", big: "Ticker + big moments", voice: "Ticker + every score", off: "Off" };
 // ESPN data. Some head units' browsers can't reach ESPN ("Failed to fetch") while the app itself can, so if the
 // browser's request fails the Android app fetches it instead, and keeps doing so for the rest of the session.
 async function espnGet(path, q) {
@@ -7288,6 +7780,7 @@ async function spLoad(t, force) {
   const done = games.filter(g => g.state === "post");
   d.ev = live || next || done[done.length - 1] || null;
   d.last = d.ev && d.ev.state === "pre" ? done[done.length - 1] || null : null;
+  d.done = done.slice(-4);                      // the last few results, for the final call-out and the catch-up card
   spDraw();                                     // show the card now; the extras fill in below
   const extras = [];
   // Live (and just finished): the league scoreboard has the score as it happens, the down & distance / count,
@@ -7478,8 +7971,10 @@ function spRenderTeams() {
     const L = SP_LEAGUES[SP_ADD.lg - 1];
     h += '<div class="spAddBar"><button data-act="lgBack">&larr; ' + esc(L.lg) + '</button><input id="spFind" class="kbTop" type="search" enterkeyhint="search" placeholder="Type a team or city" autocomplete="off" value="' + esc(SP_ADD.q) + '"></div><div id="spFound"></div>';
   }
-  h += '<h3>During a game</h3><div class="setRow"><span class="lbl">Live score updates<small style="display:block;font-size:.78rem;color:#7f8e9b">A score ticker over the lyrics and map; Voice also reads out each score</small></span>' +
-    '<button id="spAlertsBtn">' + (alerts === "off" ? "Off" : alerts === "voice" ? "Ticker + voice" : "Ticker") + "</button></div>" +
+  h += '<h3>During a game</h3><div class="setRow"><span class="lbl">Live score updates<small style="display:block;font-size:.78rem;color:#7f8e9b">A score ticker over the lyrics and map. Big moments also says your team\'s scores, lead changes and the final (in basketball just lead changes and the final); Every score reads out each one</small></span>' +
+    '<button id="spAlertsBtn">' + (SP_ALERT_TXT[alerts] || "Ticker") + "</button></div>" +
+    '<div class="setRow"><span class="lbl">Catch-up card<small style="display:block;font-size:.78rem;color:#7f8e9b">When one of your teams played while the app was off, the next start shows the final and the top players</small></span>' +
+    '<button id="grBtn">' + (grOn() ? "On" : "Off") + "</button></div>" +
     '<div class="setRow"><span class="lbl">Last-play cartoon<small style="display:block;font-size:.78rem;color:#7f8e9b">Draws the latest play in your team\'s stadium; tap it to watch it big. Nothing is saved</small></span>' +
     '<button id="spHLBtn">' + (spHLOn() ? "On" : "Off") + "</button></div>" +
     '<div class="spLast">Scores, teams and headlines from ESPN.</div>';
@@ -7532,6 +8027,7 @@ async function spRefresh(force) {
   spDraw();
   spTicker();
   spHeadsUp();
+  grCheck();
 }
 // Score ticker while one of your teams is playing; reads out score changes if you chose Voice.
 function spTicker() {
@@ -7545,17 +8041,126 @@ function spTicker() {
   }).join("");
   live.forEach(d => {
     const ev = d.ev, key = ev.id, sc = (ev.away.score || 0) + "-" + (ev.home.score || 0), prev = SP.scores[key];
-    SP.scores[key] = sc;
-    if (prev === undefined || prev === sc || mode !== "voice") return;
+    SP.scores[key] = sc; SP.live[key] = d.t.k;
+    if (prev === undefined || prev === sc || (mode !== "voice" && mode !== "big")) return;
     const me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home;
     const [pa, ph] = prev.split("-").map(Number);
     const scorer = Number(ev.home.score) > ph ? ev.home : Number(ev.away.score) > pa ? ev.away : null;
     if (!scorer) return;
     const play = ev.last && /touchdown|field goal|safety|home run/i.test(ev.last.type + " " + ev.last.text) ? (ev.last.type || "").replace(/\s*(Good|Pass|Rush|Run)$/i, "") : "";
     const lead = Number(me.score) > Number(them.score) ? me : them, trail = lead === me ? them : me;
-    spSay((play ? play + ", " + scorer.name + "! " : scorer.name + " score! ") + (me.score === them.score ? "Tied at " + me.score : lead.name + " " + lead.score + ", " + trail.name + " " + trail.score) + ".");
+    const line = me.score === them.score ? "Tied at " + me.score : lead.name + " " + lead.score + ", " + trail.name + " " + trail.score;
+    if (mode === "big") {
+      const was = Math.sign((ev.home.me ? ph - pa : pa - ph)), now = Math.sign(Number(me.score) - Number(them.score));
+      const head = spBig(d, key, scorer, play, was, now);
+      if (head) spSay(head + " " + line + ".");
+      return;
+    }
+    spSay((play ? play + ", " + scorer.name + "! " : scorer.name + " score! ") + line + ".");
+  });
+  spFinals(mode);
+}
+/* Big moments (live updates set to "Ticker + big moments"): your team's scores, lead changes and ties, and the
+   final, without the other team's points that don't change who leads. Basketball scores too often for that, so
+   there it's only lead changes and ties, at most one every 3 minutes. was / now: -1 behind, 0 level, 1 ahead. */
+function spBig(d, key, scorer, play, was, now) {
+  const mine = scorer.me, swing = was !== now;
+  if (d.t.sport === "basketball") {
+    if (!swing || Date.now() - (SP.bigAt[key] || 0) < 3 * 60000) return "";
+    SP.bigAt[key] = Date.now();
+  } else if (!mine && !swing) return "";
+  const what = play && mine ? play + ", " + scorer.name + "! " : "";
+  if (now === 0) return (what || scorer.name + " score!").trim();
+  if (swing) return what + (was === 0 ? "" : "Lead change, ") + scorer.name + " in front!";
+  return (what || scorer.name + " score!").trim();
+}
+// A game the ticker followed has ended: say the final (with voice on) and show it for a moment.
+function spFinals(mode) {
+  Object.keys(SP.live).forEach(id => {
+    const d = SP.data[SP.live[id]];
+    if (!d) { delete SP.live[id]; return; }
+    const ev = [d.ev].concat(d.done || []).find(x => x && x.id === id);
+    if (ev && ev.state === "in") return;
+    delete SP.live[id];
+    if (!ev || ev.state !== "post") return;
+    grMark(id);                                  // seen it end: no catch-up card for this one
+    if (mode === "off") return;
+    const txt = spFinalText(ev);
+    vcBar(txt, "Final", 15000);
+    if (mode === "voice" || mode === "big") spSay(txt);
   });
 }
+function spFinalText(ev) {
+  const me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home;
+  const a = Number(me.score), b = Number(them.score);
+  if (a === b) return "Final: " + me.name + " and " + them.name + " tie, " + a + " to " + b + ".";
+  return "Final: " + (a > b ? me.name + " beat " + them.name + ", " + a + " to " + b : them.name + " beat " + me.name + ", " + b + " to " + a) + ".";
+}
+/* ---------- Catch-up card ----------
+   When one of your teams finished a game the app never saw (it was off, or in the background, the whole time),
+   the next check after start shows a card with the final and the top players, and says the result if live updates
+   are spoken. Uses the schedules the background check already loads (no Sports panel needed), plus one scoreboard
+   read per missed game for the top players. LS grSeen = { ids: games already seen or shown, t: team key → first
+   seen }; a team's earlier results are marked seen the first time, so a new install or a new team shows nothing old. */
+const GR = { busy: false, hideT: 0 };
+function grOn() { return LS.getItem("grOn") !== "off"; }
+function grState() {
+  try { const o = JSON.parse(LS.getItem("grSeen") || "null"); if (o && Array.isArray(o.ids) && o.t) return o; } catch (e) {}
+  return { ids: [], t: {} };
+}
+function grSave(o) { o.ids = o.ids.slice(-80); LS.setItem("grSeen", JSON.stringify(o)); }
+function grMark(id) { const o = grState(); if (o.ids.indexOf(id) < 0) { o.ids.push(id); grSave(o); } }
+async function grCheck() {
+  if (GR.busy) return;
+  const o = grState(), now = Date.now(), miss = [];
+  let dirty = false;
+  spOn().forEach(t => {
+    const d = SP.data[t.k]; if (!d || !d.at) return;
+    const first = !o.t[t.k];
+    if (first) { o.t[t.k] = now; dirty = true; }
+    (d.done || []).forEach(ev => {
+      if (!ev || ev.state !== "post" || o.ids.indexOf(ev.id) >= 0) return;
+      if (first || !grOn() || now - Date.parse(ev.date) > 3 * 864e5) { o.ids.push(ev.id); dirty = true; return; }
+      if (!miss.some(m => m.ev.id === ev.id)) miss.push({ t: t, d: d, ev: ev });
+    });
+  });
+  if (dirty) grSave(o);
+  if (!miss.length) return;
+  GR.busy = true;
+  try {
+    miss.sort((a, b) => Date.parse(b.ev.date) - Date.parse(a.ev.date));
+    const show = miss.slice(0, 3);
+    await Promise.all(show.map(async m => {           // the top players are on the scoreboard, not the schedule
+      try {
+        const q = { dates: spEtDay(m.ev.date) }; if (SP_GROUPS[m.t.league]) q.groups = SP_GROUPS[m.t.league];
+        const sb = await espnGet(m.t.sport + "/" + m.t.league + "/scoreboard", q);
+        const hit = (sb.events || []).find(x => x.id === m.ev.id);
+        if (hit) { const e = spEvent(hit, m.t.id); if (e.state === "post") m.ev = e; }
+      } catch (e) {}
+    }));
+    const o2 = grState(); miss.forEach(m => { if (o2.ids.indexOf(m.ev.id) < 0) o2.ids.push(m.ev.id); }); grSave(o2);
+    grShow(show);
+  } finally { GR.busy = false; }
+}
+function grShow(list) {
+  $("grList").innerHTML = list.map(m => {
+    const ev = m.ev, me = ev.home.me ? ev.home : ev.away, them = ev.home.me ? ev.away : ev.home;
+    const wl = me.win ? "W" : them.win ? "L" : Number(me.score) > Number(them.score) ? "W" : Number(me.score) < Number(them.score) ? "L" : "T";
+    const mine = (ev.leaders || []).filter(L => L.team === m.t.id), top = (mine.length ? mine : ev.leaders || []).slice(0, 3);
+    const day = new Date(ev.date).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+    return '<div class="grG" style="--tc:' + esc(m.d.color || "#3a4856") + '">' + (me.logo ? '<img src="' + esc(me.logo) + '" alt="" crossorigin="anonymous">' : "") +
+      '<div><b><i class="gr' + wl + '">' + wl + "</i>" + esc(me.name + " " + me.score + ", " + them.name + " " + them.score) + "</b><small>" + esc(day + " · " + (ev.home.me || ev.neutral ? "vs " : "at ") + them.name) + "</small>" +
+      (top.length ? "<small>" + top.map(L => esc(L.who + " " + L.val)).join(" · ") + "</small>" : "") + "</div></div>";
+  }).join("");
+  $("grBox").style.setProperty("--gdc", hexColor(list[0].d.color) || "#1db954");
+  $("grBox").hidden = false;
+  clearTimeout(GR.hideT); GR.hideT = setTimeout(grHide, 120000);
+  const mode = spAlerts();
+  if (mode === "voice" || mode === "big") spSay("While you were away. " + list.map(m => spFinalText(m.ev).replace(/^Final: /, "")).join(" "));
+}
+function grHide() { clearTimeout(GR.hideT); $("grBox").hidden = true; }
+$("grNo").onclick = grHide;
+$("grGo").onclick = () => { grHide(); setSports(true); };
 /* Heads-up about 15 minutes before one of your teams plays: the matchup and the TV channel, shown and spoken once
    per game (unless live score updates are Off). Uses the schedule already loaded, so it costs nothing extra. */
 function spHeadsUp() {
@@ -7582,6 +8187,7 @@ function spHeadsUp() {
 }
 function spSay(text) {
   if (voiceOn()) { say(text); return; }
+  if (wwHold(text, () => spSay(text))) return;
   const nat = window.LyricsNative;
   if (nat && nat.speak) { try { nat.speak(text, 1, 1); return; } catch (e) {} }
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) { const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; speechSynthesis.speak(u); }
@@ -9224,6 +9830,35 @@ function tcSeen(codes, pending) {
   if (ch) LS.setItem("dtcLog", JSON.stringify(log.slice(0, 30)));
   else if (Math.random() < .02) LS.setItem("dtcLog", JSON.stringify(log));     // keep "last seen" roughly current
 }
+/* Freeze frame: what the engine was doing when the code that turned the light on was set (ObdLink reads it once
+   for each new set of codes). Kept on that code's dtcLog entry, so it's still there after the codes are cleared. */
+function tcFreeze(f) {
+  if (!f || !f.c || f.at === TC.ffAt) return;
+  TC.ffAt = f.at;
+  const log = tcLog(); let e = log.find(x => x.c === f.c);
+  if (!e) { e = { c: f.c, first: Date.now(), last: Date.now(), n: 1 }; log.unshift(e); }
+  const ff = Object.assign({}, f); delete ff.c;
+  if (e.ff && JSON.stringify(Object.assign({}, e.ff, { at: 0 })) === JSON.stringify(Object.assign({}, ff, { at: 0 }))) return;
+  e.ff = ff; LS.setItem("dtcLog", JSON.stringify(log.slice(0, 30)));
+}
+const FF_SYS = { 1: "warming up (open loop)", 2: "normal (closed loop)", 4: "open loop: hard acceleration or slowing", 8: "open loop: sensor fault", 16: "closed loop, but a sensor is faulty" };
+function tcFreezeHtml(f, lab) {
+  if (!f) return "";
+  const n = x => typeof x === "number", mph = n(f.kmh) ? Math.round(f.kmh * 0.621371) : null, a = [], b = [];
+  if (mph !== null) a.push(mph === 0 ? (n(f.rpm) && f.rpm > 0 ? "stopped, idling" : "stopped") : "driving " + mph + " mph");
+  if (n(f.rpm)) a.push(f.rpm.toLocaleString() + " rpm");
+  if (n(f.coolC)) a.push("engine " + (f.coolC < 60 ? "cold" : f.coolC < 80 ? "warming up" : f.coolC >= 110 ? "hot" : "warm") + " (" + trF(f.coolC) + " °F)");
+  if (n(f.load)) a.push(f.load + "% load");
+  if (n(f.thr)) b.push("throttle " + f.thr + "%");
+  if (n(f.intakeC)) b.push("intake air " + trF(f.intakeC) + " °F");
+  if (n(f.kpa)) b.push("manifold " + f.kpa + " kPa");
+  const pm = x => (x > 0 ? "+" : "") + x + "%";
+  if (n(f.stft) || n(f.ltft)) b.push("fuel trim " + [n(f.stft) ? "short " + pm(f.stft) : "", n(f.ltft) ? "long " + pm(f.ltft) : ""].filter(Boolean).join(", "));
+  const sys = n(f.fuelSys) && FF_SYS[f.fuelSys & 31]; if (sys) b.push("fuel system " + sys);
+  if (n(f.runS)) b.push("engine on " + (f.runS < 120 ? f.runS + " s" : Math.round(f.runS / 60) + " min"));
+  if (!a.length && !b.length) return "";
+  return '<div class="tcFF"><b>' + (lab ? esc(lab) + " when it set:" : "When it set:") + '</b> ' + esc(a.join(" · ")) + (b.length ? "<small>" + esc(b.join(" · ")) + "</small>" : "") + "</div>";
+}
 const TC = { arm: 0, clearAt: Number(LS.getItem("dtcClearSeen")) || 0 };
 function tcCleared(d) {
   if (!d.cleared || Math.abs(d.cleared) === TC.clearAt) return;
@@ -9241,7 +9876,7 @@ function tcHtml(d, conn) {
     const [lv, lab, tip] = dtcUrg(c), e = log.find(x => x.c === c);
     return '<div class="tc"><b>' + esc(c) + '</b>' + esc(dtcText(c)) + ' <span class="tcU u' + lv + '">' + (p ? "Pending · " : "") + lab + '</span>' +
       '<small>' + esc(tip) + (DTC[c] ? "" : " Search “" + esc(c) + " + your truck” for details.") +
-      (e && e.back ? " Came back after being cleared." : e && e.first < Date.now() - 86400e3 ? " First seen " + new Date(e.first).toLocaleDateString([], { month: "short", day: "numeric" }) + "." : "") + '</small></div>';
+      (e && e.back ? " Came back after being cleared." : e && e.first < Date.now() - 86400e3 ? " First seen " + new Date(e.first).toLocaleDateString([], { month: "short", day: "numeric" }) + "." : "") + '</small>' + tcFreezeHtml(e && e.ff) + '</div>';
   };
   let h = !codes.length && !d.mil && !pend.length ? '<div class="tcOk">✓ No trouble codes · check-engine light off</div>' :
     '<div class="tcMil">' + (d.mil ? "Check-engine light is ON" : codes.length ? "Stored trouble codes" : "Pending trouble codes") +
@@ -9255,7 +9890,8 @@ function tcHtml(d, conn) {
     '<small>Fixed it? Clearing turns the light off. It also resets the emissions readiness checks, so wait about a week of driving before an inspection.</small></div>';
   if (typeof d.clrKm === "number") h += '<div class="tcNote">' + km(d.clrKm) + ' mi since the codes were last cleared</div>';
   const past = log.filter(x => !codes.includes(x.c) && !pend.includes(x.c)).slice(0, 6);
-  if (past.length) h += '<div class="tcNote">Past codes: ' + past.map(x => esc(x.c) + " (" + new Date(x.last).toLocaleDateString([], { month: "short", day: "numeric" }) + ")").join(", ") + '</div>';
+  if (past.length) h += '<div class="tcNote">Past codes: ' + past.map(x => esc(x.c) + " (" + new Date(x.last).toLocaleDateString([], { month: "short", day: "numeric" }) + ")").join(", ") + '</div>' +
+    past.filter(x => x.ff).slice(0, 3).map(x => tcFreezeHtml(x.ff, x.c)).join("");
   return h;
 }
 $("truckCodes").addEventListener("click", e => {
@@ -9317,6 +9953,7 @@ window.lyricsObd = json => {
     transWatch(d);
     if (d.rpm > 400) brfMaybe();
     if (d.nCodes !== undefined) tcSeen(d.codes || [], d.pending || []);
+    if (d.ff) tcFreeze(d.ff);
     if (typeof d.odoKm === "number" && d.odoKm > 0) mtOdo(d.odoKm * 0.621371, "obd");
     (d.codes || []).forEach(c => trAlert("code:" + c, (DTC_TPMS(c) ? "Tire pressure system" : "Check engine light") + ": code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".") +
       " " + (u => u[0] === 3 ? u[2] : u[1] + ".")(dtcUrg(c))));
@@ -9447,6 +10084,49 @@ if (trOk()) {
    private Spotify playlist (only the newest 10 are kept), miles go towards maintenance reminders, and the
    spot is saved as "where you parked" (also sent to your Spotify settings playlist, so the Lyrics page on
    your phone shows it on its map). Uses its own GPS watch, so it works with the map closed. */
+/* Free card packs for miles: every RD_MI miles driven earns a free pack in Cards, which always has a rare hit in its
+   rare slot. Counted here from the drive's GPS steps (tripFix), so miles count without Cards ever being opened.
+   LS.pkRoad = { m: metres towards the next pack, n: free packs waiting, all: free packs earned so far }.
+   LS.pkRoadOnly = "1": Cards opens only free packs (so packs are something to look forward to on a long drive). */
+const RD_MI = 25, RD_M = RD_MI * 1609.34;
+const RD = (() => { try { const r = JSON.parse(LS.getItem("pkRoad") || "null"); if (r && r.m >= 0 && r.n >= 0) return r; } catch (e) {} return { m: 0, n: 0, all: 0 }; })();
+const rdOnly = () => LS.getItem("pkRoadOnly") === "1";
+// A new drive also starts with free packs: the first drive after the app loads fresh (truck turned on), once it is
+// actually moving (tripStart), not while parked; not when the app reloads mid-drive (a saved drive comes back) or
+// within 10 minutes of the last one. LS.pkDriveN = how many (0 = off, up to 4, one per rider; default 1), LS.pkDriveAt.
+const rdDriveN = () => { const n = LS.getItem("pkDriveN"); return n === null ? 1 : Math.max(0, Math.min(4, +n || 0)); };
+RD.boot = !LS.getItem("tripCur");
+function rdDriveStart() {
+  if (!RD.boot) return; RD.boot = false;
+  const n = rdDriveN(); if (!n || Date.now() - (+LS.getItem("pkDriveAt") || 0) < 10 * 60e3) return;
+  LS.setItem("pkDriveAt", String(Date.now()));
+  RD.n = Math.min(99, RD.n + n); RD.all = (RD.all || 0) + n;
+  rdSave(true); rdBadge();
+  flash("New drive: " + (n > 1 ? n + " free card packs are" : "a free card pack is") + " waiting in Cards.");
+  if (typeof rdStrip === "function") rdStrip();
+}
+function rdSave(now) {
+  if (now) { clearTimeout(RD.t); RD.t = 0; } else if (RD.t) return;
+  RD.t = setTimeout(() => { RD.t = 0; LS.setItem("pkRoad", JSON.stringify({ m: Math.round(RD.m), n: RD.n, all: RD.all || 0 })); }, now ? 0 : 20000);
+}
+function rdAdd(m) {
+  RD.m += m;
+  if (RD.m < RD_M) return rdSave();
+  RD.m -= RD_M; if (RD.m >= RD_M) RD.m = 0;                            // never more than one pack for one GPS step
+  RD.n = Math.min(99, RD.n + 1); RD.all = (RD.all || 0) + 1;
+  rdSave(true); rdBadge();
+  flash(RD_MI + " more miles: a free card pack is waiting in Cards.");
+  if (typeof rdStrip === "function") rdStrip();
+}
+function rdBadge() {
+  const e = $("pkRoadN"); if (!e) return;
+  e.hidden = !RD.n; e.textContent = RD.n;
+  $("pkBtn").setAttribute("aria-label", RD.n ? "Cards, " + RD.n + " free pack" + (RD.n > 1 ? "s" : "") + " waiting" : "Cards");
+}
+function rdUse() { if (!RD.n) return false; RD.n--; rdSave(true); rdBadge(); return true; }
+document.addEventListener("visibilitychange", () => { if (document.hidden && RD.t) rdSave(true); });
+rdBadge();
+
 const TRIP = { cur: null, watch: null, moveN: 0, last: null, lastAt: 0, stillSince: 0, saveT: 0, parkUpAt: 0, parkUpPt: null };
 try { TRIP.cur = JSON.parse(LS.getItem("tripCur") || "null"); } catch (e) {}
 const tripList = () => { try { return JSON.parse(LS.getItem("trips") || "[]"); } catch (e) { return []; } };
@@ -9473,7 +10153,7 @@ function tripFix(p) {
   } else {
     if (TRIP.last) {
       const step = dist(TRIP.last, pt), dt = Math.min(10, (now - TRIP.lastAt) / 1000);
-      if (step > Math.max(5, acc * .5) && step < 3000) cur.m += step;
+      if (step > Math.max(5, acc * .5) && step < 3000) { cur.m += step; rdAdd(step); }
       if (sp > 1) cur.moveS += dt;
     }
     cur.maxMs = Math.max(cur.maxMs || 0, sp);
@@ -9494,6 +10174,7 @@ function tripStart(pt) {
   TRIP.stillSince = 0;
   if (typeof trTripReset === "function" && TR.st !== "connected") trTripReset();
   if (S.item && S.playing) tripSong(S.item);
+  rdDriveStart();
   placeName(pt).then(n => { if (TRIP.cur) { TRIP.cur.fromName = n; tripSave(); } });
   tripSave(true);
   mtCheck();
@@ -9940,7 +10621,8 @@ function tripsRender() {
   h += mtHtml() +
     '<h3>Drive soundtracks</h3><div class="mtRow"><div class="mtTxt"><b>Save each drive’s songs as a playlist</b><small>Private playlists. Drives of 10+ minutes with 4+ songs; the newest 10 are kept</small></div><button id="driveMixBtn">' + (LS.getItem("driveMix") === "0" ? "Off" : "On") + "</button></div>" +
     (LS.getItem("plPrivPerm") ? '<div class="mtRow"><div class="mtTxt"><b>Some drive playlists are still public</b><small>Log in to Spotify again to let the app make them private</small></div><button id="plPrivLogin">Log in again</button></div>' : "") +
-    '<h3>Breaks</h3><div class="mtRow"><div class="mtTxt"><b>Remind me to take a break</b><small>After 2 hours of driving without a 15-minute stop, with the next rest area</small></div><button id="breakBtn">' + (LS.getItem("breakRemind") === "0" ? "Off" : "On") + "</button></div>";
+    '<h3>Breaks</h3><div class="mtRow"><div class="mtTxt"><b>Remind me to take a break</b><small>After 2 hours of driving without a 15-minute stop, with the next rest area</small></div><button id="breakBtn">' + (LS.getItem("breakRemind") === "0" ? "Off" : "On") + "</button></div>" +
+    '<h3>Parking</h3><div class="mtRow"><div class="mtTxt"><b>Parking near the destination</b><small>About 5 minutes out, the trip card lists the closest lots and garages</small></div><button id="parkBtn">' + (LS.getItem("parkNear") === "0" ? "Off" : "On") + "</button></div>";
   $("tripsBody").innerHTML = h;
 }
 $("tripsBody").addEventListener("change", e => {
@@ -9977,6 +10659,7 @@ $("tripsBody").addEventListener("click", e => {
     const d = MT_DEF.find(x => x.k === b.dataset.mtmo), cur = mtMo(m, d);
     m.items[d.k] = Object.assign({}, m.items[d.k], { mo: d.mopts[(d.mopts.indexOf(cur) + 1) % d.mopts.length] });
   } else if (b.id === "breakBtn") { LS.setItem("breakRemind", LS.getItem("breakRemind") === "0" ? "1" : "0"); tripsRender(); return;
+  } else if (b.id === "parkBtn") { const off = LS.getItem("parkNear") !== "0"; LS.setItem("parkNear", off ? "0" : "1"); if (off) { PARK.list = null; parkRender(); } tripsRender(); return;
   } else if (b.id === "plPrivLogin") { LS.removeItem("plPrivAt"); showSetup("Log in again to let the app make your drive playlists private."); return;
   } else if (b.id === "driveMixBtn") { LS.setItem("driveMix", LS.getItem("driveMix") === "0" ? "1" : "0"); tripsRender(); return; }
   else return;
@@ -10221,6 +10904,74 @@ $("newsBody").onclick = e => {
   if (e.target.closest(".nwRead")) { if (it && it.u) newsOpen(it.u); return; }
   b.classList.toggle("open");
 };
+/* ---------- Headlines read aloud ----------
+   "Read top 5" in News (or say "read the news"): the 5 newest headlines of the tab you're on (World, US or Local,
+   and the source chip if one is picked), at most one per outlet until each has had a turn, near-repeats skipped.
+   Read in a slower, lower voice whatever the voice setting, and also when spoken turns are off. Android ducks the
+   music while it talks. A spoken turn or other alert cuts it short (they all replace what's being said). Tap again,
+   or say "stop reading", to stop. The panel can be closed while it reads. */
+const NWS = { on: false, t: 0, gen: 0 };
+const NWS_ORD = ["First", "Second", "Third", "Fourth", "And fifth"];
+function newsTop(tab, n) {
+  const st = NEWS[tab], feeds = NEWS_FEEDS[tab], src = NEWS.src[tab];
+  const one = feeds && src !== "all" && feeds.some(f => f.n === src) ? src : "";
+  const all = st.items.filter(it => it.t && (!one || it.s === one)), out = [], per = {};
+  for (let round = 1; out.length < n && round <= n; round++)
+    for (const it of all) {
+      if (out.length >= n) break;
+      if ((per[it.s] || 0) >= round || out.indexOf(it) >= 0 || out.some(o => newsSame(o.t, it.t))) continue;
+      per[it.s] = (per[it.s] || 0) + 1; out.push(it);
+    }
+  return out;
+}
+function newsSpeech(tab, top) {
+  const where = tab === "local" ? (NEWS.local.town ? " near " + NEWS.local.town.split(",")[0] : " near you") : tab === "us" ? " in the U.S." : " from around the world";
+  const line = t => { t = t.replace(/\s+/g, " ").trim(); return /[.!?"”’]$/.test(t) ? t : t + "."; };
+  const parts = top.map((it, i) => NWS_ORD[i] + ", from " + (it.s || "the news") + ". " + line(it.t));
+  let text = "Here are the top " + (top.length === 1 ? "headline" : top.length + " headlines") + where.replace(/\.$/, "") + ". " + parts.join("  ") + "  That's the news.";
+  if (text.length > 3800) text = text.slice(0, 3800).replace(/\s+\S*$/, "") + ".";   // Android's speech engine takes about 4,000 characters
+  return text;
+}
+function newsReadBtn() {
+  const b = $("newsRead"); if (!b) return;
+  b.setAttribute("aria-pressed", String(NWS.on));
+  b.lastChild.textContent = NWS.on ? "Stop reading" : "Read top 5";
+}
+function newsHush(quiet) {
+  NWS.gen++; clearTimeout(NWS.t);
+  if (NWS.on && !quiet) {
+    try { if (NATIVE && NATIVE.stopSpeaking) NATIVE.stopSpeaking(); } catch (e) {}
+    if (window.speechSynthesis) speechSynthesis.cancel();
+  }
+  NWS.on = false; newsReadBtn();
+}
+async function newsReadAloud() {
+  if (NWS.on) { newsHush(); return ""; }
+  if (!canSpeak()) return "Reading aloud needs the latest version of the app.";
+  const gen = ++NWS.gen, tab = NEWS.tab, st = NEWS[tab];
+  NWS.on = true; newsReadBtn();
+  await newsLoad(false);                                                   // cached if under 15 minutes old, else fetched
+  for (let i = 0; st.busy && i < 120; i++) await new Promise(r => setTimeout(r, 250));
+  if (gen !== NWS.gen) return "";                                           // stopped while loading
+  const top = newsTop(tab, 5);
+  if (!top.length) { newsHush(true); return st.err || "No headlines right now."; }
+  const text = newsSpeech(tab, top), nat = window.LyricsNative;
+  await new Promise(r => { const go = () => { if (!wwHold(text, go)) r(); }; go(); });   // a weather warning being said goes first
+  if (gen !== NWS.gen) return "";
+  let sent = false;
+  if (nat && nat.speak) { try { nat.speak(text, 0.95, 0.88); sent = true; } catch (e) {} }
+  if (!sent && window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.pitch = 0.95; u.rate = 0.88;
+    u.onend = u.onerror = () => { if (gen === NWS.gen) newsHush(true); };
+    speechSynthesis.speak(u); sent = true;
+  }
+  if (!sent) { newsHush(true); return "Speech isn't working right now."; }
+  // The app doesn't say when it's done talking: the button goes back after about as long as the reading takes.
+  NWS.t = setTimeout(() => { if (gen === NWS.gen) newsHush(true); }, (text.split(" ").length / 2.2 + 4) * 1000);
+  return "";
+}
+$("newsRead").onclick = () => newsReadAloud().then(msg => { if (msg) tempStatus(msg, 5000); });
 // Read the whole story: in the app, the web window on the player (the Google tab's; parked only, like Google),
 // with the News panel closed so the window isn't covered. In a browser, a new tab.
 function newsOpen(url) {
@@ -10458,8 +11209,9 @@ function ygMix(cards) {
   const tiers = [...new Set(cards.map(c => c[2]))].sort((a, b) => ygW(b) - ygW(a));   // all-foil sets: 4 of the
   return { k: "foil", base: tiers[0], parts: [[4, tiers[0]]].concat(tiers.length > 1 ? [[1, "rarer card"]] : [[1, tiers[0]]]) };   // usual kind, 1 rarer
 }
-function ygBuild(cards) {
+function ygBuild(cards, boost) {
   const m = ygMix(cards), used = new Set(), out = [];
+  const best = arr => { const h = boost ? arr.filter(c => ygHit(c[2])) : []; return h.length ? h : arr; };
   if (!m) return out;
   const take = arr => { const a = arr.filter(c => !used.has(c[0])), c = a[Math.floor(Math.random() * a.length)] || arr[Math.floor(Math.random() * arr.length)]; if (c) used.add(c[0]); return c; };
   const pick = arr => {
@@ -10472,12 +11224,12 @@ function ygBuild(cards) {
   if (m.k === "foil") {
     const B = cards.filter(c => c[2] === m.base), up = cards.filter(c => c[2] !== m.base);
     for (let i = 0; i < 4; i++) out.push({ c: take(B), v: 0 });
-    out.push({ c: up.length ? pick(up) : take(B), v: 0 });
+    out.push({ c: up.length ? pick(best(up)) : take(B), v: 0 });
   } else {
     const L = cards.filter(c => ygLow(c[2])), S = cards.filter(c => c[2] === "Super Rare"), up = cards.filter(c => !ygLow(c[2]));
     for (let i = 0; i < m.parts[0][0]; i++) out.push({ c: take(L), v: 0 });
     if (m.k === "new") out.push({ c: take(S), v: 0 });
-    out.push({ c: pick(up), v: 0 });
+    out.push({ c: pick(best(up)), v: 0 });
   }
   return out.filter(x => x.c);
 }
@@ -10554,8 +11306,8 @@ function pkMix(set) {
   const y = +String(set[3]).slice(0, 4) || 2023;
   return y >= 2023 ? { c: 4, u: 3, v: 2 } : y >= 2002 ? { c: 5, u: 3, v: 1 } : { c: 7, u: 3, v: 0 };
 }
-function pkBuild(set, cards) {
-  if (pkYg(set)) return ygBuild(cards);
+function pkBuild(set, cards, boost) {                                   // boost: a free pack, the rare slot is always a hit
+  if (pkYg(set)) return ygBuild(cards, boost);
   const pool = cards.filter(c => !c[6]), m = pkMix(set);
   const C = pool.filter(c => c[2] === "Common"), U = pool.filter(c => c[2] === "Uncommon");
   const R = pool.filter(c => c[2] && c[2] !== "Common" && c[2] !== "Uncommon" && pkW(c[2]) > 0);
@@ -10571,7 +11323,7 @@ function pkBuild(set, cards) {
   const revPool = pool.filter(c => c[2] === "Common" || c[2] === "Uncommon" || c[2] === "Rare");
   for (let i = 0; i < m.v; i++) out.push({ c: take(revPool), v: 1 });
   const tiers = {}; R.forEach(c => { (tiers[c[2]] = tiers[c[2]] || []).push(c); });
-  const names = Object.keys(tiers), tot = names.reduce((a, r) => a + pkW(r), 0);
+  const all = Object.keys(tiers), hits = boost ? all.filter(pkHit) : [], names = hits.length ? hits : all, tot = names.reduce((a, r) => a + pkW(r), 0);
   let x = Math.random() * tot, tier = names[0];
   for (const r of names) { x -= pkW(r); if (x <= 0) { tier = r; break; } }
   out.push({ c: take(tiers[tier]), v: 0 });
@@ -10596,11 +11348,11 @@ function pkTripName(k) {
   }
   return day;
 }
-function pkSave(set, pack, who) {
+function pkSave(set, pack, who, road) {
   const col = pkCol(), k = pkTripKey(col);
   pack.forEach(x => { const c = x.c; col.c[c[0]] = [c[1], c[2], set[0], c[3], c[4], c[5]]; });
   if (pkYg(set)) ygTxSave(pack);
-  col.p.unshift({ s: set[0], t: Date.now(), w: who, k, c: pack.map(x => x.c[0]), v: pack.map((x, i) => x.v ? i : -1).filter(i => i >= 0) });
+  col.p.unshift({ s: set[0], t: Date.now(), w: who, k, c: pack.map(x => x.c[0]), v: pack.map((x, i) => x.v ? i : -1).filter(i => i >= 0), ...(road ? { r: 1 } : {}) });
   if (!LS.setItem("pkCol", JSON.stringify(col))) flash("Storage is full: this pack wasn't saved.");
   PK.trip = k;
   pkCounts();
@@ -10635,6 +11387,20 @@ function pkRender() {
   if (PK.view === "set" && PK.setId) return pkSetView();
   pkSetsView();
 }
+// Free packs for miles (RD, next to the drive code): how far to the next one, and how many are waiting.
+function rdHtml(inSet) {
+  const left = Math.max(0, RD_MI - RD.m / 1609.34), pct = Math.min(100, RD.m / RD_M * 100);
+  return '<div class="pkRoad' + (inSet ? " in" : "") + '" id="pkRoad"><span>' + (inSet ? "Next free pack in " + left.toFixed(1) + " mi · always a rare hit" :
+    (RD.n ? "<b>" + RD.n + " free pack" + (RD.n > 1 ? "s" : "") + " from driving</b> · pick a set to open " + (RD.n > 1 ? "them" : "it") + " · " : "") +
+    left.toFixed(1) + " mi to the next" + (RD.n ? "" : " free pack") + ". Free packs always have a rare hit.") + "</span>" +
+    (inSet ? "" : '<button data-pk="drivenum">' + "Start of each drive: " + (rdDriveN() ? rdDriveN() + " pack" + (rdDriveN() > 1 ? "s" : "") : "off") + "</button>") +
+    '<button data-pk="roadonly" aria-pressed="' + rdOnly() + '">Only free packs</button><i style="width:' + pct.toFixed(1) + '%"></i></div>';
+}
+function rdStrip() {                                                   // a pack was just earned: refresh what's on screen
+  if (!PK.open || PK.run || PK.loading) return;
+  if (PK.tab === "open" && PK.view === "set") pkSetView();
+  else { const e = $("pkRoad"); if (e) e.outerHTML = rdHtml(false); }
+}
 const pkMsg = (h) => { $("pkBody").innerHTML = '<div class="pkMsg">' + h + "</div>"; };
 async function pkSetsView() {
   PK.view = "sets";
@@ -10652,7 +11418,7 @@ async function pkSetsView() {
   if (!series.includes(PK.series)) PK.series = "All";
   const list = sets.filter(s => PK.series === "All" || s[2] === PK.series);
   const y0 = sets.length ? sets[sets.length - 1][3].slice(0, 4) : "";
-  $("pkBody").innerHTML = '<div class="pkScroll" id="pkSetsScroll"><div class="pkChips"><button data-lang="en" aria-pressed="' + (lang === "en") + '">Pokémon</button><button data-lang="ja" aria-pressed="' + ja + '">Pokémon 日本語</button><button data-lang="yg" aria-pressed="' + yg + '">Yu-Gi-Oh!</button></div><div class="pkChips">' + series.map(s => '<button data-series="' + esc(s) + '" aria-pressed="' + (s === PK.series) + '">' + esc(s) + "</button>").join("") + "</div>" +
+  $("pkBody").innerHTML = '<div class="pkScroll" id="pkSetsScroll"><div class="pkChips"><button data-lang="en" aria-pressed="' + (lang === "en") + '">Pokémon</button><button data-lang="ja" aria-pressed="' + ja + '">Pokémon 日本語</button><button data-lang="yg" aria-pressed="' + yg + '">Yu-Gi-Oh!</button></div>' + rdHtml(false) + '<div class="pkChips">' + series.map(s => '<button data-series="' + esc(s) + '" aria-pressed="' + (s === PK.series) + '">' + esc(s) + "</button>").join("") + "</div>" +
     '<div class="pkNote">' + (ja ? sets.length + " Japanese sets with card pictures, " + esc(y0) + " to today. Cards show an English translation beside them." : yg ? sets.length + " Yu-Gi-Oh! booster sets, " + esc(y0) + " to today. Each card’s text shows beside it." : sets.length + " sets, " + esc(y0) + " to today. Pick one to open a pack.") + "</div>" +
     '<div class="pkSets">' + list.map(s => '<button class="pkSet" data-set="' + esc(s[0]) + '">' + (s[6] ? pkImg(s[6]) : ja || yg ? (s[10] ? '<span class="pkArt' + (yg ? " yg" : "") + '">' + pkImg(s[10]) + "</span>" : "") + (ja ? '<span class="pkJaN">' + esc(s[1]) + "</span>" : "") : "") + "<b>" + esc(ja ? s[9] || "" : s[1]) + "</b><small>" + esc(s[3].slice(0, 4)) + " · " + s[4] + " cards" +
       (have[s[0]] ? ' · <span class="pkHave">' + have[s[0]] + " yours</span>" : "") + "</small></button>").join("") + "</div></div>";
@@ -10675,7 +11441,8 @@ function pkSetView() {
     '<div class="pkMix">' + pkMixHtml(set) + "</div>" +
     '<div class="pkWhoL">Who’s opening?</div><div class="pkWho">' + ppl.map(p => '<button data-who="' + esc(p) + '" aria-pressed="' + (p === who) + '">' + esc(p) + "</button>").join("") +
     '<button data-pk="addwho" aria-label="Add a name">+ Name</button></div>' +
-    '<div class="pkBtns" style="margin-top:22px"><button class="pkBig" data-pk="open">Open a pack</button><button data-pk="sets">‹ All sets</button></div></div></div>';
+    '<div class="pkBtns" style="margin-top:22px">' + (RD.n ? '<button class="pkBig pkRoadB" data-pk="road">Open a free pack (' + RD.n + ")</button>" : "") +
+    (rdOnly() ? "" : '<button class="pkBig" data-pk="open">Open a pack</button>') + '<button data-pk="sets">‹ All sets</button></div>' + rdHtml(true) + "</div></div>";
   pkCards(set[0]).then(() => {                                   // Yu-Gi-Oh!: what's in a pack depends on the set's rarities
     const mx = $("pkBody").querySelector(".pkSetView .pkMix");
     if (yg && mx && PK.view === "set" && PK.setId === set[0]) mx.innerHTML = pkMixHtml(set);
@@ -10689,8 +11456,9 @@ function pkLoadImg(u) {
   return new Promise(res => { if (!u) return res(); const i = new Image(); if (PK_CORS.test(u)) i.crossOrigin = "anonymous";
     const t = setTimeout(res, 10000); i.onload = i.onerror = () => { clearTimeout(t); res(); }; i.src = u; });
 }
-async function pkOpen() {
+async function pkOpen(road) {
   const set = pkSetOf(PK.setId); if (!set || PK.loading) return;
+  if (road ? !RD.n : rdOnly()) return pkSetView();
   const who = LS.getItem("pkWhoNow") || pkPeople()[0];
   PK.loading = true;
   pkStop();
@@ -10698,10 +11466,11 @@ async function pkOpen() {
   PK.view = "open";
   $("pkBody").innerHTML = '<div class="pkStage" id="pkStage">' + pkPackHtml(set) + '<div class="pkHint" id="pkHint">Opening…</div></div>';
   let cards;
-  try { cards = await pkCards(set[0]); } catch (e) { PK.loading = false; if (!run.dead) pkMsg("Couldn't load this set’s cards" + (navigator.onLine === false ? " (no connection)" : "") + '.<button class="pkMore" data-pk="open">Try again</button>'); return; }
-  const pack = pkBuild(set, cards);
+  try { cards = await pkCards(set[0]); } catch (e) { PK.loading = false; if (!run.dead) pkMsg("Couldn't load this set’s cards" + (navigator.onLine === false ? " (no connection)" : "") + '.<button class="pkMore" data-pk="' + (road ? "road" : "open") + '">Try again</button>'); return; }
+  const pack = pkBuild(set, cards, road);
   if (!pack.length) { PK.loading = false; pkMsg("This set has no cards to open."); return; }
-  pkSave(set, pack, who);
+  if (road && !rdUse()) { PK.loading = false; return pkSetView(); }
+  pkSave(set, pack, who, road);
   const last = pack[pack.length - 1].c, hit = pkHit(last[2]);
   // Pictures first, so no card flips over to a blank. The shake and tear play while they load.
   const pack$ = $("pkStage").querySelector(".pkPack");
@@ -10709,12 +11478,12 @@ async function pkOpen() {
   await Promise.all(pack.map(x => pkLoadImg(x.c[5] || x.c[4])));
   PK.loading = false;
   if (run.dead) return;
-  pkDeal(run, set, pack, who);
+  pkDeal(run, set, pack, who, road);
 }
 // The cards come out as a face-down stack and turn over one at a time, big enough to read on the radio.
 // Swipe left (or tap) for the next card, swipe right to look at the last one again. Cards you've seen go to a small
 // pile on the left. The rare slot comes last: anything better than a plain Rare glows and shakes before it turns.
-function pkDeal(run, set, pack, who) {
+function pkDeal(run, set, pack, who, road) {
   const st = $("pkStage"), W = st.clientWidth, H = st.clientHeight, n = pack.length;
   const at = (ms, f) => run.timers.push(setTimeout(() => { if (!run.dead) f(); }, ms));
   const ja = pkJa(set), yg = pkYg(set), tp = ja || yg, AR = yg ? .686 : .716;   // tp: a text panel beside the card
@@ -10739,7 +11508,8 @@ function pkDeal(run, set, pack, who) {
   h += '<div class="pkGlow" id="pkGlow"></div><div class="pkCap" id="pkCap" style="top:' + (cy + ch + 8) + "px;" + (tp ? "left:" + (cx - 20) + "px;right:auto;width:" + (cw + 40) + "px" : "") + '"></div>' +
     (tp ? '<div class="pkTr" id="pkTr" style="left:' + (cx + cw + 24) + "px;width:" + tw + "px;top:" + cy + 'px;bottom:12px"></div>' : "") +
     '<div class="pkCount" id="pkCount"></div>' +
-    '<div class="pkAfter' + (side ? " side" : tp ? " ja" : "") + '" id="pkAfter"' + (tp ? ' style="left:' + (cx + cw + 24) + "px;width:" + tw + 'px"' : "") + '><div class="pkBtns"><button class="pkBig" data-pk="open">Open another</button><button data-pk="tab-trip">See this trip</button><button data-pk="set">‹ Back</button></div></div>';
+    '<div class="pkAfter' + (side ? " side" : tp ? " ja" : "") + '" id="pkAfter"' + (tp ? ' style="left:' + (cx + cw + 24) + "px;width:" + tw + 'px"' : "") + '><div class="pkBtns">' +
+    (RD.n && (road || rdOnly()) ? '<button class="pkBig pkRoadB" data-pk="road">Free pack (' + RD.n + ")</button>" : rdOnly() ? "" : '<button class="pkBig" data-pk="open">Open another</button>') + '<button data-pk="tab-trip">See this trip</button><button data-pk="set">‹ Back</button></div></div>';
   st.insertAdjacentHTML("beforeend", h);
   const els = [...st.querySelectorAll(".pkCard")];
   const put = (i, x, y, s, rot) => { els[i].style.transform = "translate(" + x + "px," + y + "px)" + (rot ? " rotate(" + rot + "deg)" : "") + (s && s !== 1 ? " scale(" + s + ")" : ""); };
@@ -10909,7 +11679,7 @@ function pkTripView() {
   cards.sort((a, b) => pkRank((col.c[a.id] || [])[1], a.id) - pkRank((col.c[b.id] || [])[1], b.id));
   let h = '<div class="pkScroll"><div class="pkChips">' + keys.slice(0, 15).map((k, i) => '<button data-trip="' + esc(k) + '" aria-pressed="' + (k === PK.trip) + '">' + esc(i === 0 ? "Latest" : pkTripName(k).split(" · ").pop()) + "</button>").join("") + "</div>" +
     '<div class="pkTripH"><b>' + esc(pkTripName(PK.trip)) + "</b></div>" +
-    '<div class="pkStats"><span>' + packs.length + " pack" + (packs.length > 1 ? "s" : "") + "</span><span>" + cards.length + " cards</span><span>Opened by " + esc(people.join(", ")) + "</span>" +
+    '<div class="pkStats"><span>' + packs.length + " pack" + (packs.length > 1 ? "s" : "") + "</span><span>" + cards.length + " cards</span>" + (packs.some(p => p.r) ? "<span>" + packs.filter(p => p.r).length + " free from driving</span>" : "") + "<span>Opened by " + esc(people.join(", ")) + "</span>" +
     (best && col.c[best] ? '<span class="best">Best: ' + esc(col.c[best][0]) + " (" + esc(pkShort(col.c[best][1])) + ")</span>" : "") + "</div>" +
     '<div class="pkGrid">' + cards.map(x => { const c = col.c[x.id]; return c ? pkTileHtml(x.id, c, x.w, "") : ""; }).join("") + "</div></div>";
   $("pkBody").innerHTML = h;
@@ -10975,6 +11745,9 @@ $("pkBody").addEventListener("click", e => {
     case "sets": PK.view = "sets"; pkSetsView(); break;
     case "set": pkStop(); PK.view = "set"; pkSetView(); break;
     case "open": pkOpen(); break;
+    case "road": pkOpen(true); break;
+    case "drivenum": LS.setItem("pkDriveN", String((rdDriveN() + 1) % 5)); { const e = $("pkRoad"); if (e) e.outerHTML = rdHtml(false); } break;
+    case "roadonly": LS.setItem("pkRoadOnly", rdOnly() ? "0" : "1"); if (PK.view === "set" && PK.tab === "open") pkSetView(); else b.setAttribute("aria-pressed", String(rdOnly())); break;
     case "more": PK.colN += 120; PK.keepScroll = true; pkColView(); break;
     case "tab-trip": { const col = pkCol(); PK.trip = col.p[0] ? col.p[0].k : null; pkTab("trip"); break; }
     case "tab-open": pkTab("open"); break;
@@ -11599,8 +12372,8 @@ async function lyrCtx() {
     let n = 0;
     for (const t of tracks) {
       if (!S.ctx || S.ctx.uri !== c || n >= 80) break;
-      if (cacheGet(t.id) || mineGet(t.id)) continue;
-      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); }
+      if (cacheGet(t.id) || mineGet(t.id) || noLyrHas(t.id)) continue;
+      try { const d = await fetchLyrics(t); if (d && (d.syncedLyrics || d.plainLyrics)) cachePut(t.id, d); else noLyrPut(t); }
       catch (e) { break; }                                        // offline or busy: stop for now
       n++;
       await wait(dataSaver() ? 5000 : 2000);
@@ -11855,9 +12628,12 @@ $("sportsBody").addEventListener("click", e => {
     else spOn().forEach(t => { const d = SP.data[t.k]; if (d && d.ev) HL.note(t, d); });
     spRenderTeams(); spRenderCards();
   } else if (b.id === "spAlertsBtn") {
-    const order = ["ticker", "voice", "off"], next = order[(order.indexOf(spAlerts()) + 1) % order.length];
+    const order = ["ticker", "big", "voice", "off"], next = order[(order.indexOf(spAlerts()) + 1) % order.length];
     LS.setItem("spAlerts", next); spRenderTeams(); spTicker();
-    if (next === "voice") spSay("Score updates on.");
+    if (next === "big") spSay("Big moments on.");
+    if (next === "voice") spSay("Every score on.");
+  } else if (b.id === "grBtn") {
+    LS.setItem("grOn", grOn() ? "off" : "on"); spRenderTeams(); if (!grOn()) grHide();
   } else if (b.hasAttribute("data-rm")) {
     const list = spOn().slice(), t = list.splice(Number(b.getAttribute("data-rm")), 1)[0];
     spSave(list); if (t) delete SP.data[t.k];
@@ -13566,11 +14342,69 @@ function setMore(open) {
     if (topOpen) setTop(false); if (showOpen) setShow(false); if (homeOpen) setHome(false); if (likedOpen) setLiked(false);
   }
   $("more").classList.toggle("show", open);
-  if (open) { storageNote(); plNoteUpdate(); }
+  if (open) { storageNote(); plNoteUpdate(); setTeamsNote(); }
+  else if ($("setFind").value) { $("setFind").value = ""; setFilter(); }
   $("moreBtn").setAttribute("aria-expanded", String(open));
 }
 $("moreBtn").onclick = () => { setMore(!moreOpen); if (moreOpen) settingsSync(false); };
 $("moreClose").onclick = () => setMore(false);
+/* Settings sections and search. A row added straight under #moreBody (not inside a section) is moved into the section
+   its data-sec names, or App. Search matches every word against a row's label, note, buttons and data-k keywords;
+   a word that names a section shows that whole section. Rows that are hidden on purpose (not on this device) stay hidden. */
+(function setGroup() {
+  const body = $("moreBody");
+  [...body.children].forEach(el => {
+    if (el.tagName === "SECTION" || el.id === "setNone") return;
+    const sec = $("sec-" + (el.dataset.sec || "app")) || $("sec-app");
+    sec.appendChild(el);
+  });
+})();
+function setFilter() {
+  const words = $("setFind").value.toLowerCase().replace(/[^a-z0-9°]+/g, " ").trim().split(" ").filter(Boolean);
+  let any = false;
+  document.querySelectorAll("#moreBody .setSec").forEach(sec => {
+    const name = sec.querySelector("h3").textContent.toLowerCase();
+    const all = !words.length || words.every(w => name.startsWith(w));
+    let shown = 0, last = true;
+    [...sec.children].forEach(el => {
+      if (el.tagName === "H3") return;
+      let ok;
+      if (el.classList.contains("setRow") || el.classList.contains("keyRow")) {
+        const t = (el.textContent + " " + (el.dataset.k || "")).toLowerCase();
+        ok = last = all || words.every(w => t.includes(w));
+        if (ok && !el.hidden) shown++;
+      } else ok = all || last;   // a note or list that belongs to the row above it
+      el.classList.toggle("sx", !ok);
+    });
+    sec.hidden = !shown;
+    if (shown) any = true;
+  });
+  $("setNone").hidden = any;
+  $("moreBody").scrollTop = 0;
+}
+$("setFind").addEventListener("input", setFilter);
+$("setFind").addEventListener("keydown", e => {
+  if (e.key === "Enter") e.target.blur();
+  if (e.key === "Escape") { e.stopPropagation(); e.target.value = ""; setFilter(); }
+});
+$("setJump").addEventListener("click", e => {
+  const b = e.target.closest("button[data-sec]"); if (!b) return;
+  if ($("setFind").value) { $("setFind").value = ""; setFilter(); }
+  const body = $("moreBody"), sec = $("sec-" + b.dataset.sec);
+  body.scrollTop += sec.getBoundingClientRect().top - body.getBoundingClientRect().top - 4;
+});
+function setTeamsNote() {
+  let t = [];
+  try { t = spOn().map(x => x.label); } catch (e) {}
+  $("setTeams").textContent = t.length ? t.join(", ") : "Teams, live score updates and the last-play cartoon";
+}
+$("setSportsBtn").onclick = () => {
+  setMore(false); setSports(true);
+  setTimeout(() => {
+    const b = $("sportsBody"), t = $("sportsTeams"); if (!b || !t) return;
+    b.scrollTop += t.getBoundingClientRect().top - b.getBoundingClientRect().top - 8;
+  }, 60);
+};
 document.addEventListener("keydown", e => { if (e.key === "Escape" && moreOpen) setMore(false); });
 // Any other drawer opening closes Settings.
 ["homeBtn", "queueBtn", "jamBtn", "histBtn", "likedBtn", "topBtn", "showBtn"].forEach(id =>
@@ -13634,6 +14468,7 @@ $("later").onclick = () => setOffset(S.offset - 0.1);
 $("fullscreen").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $("logout").onclick = () => { ["access", "refresh", "expires"].forEach(k => LS.removeItem(k)); location.reload(); };
 $("loginBtn").onclick = login;
+$("clientId").addEventListener("input", () => { if ($("setup").classList.contains("show")) phlShow(); });
 
 let wake = null;
 async function keepAwake() {
@@ -13743,7 +14578,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
    teams, history, lyrics you typed and song timings. Not your Spotify login or anything that is just a
    cache. On the radio Android asks where to put it (a USB stick survives a factory reset); in a browser
    it downloads. Restore reads such a file back, keeps your Spotify login, and reloads the page. */
-const BK_SKIP = /^(access|refresh|fitK|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt|gAccess|gRefresh|gExpires|gVerifier|reqTopic|reqKeys|reqLast|reqUntil)$|^(spc|bio):|^bk/;
+const BK_SKIP = /^(access|refresh|fitK|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|rpAutoSent|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt|gAccess|gRefresh|gExpires|gVerifier|reqTopic|reqKeys|reqLast|reqUntil)$|^(spc|bio):|^bk/;
 function bkNote(t) { $("bkNote").textContent = t; }
 function bkSave() {
   const d = new Date(), pad = n => String(n).padStart(2, "0");
@@ -13975,7 +14810,8 @@ $("bkFile").onchange = () => {
    "play <song / artist>", "next", "previous", "pause", "play", "like this song", "what's playing",
    "volume up / down", "navigate to <place>", "add a stop at <place>", "cancel the route",
    "how long until I get there", "what's the speed limit", "open / close the map", "more like this",
-   "never play this again", "play my daily mix" / "play my <genre> mix", "play the game day mix".
+   "never play this again", "play my daily mix" / "play my <genre> mix", "play the game day mix",
+   "read the news" / "stop reading".
    The radio's Android speech recognizer does the listening (LyricsNative.listen → lyricsVoice);
    in desktop Chrome its own recognizer is used. Answers are shown at the top and spoken. */
 const VC = { on: false, hideT: 0, web: null };
@@ -13988,6 +14824,7 @@ function vcBar(main, sub, ms) {
 }
 function vcSay(text, sub) {
   vcBar(text, sub, 5000);
+  if (wwHold(text, () => vcSay(text, sub))) return;
   const v = VOICES[voiceStyle] || VOICES.normal;
   try { if (NATIVE && NATIVE.speak) { NATIVE.speak(text, v.pitch, v.rate); return; } } catch (e) {}
   if (window.speechSynthesis && window.SpeechSynthesisUtterance) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.pitch = Math.min(2, v.pitch); u.rate = v.rate; speechSynthesis.speak(u); }
@@ -14045,6 +14882,8 @@ const VC_CMDS = [
   [/^(?:play|resume|unpause|start|continue|keep (?:playing|going)|carry on)(?: (?:it|the music|the song|spotify|music|song|playing))?(?: again)?$/, () => { if (!S.playing) (S.id ? togglePlay() : startSpotify()); return ""; }],
   [/^(?:(?:play )?(?:more|something|songs|music) like (?:this|that|it)(?: song| one| artist)?|play (?:something )?similar|more of this)$/, () => moreLikeThis()],
   [/^(?:never play (?:this|that|it)(?: song)?(?: again)?|don't play (?:this|that|it)(?: song)? again|i (?:don't|do not) like (?:this|that)(?: song)?|i hate (?:this|that)(?: song)?)$/, () => neverAgain()],
+  [/^(?:read|tell|give) (?:me )?(?:the )?(?:top |latest )?(?:news|headlines|news headlines)(?: headlines)?(?: aloud| out loud| to me)?$|^(?:what(?:'s| is) (?:in )?the news|(?:top |latest )?(?:news )?headlines|the news)$/, () => NWS.on ? "" : newsReadAloud()],
+  [/^(?:stop|quit) (?:reading|the news|the headlines|reading the (?:news|headlines))$/, () => { newsHush(); return ""; }],
   [/^play (?:my |the |our |a )?(?:game ?day|fight song|hype)(?: and hype)?(?: mix| playlist| music| songs?)?$/, () => gdPlay()],
   [/^play (?:my |the )?(daily mix|daily|for you(?: mix)?|.+? mix)$/, m => vcMix(m[1])],
   [/^(?:(?:like|love|save|heart)(?: (?:this|the|it|that))?(?: song| track| one)?|i (?:really )?(?:like|love) (?:this|that|it)(?: song| one| track)?|add (?:this|it|that)(?: song| track| one)? to (?:my )?(?:liked songs|likes|favorites|favourites|library|liked)|save (?:this|it|that)(?: song| one)? to (?:my )?(?:liked songs|library|favorites|favourites))$/, () => { if (!S.item) return "Nothing is playing."; if (!S.liked) toggleLike(); return "Saved to your Liked Songs."; }],
@@ -14388,7 +15227,7 @@ async function rpFlushNow() {
 // Makes a report and tries to send it. Resolves to what to tell the driver.
 async function rpMake(note, how) {
   note = String(note || "").trim().slice(0, 1000);
-  const short = note ? note.replace(/\s+/g, " ").slice(0, 70) : "Flagged" + (ytMoving() ? " while driving" : "");
+  const short = note ? note.split("\n")[0].replace(/\s+/g, " ").slice(0, 70) : "Flagged" + (ytMoving() ? " while driving" : "");
   const title = short + " · " + new Date().toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const q = rpQueue(); q.push({ t: Date.now(), title: title, body: rpBody(note, how) }); rpQueueSet(q);
   if (!rpKey()) await settingsSync(true);                                   // a key pasted on the phone may be waiting
@@ -14429,6 +15268,40 @@ $("rpKeySave").onclick = async () => {
   try { await setBoxWrite(); } catch (e) {}
   setTimeout(() => { n.textContent = ""; }, 8000);
 };
+/* Report repeated errors (Settings, off unless turned on): when the same error turns up 5 times in one drive
+   (or one start of the app when there's no drive), it files a problem report on its own through rpMake, with
+   the whole problem log, so it can be fixed later. Counting is a map lookup per logged error, nothing per frame.
+   Only real errors count (script crashes, console errors and warnings, failed requests), not lost signal or
+   messages the app showed. At most 3 a drive, and the same error isn't filed again for 3 days (LS rpAutoSent). */
+const RPA = { drive: null, n: new Map(), sent: 0 };
+function rpAutoOn() { return LS.getItem("rpAuto") === "on"; }
+function rpAutoSkip(kind, m) {
+  return !/^(crash|error|warn|net)$/.test(kind) || /^Problem report/.test(m) || navigator.onLine === false ||
+    /timed out|failed \(no connection\?\)|failed to fetch|networkerror|network error|load failed|no connection|AbortError|aborted/i.test(m);
+}
+PL.onRepeat = (kind, m, where) => {
+  if (!rpAutoOn() || rpAutoSkip(kind, m)) return;
+  const drive = TRIP.cur ? "d" + TRIP.cur.start : "s" + SPD.t0;
+  if (drive !== RPA.drive) { RPA.drive = drive; RPA.n.clear(); RPA.sent = 0; }
+  const key = kind + "|" + m, c = (RPA.n.get(key) || 0) + 1;
+  RPA.n.set(key, c);
+  if (c !== 5 || RPA.sent >= 3) return;
+  let done = {}; try { done = JSON.parse(LS.getItem("rpAutoSent") || "{}"); } catch (e) {}
+  const now = Date.now();
+  for (const k in done) if (now - done[k] > 3 * 864e5) delete done[k];
+  if (done[key]) return;
+  done[key] = now; LS.setItem("rpAutoSent", JSON.stringify(done)); RPA.sent++;
+  setTimeout(() => rpMake("Repeated error: [" + kind + "] " + m + (where ? " @" + where : "") + "\n\nIt happened 5 times " +
+    (TRIP.cur ? "in this drive" : "since the app started") + ", so the app filed this report by itself (Report repeated errors is on).",
+    "repeated error").catch(() => {}), 0);                // never from inside the error handler itself
+};
+function rpAutoRow() {
+  const on = rpAutoOn();
+  $("rpAutoBtn").textContent = on ? "On" : "Off";
+  $("rpAutoNote").textContent = on ? "The same error 5 times in one drive sends a report by itself" : "Off: reports are only sent when you ask";
+}
+$("rpAutoBtn").onclick = () => { LS.setItem("rpAuto", rpAutoOn() ? "off" : "on"); rpAutoRow(); };
+rpAutoRow();
 rpStateUpdate();
 addEventListener("online", () => rpFlush().catch(() => {}));
 setTimeout(() => rpFlush().catch(() => {}), 25000);
@@ -14438,7 +15311,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Lyrics on passengers' phones";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Faster start-up";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
@@ -14477,7 +15350,7 @@ showVersion();
   renderPlay();
   renderHeart();
   keepAwake();
-  await handleCallback();
+  if (await handleCallback() === "away") return;                 // the phone side of "Log in with your phone"
   if (!LS.getItem("refresh")) { showSetup(); return; }
   poll();
   wakeFrame();

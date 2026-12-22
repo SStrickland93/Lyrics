@@ -4,6 +4,11 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page and app update): leave Settings → Speak severe weather warnings On and say whether a warning is read out on a stormy drive. *Needs Stephen.*
+- [ ] On the truck radio (after the page update): open Queue and say whether the No lyrics marks are on the right songs. *Needs Stephen.*
+- [ ] On the truck radio: set Sports → Live score updates to Ticker + big moments for a game, and after a game played with the app off, check the catch-up card on the next start. *Needs Stephen.*
+- [ ] Next time the radio says "Log in to Spotify again", scan its QR code with the phone and check the radio logs itself in. *Needs Stephen.*
+- [ ] On the truck radio (after the page update): drive to a place in town and check the parking list that shows on the trip card about 5 minutes out (#215). *Needs Stephen.*
 - [ ] On the truck radio: open Requests, have a passenger scan the code and tap **Lyrics**, and say whether the lines keep up with the song (and follow a Sync tap). Needs the page update. *Needs Stephen.*
 - [ ] On the truck radio: before a game, tap Play on the game-day card (or say "play the game day mix") and check the fight song is the right one for each team. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): open Home, look at New from your artists, and try Make a weekly playlist. *Needs Stephen.*
@@ -32,7 +37,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 Ideas from Stephen's two brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
 
-Already picked from these lists: #1 timing that fixes itself (#207), #11 new from your artists (#210) and #14 game-day pump-up (#208) and #20 monthly music recap (#209) and #4 lyrics on passengers' phones (#211) are done.
+Already picked from these lists: #1 timing that fixes itself (#207), #11 new from your artists (#210) and #14 game-day pump-up (#208) and #20 monthly music recap (#209), #4 lyrics on passengers' phones (#211) and #28 parking near the destination (#215), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222) are done.
 
 **Music and lyrics**
 - [ ] 2. Glance mode at speed: over about 45 mph show only the current and next line, much bigger; full lyrics when parked.
@@ -50,26 +55,18 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 17. Name that tune: a passenger game; title and lyrics hidden for 20 seconds while everyone guesses on their phones.
 - [ ] 18. Finish the lyric: the next line is blanked and passengers type their guess on their phones.
 - [ ] 19. Finish the song when you park: on arrival the music pauses at the end of the song, not mid-line.
-- [ ] 39. No-lyrics marker in Queue: a small mark on songs with no lyrics found.
-- [ ] 40. Re-check missing lyrics: songs with no lyrics are checked again once a week, as LRCLIB keeps adding songs.
 
 **Everyday use**
-- [ ] 21. Spotify sign-in by phone: when the radio's login runs out, a QR code lets you log in again on the phone.
-- [ ] 22. Tidier Settings: sections (Lyrics, Music, Map, Truck, Sports, App) and a search box at the top.
 - [ ] 23. Passenger unlock: a "Passenger is using it" button that allows typing and browsing while moving, a few minutes at a time.
 - [ ] 24. "What can I say?": by voice or a double tap on the mic, a card of voice commands grouped by topic.
 - [ ] 25. Faster start-up: load Cards, Sports and News only when first opened, so lyrics and the map are ready sooner.
-- [ ] 26. Reports that file themselves: the same error 5 times in one drive sends a problem report on its own (off unless turned on).
 
 **Map and driving**
 - [ ] 27. Speed limit drop warning: a quiet chime and a note when the limit is about to drop ahead.
-- [ ] 28. Parking near the destination: about 5 minutes out, the trip card lists the closest lots and garages.
 - [ ] 29. Share my ETA: a QR code on the trip card opens a live page on someone's phone with where you are and when you'll arrive.
 - [ ] 30. Commute heads-up: on weekday mornings the start-of-drive briefing adds the time to Work and whether traffic is worse than usual.
-- [ ] 31. Spoken weather alerts: NWS warnings (tornado, flood, ice) where you are or on the route are spoken once.
 
 **Truck**
-- [ ] 32. What the engine was doing: OBD freeze-frame data (speed, temperature, load) when a trouble code sets.
 - [ ] 33. Mileage log for taxes: tag drives business or personal in Trips and export a monthly mileage sheet.
 - [ ] 34. Towing mode: lower transmission and coolant warning limits and spaced-out break reminders while pulling a trailer.
 
@@ -77,10 +74,20 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 35. Only the big moments: a voice setting that speaks your team's scores, lead changes and the final only.
 - [ ] 36. Catch-up card: if a team played while the app was off, the next start shows the final score and top players.
 - [ ] 37. News read aloud: a button that reads the top 5 headlines while you drive.
-- [ ] 38. Packs for miles: a free card pack for every 25 miles driven.
 
 ## Done
 
+- [x] 31. Severe weather warnings spoken once (tornado, flood, ice and other NWS warnings where you are or on the route ahead), waiting for other speech instead of cutting in (#219).
+- [x] Free card packs at the start of each new drive (1–4, one per rider, or off), given once the truck is moving after the app starts (#223).
+- [x] 37. News read aloud: **Read top 5** in News (or "read the news") reads the top 5 headlines in a calm voice (#216).
+- [x] 38. Free card pack for every 25 miles driven, always with a rare hit; counted in the background, with an "Only free packs" switch in Cards (#220).
+- [x] 39 and 40. No lyrics mark on songs in Queue, and songs with no lyrics checked again once a week (#222).
+- [x] 35 and 36: Sports live updates have a **Ticker + big moments** choice (your team's scores, lead changes and the final, not every play), and a **catch-up card** shows the final and top players of a game your team played while the app was off (#218).
+- [x] 21. Log in to Spotify with your phone: when the radio's login runs out, the Connect screen shows a QR code; log in on the phone and the radio logs itself in (#221).
+- [x] 22. Settings grouped into sections (Lyrics, Music, Map, Truck, Sports, App) with jump buttons and a search box (#214).
+- [x] Parking near the destination: about 5 minutes out, the trip card lists the closest lots and garages; tap one to drive there (#215).
+- [x] 32. What the engine was doing when a trouble code set: the OBD freeze frame (speed, rpm, coolant, load, fuel trims and more) under the code on the Truck tab, kept with past codes (#217).
+- [x] 26. Report repeated errors: the same error 5 times in one drive files a problem report with the error log by itself (Settings, off unless turned on) (#213).
 - [x] Passengers can follow the synced lyrics on their phone: Lyrics tab on the Requests page, using the radio's own lines and timing (#211).
 - [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#209).
 - [x] Game-day fight song and hype mix offered with the 15-minute game heads-up, plus "play the game day mix" by voice (#208).

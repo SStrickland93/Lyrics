@@ -64,6 +64,12 @@ final class Voice {
         }
     }
 
+    /** True while something is being said (or waiting to be said before the engine is ready). */
+    boolean speaking() {
+        if (!ready) return pending != null;
+        try { return tts != null && tts.isSpeaking(); } catch (Exception e) { return false; }
+    }
+
     void stop() { if (tts != null) tts.stop(); release(); }
 
     void shutdown() {

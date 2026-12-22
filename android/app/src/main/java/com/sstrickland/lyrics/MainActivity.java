@@ -482,6 +482,13 @@ public class MainActivity extends Activity implements Updater.Callback {
             } });
         }
 
+        /** Whether the voice is still talking, so a weather warning can wait its turn instead of cutting in. */
+        @JavascriptInterface
+        public boolean speaking() {
+            Voice v = voice;
+            return v != null && v.speaking();
+        }
+
         /** Settings → "Update now": check straight away and install a newer version right now. */
         @JavascriptInterface
         public void updateNow() {
