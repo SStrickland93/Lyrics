@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page and app update): have the news read aloud while navigating, and say whether a turn goes first and the headline is read again after. *Needs Stephen.*
 - [ ] On the truck radio (after the page and app update): leave Settings → Speak severe weather warnings On and say whether a warning is read out on a stormy drive. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): open Queue and say whether the No lyrics marks are on the right songs. *Needs Stephen.*
 - [ ] On the truck radio: set Sports → Live score updates to Ticker + big moments for a game, and after a game played with the app off, check the catch-up card on the next start. *Needs Stephen.*
@@ -92,6 +93,8 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 - [ ] 60. Passenger collections: each passenger picks their name once, gets their own Cards collection, and can trade doubles.
 
 ## Done
+
+- [x] Whole-app code review, and fixes for everything it found: Spotify login renewed one at a time, outside links no longer take over the app (and only the app's page reaches the radio), news reading and other speech take turns, background Spotify lists paced and the song check kept going during a slow-down, weather warnings not lost on an update, full storage frees caches before song timings, settings playlist sealed; simulator no longer flags the line during Time them (#PR).
 
 - [x] 25. Faster start-up: the app opens its saved copy at once and updates in the background, the player stops re-measuring the screen every second, Leaflet is kept on the device, Sports headlines load only when the panel is open. (Lazy-loading the Cards/Sports/News code was measured and saved almost nothing, so it wasn't done.) (#224)
 - [x] 31. Severe weather warnings spoken once (tornado, flood, ice and other NWS warnings where you are or on the route ahead), waiting for other speech instead of cutting in (#219).
