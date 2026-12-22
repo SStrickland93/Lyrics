@@ -93,7 +93,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
-- [x] Shows: tapping a game or concert plots directions to its venue on the map (a stop when a trip is running); Tickets and Scores buttons keep the old taps (#PR).
+- [x] Shows: tapping a game or concert plots directions to its venue on the map (a stop when a trip is running); Tickets and Scores buttons keep the old taps (#237).
 - [x] Spotify search: songs whose title is what you typed show before podcasts and albums with the same name (#236).
 - [x] Drop a pin on the map (hold a finger on it) to save that spot as a saved place or go there; saved places show as ★ marks on the map (#235).
 - [x] Shows → Your teams: each game's small tile shows your team's logo vs the opponent's (#234)
