@@ -92,7 +92,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
-- [x] Drop a pin on the map (hold a finger on it) to save that spot as a saved place or go there; saved places show as ★ marks on the map (#PRNUM).
+- [x] Drop a pin on the map (hold a finger on it) to save that spot as a saved place or go there; saved places show as ★ marks on the map (#235).
 - [x] Shows → Your teams: each game's small tile shows your team's logo vs the opponent's (#234)
 - [x] 53. Route comes back by itself when the app restarts mid-trip (map reopens, "Picking the route back up"; Settings → Map to turn off) (#226)
 - [x] 48. Saved places: ☆ any place in Where to? or on the trip card, give it a name (Grandma's, the gym), one-tap ★ chips under Home and Work, voice "navigate to Grandma's", "add a stop at the gym" and "save this place as …" (#228).
