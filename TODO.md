@@ -81,7 +81,6 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 **Truck**
 - [ ] 33. Mileage log for taxes: tag drives business or personal in Trips and export a monthly mileage sheet.
 - [ ] 34. Towing mode: lower transmission and coolant warning limits and spaced-out break reminders while pulling a trailer.
-- [ ] 54. Smooth driving score: hard braking and fast starts counted per drive, shown in Trips.
 - [ ] 55. Idle time: minutes idling and fuel burned idling, per drive and per month.
 - [ ] 56. Maintenance by engine hours: oil change reminders count idling and towing hours, not just miles.
 
