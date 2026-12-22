@@ -395,7 +395,8 @@ async function runOne(seed, browser, issues) {
         // the current lyric line should be on screen when lyrics are showing
         const ly = document.getElementById('lyrics'), cur = ly && ly.querySelector('p.current');
         if (vis(ly) && !cl.contains('mapOn')) { const lr = ly.getBoundingClientRect(); if (lr.bottom > vh + 2 && lr.height > 0) out.lyricsBoxOff = Math.round(lr.bottom - vh); }
-        if (cur && vis(ly) && !cl.contains('mapOn') && nothingOpen && typeof S !== 'undefined' && S.playing !== false) {
+        // (not while timing with Time them: the app keeps the next line to tap in the middle then, on purpose)
+        if (cur && vis(ly) && !cl.contains('mapOn') && nothingOpen && typeof S !== 'undefined' && S.playing !== false && !(typeof TA !== 'undefined' && TA.on)) {
           const lr = ly.getBoundingClientRect(), r = cur.getBoundingClientRect();
           if (r.bottom < lr.top - 4 || r.top > lr.bottom + 4 || r.top > vh || r.bottom < 0) out.lyricOff = Math.round(r.top) + ' vs box ' + Math.round(lr.top) + '-' + Math.round(lr.bottom);
         }

@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page and app update): have the news read aloud while navigating, and say whether a turn goes first and the headline is read again after. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): drive with the adapter connected, then look at Trips for the idling on the drive and this month, and at the oil change row (Idle + towing). *Needs Stephen.*
 - [ ] On the truck radio (after the page update): Cards → Collection, check your cards are all under Me, have a passenger open a pack under their name, and try a trade of spares. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): on a game or show day, open Shows and check the Leave by time looks right for the drive (#229). *Needs Stephen.*
@@ -92,6 +93,8 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 - [ ] 59. Pick your News: hide sources or topics you don't want in each tab.
 
 ## Done
+
+- [x] Whole-app code review, and fixes for everything it found: Spotify login renewed one at a time, outside links no longer take over the app (and only the app's page reaches the radio), news reading and other speech take turns, background Spotify lists paced and the song check kept going during a slow-down, weather warnings not lost on an update, full storage frees caches before song timings, settings playlist sealed; simulator no longer flags the line during Time them (#233).
 
 - [x] 55 + 56. Idle time and fuel burned idling per drive and per month (Trips), engine hours, and the oil change counting idle hours (33 mi each) and heavy-load miles (towing, by engine load; adapter only) (#231).
 - [x] 57. Standings table: tap a team's name in Sports to see its whole division or conference, with a switch between the two where a team has both (#230).

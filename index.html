@@ -2611,9 +2611,10 @@ function lsFree(level) {
     ks.sort((x, y) => (at(c[y]) || 0) - (at(c[x]) || 0)).slice(keep).forEach(k => delete c[k]);
     try { LSraw.setItem(name, JSON.stringify(c)); freed++; } catch (e) { drop(name); }
   };
-  if (level === 0) keys.forEach(k => { if (/^(spc|bio):/.test(k)) drop(k); });      // re-fetched when needed
+  // Re-fetched when needed: Spotify/artist caches, card lists of a set, headlines, concerts and games, new releases.
+  if (level === 0) keys.forEach(k => { if (/^(spc|bio|pkS):|^news_|^(showGames|showsCache|nrData)$/.test(k)) drop(k); });
   else if (level === 1) {
-    drop("homeCache");
+    ["homeCache", "pkSets", "pkJaSets", "ygSets", "ygTx", "pkTr"].forEach(drop);   // set lists and card translations (fetched again)
     trim("mbTags", 100, v => v.at); trim("lyricCache", 10, v => v.t); trim("trCache", 15, v => v.at);
   } else {                                                                           // oldest half of song timings
     if (!paceAt) { paceTouch("pace:"); delete paceAt[""]; }
@@ -2785,6 +2786,9 @@ async function tokenRequest(params) {
     // again won't help, so drop it and show the Connect screen with the phone QR code.
     let e = {}; try { e = await r.json(); } catch (err) {}
     if (e.error === "invalid_grant") {
+      // A newer refresh token was saved meanwhile (another renewal won): that one still works, keep the login.
+      const now = LS.getItem("refresh");
+      if (now && now !== params.refresh_token) return tokenRequest(Object.assign({}, params, { refresh_token: now }));
       ["access", "refresh", "expires"].forEach(k => LS.removeItem(k));
       LS.setItem("spLapsed", "1");
       plog("warn", "Spotify login ran out (" + (e.error_description || e.error) + ")");
@@ -2799,12 +2803,17 @@ async function tokenRequest(params) {
   return j.access_token;
 }
 
+// One renewal at a time: Spotify's refresh tokens work once, so a second renewal sent alongside the first would be
+// refused (invalid_grant), and that ends the login. Everyone who asks while a renewal is under way waits for it.
+let tokenBusy = null;
 async function getToken() {
   const access = LS.getItem("access");
   if (access && Number(LS.getItem("expires")) - Date.now() > 60000) return access;
+  if (tokenBusy) return tokenBusy;
   const refresh = LS.getItem("refresh");
   if (!refresh) return null;
-  return tokenRequest({ grant_type: "refresh_token", refresh_token: refresh, client_id: LS.getItem("cid") });
+  tokenBusy = tokenRequest({ grant_type: "refresh_token", refresh_token: refresh, client_id: LS.getItem("cid") });
+  try { return await tokenBusy; } finally { tokenBusy = null; }
 }
 
 async function handleCallback() {
@@ -3720,7 +3729,10 @@ async function poll() {
   try {
     const token = await getToken();
     if (!token) { polling = false; showSetup(); return; }
-    if (spHeld()) { polling = false; schedulePoll(Math.min(60000, spHoldUntil - Date.now() + 500)); return; }
+    // Spotify said "slow down" (often because of background work: shelves, mixes): the song check is what matters
+    // most, so it still asks every 15 s instead of going quiet for the whole wait; the rest stays held.
+    if (spHeld() && Date.now() - (S.heldPollAt || 0) < 15000) { polling = false; schedulePoll(Math.min(15000, spHoldUntil - Date.now() + 500)); return; }
+    if (spHeld()) S.heldPollAt = Date.now();
     const r = await fetchT("https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode", {
       headers: { Authorization: "Bearer " + token }
     });
@@ -5987,6 +5999,33 @@ async function spGet(path, query) {
   if (!r.ok) { const e = jamErr("err"); e.status = r.status; throw e; }
   return r.json();
 }
+// The settings playlist's text is sealed with a key stream made from your Spotify Client ID and a random start
+// (SHA-256 in counter mode), so it stays short enough for Spotify's 300 characters.
+const SB_TAG = "Lyrics app settings, don't delete. e=";
+const bytesB64u = b => btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const b64uBytes = v => Uint8Array.from(atob(v.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function sbStream(iv, n) {
+  const cid = LS.getItem("cid"); if (!cid || !(window.crypto && crypto.subtle)) return null;
+  const out = new Uint8Array(n), enc = new TextEncoder();
+  for (let c = 0; c * 32 < n; c++) {
+    const h = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode("lyrics-settings|" + cid + "|" + iv + "|" + c)));
+    out.set(h.subarray(0, Math.min(32, n - c * 32)), c * 32);
+  }
+  return out;
+}
+async function sbSeal(text) {
+  const data = new TextEncoder().encode(text), iv = bytesB64u(crypto.getRandomValues(new Uint8Array(8)));
+  const ks = await sbStream(iv, data.length); if (!ks) return null;
+  return iv + "." + bytesB64u(data.map((b, i) => b ^ ks[i]));
+}
+async function sbOpen(v) {
+  try {
+    const [iv, body] = v.split("."), data = b64uBytes(body), ks = await sbStream(iv, data.length);
+    if (!ks) return null;
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(data.map((b, i) => b ^ ks[i]));
+    return /^[^|]*\|[0-9a-z]+\|/.test(text) ? text : null;                    // a different Client ID gives nonsense
+  } catch (e) { return null; }
+}
 async function setBoxFind(create) {
   if (setBoxId) return setBoxId;
   let size = 50;
@@ -6028,10 +6067,13 @@ async function setBoxWrite(retried, keepRemoteKey) {
     const rem = await setBoxRead().catch(() => null);
     if (rem && rem.ghAt > ghAt) { gh = rem.gh; ghAt = rem.ghAt; }
   }
-  const r = await api("PUT", "/playlists/" + encodeURIComponent(id), null,       // Spotify keeps 300 characters
-    { description: "Lyrics app settings. Don't delete. tt=" + tt + " t=" + at +
-      (pk ? " pk=" + pk.lat.toFixed(5) + "," + pk.lon.toFixed(5) + "," + pk.t : "") +
-      (ghAt ? " gh=" + (gh || "-") + "," + ghAt : "") });
+  // Sealed with your Spotify Client ID (both devices have it; the playlist doesn't): anyone who opens the playlist's
+  // link sees only letters, not the keys or where you parked. Spotify keeps 300 characters.
+  const ttRaw = tt === "-" ? "" : unb64u(tt);
+  const plain = [ttRaw, at.toString(36), pk ? pk.lat.toFixed(5) + "," + pk.lon.toFixed(5) + "," + pk.t.toString(36) : "", ghAt ? gh || "" : "", ghAt ? ghAt.toString(36) : ""].join("|");
+  const sealed = await sbSeal(plain);
+  if (!sealed) return;                                                          // no Client ID here yet: nothing is sent in the clear
+  const r = await api("PUT", "/playlists/" + encodeURIComponent(id), null, { description: SB_TAG + sealed });
   if (!r) throw jamErr("login");
   if (r.status === 404 && !retried) { setBoxId = ""; LS.removeItem("setBoxId"); return setBoxWrite(true, keepRemoteKey); }   // it was deleted
   if (r.status === 401 || r.status === 403) throw jamErr("perm");
@@ -6045,6 +6087,13 @@ async function setBoxRead() {
   try { j = await spGet("/playlists/" + encodeURIComponent(id), { fields: "description" }); }
   catch (e) { if (e.status === 404) { setBoxId = ""; LS.removeItem("setBoxId"); return null; } if (e.status === 400) j = await spGet("/playlists/" + encodeURIComponent(id)); else throw e; }
   const t = document.createElement("textarea"); t.innerHTML = j.description || "";   // Spotify stores descriptions HTML-escaped
+  const e = /e=([\w-]+\.[\w-]+)/.exec(t.value);
+  if (e) {                                                                      // sealed (see setBoxWrite)
+    const v = await sbOpen(e[1]); if (v === null) return null;
+    const f = v.split("|"), n36 = x => parseInt(x || "0", 36) || 0, q = (f[2] || "").split(",");
+    return { key: f[0] || "", at: n36(f[1]), pk: q.length === 3 ? { lat: Number(q[0]), lon: Number(q[1]), t: n36(q[2]) } : null,
+      gh: /^[\w-]+$/.test(f[3] || "") ? f[3] : "", ghAt: n36(f[4]) };
+  }
   const m = /tt=(\S+)\s+t=(\d{10,})/.exec(t.value);
   if (!m) return null;
   let key = "";
@@ -6214,7 +6263,7 @@ setInterval(() => { if (MAP.open || (TRIP.cur && wwOn())) checkAlerts(false); },
    checkAlerts above, also while the map is closed during a drive. Said only when nothing else is speaking (it
    waits up to a minute), and other speech (turns, voice answers, sports) waits while it plays, so neither cuts
    the other off. Said keys (and the ones they update) in LS wwSaid {key: ends ms}. Switch: LS wwSay = "0" off. */
-const WW = { until: 0, start: 0, other: 0, wait: null };
+const WW = { until: 0, start: 0, other: 0, wait: null, pend: {} };
 const WW_EVENTS = /tornado|flood|ice storm|freez|winter storm|blizzard|snow squall|severe thunderstorm|hurricane|tropical storm|storm surge|extreme wind|dust storm|high wind|extreme cold/i;
 function wwOn() { return LS.getItem("wwSay") !== "0"; }
 function wwWorth(a) {
@@ -6249,7 +6298,7 @@ function wwCheck(me) {
   const said = wwSaidMap(), now = Date.now(), parts = [], shown = [];
   for (const k in said) if (said[k] < now) delete said[k];
   for (const a of ALERT.list) {
-    if (!wwWorth(a) || said[a.key] || a.refs.some(r => said[r])) continue;
+    if (!wwWorth(a) || said[a.key] || a.refs.some(r => said[r]) || WW.pend[a.key] || a.refs.some(r => WW.pend[r])) continue;
     const here = a.d < 1000, ahead = here ? false : wwOnRoute(a);
     if (!here && !ahead) continue;
     const ends = Date.parse(a.ends || "") || now + 6 * 3600e3;
@@ -6260,7 +6309,8 @@ function wwCheck(me) {
     }
   }
   if (!parts.length) return;
-  LS.setItem("wwSaid", JSON.stringify(said));
+  // Marked as said only once it's actually spoken (wwSpeak): a reload while it waits its turn (an update) doesn't lose it.
+  Object.keys(said).forEach(k => { WW.pend[k] = said[k]; });
   const text = (parts.length > 1 ? "Weather warnings. " : "Weather warning. ") + parts.join(" ") + " Details are on the map.";
   if (typeof vcBar === "function") vcBar("⚠ " + shown.join(" · "), "National Weather Service", 30000);
   wwSpeak(text, 0);
@@ -6274,7 +6324,12 @@ function wwSpeakingNow() {
 // Waits (up to a minute) for other speech to finish, then says the warning and holds other speech while it plays.
 function wwSpeak(text, tries) {
   clearTimeout(WW.wait);
-  if (tries < 60 && (wwSpeakingNow() || Date.now() < WW.until)) { WW.wait = setTimeout(() => wwSpeak(text, tries + 1), 1000); return; }
+  const news = typeof NWS !== "undefined" && NWS.on && NWS.speaking;                    // the news reading gives way at once (it repeats the headline after)
+  if (tries < 60 && ((wwSpeakingNow() && !news) || Date.now() < WW.until)) { WW.wait = setTimeout(() => wwSpeak(text, tries + 1), 1000); return; }
+  if (typeof newsCutBy === "function") newsCutBy();
+  const saved = wwSaidMap(); Object.assign(saved, WW.pend); WW.pend = {};
+  for (const k in saved) if (saved[k] < Date.now()) delete saved[k];
+  LS.setItem("wwSaid", JSON.stringify(saved));
   const v = VOICES[voiceStyle] || VOICES.normal, nat = window.LyricsNative;
   WW.start = Date.now(); WW.until = WW.start + Math.min(45000, 1500 + text.length * 75 / (v.rate || 1));
   if (nat && nat.speak) { try { nat.speak(text, v.pitch, v.rate); return; } catch (e) {} }
@@ -6297,6 +6352,7 @@ function wwHold(text, retry) {
     WW.until = 0;
   }
   WW.other = now + 1000 + String(text || "").length * 75;   // older apps can't say whether they're speaking
+  if (typeof newsCutBy === "function") newsCutBy();          // the news reading is cut off: it says that headline again after
   return false;
 }
 function renderWwBtn() { $("wwBtn").textContent = wwOn() ? "On" : "Off"; }
@@ -11316,7 +11372,7 @@ $("newsBody").onclick = e => {
    Read in a slower, lower voice whatever the voice setting, and also when spoken turns are off. Android ducks the
    music while it talks. A spoken turn or other alert cuts it short (they all replace what's being said). Tap again,
    or say "stop reading", to stop. The panel can be closed while it reads. */
-const NWS = { on: false, t: 0, gen: 0 };
+const NWS = { on: false, t: 0, gen: 0, parts: [], i: 0, cut: false, speaking: false, at: 0 };
 const NWS_ORD = ["First", "Second", "Third", "Fourth", "And fifth"];
 function newsTop(tab, n) {
   const st = NEWS[tab], feeds = NEWS_FEEDS[tab], src = NEWS.src[tab];
@@ -11330,13 +11386,15 @@ function newsTop(tab, n) {
     }
   return out;
 }
+// The reading, one piece per headline (the first carries the intro, the last the sign-off), so other speech can go
+// between them and a piece that was cut off can be said again.
 function newsSpeech(tab, top) {
   const where = tab === "local" ? (NEWS.local.town ? " near " + NEWS.local.town.split(",")[0] : " near you") : tab === "us" ? " in the U.S." : " from around the world";
-  const line = t => { t = t.replace(/\s+/g, " ").trim(); return /[.!?"”’]$/.test(t) ? t : t + "."; };
+  const line = t => { t = t.replace(/\s+/g, " ").trim(); if (t.length > 700) t = t.slice(0, 700).replace(/\s+\S*$/, ""); return /[.!?"”’]$/.test(t) ? t : t + "."; };
   const parts = top.map((it, i) => NWS_ORD[i] + ", from " + (it.s || "the news") + ". " + line(it.t));
-  let text = "Here are the top " + (top.length === 1 ? "headline" : top.length + " headlines") + where.replace(/\.$/, "") + ". " + parts.join("  ") + "  That's the news.";
-  if (text.length > 3800) text = text.slice(0, 3800).replace(/\s+\S*$/, "") + ".";   // Android's speech engine takes about 4,000 characters
-  return text;
+  parts[0] = "Here are the top " + (top.length === 1 ? "headline" : top.length + " headlines") + where.replace(/\.$/, "") + ". " + parts[0];
+  parts[parts.length - 1] += "  That's the news.";
+  return parts;
 }
 function newsReadBtn() {
   const b = $("newsRead"); if (!b) return;
@@ -11349,7 +11407,7 @@ function newsHush(quiet) {
     try { if (NATIVE && NATIVE.stopSpeaking) NATIVE.stopSpeaking(); } catch (e) {}
     if (window.speechSynthesis) speechSynthesis.cancel();
   }
-  NWS.on = false; newsReadBtn();
+  NWS.on = false; NWS.speaking = false; newsReadBtn();
 }
 async function newsReadAloud() {
   if (NWS.on) { newsHush(); return ""; }
@@ -11361,21 +11419,47 @@ async function newsReadAloud() {
   if (gen !== NWS.gen) return "";                                           // stopped while loading
   const top = newsTop(tab, 5);
   if (!top.length) { newsHush(true); return st.err || "No headlines right now."; }
-  const text = newsSpeech(tab, top), nat = window.LyricsNative;
-  await new Promise(r => { const go = () => { if (!wwHold(text, go)) r(); }; go(); });   // a weather warning being said goes first
-  if (gen !== NWS.gen) return "";
+  NWS.parts = newsSpeech(tab, top); NWS.i = 0; NWS.cut = false;
+  if (!newsSay(gen, 0)) { newsHush(true); return "Speech isn't working right now."; }
+  return "";
+}
+/* Says headline i once nothing else is talking (a turn, a score, a warning goes first), then the next one. Other
+   speech that starts meanwhile (newsCutBy, from wwHold) cuts the headline off: it's said again once that's over.
+   The app doesn't say when it's done talking, so a headline's end is its estimated length, or speaking() going false. */
+function newsSay(gen, tries) {
+  if (gen !== NWS.gen) return true;
+  clearTimeout(NWS.t);
+  if (NWS.i >= NWS.parts.length) { newsHush(true); return true; }
+  if (tries < 240 && (wwSpeakingNow() || Date.now() < WW.until)) { NWS.t = setTimeout(() => newsSay(gen, tries + 1), 500); return true; }
+  const text = NWS.parts[NWS.i], nat = window.LyricsNative, est = (text.split(" ").length / 2.2 + 1) * 1000;
+  NWS.cut = false; NWS.speaking = true; NWS.at = Date.now();
   let sent = false;
   if (nat && nat.speak) { try { nat.speak(text, 0.95, 0.88); sent = true; } catch (e) {} }
   if (!sent && window.speechSynthesis && window.SpeechSynthesisUtterance) {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.pitch = 0.95; u.rate = 0.88;
-    u.onend = u.onerror = () => { if (gen === NWS.gen) newsHush(true); };
+    u.onend = () => { if (gen === NWS.gen && !NWS.cut) newsDone(gen); };
     speechSynthesis.speak(u); sent = true;
   }
-  if (!sent) { newsHush(true); return "Speech isn't working right now."; }
-  // The app doesn't say when it's done talking: the button goes back after about as long as the reading takes.
-  NWS.t = setTimeout(() => { if (gen === NWS.gen) newsHush(true); }, (text.split(" ").length / 2.2 + 4) * 1000);
-  return "";
+  if (!sent) return false;
+  const viaApp = !!(nat && nat.speak);
+  const check = () => {
+    if (gen !== NWS.gen || NWS.cut) return;
+    let busy = Date.now() - NWS.at < est;
+    if (!viaApp) busy = true;                                               // the browser says when it's done (onend); this is only a safety net
+    else if (nat.speaking && Date.now() - NWS.at > 1500) { try { busy = !!nat.speaking(); } catch (e) {} }
+    if (busy && Date.now() - NWS.at < est * 2 + 5000) NWS.t = setTimeout(check, 500); else newsDone(gen);
+  };
+  NWS.t = setTimeout(check, 1500);
+  return true;
+}
+function newsDone(gen) { if (gen !== NWS.gen) return; NWS.speaking = false; NWS.i++; NWS.t = setTimeout(() => newsSay(gen, 0), 600); }
+// Another voice is about to speak (and will stop the headline being said): say that headline again afterwards.
+function newsCutBy() {
+  if (!NWS.on || !NWS.speaking) return;
+  NWS.cut = true; NWS.speaking = false;
+  const gen = NWS.gen;
+  clearTimeout(NWS.t); NWS.t = setTimeout(() => newsSay(gen, 0), 1500);
 }
 $("newsRead").onclick = () => newsReadAloud().then(msg => { if (msg) tempStatus(msg, 5000); });
 // Read the whole story: in the app, the web window on the player (the Google tab's; parked only, like Google),
@@ -11385,12 +11469,20 @@ function newsOpen(url) {
   if (!NATIVE) { window.open(url, "_blank"); return; }
   if (ytMoving()) { tempStatus("Articles open when you're parked.", 4000); return; }
   if (!NATIVE.webShow) { tempStatus("Update the app to read articles here (Settings → Update now).", 5000); return; }
-  setNews(false); gridOpen(false);
+  setNews(false); setShow(false); gridOpen(false);
   ywOpen("web");
   let n = 0;
   (function go() { if (YW.on && YW.kind === "web" && YW.shown) NATIVE.webNav(url); else if (YW.on && ++n < 20) setTimeout(go, 150); })();
 }
 $("sideBtns").addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.id !== "newsBtn" && NEWS.open) setNews(false); }, true);
+// Any link to another site (a concert's tickets, the map's credits) opens like a news article: in the app, the web
+// window (parked only), never in place of the app itself, which would leave no way back.
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest("a[href]");
+  if (!a || !/^https?:\/\//i.test(a.href) || a.origin === location.origin) return;
+  e.preventDefault();
+  newsOpen(a.href);
+}, true);
 /* ---------- Pokémon cards: open virtual booster packs ---------- */
 // For passengers: pick any English Pokémon TCG set (1999 to today), open a pack with that era's real mix of rarities,
 // and keep what you pull, grouped by the drive you pulled it on. Nothing is bought or traded: it's only for fun.
@@ -13498,7 +13590,9 @@ async function spPaced(path, q, keepMin) {
   if (spSlots > 0) spSlots--; else await new Promise(r => spWaiters.push(r));
   try {
     for (let tries = 0; tries < 2; tries++) {
-      const gap = spLastAt + 350 - Date.now(); spLastAt = Math.max(Date.now(), spLastAt + 350);
+      // About one a second: a burst (New releases asks for ~80 lists) can make Spotify say "slow down", which also
+      // holds the song check. Background work isn't in a hurry.
+      const gap = spLastAt + 900 - Date.now(); spLastAt = Math.max(Date.now(), spLastAt + 900);
       if (gap > 0) await new Promise(w => setTimeout(w, gap));
       if (spHeld()) return null;
       let r; try { r = await api("GET", path, q); } catch (e) { r = null; }
@@ -15821,7 +15915,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Idling and engine hours";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Review fixes";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
