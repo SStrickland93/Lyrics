@@ -9987,10 +9987,61 @@ function trEconomy(d) {
   if (gph !== null) TR.trip.gal += gph * dt / 3600;
   TR.trip.at = now;
   TR.gph = gph;
+  engObd(d, dt, gph, now);
   TR.mpgNow = gph && mph > 3 ? Math.min(99, mph / gph) : null;
   if (!TR.tripSaveT) TR.tripSaveT = setTimeout(() => { TR.tripSaveT = 0; LS.setItem("obdTrip", JSON.stringify(TR.trip)); }, 30000);
 }
 function trTripMpg() { return TR.trip.gal > 0.05 && TR.trip.mi > 0.5 ? TR.trip.mi / TR.trip.gal : null; }
+/* ---------- Idling and engine hours (ideas 55, 56) ----------
+   With the adapter: each reading with the engine running (rpm > 300) adds to the engine hours; standing still
+   (under 2 km/h) with it running is idling, and its fuel comes from the same fuel-rate reading as mpg (the idle
+   rate is learned from it). Heavy work: the last minute's average engine load at 60 %+ while moving faster than
+   20 km/h (towing, a loaded bed, long climbs); those miles add up as "heavy miles". Without the adapter
+   (engStop / engGo, from tripFix): a stop in the middle of a drive counts as idling once you move off again (the
+   stop that ends a drive doesn't), its fuel at the learned idle rate or ENG_GPH; towing can't be told from GPS.
+   LS.engHrs = { run, idle (s), gal (idle gallons), hvy (heavy miles), since, gph: [gal, s] idle readings,
+   mon: { "YYYY-MM": [idle s, idle gal, run s, est] } (last 13 months; est = 1 when some of it was from GPS) }. */
+const ENG_GPH = .5, ENG_IDLE_MI = 33;          // 33 mi per idle hour: Ford's owner's-guide rule for oil changes
+const ENG = (() => { let e = null; try { e = JSON.parse(LS.getItem("engHrs") || "null"); } catch (x) {}
+  return Object.assign({ run: 0, idle: 0, gal: 0, hvy: 0, since: Date.now(), gph: [0, 0], mon: {} }, e || {}); })();
+const ENG_KEYS = ["run", "idle", "gal", "hvy", "since", "gph", "mon"];
+ENG.sess = { idle: 0, gal: 0, at: 0 }; ENG.loads = [];
+const engMon = (t) => { const d = t ? new Date(t) : new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+function engSave(now) {
+  if (now) { clearTimeout(ENG.t); ENG.t = 0; } else if (ENG.t) return;
+  ENG.t = setTimeout(() => { ENG.t = 0; const o = {}; ENG_KEYS.forEach(k => { o[k] = ENG[k]; }); LS.setItem("engHrs", JSON.stringify(o)); }, now ? 0 : 30000);
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && ENG.t) engSave(true); });
+const engIdleGph = () => ENG.gph[1] > 600 ? ENG.gph[0] / (ENG.gph[1] / 3600) : ENG_GPH;
+function engAdd(runS, idleS, gal, hvy, est) {
+  ENG.run += runS; ENG.idle += idleS; ENG.gal += gal; ENG.hvy += hvy;
+  const k = engMon(), mo = ENG.mon[k] = ENG.mon[k] || [0, 0, 0, 0];
+  mo[0] += idleS; mo[1] += gal; mo[2] += runS; if (est && idleS) mo[3] = 1;
+  const ks = Object.keys(ENG.mon).sort(); if (ks.length > 13) delete ENG.mon[ks[0]];
+  engSave();
+}
+function engObd(d, dt, gph, now) {
+  if (!(d.rpm > 300)) { ENG.sess = { idle: 0, gal: 0, at: 0 }; ENG.loads = []; return; }   // engine off, key on
+  if (now - ENG.sess.at > 60e3) { ENG.sess = { idle: 0, gal: 0, at: now }; ENG.loads = []; }   // a new engine start
+  ENG.sess.at = now;
+  if (!dt) return;
+  const idle = (d.kmh || 0) < 2, g = idle ? (gph !== null ? gph : engIdleGph()) * dt / 3600 : 0;
+  if (idle && gph !== null) { ENG.gph[0] += g; ENG.gph[1] += dt; if (ENG.gph[1] > 36000) { ENG.gph[0] /= 2; ENG.gph[1] /= 2; } }
+  ENG.loads.push(typeof d.load === "number" ? d.load : 0); if (ENG.loads.length > 60) ENG.loads.shift();
+  let hv = 0;
+  if (d.kmh > 20 && ENG.loads.length >= 30 && ENG.loads.reduce((a, b) => a + b, 0) / ENG.loads.length >= 60) hv = d.kmh * 0.621371 * dt / 3600;
+  if (idle) { ENG.sess.idle += dt; ENG.sess.gal += g; TR.trip.idleS = (TR.trip.idleS || 0) + dt; TR.trip.idleGal = (TR.trip.idleGal || 0) + g; }
+  engAdd(dt, idle ? dt : 0, g, hv, false);
+}
+// GPS only (adapter not connected): stopped time in a drive is held until you move off again.
+function engStop(cur, dt) { cur.stopS = (cur.stopS || 0) + dt; }
+function engGo(cur, dt) {
+  if (cur.stopS) { const s = Math.min(cur.stopS, 5 * 60); engAdd(s, s, s * engIdleGph() / 3600, 0, true); cur.gpsIdle = 1; cur.stopS = 0; }
+  engAdd(dt, 0, 0, 0, true);
+}
+// At a drive's start: the totals so far, less the idling since this engine start (warming up counts for the drive).
+function engMark() { const s = TR.st === "connected" ? ENG.sess : { idle: 0, gal: 0 }; return [ENG.idle - s.idle, ENG.gal - s.gal]; }
+const engHM = s => { const m = Math.round(s / 60); return m < 60 ? m + "m" : Math.floor(m / 60) + "h " + (m % 60) + "m"; };
 /* Warm-up / cool-down hints, once per drive each:
    - started cold, now at 160 °F: "warmed up"; still under 140 °F and over 3,500 rpm: "go easy";
    - after about 3 minutes of hard work (load 70 %+ while moving, e.g. towing uphill), when you stop:
@@ -10035,6 +10086,7 @@ function trRender() {
     (TR.gph === null || TR.gph === undefined ? "" :
       g(TR.mpgNow ? "Fuel economy now" : "Fuel use (idling)", TR.mpgNow ? TR.mpgNow.toFixed(1) : TR.gph.toFixed(2), TR.mpgNow ? "mpg" : "gal/h") +
       g("This drive · " + TR.trip.mi.toFixed(1) + " mi", trTripMpg() ? trTripMpg().toFixed(1) : undefined, "mpg avg")) +
+    (TR.trip.idleS >= 60 ? g("Idling this drive" + (TR.trip.idleGal >= .01 ? " · " + TR.trip.idleGal.toFixed(2) + " gal" : ""), Math.round(TR.trip.idleS / 60), "min") : "") +
     (d.coolC < 60 ? '<div class="tg"><b style="font-size:1.1rem">❄ Warming up</b><span>Go easy until the coolant reaches about 160 °F</span></div>' : "");
   const tih = conn ? tireHtml(d) + tracHtml(d) : "";
   if (tih !== TIRE.html) { TIRE.html = tih; $("truckTires").innerHTML = tih; }
@@ -10155,6 +10207,7 @@ function tripFix(p) {
       const step = dist(TRIP.last, pt), dt = Math.min(10, (now - TRIP.lastAt) / 1000);
       if (step > Math.max(5, acc * .5) && step < 3000) { cur.m += step; rdAdd(step); }
       if (sp > 1) cur.moveS += dt;
+      if (TR.st !== "connected") { if (sp < .7) engStop(cur, dt); else if (sp > 1) engGo(cur, dt); }
     }
     cur.maxMs = Math.max(cur.maxMs || 0, sp);
     if (sp > 1) { trailRecord(cur, pt); if (!(TR.st === "connected")) brfMaybe(); }
@@ -10170,7 +10223,7 @@ function tripFix(p) {
   TRIP.last = pt; TRIP.lastAt = now;
 }
 function tripStart(pt) {
-  TRIP.cur = { start: Date.now(), from: pt, m: 0, moveS: 0, maxMs: 0, songs: [], fromName: "", last: pt, lastAt: Date.now() };
+  TRIP.cur = { start: Date.now(), from: pt, m: 0, moveS: 0, maxMs: 0, songs: [], fromName: "", last: pt, lastAt: Date.now(), eng0: engMark() };
   TRIP.stillSince = 0;
   if (typeof trTripReset === "function" && TR.st !== "connected") trTripReset();
   if (S.item && S.playing) tripSong(S.item);
@@ -10211,6 +10264,7 @@ async function tripEnd(late) {
     mpg: TR.trip && TR.trip.at > cur.start && typeof trTripMpg === "function" && trTripMpg() ? +trTripMpg().toFixed(1) : null,
   };
   Object.assign(t, tripCost(cur, mi));
+  if (cur.eng0) { t.idle = Math.max(0, Math.round((ENG.idle - cur.eng0[0]) / 6) / 10); t.idleGal = +Math.max(0, ENG.gal - cur.eng0[1]).toFixed(2); if (cur.gpsIdle) t.idleEst = 1; engSave(true); }
   t.to = await placeName(cur.last);
   if (!t.from) t.from = await placeName(cur.from);
   const list = tripList(); list.unshift(t); LS.setItem("trips", JSON.stringify(list.slice(0, 100)));
@@ -10284,7 +10338,8 @@ setInterval(() => plPrivateSweep().catch(() => {}), 6 * 3600e3);
 function tripStatsHtml(t) {
   const cell = (v, l) => "<div><em>" + v + "</em><span>" + l + "</span></div>";
   return '<div class="trStats">' + cell(t.mi, "miles") + cell(t.min < 60 ? t.min + "m" : Math.floor(t.min / 60) + "h " + (t.min % 60) + "m", "time") +
-    cell(t.avg || "—", "avg mph") + cell(t.max || "—", "top mph") + cell(t.mpg || "—", "mpg") + (t.cost ? cell("$" + t.cost.toFixed(2), "fuel") : "") + cell(t.songs, "songs") + "</div>";
+    cell(t.avg || "—", "avg mph") + cell(t.max || "—", "top mph") + cell(t.mpg || "—", "mpg") + (t.cost ? cell("$" + t.cost.toFixed(2), "fuel") : "") + cell(t.songs, "songs") +
+    (typeof t.idle === "number" ? cell(engHM(t.idle * 60), "idling" + (t.idleGal >= .01 ? " · " + (t.idleEst ? "~" : "") + t.idleGal.toFixed(2) + " gal" : "")) : "") + "</div>";
 }
 function recapShow(t, late) {
   const box = $("recap");
@@ -10357,7 +10412,18 @@ function mtGet() {
 const mtSave = m => LS.setItem("maint", JSON.stringify(m));
 const mtEvery = (m, d) => { const it = m.items[d.k] || {}; return it.every !== undefined ? it.every : d.every; };
 const mtMo = (m, d) => { const it = m.items[d.k] || {}; return it.mo !== undefined ? it.mo : d.mo; };
-function mtLeft(m, d) { const it = m.items[d.k] || {}, e = mtEvery(m, d); return e ? e - ((m.odo || 0) - (it.at || 0)) : null; }
+function mtLeft(m, d) { const it = m.items[d.k] || {}, e = mtEvery(m, d); return e ? e - ((m.odo || 0) - (it.at || 0)) - mtExtra(m, d).mi : null; }
+/* Oil change by engine hours (idea 56): since the last oil change, each idle hour counts as ENG_IDLE_MI miles
+   (Ford's rule) and each heavy-load mile (towing, hauling, climbs; adapter only) counts twice, as the severe-service
+   schedules do. On the Towing / off-road schedule heavy miles count once, since its interval is already halved.
+   it.eng = [idle s, heavy mi, run s] of LS.engHrs when the oil was last changed. m.engOil = false turns it off. */
+function mtExtra(m, d) {
+  if (d.k !== "oil") return { mi: 0 };
+  const b = (m.items.oil || {}).eng || [0, 0, 0], idleH = Math.max(0, ENG.idle - b[0]) / 3600, hvy = Math.max(0, ENG.hvy - b[1]), runH = Math.max(0, ENG.run - b[2]) / 3600;
+  const on = m.engOil !== false, sev = m.preset === "tacomaSevere";
+  return { mi: on ? idleH * ENG_IDLE_MI + (sev ? 0 : hvy) : 0, idleH: idleH, hvy: hvy, runH: runH, on: on, sev: sev };
+}
+const engBase = () => [Math.round(ENG.idle), +ENG.hvy.toFixed(1), Math.round(ENG.run)];
 function mtDays(m, d) { const it = m.items[d.k] || {}, mo = mtMo(m, d); return mo ? ((it.on || m.since) + mo * MO - Date.now()) / 86400e3 : null; }
 function mtDue(m, d) { const l = mtLeft(m, d), dy = mtDays(m, d); return (l !== null && l <= 300) || (dy !== null && dy <= 14); }
 /* The truck's real mileage. From the adapter: taken as is (those are real miles), except the first time, which
@@ -10404,14 +10470,17 @@ function mtHtml() {
     const bits = [];
     if (left !== null) bits.push(left < 0 ? "Overdue by " + Math.round(-left).toLocaleString() + " mi" : Math.round(left).toLocaleString() + " mi left");
     if (days !== null) bits.push(days < 0 ? "overdue since " + ds(Date.now() + days * 86400e3) : (left !== null ? "or by " : "Due by ") + ds(Date.now() + days * 86400e3));
-    const last = m.log.find(x => x.k === d.k);
+    const last = m.log.find(x => x.k === d.k), ex = mtExtra(m, d);
+    if (d.k === "oil" && ex.on && ex.mi >= 1) bits.push("includes " + Math.round(ex.mi).toLocaleString() + " mi for " + (ex.idleH >= .05 ? ex.idleH.toFixed(1) + " h idling" : "") +
+      (ex.idleH >= .05 && ex.hvy >= 1 && !ex.sev ? " and " : "") + (ex.hvy >= 1 && !ex.sev ? Math.round(ex.hvy) + " heavy-load mi" : ""));
     return '<div class="mtRow' + (over ? " over" : mtDue(m, d) ? " due" : "") + '"><div class="mtTxt"><b>' + d.name + "</b><small>" + bits.join(" · ") +
       (last ? " · last " + ds(last.t) + (last.odo ? ", " + Math.round(last.odo).toLocaleString() + " mi" : "") : "") +
       '</small><div class="mtBar"><i style="width:' + Math.round(frac * 100) + '%"></i></div></div>' +
       (d.opts.length > 1 ? '<button data-mtevery="' + d.k + '">' + (every ? every.toLocaleString() + " mi" : "No miles") + "</button>" : "") +
       (d.mopts.length > 1 ? '<button data-mtmo="' + d.k + '">' + (mo ? mo + " mo" : "No date") + "</button>" : "") +
+      (d.k === "oil" ? '<button data-mteng="1">' + (ex.on ? "Idle + towing" : "Miles only") + "</button>" : "") +
       '<button data-mtdone="' + d.k + '">Done</button></div>';
-  }).join("");
+  }).join("") + mtEngHtml(m);
   const reg = m.reg ? Math.round((new Date(m.reg + "T12:00").getTime() - Date.now()) / 86400e3) : null;
   h += '<div class="mtRow' + (reg !== null && reg < 0 ? " over" : reg !== null && reg <= 14 ? " due" : "") + '"><div class="mtTxt"><b>Registration renewal</b><small>' +
     (reg === null ? "Set the date on your tag or renewal notice" : reg < 0 ? "Expired " + -reg + " days ago" : reg === 0 ? "Due today" : "In " + reg + " days") +
@@ -10428,6 +10497,15 @@ function mtHtml() {
   return h + rcHtml();
 }
 
+function mtEngHtml(m) {
+  if (ENG.run < 60) return "";
+  const ex = mtExtra(m, MT_DEF[0]);
+  return '<div class="mtRow"><div class="mtTxt"><b>Engine hours · ' + (ENG.run / 3600).toFixed(1) + " h</b><small>" + ex.runH.toFixed(1) + " h since the oil change, " +
+    ex.idleH.toFixed(1) + " h of it idling" + (ex.hvy >= 1 ? ", " + Math.round(ex.hvy) + " heavy-load mi" : "") + ". Counted since " +
+    new Date(ENG.since).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + "</small><small>" +
+    (ex.on ? "The oil change counts each idle hour as " + ENG_IDLE_MI + " miles" + (ex.sev ? "" : " and heavy-load miles twice") + ". " : "Idle + towing is off: the oil change counts road miles only. ") +
+    "Heavy load (towing, a full bed, long climbs) needs the truck connected.</small></div></div>";
+}
 /* Toyota's schedule for a 2016–2023 Tacoma (from Toyota's maintenance guide as summarised by service sites; the
    owner's guide in the glovebox wins). Normal driving, or towing / off-road ("special operating conditions"), which
    halves the oil and air filter intervals. Applying it only changes the intervals, not when things were last done. */
@@ -10448,7 +10526,7 @@ function mtPast(k, dateStr, odo) {
   if (!t || !(odo >= 0) || !MT_DEF.some(d => d.k === k)) return false;
   m.log.push({ k: k, t: t, odo: odo, past: 1 }); m.log.sort((a, b) => b.t - a.t);
   const it = m.items[k] || {};
-  if (!it.on || t >= it.on) m.items[k] = Object.assign({}, it, { at: odo, on: t });
+  if (!it.on || t >= it.on) m.items[k] = Object.assign({}, it, { at: odo, on: t, eng: t >= ENG.since ? engBase() : [0, 0, 0] });
   mtSave(m); LS.removeItem("mtSaid"); return true;
 }
 
@@ -10607,6 +10685,17 @@ function tripCost(cur, mi) {
 
 $("trailStop").onclick = () => trailStop();
 const TRIPS = { open: false };
+// Trips card: idling this month and last month, from LS.engHrs (also idling while parked with the engine on).
+function engIdleCard() {
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+  const a = ENG.mon[engMon()], b = ENG.mon[engMon(d.getTime())];
+  if (!(a && a[0] >= 60) && !(b && b[0] >= 60)) return "";
+  const price = (fillLog().slice().reverse().find(x => x.price) || {}).price;
+  const line = x => engHM(x[0]) + " idling" + (x[1] >= .01 ? " · " + (x[3] ? "~" : "") + x[1].toFixed(x[1] < 1 ? 2 : 1) + " gal burned" + (price ? " (about $" + (x[1] * price).toFixed(2) + ")" : "") : "") +
+    (x[2] >= 600 ? " · " + Math.round(x[0] / x[2] * 100) + "% of engine time" : "");
+  return '<div class="trCard"><b>Idling this month</b><small>' + (a && a[0] >= 60 ? line(a) : "None yet") + "</small>" +
+    (b && b[0] >= 60 ? "<small>Last month: " + line(b) + "</small>" : "") + (a && a[3] ? "<small>~ estimated: some of it was counted without the truck connected</small>" : "") + "</div>";
+}
 function tripsRender() {
   const list = tripList(), m = mtGet();
   let h = "";
@@ -10614,6 +10703,7 @@ function tripsRender() {
   const mon = new Date().toISOString().slice(0, 7), mt = list.filter(t => new Date(t.start).toISOString().slice(0, 7) === mon);
   if (mt.length) { const mi = mt.reduce((a, t) => a + (t.mi || 0), 0), c = mt.reduce((a, t) => a + (t.cost || 0), 0);
     h += '<div class="trCard"><b>This month</b><small>' + mt.length + " drive" + (mt.length > 1 ? "s" : "") + " · " + Math.round(mi).toLocaleString() + " mi" + (c ? " · about $" + c.toFixed(2) + " in fuel" : "") + "</small></div>"; }
+  h += engIdleCard();
   h += "<h3>Recent drives</h3>" + (list.length ? list.slice(0, 30).map((t, i) => '<div class="trCard"><b>' + esc(tripRoute(t)) + "</b><small>" +
     esc(new Date(t.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + (t.top ? " · 🎵 " + esc(t.top) : "") + "</small>" +
     tripStatsHtml(t) + (t.pl ? '<button data-pl="' + esc(t.pl) + '">▶ Soundtrack</button>' : "") + "</div>").join("")
@@ -10648,7 +10738,7 @@ $("tripsBody").addEventListener("click", e => {
   if (b.id === "mtOdoBtn") { const r = $("mtOdoRow"); r.hidden = !r.hidden; if (!r.hidden) $("mtOdoIn").focus(); return; }
   if (b.id === "mtOdoSave") { const v = Number($("mtOdoIn").value); if (v > 0) mtOdo(v, "set"); tripsRender(); return; }
   if (b.dataset.mtdone) {
-    m.items[b.dataset.mtdone] = Object.assign({}, m.items[b.dataset.mtdone], { at: m.odo || 0, on: Date.now() });
+    m.items[b.dataset.mtdone] = Object.assign({}, m.items[b.dataset.mtdone], { at: m.odo || 0, on: Date.now(), eng: engBase() });
     m.log.unshift({ k: b.dataset.mtdone, t: Date.now(), odo: m.odo || 0 }); m.log = m.log.slice(0, 100);
     if (LS.getItem("mtSaid") === new Date().toDateString()) LS.removeItem("mtSaid");
   }
@@ -10658,6 +10748,7 @@ $("tripsBody").addEventListener("click", e => {
   } else if (b.dataset.mtmo) {
     const d = MT_DEF.find(x => x.k === b.dataset.mtmo), cur = mtMo(m, d);
     m.items[d.k] = Object.assign({}, m.items[d.k], { mo: d.mopts[(d.mopts.indexOf(cur) + 1) % d.mopts.length] });
+  } else if (b.dataset.mteng) { m.engOil = m.engOil === false; LS.removeItem("mtSaid");
   } else if (b.id === "breakBtn") { LS.setItem("breakRemind", LS.getItem("breakRemind") === "0" ? "1" : "0"); tripsRender(); return;
   } else if (b.id === "parkBtn") { const off = LS.getItem("parkNear") !== "0"; LS.setItem("parkNear", off ? "0" : "1"); if (off) { PARK.list = null; parkRender(); } tripsRender(); return;
   } else if (b.id === "plPrivLogin") { LS.removeItem("plPrivAt"); showSetup("Log in again to let the app make your drive playlists private."); return;
@@ -14614,7 +14705,7 @@ window.lyricsBackupResult = (kind, status, body) => {
    own lyrics), daily if anything else changed, and at least weekly. The newest 4 are kept, and the newest is also
    kept inside the app. Waits until you're parked unless the last one is over a week old. */
 const BKA = { busy: false, dirty: false, soon: false };
-const BK_SOON = /^(maint|fillLog|dtcLog|trips|trailLast|recallCar|obdTank|obdAddr|ttKey|tmKey|sgId|showSrc|places|homePlace|workPlace|mine:)/;
+const BK_SOON = /^(maint|engHrs|fillLog|dtcLog|trips|trailLast|recallCar|obdTank|obdAddr|ttKey|tmKey|sgId|showSrc|places|homePlace|workPlace|mine:)/;
 function bkaOk() { return !!(NATIVE && NATIVE.autoBackup); }
 function bkaLast() { try { return JSON.parse(LS.getItem("bkAuto") || "null") || {}; } catch (e) { return {}; } }
 function bkTouch(k) { if (/^bk/.test(k) || BK_SKIP.test(k)) return; BKA.dirty = true; if (BK_SOON.test(k)) BKA.soon = true; }
@@ -15311,7 +15402,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Faster start-up";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Idling and engine hours";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
