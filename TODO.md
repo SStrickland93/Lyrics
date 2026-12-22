@@ -5,6 +5,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 ## Open
 
 - [ ] On the truck radio (after the page update): Cards → Collection, check your cards are all under Me, have a passenger open a pack under their name, and try a trade of spares. *Needs Stephen.*
+- [ ] On the truck radio (after the page update): on a game or show day, open Shows and check the Leave by time looks right for the drive (#229). *Needs Stephen.*
 - [ ] On the truck radio (after the page and app update): leave Settings → Speak severe weather warnings On and say whether a warning is read out on a stormy drive. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): open Queue and say whether the No lyrics marks are on the right songs. *Needs Stephen.*
 - [ ] On the truck radio: set Sports → Live score updates to Ticker + big moments for a game, and after a game played with the app off, check the catch-up card on the next start. *Needs Stephen.*
@@ -38,7 +39,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 Ideas from Stephen's brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
 
-Already picked from these lists and done: #1 timing that fixes itself (#207), #4 lyrics on passengers' phones (#211), #11 new from your artists (#210), #14 game-day pump-up (#208), #20 monthly music recap (#209), #21 Spotify sign-in by phone (#221), #22 Settings sections and search (#214), #25 faster start-up (#224), #26 reports that file themselves (#213), #28 parking near the destination (#215), #31 spoken weather warnings (#219), #32 engine snapshot with trouble codes (#217), #35 big moments and #36 catch-up card (#218), #37 news read aloud (#216), #38 packs for miles (#220, #223), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222), #60 a card collection for each passenger, with trading (#PR).
+Already picked from these lists and done: #1 timing that fixes itself (#207), #4 lyrics on passengers' phones (#211), #11 new from your artists (#210), #14 game-day pump-up (#208), #20 monthly music recap (#209), #21 Spotify sign-in by phone (#221), #22 Settings sections and search (#214), #25 faster start-up (#224), #26 reports that file themselves (#213), #28 parking near the destination (#215), #31 spoken weather warnings (#219), #32 engine snapshot with trouble codes (#217), #35 big moments and #36 catch-up card (#218), #37 news read aloud (#216), #38 packs for miles (#220, #223), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222), #54 smooth driving score (#227), #60 a card collection for each passenger, with trading (#PR).
 
 **Music and lyrics**
 - [ ] 2. Glance mode at speed: over about 45 mph show only the current and next line, much bigger; full lyrics when parked.
@@ -75,14 +76,12 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 - [ ] 48. Saved places: star any place (Grandma's, the gym) for one-tap routes and voice "navigate to Grandma's".
 - [ ] 49. Then-turn preview: when two turns come close together, show and say "then left" with the next turn.
 - [ ] 50. Where you usually go: at the usual time (a weekday morning), offer the place you usually drive to as a one-tap route.
-- [ ] 51. Leave-by time: Shows and games list "leave by 6:10 to make kickoff", from the drive time from where you are.
 - [ ] 52. Black ice heads-up: near freezing and wet, one spoken warning to watch for ice on bridges.
 - [ ] 53. Pick the route back up: if the app restarts mid-trip, the route comes back by itself.
 
 **Truck**
 - [ ] 33. Mileage log for taxes: tag drives business or personal in Trips and export a monthly mileage sheet.
 - [ ] 34. Towing mode: lower transmission and coolant warning limits and spaced-out break reminders while pulling a trailer.
-- [ ] 54. Smooth driving score: hard braking and fast starts counted per drive, shown in Trips.
 - [ ] 55. Idle time: minutes idling and fuel burned idling, per drive and per month.
 - [ ] 56. Maintenance by engine hours: oil change reminders count idling and towing hours, not just miles.
 
@@ -93,6 +92,8 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] 51. Leave-by times: games and shows in the next 30 hours on the Shows tab say "Leave by 6:10 PM for kickoff · 42 min drive", from the drive from where the truck is plus a cushion for parking; tap it to route there (#229).
+- [x] 54. Smooth driving score: hard brakes and fast starts counted for each drive, with a score out of 100 in the drive recap and Trips (#227).
 - [x] 25. Faster start-up: the app opens its saved copy at once and updates in the background, the player stops re-measuring the screen every second, Leaflet is kept on the device, Sports headlines load only when the panel is open. (Lazy-loading the Cards/Sports/News code was measured and saved almost nothing, so it wasn't done.) (#224)
 - [x] 31. Severe weather warnings spoken once (tornado, flood, ice and other NWS warnings where you are or on the route ahead), waiting for other speech instead of cutting in (#219).
 - [x] Free card packs at the start of each new drive (1–4, one per rider, or off), given once the truck is moving after the app starts (#223).
