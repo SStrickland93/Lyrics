@@ -91,7 +91,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
-- [x] 57. Standings table: tap a team's name in Sports to see its whole division or conference, with a switch between the two where a team has both (#PR).
+- [x] 57. Standings table: tap a team's name in Sports to see its whole division or conference, with a switch between the two where a team has both (#230).
 - [x] 54. Smooth driving score: hard brakes and fast starts counted for each drive, with a score out of 100 in the drive recap and Trips (#227).
 - [x] 25. Faster start-up: the app opens its saved copy at once and updates in the background, the player stops re-measuring the screen every second, Leaflet is kept on the device, Sports headlines load only when the panel is open. (Lazy-loading the Cards/Sports/News code was measured and saved almost nothing, so it wasn't done.) (#224)
 - [x] 31. Severe weather warnings spoken once (tornado, flood, ice and other NWS warnings where you are or on the route ahead), waiting for other speech instead of cutting in (#219).
