@@ -272,7 +272,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 
 ## Task list
 
-[TODO.md](TODO.md) keeps a running list of open and finished work. [HANDOFF.md](HANDOFF.md) is where Claude sessions leave notes for each other: what's in progress, what was found, and what to do next. A start-up hook (`.claude/hooks/session-start.sh`) shows its **Pick up here** section, the open tasks and the latest merges to every new session, so it carries on where the last one stopped. In cloud sessions the hook also installs the simulator.
+[TODO.md](TODO.md) keeps a running list of open and finished work, and a Backlog of ideas saved for later. [HANDOFF.md](HANDOFF.md) is where Claude sessions leave notes for each other: what's in progress, what was found, and what to do next. A start-up hook (`.claude/hooks/session-start.sh`) shows its **Pick up here** section, the open tasks and the latest merges to every new session, so it carries on where the last one stopped. In cloud sessions the hook also installs the simulator.
 
 ## Testing
 
