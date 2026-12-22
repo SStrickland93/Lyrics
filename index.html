@@ -1628,6 +1628,15 @@
   #fuelNote { margin-top: 8px; padding: 8px 10px; border-radius: 14px; background: rgba(255,179,64,.14); border: 1px solid rgba(255,179,64,.5); font-size: .92rem; color: #ffd9a0; }
   #fuelNote button { display: block; width: 100%; margin-top: 6px; min-height: 42px; border-radius: 22px; font-weight: 700; background: #ffb340; color: #2a1800; }
   #fuelNote button[hidden] { display: none; }
+  #parkNote { margin-top: 8px; padding: 8px 10px; border-radius: 14px; background: rgba(80,150,255,.13); border: 1px solid rgba(80,150,255,.5); font-size: .92rem; color: #cfe2ff; }
+  #parkNote[hidden] { display: none; }
+  #parkNote .pkH { display: flex; align-items: center; gap: 8px; }
+  #parkNote .pkH b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #parkNote .pkX { min-width: 40px; min-height: 40px; border-radius: 20px; font-size: 1.3rem; background: transparent; color: inherit; }
+  #parkNote button[data-park] { display: block; width: 100%; margin-top: 6px; min-height: 46px; padding: 6px 12px; border-radius: 14px; text-align: left; background: rgba(80,150,255,.2); color: #fff; }
+  #parkNote button[data-park] small { display: block; opacity: .8; font-size: .8rem; }
+  body[data-mapstyle="medieval"] #parkNote { background: rgba(30,70,140,.1); border-color: #2a4a80; color: #1a2f55; }
+  body[data-mapstyle="medieval"] #parkNote button[data-park] { background: rgba(30,70,140,.14); color: #1a2f55; }
   body[data-mapstyle="medieval"] #sunNote { color: #8a4a10; font-style: italic; }
   body[data-mapstyle="medieval"] #fuelNote { background: rgba(154,90,0,.12); border-color: #9a5a00; color: #5a3500; }
   #etaSrc.warn { color: #ffb4ab; }
@@ -2152,6 +2161,7 @@
       <button id="gmFall" hidden>Use Google Maps instead</button>
       <div id="etaSrc"></div>
       <div id="sunNote" hidden></div>
+      <div id="parkNote" hidden></div>
       <div id="fuelNote" hidden><span id="fuelTxt"></span><button id="fuelAdd">Add gas stop</button></div>
       <div id="rwStrip" hidden></div>
       <div id="fasterCard" hidden><span id="fasterTxt"></span><div><button id="fasterTake">Take it</button><button id="fasterKeep">Keep route</button></div></div>
@@ -4712,6 +4722,7 @@ function tripChanged(restoring) {
   if (n) tcOpen(true);
   $("sunNote").hidden = true; SUNN.at = 0; MAP.leftM = 0;
   if (!n) $("fuelNote").hidden = true;
+  parkRender();
   try { if (!n) { RW.pts = []; RW.key = ""; rwRender(); } } catch (e) {}
   MAP.follow = true; $("recenterBtn").hidden = true;
   if (!n) { if (MAP.me && MAP.map) mapShowMe(15); return; }
@@ -5199,6 +5210,7 @@ function showTurn() {
   $("etaSrc").className = trafficNote ? (/^(Switched|Faster)/.test(trafficNote) ? "" : /^(Traffic ahead|Slowdown)/.test(trafficNote) ? "slow" : "warn") : (delay >= 5 ? "slow" : "");
   MAP.leftM = left;
   sunNote(sec, rt.duration);
+  parkCheck(sec);
 }
 
 /* ---------- Sunset on long drives ----------
@@ -5228,6 +5240,92 @@ function sunNote(sec, total) {
   if (el.textContent !== txt) el.textContent = txt;
   el.hidden = !txt;
 }
+
+/* ---------- Parking near the destination ----------
+   About 5 minutes out, the trip card lists the closest parking lots and garages to the final stop (up to 3,
+   nearest first, with the walk). Looked up once per destination: TomTom with a key, else OpenStreetMap.
+   Tap one to drive there instead (the destination's name stays on it); × hides the list. Not for Home, or
+   when the destination is already a parking place. Trips → Parking near the destination turns it off. */
+const PARK = { key: "", busy: false, list: null, hide: false };
+const PARK_SKIP = /^(street_side|lane|on_kerb|half_on_kerb|garage_boxes|carports|layby)$/;
+function parkKey() { const d = MAP.stops[MAP.stops.length - 1]; return d ? d.lat.toFixed(4) + "," + d.lon.toFixed(4) : ""; }
+function parkCheck(sec) {
+  const d = MAP.stops[MAP.stops.length - 1], key = parkKey();
+  if (!d || LS.getItem("parkNear") === "0") return;
+  if (PARK.key !== key) { PARK.key = key; PARK.list = null; PARK.hide = false; parkRender(); }
+  if (PARK.list || PARK.busy || sec > 330 || d.park || /\bpark(ing|ade)\b|\bgarage\b/i.test(d.name)) return;
+  const home = hwGet("home");
+  if (home && dist([home.lat, home.lon], [d.lat, d.lon]) < 200) return;
+  PARK.busy = true;
+  parkFind(d).then(list => {
+    PARK.busy = false;
+    if (PARK.key !== key) return;
+    PARK.list = list || [];                                          // a failed lookup isn't tried again for this place
+    parkRender();
+  });
+}
+async function parkFind(d) {
+  const at = [d.lat, d.lon];
+  let els = null;
+  if (ttKey()) {
+    try {
+      const r = await fetchT("https://api.tomtom.com/search/2/categorySearch/parking.json?key=" + encodeURIComponent(ttKey()) + "&lat=" + d.lat.toFixed(5) + "&lon=" + d.lon.toFixed(5) +
+        "&radius=800&limit=20&categorySet=7369,7313", null, 10000);
+      if (r.ok) els = ((await r.json()).results || []).filter(x => x.position).map(x => {
+        const poi = x.poi || {}, cats = (poi.categories || []).join(" ");
+        return { lat: x.position.lat, lon: x.position.lon, name: poi.name || "", kind: /garage/i.test(cats) ? "garage" : "lot" };
+      });
+    } catch (e) { plog("net", "TomTom parking: " + e.message); }
+  }
+  if (!els) {
+    try {
+      const r = await overpass("[out:json][timeout:9];nwr[amenity=parking](around:700," + d.lat.toFixed(5) + "," + d.lon.toFixed(5) + ");out center 60;", 10000);
+      if (!r.ok) return null;
+      els = [];
+      ((await r.json()).elements || []).forEach(e => {
+        const t = e.tags || {}, lat = e.lat !== undefined ? e.lat : e.center && e.center.lat, lon = e.lon !== undefined ? e.lon : e.center && e.center.lon;
+        if (lat === undefined || PARK_SKIP.test(t.parking || "") || /^(private|no|permit|residents)$/.test(t.access || "")) return;
+        if (t.capacity && Number(t.capacity) < 8) return;                // a handful of spaces behind a shop
+        els.push({ lat: lat, lon: lon, name: t.name || "", kind: /multi-storey|underground|rooftop/.test(t.parking || "") ? "garage" : "lot",
+                   fee: t.fee === "yes" ? "paid" : t.fee === "no" ? "free" : "", only: t.access === "customers" ? "customers" : "", cap: Number(t.capacity) || 0 });
+      });
+    } catch (e) { return null; }
+  }
+  const out = [];
+  els.forEach(e => {
+    e.walk = dist(at, [e.lat, e.lon]);
+    if (e.walk > 800 || out.some(x => dist([x.lat, x.lon], [e.lat, e.lon]) < 40)) return;
+    out.push(e);
+  });
+  // Nearest first, but a garage or a named lot a little further beats a plain one; customers-only lots go last.
+  const score = e => e.walk * (e.kind === "garage" || e.name ? 0.85 : 1) + (e.only ? 1e4 : 0);
+  return out.sort((a, b) => score(a) - score(b)).slice(0, 3);
+}
+function parkLabel(e) {
+  return e.name || (e.kind === "garage" ? "Parking garage" : "Parking lot");
+}
+function parkRender() {
+  const el = $("parkNote"), list = PARK.list;
+  if (!list || !list.length || PARK.hide || !MAP.stops.length || PARK.key !== parkKey()) { if (!el.hidden) { el.hidden = true; el.innerHTML = ""; } return; }
+  const d = MAP.stops[MAP.stops.length - 1];
+  el.innerHTML = '<div class="pkH"><b>🅿 Parking near ' + esc(d.name) + '</b><button class="pkX" aria-label="Hide parking">&times;</button></div>' +
+    list.map((e, i) => {
+      const w = Math.max(1, Math.round(e.walk * 1.3 / 80));          // streets aren't straight: about 80 m a minute on foot
+      const bits = [w + " min walk", e.kind === "garage" && e.name ? "garage" : "", e.fee, e.only ? "customers only" : "", e.cap >= 50 ? e.cap + " spaces" : ""].filter(Boolean).join(" · ");
+      return '<button data-park="' + i + '"><b>' + esc(parkLabel(e)) + "</b><small>" + esc(bits) + "</small></button>";
+    }).join("");
+  el.hidden = false;
+}
+$("parkNote").addEventListener("click", ev => {
+  ev.stopPropagation();
+  if (ev.target.closest(".pkX")) { PARK.hide = true; parkRender(); return; }
+  const b = ev.target.closest("button[data-park]");
+  if (!b || !PARK.list || !MAP.stops.length) return;
+  const e = PARK.list[Number(b.dataset.park)], d = MAP.stops[MAP.stops.length - 1];
+  MAP.stops[MAP.stops.length - 1] = { name: parkLabel(e) + " · " + d.name, sub: miles(e.walk * 1.3) + " walk to " + d.name, lat: e.lat, lon: e.lon, park: true };
+  tripChanged();
+  tempStatus("Driving to " + parkLabel(e) + ", " + Math.max(1, Math.round(e.walk * 1.3 / 80)) + " min walk from " + d.name, 4000);
+});
 
 /* ---------- Map style (Settings): Standard, Medieval, Dark fantasy ---------- */
 const MAP_STYLES = [["standard", "Standard"], ["satellite", "Satellite"], ["medieval", "Medieval"], ["dark", "Dark fantasy"]];
@@ -9989,7 +10087,8 @@ function tripsRender() {
   h += mtHtml() +
     '<h3>Drive soundtracks</h3><div class="mtRow"><div class="mtTxt"><b>Save each drive’s songs as a playlist</b><small>Private playlists. Drives of 10+ minutes with 4+ songs; the newest 10 are kept</small></div><button id="driveMixBtn">' + (LS.getItem("driveMix") === "0" ? "Off" : "On") + "</button></div>" +
     (LS.getItem("plPrivPerm") ? '<div class="mtRow"><div class="mtTxt"><b>Some drive playlists are still public</b><small>Log in to Spotify again to let the app make them private</small></div><button id="plPrivLogin">Log in again</button></div>' : "") +
-    '<h3>Breaks</h3><div class="mtRow"><div class="mtTxt"><b>Remind me to take a break</b><small>After 2 hours of driving without a 15-minute stop, with the next rest area</small></div><button id="breakBtn">' + (LS.getItem("breakRemind") === "0" ? "Off" : "On") + "</button></div>";
+    '<h3>Breaks</h3><div class="mtRow"><div class="mtTxt"><b>Remind me to take a break</b><small>After 2 hours of driving without a 15-minute stop, with the next rest area</small></div><button id="breakBtn">' + (LS.getItem("breakRemind") === "0" ? "Off" : "On") + "</button></div>" +
+    '<h3>Parking</h3><div class="mtRow"><div class="mtTxt"><b>Parking near the destination</b><small>About 5 minutes out, the trip card lists the closest lots and garages</small></div><button id="parkBtn">' + (LS.getItem("parkNear") === "0" ? "Off" : "On") + "</button></div>";
   $("tripsBody").innerHTML = h;
 }
 $("tripsBody").addEventListener("change", e => {
@@ -10026,6 +10125,7 @@ $("tripsBody").addEventListener("click", e => {
     const d = MT_DEF.find(x => x.k === b.dataset.mtmo), cur = mtMo(m, d);
     m.items[d.k] = Object.assign({}, m.items[d.k], { mo: d.mopts[(d.mopts.indexOf(cur) + 1) % d.mopts.length] });
   } else if (b.id === "breakBtn") { LS.setItem("breakRemind", LS.getItem("breakRemind") === "0" ? "1" : "0"); tripsRender(); return;
+  } else if (b.id === "parkBtn") { const off = LS.getItem("parkNear") !== "0"; LS.setItem("parkNear", off ? "0" : "1"); if (off) { PARK.list = null; parkRender(); } tripsRender(); return;
   } else if (b.id === "plPrivLogin") { LS.removeItem("plPrivAt"); showSetup("Log in again to let the app make your drive playlists private."); return;
   } else if (b.id === "driveMixBtn") { LS.setItem("driveMix", LS.getItem("driveMix") === "0" ? "1" : "0"); tripsRender(); return; }
   else return;
