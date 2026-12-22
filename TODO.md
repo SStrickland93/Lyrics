@@ -20,12 +20,14 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] On the truck radio: try a Spanish or Japanese song for lyrics translation (#150). Needs the page update; the fallback for radios whose browser can't reach MyMemory needs the app update. *Needs Stephen.*
 - [ ] On the truck radio: try the steering-wheel buttons (#140): Settings → Steering-wheel buttons → Add a button. *Needs Stephen.*
 - [ ] On the truck radio: try the month-test fixes (#157–#164): Like during a Spotify slow-down, everyday voice phrasings, a podcast, search with the keyboard up, voice "take me to…" right after starting. *Needs Stephen.*
+- [ ] On the truck radio: open History → Month recap after a few drives and say whether the counts look right. *Needs Stephen.*
 - [ ] Re-run the month test on the fixed app to confirm the 8 issues are gone (and make the test's own fixes listed in tools/sim/month-results.md).
 
 - [ ] On the truck radio: try Settings → Radio media buttons (Auto, then This app) with the steering wheel and the radio's own buttons, the song on the lock screen / media card, Start Spotify when the app opens, and Open lyrics when Spotify starts. *Needs Stephen.*
 
 ## Done
 
+- [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#PR).
 - [x] Home's Liked Songs tile opens the My Liked list (filter, Play all, Shuffle) instead of starting the songs straight away (#206).
 - [x] Pokémon gallery and vault mini-sets (Trainer Gallery, Galarian Gallery, Shiny Vault, Classic Collection) folded into their main sets (#205).
 - [x] More → Pokémon is now **Cards**, with Yu-Gi-Oh! booster packs (YGOPRODeck) beside the Pokémon ones, card text in a panel beside each card, all in the same collection (#204).
