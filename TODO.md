@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page update): open Home, look at New from your artists, and try Make a weekly playlist. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): More → Pokémon, open a few packs with a passenger, swipe through the cards, and say whether it runs smoothly. *Needs Stephen.*
 - [ ] Get a free SeatGeek Client ID (README → Shows near you) and paste it in Shows → Settings. *Needs Stephen.*
 - [ ] On the truck radio (after the app update): Settings → Show song changes instantly → Allow…, turn on Lyrics, then skip with the steering wheel and in Spotify and say whether the new song shows right away. *Needs Stephen.*
@@ -26,6 +27,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] New from your artists on Home: the last four weeks' releases from your top and followed artists, with an optional private "New This Week · Your Artists" playlist (#PR).
 - [x] Home's Liked Songs tile opens the My Liked list (filter, Play all, Shuffle) instead of starting the songs straight away (#206).
 - [x] Pokémon gallery and vault mini-sets (Trainer Gallery, Galarian Gallery, Shiny Vault, Classic Collection) folded into their main sets (#205).
 - [x] More → Pokémon is now **Cards**, with Yu-Gi-Oh! booster packs (YGOPRODeck) beside the Pokémon ones, card text in a panel beside each card, all in the same collection (#204).
