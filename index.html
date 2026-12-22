@@ -668,7 +668,11 @@
   .srow .lb[hidden] { display: none; }
   .srow .lb.soon { background: #4a3a12; color: #ffd36b; }
   .srow .lb.late { background: #4a1c1c; color: #ff8a8a; }
-  a.srow { text-decoration: none; color: inherit; }
+  .srow[data-lbk] { cursor: pointer; }
+  .srow.busy { opacity: .6; }
+  .srow .shSide { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 64px; min-height: 52px; padding: 4px 8px;
+    border-radius: 10px; border: 1px solid #3a4856; background: #1a2733; color: #dfe8ef; font-size: 1.2rem; text-decoration: none; box-sizing: border-box; }
+  .srow .shSide small { font-size: .72rem; color: #aab6c0; font-weight: 600; }
   .srow .date { flex: none; width: 58px; text-align: center; line-height: 1.1; }
   .srow .date b { display: block; font-size: 1.5rem; }
   .srow .date small { display: block; text-transform: uppercase; letter-spacing: .05em; color: #8fd3ff; margin: 0; }
@@ -7725,10 +7729,11 @@ function showRows(events) {
     const mon = parts.length === 3 ? MONTHS[parseInt(parts[1], 10) - 1] || "" : "";
     const day = parts.length === 3 ? String(parseInt(parts[2], 10)) : "?";
     const where = [e.venue, e.city].filter(Boolean).join(", ");
-    return '<a class="hrow srow" target="_blank" rel="noopener" href="' + esc(e.url) + '"' + lbAttrs("show", lbShowAt(e), e.ll, e.venue, [e.city, e.st]) + '>' +
+    return '<div class="hrow srow"' + lbAttrs("show", lbShowAt(e), e.ll, e.venue, [e.city, e.st], "", e.artist) + '>' +
       '<span class="date"><small>' + esc(mon) + '</small><b>' + esc(day) + '</b></span>' +
       (e.img ? '<img src="' + esc(e.img) + '" alt="">' : '<div class="noart"></div>') +
-      '<span class="t"><b>' + esc(e.artist) + '</b><small>' + esc(where) + (e.time ? ' · ' + esc(e.time) : '') + '</small>' + LB_SPAN + '</span></a>';
+      '<span class="t"><b>' + esc(e.artist) + '</b><small>' + esc(where) + (e.time ? ' · ' + esc(e.time) : '') + '</small>' + LB_SPAN + '</span>' +
+      (e.url ? '<a class="shSide" target="_blank" rel="noopener" href="' + esc(e.url) + '">🎟<small>Tickets</small></a>' : '') + '</div>';
   }).join("");
 }
 
@@ -7949,11 +7954,13 @@ function showGameRows(games) {
     const live = g.state === "in" || (now >= Date.parse(g.date) && now - Date.parse(g.date) < 4 * 3600000);
     const time = g.tbd ? "Time TBD" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     const where = [g.city, g.st].filter(Boolean).join(", ");
-    return '<div class="hrow srow" data-k="' + esc(g.k) + '"' + (g.tbd || live ? "" : lbAttrs("game", Date.parse(g.date), null, g.vn, [g.city, g.st], g.sport)) + '>' +
+    return '<div class="hrow srow" data-k="' + esc(g.k) + '"' + lbAttrs("game", g.tbd || live ? 0 : Date.parse(g.date), null, g.vn, [g.city, g.st], g.sport,
+      g.me + (g.home ? " vs " : " at ") + g.opp) + '>' +
       '<span class="date"><small>' + esc(mon) + '</small><b>' + day + '</b></span>' +
       showVsArt(g) +
       '<span class="t"><b>' + esc(g.me) + (g.home ? " vs " : " at ") + esc(g.opp) + '</b><small>' +
-      (live ? '<span class="live">LIVE</span> · ' : '') + esc([g.lg, where, live ? "" : time, g.tv].filter(Boolean).join(" · ")) + '</small>' + LB_SPAN + '</span></div>';
+      (live ? '<span class="live">LIVE</span> · ' : '') + esc([g.lg, where, live ? "" : time, g.tv].filter(Boolean).join(" · ")) + '</small>' + LB_SPAN + '</span>' +
+      '<button class="shSide" data-scores="1">📊<small>Scores</small></button></div>';
   }).join("");
 }
 // The small tile: your team's logo, then the opponent's (vs at home, @ away); a blank spot when ESPN has no logo.
@@ -8006,7 +8013,7 @@ async function showGames(force) {
   try { LS.setItem("showGames", JSON.stringify({ sig: sig, t: Date.now(), games: games })); } catch (e) {}
   draw(games);
 }
-$("showGames").addEventListener("click", e => { if (e.target.closest(".hrow")) setSports(true); });
+$("showGames").addEventListener("click", e => { if (e.target.closest("[data-scores]")) setSports(true); });
 
 /* Leave by (idea 51): games and shows in the next 30 hours say when to leave to make the start, from the drive
    between where the truck is now and the venue, plus a cushion for parking and getting in (LB_PAD). The drive is
@@ -8018,9 +8025,9 @@ const LB_AHEAD = 30 * 3600e3, LB_FAR = 900e3;     // how far ahead in time, and 
 const LB_START = { football: "kickoff", soccer: "kickoff", basketball: "tip-off", baseball: "first pitch", hockey: "puck drop" };
 const LB_SPAN = '<span class="lb" hidden></span>';
 const LB = { drive: {}, at: 0, seq: 0 };
-function lbAttrs(kind, at, ll, venue, place, sport) {
-  if (!at) return "";
-  return ' data-at="' + at + '" data-lbk="' + kind + '"' + (ll ? ' data-ll="' + (+ll[0]).toFixed(5) + "," + (+ll[1]).toFixed(5) + '"' : "") +
+function lbAttrs(kind, at, ll, venue, place, sport, what) {
+  if (!venue && !ll && !place.filter(Boolean).length) return "";
+  return (at ? ' data-at="' + at + '"' : "") + ' data-lbk="' + kind + '" data-w="' + esc(what || "") + '"' + (ll ? ' data-ll="' + (+ll[0]).toFixed(5) + "," + (+ll[1]).toFixed(5) + '"' : "") +
     ' data-v="' + esc(venue || "") + '" data-p="' + esc(place.filter(Boolean).join(", ")) + '"' + (sport ? ' data-sp="' + esc(sport) + '"' : "");
 }
 // A concert's start: the time the site gave, or its date and shown time (lists saved before this was added).
@@ -8105,34 +8112,47 @@ async function lbFill() {
       if (!ll || dist(me, ll) > LB_FAR) continue;
       row.dataset.ll = ll.join(",");
       const at = +row.dataset.at, kind = row.dataset.lbk, pad = (LB_PAD[kind] || 20) * 60e3;
-      if (dist(me, ll) < 800) { lbShow(span, "You're there", "", false); continue; }
+      if (dist(me, ll) < 800) { lbShow(span, "You're there", ""); continue; }
       const s = await lbDrive(me, ll, at - pad);
       if (seq !== LB.seq) return;
       const leave = at - pad - s * 1000, left = leave - Date.now();
       const what = kind === "game" ? LB_START[row.dataset.sp] || "the start" : "the show";
       const t = new Date(leave).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
       lbShow(span, (left <= 0 ? "Leave now" : "Leave by " + t) + " for " + what + " · " + lbDur(s) + " drive",
-        left <= 0 ? "late" : left < 30 * 60e3 ? "soon" : "", !MAP.stops.length);
+        left <= 0 ? "late" : left < 30 * 60e3 ? "soon" : "");
     } catch (e) {}
   }
 }
-function lbShow(span, text, cls, go) {
-  span.textContent = text + (go ? " ›" : "");
-  span.className = "lb" + (cls ? " " + cls : "") + (go ? " go" : "");
+function lbShow(span, text, cls) {
+  span.textContent = text;
+  span.className = "lb" + (cls ? " " + cls : "");
   span.hidden = false;
 }
-// Tapping a leave-by line (with no trip under way) routes there on the map.
-$("showScroll").addEventListener("click", async e => {
-  const span = e.target.closest(".lb"); if (!span) return;
+// Tapping a game or concert (or its leave-by line) plots the drive to its venue on the map: the venue becomes the
+// destination, or a stop before it when a trip is already under way. Tickets / Scores on the right keep their own jobs.
+$("showScroll").addEventListener("click", e => {
+  if (e.target.closest(".shSide")) return;
+  const row = e.target.closest(".srow[data-lbk]"); if (!row) return;
   e.preventDefault(); e.stopPropagation();
-  const row = span.closest("[data-at]");
-  if (!span.classList.contains("go") || MAP.stops.length || !row || !row.dataset.ll) return;
-  const ll = row.dataset.ll.split(",").map(Number);
+  showDirections(row);
+}, true);
+async function showDirections(row) {
+  if (row.classList.contains("busy")) return;
+  const venue = row.dataset.v || "", place = row.dataset.p || "", label = venue || place || "the venue";
+  let ll = row.dataset.ll ? row.dataset.ll.split(",").map(Number) : null;
+  if (!ll) {
+    row.classList.add("busy"); tempStatus("Finding " + label + "…", 8000);
+    ll = await lbPlace(venue, place).catch(() => null);
+    row.classList.remove("busy");
+    if (!ll) { tempStatus("Couldn't find " + label + " on the map.", 5000); return; }
+    row.dataset.ll = ll.join(",");
+  }
+  const what = row.dataset.w || "", trip = MAP.stops.length > 0;
   setShow(false);
   if (!MAP.open) await setMapOpen(true);
-  MAP.stops = [{ name: row.dataset.v || row.dataset.p, sub: row.dataset.v ? row.dataset.p : "", lat: ll[0], lon: ll[1] }];
-  tripChanged();
-}, true);
+  addPlace({ name: venue || place, sub: [what, venue ? place : ""].filter(Boolean).join(" · "), lat: ll[0], lon: ll[1] });
+  tempStatus((trip ? "Added a stop: " : "Directions to ") + (venue || place) + (what ? " for " + what : ""), 5000);
+}
 // While the tab is open, the times follow the truck (the drives themselves are only asked again as above).
 setInterval(() => { if (showOpen && document.visibilityState !== "hidden" && Date.now() - LB.at > 5 * 60e3) lbFill(); }, 60000);
 
@@ -16200,7 +16220,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Songs first in search";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Shows: tap for directions";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
