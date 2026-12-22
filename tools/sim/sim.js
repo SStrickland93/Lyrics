@@ -136,7 +136,14 @@ async function runOne(seed, browser, issues) {
     const m = /sports\/(\w+)\/([\w.-]+)\/(?:teams\/(\w+)\/)?(schedule|scoreboard|news|standings)/.exec(u); if (!m) return {};
     const [, sport, league, tid, what] = m;
     if (what === 'news') return { articles: [{ headline: 'Team news headline', published: new Date().toISOString() }] };
-    if (what === 'standings') return { children: [] };
+    if (what === 'standings') {             // two groups of four, with every followed team in one of them
+      const ent = (id, i) => ({ team: { id, abbreviation: 'T' + id, displayName: 'Team ' + id, shortDisplayName: 'Team ' + id, logos: [] },
+        stats: [{ name: 'wins', value: 10 - i, displayValue: String(10 - i) }, { name: 'losses', value: i + 2, displayValue: String(i + 2) }, { name: 'winPercent', displayValue: '.500' },
+          { name: 'streak', displayValue: 'W1' }, { name: 'points', value: 30 - i, displayValue: String(30 - i) }, { name: 'overall', displayValue: (10 - i) + '-' + (i + 2) }, { name: 'vs. Conf.', displayValue: '3-1' }] });
+      const grp = (name, ids) => ({ name, standings: { entries: ids.map(ent) } });
+      return { name: 'League', children: [{ name: 'Big Conference', children: [grp('North', ['251', '290', '15', '1']), grp('South', ['2', '3', '4', '5'])] },
+        grp('Other', ['6', '7', '8'])].concat(R() < .5 ? [] : [grp('Extra', ['9'])]) };
+    }
     const team = (id, ab) => ({ id, abbreviation: ab, displayName: 'Team ' + ab, shortDisplayName: ab, color: pick(['bf5700', '011e41', 'a71930', '13274f', '00338d']), alternateColor: 'ffffff', logos: R() < .7 ? [{ href: 'https://a.espncdn.com/i/teamlogos/ncaa/500/' + id + '.png' }] : [] });
     const game = id => { const me = team(id, 'ME'), opp = team('999', 'OPP');
     const lp = Object.assign({ id: String(Math.floor(R() * 1e9)), team: { id: R() < .5 ? me.id : opp.id }, athletesInvolved: [{ jersey: '7' }, { jersey: '11' }, { jersey: '21' }] }, pick(ESPN_PLAYS[sport] || ESPN_PLAYS.football));
@@ -223,10 +230,10 @@ async function runOne(seed, browser, issues) {
     if (u.includes('api.seatgeek.com')) {   // Shows: concerts for the artist asked about, sometimes another act, no time or a bad ID
       if (R() < .05) return r.fulfill({ status: 403, json: { status: 403 }, headers: cors });
       const q = new URL(u).searchParams.get('q') || '';
-      const events = Array.from({ length: Math.floor(R() * 3) }, (_, i) => ({
+      const events = Array.from({ length: Math.floor(R() * 3) }, (_, i) => ({ datetime_utc: new Date(Date.now() + (i ? i * 9 * 864e5 : (1 + R() * 20) * 3600e3)).toISOString().slice(0, 19),
         id: 900 + i + q.length * 10, title: q + ' with Special Guests', url: 'https://seatgeek.com/e/' + i, time_tbd: R() < .2,
-        datetime_local: new Date(Date.now() + (i + 1) * 9 * 864e5).toISOString().slice(0, 19),
-        venue: { name: 'Rupp Arena', city: 'Lexington', state: 'KY' },
+        datetime_local: new Date(Date.now() + (i ? i * 9 * 864e5 : (1 + R() * 20) * 3600e3)).toISOString().slice(0, 19),   // the first one today or tomorrow (leave-by line)
+        venue: { name: 'Rupp Arena', city: 'Lexington', state: 'KY', location: R() < .7 ? { lat: start[0] + .03, lon: start[1] - .02 } : undefined },
         performers: [{ name: i === 2 ? q + ' Tribute' : q, image: R() < .7 ? 'https://art.example/p.png' : null }]
       }));
       return r.fulfill({ json: { events, meta: { total: events.length } }, headers: cors });
