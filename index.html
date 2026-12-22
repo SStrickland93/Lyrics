@@ -1181,6 +1181,21 @@
   #destResults .hw button[data-hw] { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #destResults .hw button[data-hw] small { overflow: hidden; text-overflow: ellipsis; }
   #destResults .hw .hwEdit { flex: none; padding: 0 12px; font-weight: 400; font-size: .85rem; color: #aab6c0; border-left: 1px solid rgba(255,255,255,.1); }
+  /* Saved places: ★ chips under Home / Work, ☆ next to each place in the list */
+  #destResults .dRow { display: flex; align-items: stretch; }
+  #destResults .dRow button[data-i] { flex: 1; min-width: 0; }
+  #destResults .favStar, .stopTile .star { flex: none; width: 52px; min-height: 0; padding: 0; text-align: center; font-size: 1.35rem; color: #8f9ba6; background: transparent; }
+  #destResults .favStar.on, .stopTile .star.on { color: #ffd166; }
+  .stopTile .star { width: 40px; height: 40px; border-radius: 50%; }
+  #destResults .favRow { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,.1); }
+  #destResults .favChip { display: flex; max-width: 100%; border-radius: 12px; background: rgba(255,209,102,.1); overflow: hidden; }
+  #destResults .favChip button { width: auto; min-height: 48px; padding: 6px 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #destResults .favChip button small { overflow: hidden; text-overflow: ellipsis; }
+  #destResults .favChip .favEd { padding: 0 12px; font-weight: 400; color: #aab6c0; border-left: 1px solid rgba(255,255,255,.1); }
+  #destResults .favEdit { width: auto; min-height: 48px; padding: 0 14px; margin-left: auto; font-weight: 400; font-size: .85rem; color: #aab6c0; border-radius: 12px; }
+  #destResults .favName { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; border-bottom: 1px solid rgba(255,255,255,.1); color: #ffd166; }
+  #destResults .favName input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; font: inherit; color: var(--ink); background: rgba(255,255,255,.1); border: 0; border-radius: 10px; }
+  #destResults .favName button { width: auto; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #1a73e8; color: #fff; }
   #destResults .hwSet { padding: 12px 16px; color: #ffd166; display: flex; align-items: center; gap: 10px; }
   #destResults .hwSet button { width: auto; min-height: 44px; padding: 6px 14px; margin-left: auto; border-radius: 10px; background: rgba(255,255,255,.08); }
   #navBtn { flex: none; height: 48px; min-height: 0; padding: 0 18px; border-radius: 24px; background: #1a73e8; color: #fff; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.4); }
@@ -4776,7 +4791,10 @@ function mins(sec) {
 let destTimer = null;
 function destShow(html) { $("destResults").innerHTML = html; $("destResults").hidden = !html; }
 function destRecent() { try { return JSON.parse(LS.getItem("mapRecent") || "[]"); } catch (e) { return []; } }
-function destRow(d, i) { return '<button data-i="' + i + '">' + esc(d.name) + (d.sub ? "<small>" + esc(d.sub) + "</small>" : "") + "</button>"; }
+function destRow(d, i) {
+  return '<div class="dRow"><button data-i="' + i + '">' + esc(d.name) + (d.sub ? "<small>" + esc(d.sub) + "</small>" : "") + "</button>" +
+    (HW.setting ? "" : favStar(d)) + "</div>";
+}
 let destList = [];
 /* Home and Work: saved places at the top of the list. Tap to go (it replaces the current trip); if one
    isn't set yet, tapping it asks you to search for the address and pick it. "Change" sets it again.
@@ -4792,9 +4810,74 @@ function hwRow() {
       (p ? '<button class="hwEdit" data-hwset="' + k + '">Change</button>' : "") + "</div>";
   }).join("") + "</div>";
 }
+/* Saved places: star any place (☆ on a search result, a recent place or the trip's final stop) and it joins
+   a row of one-tap chips under Home and Work, with a name you choose ("Grandma's", "the gym"). Edit renames
+   or removes them. Voice: "navigate to Grandma's", "add a stop at the gym", "save this place as the gym"
+   (saves where you are). Saved in placeFav as [{n: your name, name, sub, lat, lon}], newest first, ≤ 24. */
+const FAV = { edit: false, naming: -1 };
+function favList() { try { const a = JSON.parse(LS.getItem("placeFav") || "[]"); return Array.isArray(a) ? a.filter(p => p && p.lat) : []; } catch (e) { return []; } }
+function favSave(a) { if (a.length) LS.setItem("placeFav", JSON.stringify(a.slice(0, 24))); else LS.removeItem("placeFav"); }
+const favAt = d => favList().findIndex(p => dist([p.lat, p.lon], [d.lat, d.lon]) < 60);
+function favAdd(d, nick) {
+  const a = favList(), i = favAt(d);
+  if (i >= 0) { if (nick) { a[i].n = nick; favSave(a); } return i; }
+  a.unshift({ n: nick || d.name, name: d.name, sub: d.sub || "", lat: d.lat, lon: d.lon });
+  favSave(a); return 0;
+}
+function favDel(i) { const a = favList(); a.splice(i, 1); favSave(a); }
+function favRow() {
+  const a = favList();
+  if (!a.length) return "";
+  const nm = FAV.naming >= 0 && a[FAV.naming];
+  if (nm) return '<div class="favName"><span>Name this place</span><input id="favNameIn" maxlength="40" autocomplete="off" value="' + esc(nm.n) + '">' +
+    '<button data-favok="1">Save</button></div>';
+  return '<div class="favRow">' + a.map((p, i) => '<div class="favChip"><button data-favgo="' + i + '">★ ' + esc(p.n) +
+    (p.n !== p.name ? "<small>" + esc(p.name) + "</small>" : p.sub ? "<small>" + esc(p.sub.split(",")[0]) + "</small>" : "") + "</button>" +
+    (FAV.edit ? '<button class="favEd" data-favren="' + i + '" aria-label="Rename">✎</button><button class="favEd" data-favdel="' + i + '" aria-label="Remove">✕</button>' : "") +
+    "</div>").join("") + '<button class="favEdit" data-favedit="1">' + (FAV.edit ? "Done" : "Edit") + "</button></div>";
+}
+function favRename(i) {
+  FAV.naming = i; showRecent();
+  const el = $("favNameIn");
+  if (el) { el.focus(); el.select(); }
+}
+function favNameDone() {
+  const el = $("favNameIn"), a = favList(), i = FAV.naming;
+  FAV.naming = -1;
+  const v = el ? el.value.trim().slice(0, 40) : "";
+  if (a[i] && v) { a[i].n = v; favSave(a); }
+  showRecent();
+}
+function favGo(i, asStop) {
+  const p = favList()[i];
+  if (!p) return false;
+  if (!asStop) MAP.stops = [];
+  addPlace({ name: p.n, sub: p.n !== p.name ? [p.name, p.sub].filter(Boolean).join(", ") : p.sub, lat: p.lat, lon: p.lon });
+  return true;
+}
+// "grandma's" / "grandmas" / "grandma's house" / "the gym" all find a place named "Grandma's" or "Gym".
+const favNorm = t => String(t || "").toLowerCase().replace(/['’]/g, "").replace(/[^a-z0-9]+/g, " ").trim()
+  .replace(/^(?:the|my|our) /, "").split(" ").map(w => w.length > 3 ? w.replace(/s$/, "") : w).join(" ");
+function favFind(q) {
+  const k = favNorm(q), k2 = k.replace(/ (?:house|place|home)$/, "");
+  if (!k) return -1;
+  const a = favList().map(p => favNorm(p.n));
+  let i = a.indexOf(k);
+  if (i < 0) i = a.indexOf(k2);
+  if (i < 0) i = a.findIndex(n => n.replace(/ (?:house|place|home)$/, "") === k2);
+  return i;
+}
+// The star next to a place in the list: ☆ saves it (and offers to name it), ★ takes it off.
+const favStar = d => '<button class="favStar' + (favAt(d) >= 0 ? " on" : "") + '" data-favstar="1" aria-label="Save place">' + (favAt(d) >= 0 ? "★" : "☆") + "</button>";
+function favToggle(d) {
+  const i = favAt(d);
+  if (i >= 0) { favDel(i); tempStatus("Removed from saved places: " + d.name, 3000); return false; }
+  favAdd(d);
+  return true;
+}
 function showRecent() {
   destList = destRecent(); MAP.destShownQ = "";
-  destShow(hwRow() + (HW.setting ? "" : '<div class="aheadRow"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="coffee">Coffee</button><button data-ahead="rest">Rest area</button><button data-ahead="parks">National parks</button><button data-ahead="museums">Museums</button><button id="whereBtn" data-where="1">Where am I?</button><button data-trail="1">Trail back</button></div>') + destList.map(destRow).join(""));
+  destShow(hwRow() + (HW.setting ? "" : favRow()) + (HW.setting ? "" : '<div class="aheadRow"><button data-ahead="gas">Gas</button><button data-ahead="food">Food</button><button data-ahead="coffee">Coffee</button><button data-ahead="rest">Rest area</button><button data-ahead="parks">National parks</button><button data-ahead="museums">Museums</button><button id="whereBtn" data-where="1">Where am I?</button><button data-trail="1">Trail back</button></div>') + destList.map(destRow).join(""));
 }
 function hwStartSet(k) {
   HW.setting = k;
@@ -4944,8 +5027,33 @@ $("destResults").addEventListener("click", e => {
   if (!hwGo(b.dataset.hw)) hwStartSet(b.dataset.hw);
   else { $("destInput").blur(); destShow(""); }
 }, true);
+$("destResults").addEventListener("click", e => {
+  const b = e.target.closest("button[data-favgo], button[data-favren], button[data-favdel], button[data-favedit], button[data-favok], button[data-favstar]");
+  if (!b) return;
+  e.stopPropagation();
+  const ds = b.dataset;
+  if (ds.favstar) {                                              // star a search result or recent place
+    const row = b.closest(".dRow"), rb = row && row.querySelector("button[data-i]");
+    const d = rb && destList[Number(rb.getAttribute("data-i"))];
+    if (!d) return;
+    const q = $("destInput").value.trim(), added = favToggle(d);
+    if (added) { $("destInput").value = ""; $("destClear").hidden = true; favRename(0); return; }
+    if (q) { b.classList.remove("on"); b.textContent = "☆"; } else showRecent();
+    return;
+  }
+  if (ds.favedit) { FAV.edit = !FAV.edit; showRecent(); return; }
+  if (ds.favok) { favNameDone(); return; }
+  if (ds.favren) { favRename(Number(ds.favren)); return; }
+  if (ds.favdel) { favDel(Number(ds.favdel)); if (!favList().length) FAV.edit = false; showRecent(); return; }
+  if (favGo(Number(ds.favgo))) { FAV.edit = false; $("destInput").blur(); destShow(""); }
+}, true);
+$("destResults").addEventListener("keydown", e => {
+  if (e.target.id !== "favNameIn") return;
+  if (e.key === "Enter") { e.preventDefault(); favNameDone(); }
+  if (e.key === "Escape") { FAV.naming = -1; showRecent(); }
+});
 $("destClear").onclick = () => { $("destInput").value = ""; $("destClear").hidden = true; showRecent(); $("destInput").focus(); };
-document.addEventListener("click", e => { if (!$("destWrap").contains(e.target)) destShow(""); });
+document.addEventListener("click", e => { if (!$("destWrap").contains(e.target)) { FAV.naming = -1; FAV.edit = false; destShow(""); } });
 
 /* ---------- The trip: one or more stops, in order; the last is where you're going ---------- */
 
@@ -5018,6 +5126,7 @@ function renderStops() {
     (n > 1 ? '<span class="grip" aria-hidden="true">⋮⋮</span>' : "") +
     '<span class="num">' + (n > 1 ? i + 1 : "") + "</span>" +
     '<span class="t"><b>' + esc(s.name) + "</b><small>" + esc(MAP.stopEta[i] != null ? etaLabel(MAP.stopEta[i]) : (s.sub || "")) + "</small></span>" +
+    (i === n - 1 && !s.park ? '<button class="star' + (favAt(s) >= 0 ? " on" : "") + '" data-star="' + i + '" aria-label="Save place">' + (favAt(s) >= 0 ? "★" : "☆") + "</button>" : "") +
     '<button class="rm" data-rm="' + i + '" aria-label="Remove ' + esc(s.name) + '">&times;</button></div>').join("");
   $("stopList").classList.toggle("many", n > 1);
 }
@@ -5030,6 +5139,14 @@ function updateStopEtas() {
 }
 
 $("stopList").addEventListener("click", e => {
+  const st = e.target.closest("button[data-star]");
+  if (st) {                                                     // ☆ on the final stop: save it as a place
+    const s = MAP.stops[Number(st.dataset.star)];
+    if (!s) return;
+    if (favToggle(s)) tempStatus("Saved. Rename it under Where to? → Edit", 4000);
+    renderStops(); updateStopEtas();
+    return;
+  }
   const b = e.target.closest("button[data-rm]");
   if (!b) return;
   MAP.stops.splice(Number(b.getAttribute("data-rm")), 1);
@@ -15263,7 +15380,7 @@ window.lyricsBackupResult = (kind, status, body) => {
    own lyrics), daily if anything else changed, and at least weekly. The newest 4 are kept, and the newest is also
    kept inside the app. Waits until you're parked unless the last one is over a week old. */
 const BKA = { busy: false, dirty: false, soon: false };
-const BK_SOON = /^(maint|engHrs|fillLog|dtcLog|trips|trailLast|recallCar|obdTank|obdAddr|ttKey|tmKey|sgId|showSrc|places|homePlace|workPlace|mine:)/;
+const BK_SOON = /^(maint|engHrs|fillLog|dtcLog|trips|trailLast|recallCar|obdTank|obdAddr|ttKey|tmKey|sgId|showSrc|places|place(?:Home|Work|Fav)$|homePlace|workPlace|mine:)/;
 function bkaOk() { return !!(NATIVE && NATIVE.autoBackup); }
 function bkaLast() { try { return JSON.parse(LS.getItem("bkAuto") || "null") || {}; } catch (e) { return {}; } }
 function bkTouch(k) { if (/^bk/.test(k) || BK_SKIP.test(k)) return; BKA.dirty = true; if (BK_SOON.test(k)) BKA.soon = true; }
@@ -15562,6 +15679,7 @@ const VC_CMDS = [
     const v = /and/.test(m[1]) ? "ht" : /toll/.test(m[1]) ? (/h/.test(navAvoid) ? "ht" : "t") : (/t/.test(navAvoid) ? "ht" : "h");
     setAvoid(v); return "OK, avoiding " + (v === "ht" ? "highways and tolls." : v === "h" ? "highways." : "tolls."); }],
   [/^(?:allow|use|stop avoiding|don't avoid) (?:highways|tolls|highways and tolls|anything)$/, () => { setAvoid(""); return "OK, highways and tolls are allowed again."; }],
+  [/^(?:save|remember|star) (?:this place|this spot|this location|here|where i am|my location) as (.+)$/, m => vcFavHere(m[1])],
   [/^add (?:a )?stop (?:at |to |for )?(.+)$/, m => vcPlace(m[1], true)],
   [/^(?:where(?:'s| is| are)|find|show me) (?:the |a )?(?:nearest|closest) (.+)$/, m => vcPlace(m[1], false)],
   [/^(?:navigate|directions|take me|drive|go|get directions|route me|find) (?:me )?(?:to )?(?:the )?(?:nearest )?(.+)$/, m => vcPlace(m[1], false)],
@@ -15654,6 +15772,14 @@ async function vcWaitMe() {
 }
 const VC_NOFIX = "I couldn't get your location. Check that location is on, then try again.";
 async function vcPlace(q, asStop) {
+  const fi = favFind(q);
+  if (fi >= 0) {                                                 // one of your saved places
+    if (!MAP.open) setMapOpen(true);
+    if (!(await vcWaitMe())) return VC_NOFIX;
+    const p = favList()[fi];
+    favGo(fi, asStop);
+    return (asStop ? "Added a stop at " : "Starting route to ") + p.n + ".";
+  }
   const hw = /^(?:my )?(home|house|place)$/.test(q) ? "home" : /^(?:my )?(work|job|office|the office)$/.test(q) ? "work" : "";
   if (hw) {
     if (!MAP.open) setMapOpen(true);
@@ -15674,6 +15800,17 @@ async function vcPlace(q, asStop) {
   if (!MAP.open) setMapOpen(true);
   addPlace(d);
   return (asStop ? "Added a stop at " : "Starting route to ") + d.name + (d.sub ? ", " + d.sub.split(",")[0] : "") + ".";
+}
+// "save this place as the gym": saves where you are now under that name.
+async function vcFavHere(nick) {
+  nick = nick.trim().replace(/^(?:the|my|our) /, "").replace(/^./, c => c.toUpperCase());
+  if (!nick) return "Say a name, like save this place as the gym.";
+  if (!(await vcWaitMe())) return VC_NOFIX;
+  const at = MAP.me.slice();
+  let sub = "";
+  try { sub = await newsTown(); } catch (e) {}
+  favAdd({ name: nick, sub: typeof sub === "string" ? sub : "", lat: at[0], lon: at[1] }, nick);
+  return "Saved " + nick + ". Say navigate to " + nick + " to go there.";
 }
 if (vcCan()) { $("micBtn").hidden = false; $("searchWrap").classList.add("hasMic"); }
 $("micBtn").onclick = vcStart;
