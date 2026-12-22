@@ -340,6 +340,20 @@
   .pkStats span { padding: 6px 14px; border-radius: 14px; background: #18232e; font-weight: 650; font-size: .92rem; }
   .pkStats .best { background: rgba(255,209,166,.16); color: #ffd1a6; }
   .pkTripH { font-size: 1.15rem; margin: 2px 0 2px; }
+  .pkStats .pkTBtn { min-height: 36px; padding: 0 16px; border-radius: 14px; background: #4a3d12; color: #ffd77a; font-weight: 700; font-size: .92rem; }
+  .pkTW { flex: none; align-self: center; color: #8fa3b3; padding: 0 4px; }
+  .pkTBar { position: sticky; top: -12px; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 12px; padding: 8px 12px; border-radius: 14px; background: #121c25; font-weight: 650; }
+  .pkTBar .pkBig { margin: 0 0 0 auto; min-height: 50px; padding: 0 34px; font-size: 1.1rem; }
+  .pkTBar .pkBig:disabled { opacity: .4; }
+  .pkTrade { display: flex; gap: 18px; }
+  .pkTSide { flex: 1; min-width: 0; }
+  .pkTHead { margin: 0 0 10px; color: #cbd6df; }
+  .pkTrade .pkGrid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  .pkTT[aria-pressed="true"] img { outline: 4px solid #ffd77a; outline-offset: 2px; }
+  .pkTT[aria-pressed="true"] em { background: #ffd77a; }
+  .pkTile small.pkNew { color: #9fe0a8; }
+  .pkTPast { padding: 6px 0; color: #a9b8c4; font-size: .92rem; }
+  .pkTPast button { min-height: 36px; margin-left: 8px; padding: 0 14px; border-radius: 18px; background: #1d2a36; }
   .pkMore { display: block; margin: 16px auto 0; min-height: 48px; padding: 0 24px; border-radius: 24px; background: #1d2a36; }
   .pkZoom { position: absolute; inset: 0; z-index: 70; background: rgba(8,10,14,.93); display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 16px; }
   .pkZoom img { height: 100%; max-height: 440px; aspect-ratio: 245 / 342; border-radius: 4.5%/3.3%; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
@@ -421,6 +435,7 @@
   .trStats div { background: rgba(255,255,255,.05); border-radius: 10px; padding: 6px 10px; }
   .trStats em { display: block; font-style: normal; font-size: 1.3rem; font-weight: 800; }
   .trStats span { color: #8fa3b3; font-size: .78rem; }
+  .trCard small.trSmooth { margin-top: 6px; }
   .mtRow { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #17232e; border-radius: 12px; margin-bottom: 8px; }
   .mtRow .mtTxt { flex: 1; min-width: 0; }
   .mtRow .mtTxt small { display: block; color: #8fa3b3; font-size: .82rem; }
@@ -514,6 +529,20 @@
   .spTop img { width: 44px; height: 44px; object-fit: contain; flex: none; }
   .spTop b { display: block; font-size: 1.12rem; }
   .spTop small { display: block; color: #aab6c0; font-size: .88rem; margin-top: 2px; }
+  .spStdBtn { flex: 1; min-width: 0; min-height: 48px; background: none; border: 0; padding: 0; color: inherit; text-align: left; font: inherit; }
+  .spStdBtn small i { font-style: normal; color: #7fc4ff; white-space: nowrap; }
+  .spStd { margin: 2px 14px 10px; }
+  .spStdTabs { display: flex; gap: 8px; margin-bottom: 6px; }
+  .spStdTabs button { min-height: 40px; padding: 4px 14px; border-radius: 20px; border: 1px solid #3a4856; background: #1d2b38; color: #c9d4dd; font-size: .88rem; }
+  .spStdTabs button.on { background: #2d4a63; border-color: #5d8bb0; color: #fff; }
+  .spStdT { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  .spStdT caption { text-align: left; color: #aab6c0; font-size: .85rem; padding: 2px 0 4px; }
+  .spStdT th { color: #7f8e9b; font-weight: 400; font-size: .78rem; text-align: right; padding: 2px 6px; }
+  .spStdT td { padding: 4px 6px; text-align: right; color: #c9d4dd; border-top: 1px solid #22313e; white-space: nowrap; }
+  .spStdT td.n { color: #7f8e9b; width: 1.6em; padding-left: 0; }
+  .spStdT td.tm, .spStdT th.tm { text-align: left; width: 100%; }
+  .spStdT td.tm img { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 8px; }
+  .spStdT tr.me td { background: #24384a; color: #fff; font-weight: 700; }
   .spGame { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
   .spSide { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
   .spSide.home { justify-content: flex-end; }
@@ -631,6 +660,11 @@
   .shH { padding: 12px 16px 2px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .06em; color: #8fd3ff; }
   #showGames .hrow { cursor: pointer; }
   #showGames .live { color: #ff6b6b; font-weight: 700; }
+  .srow .lb { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 12px; background: #1d3242; color: #8fd3ff; font-size: 0.85rem; font-weight: 600; }
+  .srow .lb { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; vertical-align: top; }
+  .srow .lb[hidden] { display: none; }
+  .srow .lb.soon { background: #4a3a12; color: #ffd36b; }
+  .srow .lb.late { background: #4a1c1c; color: #ff8a8a; }
   a.srow { text-decoration: none; color: inherit; }
   .srow .date { flex: none; width: 58px; text-align: center; line-height: 1.1; }
   .srow .date b { display: block; font-size: 1.5rem; }
@@ -7421,10 +7455,10 @@ function showRows(events) {
     const mon = parts.length === 3 ? MONTHS[parseInt(parts[1], 10) - 1] || "" : "";
     const day = parts.length === 3 ? String(parseInt(parts[2], 10)) : "?";
     const where = [e.venue, e.city].filter(Boolean).join(", ");
-    return '<a class="hrow srow" target="_blank" rel="noopener" href="' + esc(e.url) + '">' +
+    return '<a class="hrow srow" target="_blank" rel="noopener" href="' + esc(e.url) + '"' + lbAttrs("show", lbShowAt(e), e.ll, e.venue, [e.city, e.st]) + '>' +
       '<span class="date"><small>' + esc(mon) + '</small><b>' + esc(day) + '</b></span>' +
       (e.img ? '<img src="' + esc(e.img) + '" alt="">' : '<div class="noart"></div>') +
-      '<span class="t"><b>' + esc(e.artist) + '</b><small>' + esc(where) + (e.time ? ' · ' + esc(e.time) : '') + '</small></span></a>';
+      '<span class="t"><b>' + esc(e.artist) + '</b><small>' + esc(where) + (e.time ? ' · ' + esc(e.time) : '') + '</small>' + LB_SPAN + '</span></a>';
   }).join("");
 }
 
@@ -7494,7 +7528,9 @@ async function showFind(name, key, where, radius) {
     out.push({
       id: ev.id, artist: name, name: ev.name, url: ev.url,
       date: st.localDate || "", time: tmFmtTime(st.localTime),
-      venue: v.name || "", city: (v.city && v.city.name) || "",
+      at: st.dateTime && !st.timeTBA ? Date.parse(st.dateTime) || 0 : 0,
+      ll: v.location && v.location.latitude ? [+v.location.latitude, +v.location.longitude] : null,
+      venue: v.name || "", city: (v.city && v.city.name) || "", st: (v.state && v.state.stateCode) || "",
       img: imgs.length ? imgs[0].url : ""
     });
   });
@@ -7521,7 +7557,9 @@ async function sgFind(name, id, where, radius) {
     out.push({
       id: "sg" + ev.id, artist: name, name: ev.title || name, url: ev.url || "",
       date: dt.slice(0, 10), time: ev.time_tbd ? "" : tmFmtTime(dt.slice(11, 16)),
-      venue: v.name || "", city: v.city || "",
+      at: !ev.time_tbd && ev.datetime_utc ? Date.parse(ev.datetime_utc + "Z") || 0 : 0,
+      ll: v.location && v.location.lat ? [+v.location.lat, +v.location.lon] : null,
+      venue: v.name || "", city: v.city || "", st: v.state || "",
       img: p.image || ""
     });
   });
@@ -7572,6 +7610,7 @@ async function refreshShows(force) {
       const same = c && (where.pt ? c.pt && dist(where.pt, c.pt) < 24000 : c.zip === where.zip);
       if (c && c.k === cacheKey && same && Date.now() - c.t < SHOW_TTL) {
         list.innerHTML = c.events.length ? showRows(c.events) : '<div class="resMsg">No upcoming shows found for your artists within ' + esc(radius) + ' miles.</div>';
+        lbFill();
         note.textContent = c.events.length + " show" + (c.events.length === 1 ? "" : "s") + " within " + radius + " miles of " + (c.label || where.label) + ". Checked " + agoText(c.t) + ".";
         return;
       }
@@ -7627,6 +7666,7 @@ async function refreshShows(force) {
     try { LS.setItem(ck, JSON.stringify({ k: cacheKey, pt: where.pt || null, zip: where.zip || "", label: where.label, t: Date.now(), events: events })); } catch (e) {}
   }
   list.innerHTML = events.length ? showRows(events) : '<div class="resMsg">No upcoming shows found for your artists within ' + esc(radius) + ' miles.</div>';
+  lbFill();
 }
 
 /* Your teams' next games (the teams in Sports), from the same ESPN schedules: who they play, when, where and on
@@ -7639,11 +7679,11 @@ function showGameRows(games) {
     const live = g.state === "in" || (now >= Date.parse(g.date) && now - Date.parse(g.date) < 4 * 3600000);
     const time = g.tbd ? "Time TBD" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     const where = [g.city, g.st].filter(Boolean).join(", ");
-    return '<div class="hrow srow" data-k="' + esc(g.k) + '">' +
+    return '<div class="hrow srow" data-k="' + esc(g.k) + '"' + (g.tbd || live ? "" : lbAttrs("game", Date.parse(g.date), null, g.vn, [g.city, g.st], g.sport)) + '>' +
       '<span class="date"><small>' + esc(mon) + '</small><b>' + day + '</b></span>' +
       (g.logo ? '<img src="' + esc(g.logo) + '" alt="">' : '<div class="noart"></div>') +
       '<span class="t"><b>' + esc(g.me) + (g.home ? " vs " : " at ") + esc(g.opp) + '</b><small>' +
-      (live ? '<span class="live">LIVE</span> · ' : '') + esc([g.lg, where, live ? "" : time, g.tv].filter(Boolean).join(" · ")) + '</small></span></div>';
+      (live ? '<span class="live">LIVE</span> · ' : '') + esc([g.lg, where, live ? "" : time, g.tv].filter(Boolean).join(" · ")) + '</small>' + LB_SPAN + '</span></div>';
   }).join("");
 }
 let showGamesSeq = 0;
@@ -7657,6 +7697,7 @@ async function showGames(force) {
   const draw = games => {
     const up = games.filter(g => Date.parse(g.date) > Date.now() - 4 * 3600000).slice(0, 8);
     box.innerHTML = head + (up.length ? showGameRows(up) : '<div class="resMsg">No games scheduled for your teams yet.</div>');
+    lbFill();
   };
   if (c && c.sig === sig) draw(c.games);
   if (fresh && !force) return;
@@ -7678,7 +7719,7 @@ async function showGames(force) {
         const me = e.home.me ? e.home : e.away, opp = e.home.me ? e.away : e.home;
         out.push({ k: t.k, date: e.date, state: e.state, tbd: x.timeValid === false || x.competitions[0].timeValid === false,
           me: me.name || t.label, opp: opp.name || "TBD", home: e.home.me && !e.neutral, logo: opp.logo || me.logo,
-          lg: t.lg, city: e.venue && e.venue.city, st: e.venue && e.venue.state, tv: e.tv });
+          lg: t.lg, city: e.venue && e.venue.city, st: e.venue && e.venue.state, vn: e.venue && e.venue.name, sport: t.sport, tv: e.tv });
       });
     } catch (e) {}
   }));
@@ -7690,6 +7731,134 @@ async function showGames(force) {
   draw(games);
 }
 $("showGames").addEventListener("click", e => { if (e.target.closest(".hrow")) setSports(true); });
+
+/* Leave by (idea 51): games and shows in the next 30 hours say when to leave to make the start, from the drive
+   between where the truck is now and the venue, plus a cushion for parking and getting in (LB_PAD). The drive is
+   TomTom's (traffic expected at that hour, with arriveAt) with a key, else OSRM's. Venues: the concert sites give
+   their spot; game venues are looked up by name near their town on Photon (kept in LS lbGeo). Drive times are
+   kept a while (LB.drive) and checked again once the truck has moved. Tap the line to route there on the map. */
+const LB_PAD = { show: 20, game: 30 };            // minutes before the start
+const LB_AHEAD = 30 * 3600e3, LB_FAR = 900e3;     // how far ahead in time, and how far away (straight line, m)
+const LB_START = { football: "kickoff", soccer: "kickoff", basketball: "tip-off", baseball: "first pitch", hockey: "puck drop" };
+const LB_SPAN = '<span class="lb" hidden></span>';
+const LB = { drive: {}, at: 0, seq: 0 };
+function lbAttrs(kind, at, ll, venue, place, sport) {
+  if (!at) return "";
+  return ' data-at="' + at + '" data-lbk="' + kind + '"' + (ll ? ' data-ll="' + (+ll[0]).toFixed(5) + "," + (+ll[1]).toFixed(5) + '"' : "") +
+    ' data-v="' + esc(venue || "") + '" data-p="' + esc(place.filter(Boolean).join(", ")) + '"' + (sport ? ' data-sp="' + esc(sport) + '"' : "");
+}
+// A concert's start: the time the site gave, or its date and shown time (lists saved before this was added).
+function lbShowAt(e) {
+  if (e.at) return e.at;
+  const m = /^(\d+):(\d+) (AM|PM)$/.exec(e.time || ""), d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(e.date || "");
+  if (!m || !d) return 0;
+  return new Date(+d[1], +d[2] - 1, +d[3], (+m[1] % 12) + (m[3] === "PM" ? 12 : 0), +m[2]).getTime();
+}
+async function lbPhoton(q, near, tag) {
+  const j = await (await fetchT("https://photon.komoot.io/api/?limit=1&lang=en" + (tag ? "&osm_tag=place" : "") +
+    (near ? "&lat=" + near[0].toFixed(3) + "&lon=" + near[1].toFixed(3) : "") + "&q=" + encodeURIComponent(q), null, 8000)).json();
+  const f = (j.features || [])[0];
+  return f && f.geometry ? [f.geometry.coordinates[1], f.geometry.coordinates[0]] : null;
+}
+// The venue's spot: its name looked up near its town (kept only if it's within 40 km of the town), else the town.
+async function lbPlace(venue, place) {
+  const key = venue + "|" + place;
+  let geo = {}; try { geo = JSON.parse(LS.getItem("lbGeo") || "{}"); } catch (e) {}
+  if (geo[key]) return geo[key];
+  if (!place) return null;
+  const town = await lbPhoton(place, null, true);
+  if (!town) return null;
+  let ll = town;
+  if (venue) { const v = await lbPhoton(venue + ", " + place, town).catch(() => null); if (v && dist(v, town) < 40000) ll = v; }
+  const ks = Object.keys(geo); if (ks.length >= 60) delete geo[ks[0]];
+  geo[key] = ll; try { LS.setItem("lbGeo", JSON.stringify(geo)); } catch (e) {}
+  return ll;
+}
+function lbIso(ms) {                              // local time with its offset, as TomTom wants arriveAt
+  const d = new Date(ms), p = n => String(n).padStart(2, "0"), o = -d.getTimezoneOffset();
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":00" +
+    (o < 0 ? "-" : "+") + p(Math.floor(Math.abs(o) / 60)) + ":" + p(Math.abs(o) % 60);
+}
+// Seconds of driving from `from` to `to`, arriving by `arrive`. Kept 15 minutes (an hour when the start is 4+ hours off)
+// while the truck stays within 2 km of where it was asked from.
+async function lbDrive(from, to, arrive) {
+  const key = to.join(","), c = LB.drive[key], keep = arrive - Date.now() > 4 * 3600e3 ? 3600e3 : 900e3;
+  if (c && Date.now() - c.t < keep && dist(c.from, from) < 2000) return c.s;
+  let s = null;
+  const tk = ttKey();
+  if (tk) try {
+    const ahead = arrive - Date.now() > 20 * 60e3;
+    const r = await fetchT("https://api.tomtom.com/routing/1/calculateRoute/" + from[0].toFixed(5) + "," + from[1].toFixed(5) + ":" + to[0].toFixed(5) + "," + to[1].toFixed(5) +
+      "/json?key=" + encodeURIComponent(tk) + "&traffic=true&travelMode=car&routeType=fastest&routeRepresentation=summaryOnly" +
+      (ahead ? "&arriveAt=" + encodeURIComponent(lbIso(arrive)) : ""), null, 10000);
+    if (r.ok) { const j = await r.json(), sm = ((j.routes || [])[0] || {}).summary; if (sm && sm.travelTimeInSeconds) s = sm.travelTimeInSeconds; }
+  } catch (e) {}
+  if (s == null) {
+    const r = await fetchT("https://router.project-osrm.org/route/v1/driving/" + from[1].toFixed(5) + "," + from[0].toFixed(5) + ";" + to[1].toFixed(5) + "," + to[0].toFixed(5) + "?overview=false", null, 10000);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    if (!j.routes || !j.routes.length) throw new Error("no route");
+    s = j.routes[0].duration;
+  }
+  LB.drive[key] = { s: s, t: Date.now(), from: from.slice() };
+  return s;
+}
+function lbDur(s) {
+  const m = Math.max(1, Math.round(s / 60));
+  return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
+}
+// Fill in the leave-by lines of the rows on the Shows tab (the soonest 6 in the next 30 hours, within reach).
+async function lbFill() {
+  const seq = ++LB.seq;
+  LB.at = Date.now();
+  await sleepMs(50);                               // both lists redraw together; do it once
+  if (seq !== LB.seq || !showOpen) return;
+  const now = Date.now();
+  const rows = Array.from(document.querySelectorAll("#showScroll [data-at]"))
+    .filter(r => +r.dataset.at > now && +r.dataset.at - now < LB_AHEAD)
+    .sort((a, b) => a.dataset.at - b.dataset.at).slice(0, 6);
+  if (!rows.length) return;
+  let me = MAP.me ? MAP.me.slice() : null;
+  if (!me) { const w = await showWhere().catch(() => null); me = w && w.pt; }
+  if (!me || seq !== LB.seq) return;
+  for (const row of rows) {
+    const span = row.querySelector(".lb"); if (!span) continue;
+    try {
+      let ll = row.dataset.ll ? row.dataset.ll.split(",").map(Number) : await lbPlace(row.dataset.v || "", row.dataset.p || "");
+      if (seq !== LB.seq) return;
+      if (!ll || dist(me, ll) > LB_FAR) continue;
+      row.dataset.ll = ll.join(",");
+      const at = +row.dataset.at, kind = row.dataset.lbk, pad = (LB_PAD[kind] || 20) * 60e3;
+      if (dist(me, ll) < 800) { lbShow(span, "You're there", "", false); continue; }
+      const s = await lbDrive(me, ll, at - pad);
+      if (seq !== LB.seq) return;
+      const leave = at - pad - s * 1000, left = leave - Date.now();
+      const what = kind === "game" ? LB_START[row.dataset.sp] || "the start" : "the show";
+      const t = new Date(leave).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      lbShow(span, (left <= 0 ? "Leave now" : "Leave by " + t) + " for " + what + " · " + lbDur(s) + " drive",
+        left <= 0 ? "late" : left < 30 * 60e3 ? "soon" : "", !MAP.stops.length);
+    } catch (e) {}
+  }
+}
+function lbShow(span, text, cls, go) {
+  span.textContent = text + (go ? " ›" : "");
+  span.className = "lb" + (cls ? " " + cls : "") + (go ? " go" : "");
+  span.hidden = false;
+}
+// Tapping a leave-by line (with no trip under way) routes there on the map.
+$("showScroll").addEventListener("click", async e => {
+  const span = e.target.closest(".lb"); if (!span) return;
+  e.preventDefault(); e.stopPropagation();
+  const row = span.closest("[data-at]");
+  if (!span.classList.contains("go") || MAP.stops.length || !row || !row.dataset.ll) return;
+  const ll = row.dataset.ll.split(",").map(Number);
+  setShow(false);
+  if (!MAP.open) await setMapOpen(true);
+  MAP.stops = [{ name: row.dataset.v || row.dataset.p, sub: row.dataset.v ? row.dataset.p : "", lat: ll[0], lon: ll[1] }];
+  tripChanged();
+}, true);
+// While the tab is open, the times follow the truck (the drives themselves are only asked again as above).
+setInterval(() => { if (showOpen && document.visibilityState !== "hidden" && Date.now() - LB.at > 5 * 60e3) lbFill(); }, 60000);
 
 function setShow(open) {
   showOpen = open;
@@ -7731,7 +7900,7 @@ const SP_TEAMS = [
 ];
 const SP_GROUPS = { "college-football": "80", "mens-college-basketball": "50" };   // all FBS / all Division I on the scoreboard
 const SP_API = "https://site.api.espn.com/apis/site/v2/sports/";
-const SP = { data: {}, open: false, busy: false, seen: {}, scores: {}, live: {}, bigAt: {} };
+const SP = { data: {}, open: false, busy: false, seen: {}, scores: {}, live: {}, bigAt: {}, std: {}, stdOpen: {}, stdG: {} };
 // Your teams: the six you started with, plus any you add (stored on the device).
 function spOn() {
   try { const l = JSON.parse(LS.getItem("spList") || "null"); if (Array.isArray(l)) return l; } catch (e) {}
@@ -7949,7 +8118,9 @@ function spResult(ev) {
 function spCard(d) {
   const t = d.t, ev = d.ev;
   let h = '<div class="spCard" style="--tc:' + esc(d.color || "#3a4856") + '"><div class="spTop">' + (d.logo ? '<img src="' + esc(d.logo) + '" alt="" crossorigin="anonymous">' : "") +
-    "<div><b>" + esc(d.name || t.label) + (spOn().filter(x => x.id === t.id && x.league.indexOf("college") >= 0 && t.league.indexOf("college") >= 0).length > 1 && t.league !== "college-football" ? " (" + (t.sport === "basketball" ? "basketball" : t.sport) + ")" : "") + "</b><small>" + esc([t.lg, d.record, d.standing].filter(Boolean).join(" · ")) + "</small></div></div>";
+    '<button class="spStdBtn" data-std="' + esc(t.k) + '"><b>' + esc(d.name || t.label) + (spOn().filter(x => x.id === t.id && x.league.indexOf("college") >= 0 && t.league.indexOf("college") >= 0).length > 1 && t.league !== "college-football" ? " (" + (t.sport === "basketball" ? "basketball" : t.sport) + ")" : "") + "</b><small>" + esc([t.lg, d.record, d.standing].filter(Boolean).join(" · ")) +
+    " <i>" + (SP.stdOpen[t.k] ? "Hide table ▴" : "Standings ▾") + "</i></small></button></div>";
+  if (SP.stdOpen[t.k]) h += spStdHtml(d);
   if (ev) {
     const sd = (x, cls) => {
       const lose = ev.state === "post" && !x.win && (ev.home.win || ev.away.win);
@@ -7976,6 +8147,91 @@ function spCard(d) {
   if (d.last && ev && ev.state === "pre") h += '<div class="spLast">Last game: ' + esc(spResult(d.last)) + "</div>";
   if (d.news && d.news.length) h += '<ul class="spNews">' + d.news.map(n => "<li>" + esc(n.h) + (n.at ? "<small>" + spAgo(n.at) + "</small>" : "") + "</li>").join("") + "</ul>";
   return h + "</div>";
+}
+// Standings table (idea 57): tap a team's name to see its whole division or conference, from ESPN's standings
+// (pro leagues at division level, college by conference). Kept in memory for 30 minutes; nothing in the background.
+function spStdUrl(t, g) { return "/apis/v2/sports/" + t.sport + "/" + t.league + "/standings" + (g ? "?group=" + g : "?level=3"); }
+async function spStdGet(t, g) {
+  const u = spStdUrl(t, g), c = SP.std[u];
+  if (c && c.j && Date.now() - c.at < 30 * 60000) return c.j;
+  if (c && c.p) return c.p;
+  const p = espnGet(spStdUrl(t, g).split("?")[0], g ? { group: g } : { level: "3" })
+    .then(j => { SP.std[u] = { at: Date.now(), j: j }; return j; })
+    .catch(e => { delete SP.std[u]; throw e; });
+  SP.std[u] = { p: p }; return p;
+}
+// The groups from the top down to the one that lists the team (the division or conference), or null.
+function spStdFind(x, id, up) {
+  const path = (up || []).concat([x]);
+  if (((x.standings || {}).entries || []).some(e => e.team && e.team.id === id)) return path;
+  for (const c of x.children || []) { const r = spStdFind(c, id, path); if (r) return r; }
+  return null;
+}
+async function spStdLoad(t) {
+  const st = SP.stdOpen[t.k]; if (!st || st.path || st.busy) return;
+  st.busy = true; st.err = "";
+  try {
+    const L = SP_LEAGUES.find(x => x.league === t.league) || {};
+    const groups = SP.stdG[t.k] ? [SP.stdG[t.k]] : L.groups || [null];
+    for (const g of groups) {
+      const path = spStdFind(await spStdGet(t, g), t.id);
+      if (path) { st.path = path; SP.stdG[t.k] = g; break; }
+    }
+    if (!st.path) st.err = "ESPN has no standings for this team right now.";
+  } catch (e) { st.err = "Couldn't load the standings from ESPN. Tap the team again to retry."; }
+  st.busy = false; spDraw();
+}
+function spStdStat(e, name) {
+  const s = (e.stats || []).find(x => x.name === name && (x.type || "").indexOf("_") < 0);
+  return s ? s : null;
+}
+function spStdRows(t, path, wide) {
+  const leaf = path[path.length - 1], up = path[path.length - 2];
+  const grp = wide && up && path.length > 2 ? up : leaf;    // the conference, unless that's the whole league
+  const ents = [], kids = grp === leaf ? [leaf] : grp.children || [];
+  kids.forEach(k => ((k.standings || {}).entries || []).forEach(e => e.team && ents.push(e)));
+  const num = (e, n) => { const s = spStdStat(e, n); return s && s.value != null ? Number(s.value) : NaN; };
+  const txt = (e, n) => { const s = spStdStat(e, n); return s ? s.displayValue || "" : ""; };
+  const pct = r => { const m = /^(\d+)-(\d+)(?:-(\d+))?/.exec(r || ""); if (!m) return -1; const g = +m[1] + +m[2] + (+m[3] || 0); return g ? (+m[1] + (+m[3] || 0) / 2) / g : -1; };
+  const sp = t.sport, college = t.league.indexOf("college") >= 0, pts = sp === "hockey" || sp === "soccer";
+  const rows = ents.map(e => {
+    const w = num(e, "wins") || 0, l = isNaN(num(e, "losses")) ? +((/^\d+-(\d+)/.exec(txt(e, "overall")) || [])[1] || 0) : num(e, "losses");
+    return { e: e, w: w, l: l, seed: num(e, "playoffSeed"), pts: num(e, "points"),
+      conf: txt(e, "vs. Conf."), all: txt(e, "overall") || w + "-" + l, pct: (w + l) ? w / (w + l) : 0 };
+  });
+  const seeds = rows.map(r => r.seed).filter(x => x > 0);
+  const bySeed = !pts && seeds.length === rows.length && new Set(seeds).size === seeds.length;
+  rows.sort((a, b) => pts ? (b.pts - a.pts) || (num(b.e, "pointDifferential") - num(a.e, "pointDifferential")) || (num(a.e, "gamesPlayed") - num(b.e, "gamesPlayed"))
+    : bySeed ? a.seed - b.seed
+    : college ? (pct(b.conf) - pct(a.conf)) || (pct(b.all) - pct(a.all))
+    : (b.pct - a.pct) || (b.w - a.w));
+  let head, cell;
+  if (college) { head = ["Conf", "Overall", "Strk"]; cell = r => [r.conf || "0-0", r.all, txt(r.e, "streak")]; }
+  else if (sp === "hockey") { head = ["W-L-OT", "Pts", "Strk"]; cell = r => [r.w + "-" + r.l + "-" + (num(r.e, "otLosses") || 0), txt(r.e, "points"), txt(r.e, "streak")]; }
+  else if (sp === "soccer") { head = ["W-D-L", "Pts", "GD"]; cell = r => [r.w + "-" + (num(r.e, "ties") || 0) + "-" + r.l, txt(r.e, "points"), txt(r.e, "pointDifferential")]; }
+  else if (sp === "football") { head = ["W-L", "Pct", "Strk"]; cell = r => { const ti = num(r.e, "ties") || 0; return [r.w + "-" + r.l + (ti ? "-" + ti : ""), txt(r.e, "winPercent"), txt(r.e, "streak")]; }; }
+  else {
+    const top = rows[0] || { w: 0, l: 0 };
+    head = ["W-L", "Pct", "GB", "Strk"];
+    cell = r => { const gb = ((top.w - r.w) + (r.l - top.l)) / 2; return [r.w + "-" + r.l, txt(r.e, "winPercent"), gb > 0 ? String(gb) : "–", txt(r.e, "streak")]; };
+  }
+  return { grp: grp, leaf: leaf, conf: up && path.length > 2 ? up : null, rows: rows, head: head, cell: cell };
+}
+function spStdHtml(d) {
+  const t = d.t, st = SP.stdOpen[t.k];
+  if (!st.path) { if (!st.busy && !st.err) spStdLoad(t); return '<div class="spLast">' + esc(st.err || "Loading standings…") + "</div>"; }
+  const v = spStdRows(t, st.path, st.wide);
+  const nm = g => g.shortName || (/^[A-Z]{2,4}$/.test(g.abbreviation || "") ? g.abbreviation : g.name) || "";   // AFC, NL, ACC
+  let h = '<div class="spStd">';
+  if (v.conf) h += '<div class="spStdTabs"><button data-stdv="' + esc(t.k) + '"' + (st.wide ? "" : ' class="on"') + ">" + esc(v.leaf.name) + "</button>" +
+    '<button data-stdv="' + esc(t.k) + '" data-wide="1"' + (st.wide ? ' class="on"' : "") + ">" + esc(nm(v.conf)) + "</button></div>";
+  h += '<table class="spStdT"><caption>' + esc(v.grp.name || "") + '</caption><tr><th></th><th class="tm">Team</th>' + v.head.map(x => "<th>" + esc(x) + "</th>").join("") + "</tr>";
+  h += v.rows.map((r, i) => {
+    const tm = r.e.team, logo = spLogo(tm);
+    return "<tr" + (tm.id === t.id ? ' class="me"' : "") + '><td class="n">' + (i + 1) + '</td><td class="tm">' + (logo ? '<img src="' + esc(logo) + '" alt="" crossorigin="anonymous" loading="lazy">' : "") +
+      esc(tm.shortDisplayName || tm.displayName || tm.abbreviation || "") + "</td>" + v.cell(r).map(c => "<td>" + esc(c == null ? "" : c) + "</td>").join("") + "</tr>";
+  }).join("");
+  return h + "</table></div>";
 }
 function spOrder(d) {                     // live games first, then the soonest next game, then off-season teams
   const ev = d.ev; if (!ev) return 9e15;
@@ -9987,6 +10243,7 @@ window.lyricsObd = json => {
   TR.st = d.state; TR.msg = d.msg || "";
   if (d.state === "connected") {
     TR.d = d;
+    if (typeof d.kmh === "number") smAdd(d.kmh / 3.6, Date.now(), "obd");
     trEconomy(d);
     trHints(d);
     lowFuelCheck(d);
@@ -10172,6 +10429,56 @@ function rdUse() { if (!RD.n) return false; RD.n--; rdSave(true); rdBadge(); ret
 document.addEventListener("visibilitychange", () => { if (document.hidden && RD.t) rdSave(true); });
 rdBadge();
 
+/* ---------- Smooth driving score (idea 54) ----------
+   Hard braking and fast starts counted per drive. Speed comes from the OBD adapter when it's connected
+   (the truck's own speed sensor), otherwise from the GPS's Doppler speed (only fixes better than 25 m).
+   Each reading is the median of the last 3 and the change is measured over 1.5-4 s, so one noisy fix can't count.
+   Hard brake: slowing 7 mph a second or more (3.1 m/s², the usual insurance-app line). Fast start:
+   speeding up 6 mph a second or more (2.7 m/s²; a truck rarely does that by accident). One count per event:
+   the next needs the change to settle under half the line first. No per-frame work: runs on each reading. */
+const SM = { buf: [], raw: [], src: "", obdAt: 0, armB: true, armF: true };
+const SM_BRAKE = 3.13, SM_FAST = 2.68;
+function smAdd(v, now, src) {
+  const cur = TRIP.cur;
+  if (src === "gps" && now - SM.obdAt < 4000) return;          // the adapter's speed is better while it's coming in
+  if (src === "obd") SM.obdAt = now;
+  if (!cur || !(v >= 0) || v > 70) { SM.buf = []; SM.raw = []; return; }
+  const r = SM.raw, rl = r[r.length - 1];
+  if (rl && (now - rl[1] > 4000 || now <= rl[1] || src !== SM.src)) { r.length = 0; SM.buf = []; }   // a gap or the other source: start over
+  SM.src = src;
+  r.push([v, now]); if (r.length > 3) r.shift();
+  if (r.length < 3) return;
+  // Median of the last 3 readings, dated at the middle one: a single bad reading (20, 14, 20) disappears,
+  // a real change (20, 16, 12) goes through unchanged.
+  const med = [r[0][0], r[1][0], r[2][0]].sort((x, y) => x - y)[1];
+  smStep(med, r[1][1], cur);
+}
+function smStep(v, now, cur) {
+  const b = SM.buf, last = b[b.length - 1];
+  if (last && now - last[1] > 4000) b.length = 0;
+  b.push([v, now]);
+  while (b.length > 1 && now - b[0][1] > 4000) b.shift();
+  let old = null;
+  for (let i = b.length - 2; i >= 0; i--) if (now - b[i][1] >= 1500) { old = b[i]; break; }
+  if (!old || Math.max(old[0], v) < 2) return;
+  const a = (v - old[0]) / ((now - old[1]) / 1000);
+  if (a <= -SM_BRAKE && SM.armB) { SM.armB = false; cur.hb = (cur.hb || 0) + 1; tripSave(); if (TRIPS.open) tripsRender(); }
+  else if (a > -SM_BRAKE / 2) SM.armB = true;
+  if (a >= SM_FAST && SM.armF) { SM.armF = false; cur.fs = (cur.fs || 0) + 1; tripSave(); if (TRIPS.open) tripsRender(); }
+  else if (a < SM_FAST / 2) SM.armF = true;
+}
+// 100 = no hard brakes or fast starts. Each hard brake costs 8 points per 10 miles (a fast start 5.6),
+// so one on a 10-mile drive leaves 92; drives under 5 miles count as 5 so a short hop isn't ruined by one stop.
+function smScore(hb, fs, mi) {
+  const pen = ((hb || 0) + 0.7 * (fs || 0)) * 10 / Math.max(mi || 0, 5);
+  return Math.max(0, Math.min(100, Math.round(100 - 8 * pen)));
+}
+const smWord = (n, one) => n + " " + one + (n === 1 ? "" : "s");
+function smLine(hb, fs) {
+  if (!hb && !fs) return "No hard brakes or fast starts";
+  return [hb ? smWord(hb, "hard brake") : "", fs ? smWord(fs, "fast start") : ""].filter(Boolean).join(" · ");
+}
+
 const TRIP = { cur: null, watch: null, moveN: 0, last: null, lastAt: 0, stillSince: 0, saveT: 0, parkUpAt: 0, parkUpPt: null };
 try { TRIP.cur = JSON.parse(LS.getItem("tripCur") || "null"); } catch (e) {}
 const tripList = () => { try { return JSON.parse(LS.getItem("trips") || "[]"); } catch (e) { return []; } };
@@ -10191,6 +10498,7 @@ function tripFix(p) {
   if (sp === null && TRIP.last && now > TRIP.lastAt) sp = dist(TRIP.last, pt) / ((now - TRIP.lastAt) / 1000);
   sp = sp || 0;
   TRIP.sp = sp; TRIP.spAt = now;
+  if (acc <= 25 && typeof c.speed === "number" && !isNaN(c.speed)) smAdd(c.speed, now, "gps");
   const cur = TRIP.cur;
   if (!cur) {
     TRIP.moveN = sp >= 4 ? TRIP.moveN + 1 : 0;
@@ -10215,8 +10523,8 @@ function tripFix(p) {
   TRIP.last = pt; TRIP.lastAt = now;
 }
 function tripStart(pt) {
-  TRIP.cur = { start: Date.now(), from: pt, m: 0, moveS: 0, maxMs: 0, songs: [], fromName: "", last: pt, lastAt: Date.now() };
-  TRIP.stillSince = 0;
+  TRIP.cur = { start: Date.now(), from: pt, m: 0, moveS: 0, maxMs: 0, songs: [], fromName: "", last: pt, lastAt: Date.now(), hb: 0, fs: 0, sm: 1 };
+  TRIP.stillSince = 0; SM.buf = []; SM.raw = [];
   if (typeof trTripReset === "function" && TR.st !== "connected") trTripReset();
   if (S.item && S.playing) tripSong(S.item);
   rdDriveStart();
@@ -10253,6 +10561,7 @@ async function tripEnd(late) {
     avg: cur.moveS > 60 ? Math.round(mi / (cur.moveS / 3600)) : 0, max: Math.round((cur.maxMs || 0) * 2.23694),
     from: cur.fromName || "", to: "", fromPt: cur.from.map(v => +v.toFixed(4)), toPt: cur.last.map(v => +v.toFixed(4)),
     songs: cur.songs.length, top: top ? top.s.name + " · " + top.s.by : "",
+    hb: cur.hb || 0, fs: cur.fs || 0, sm: cur.sm ? smScore(cur.hb, cur.fs, mi) : null,
     mpg: TR.trip && TR.trip.at > cur.start && typeof trTripMpg === "function" && trTripMpg() ? +trTripMpg().toFixed(1) : null,
   };
   Object.assign(t, tripCost(cur, mi));
@@ -10329,7 +10638,9 @@ setInterval(() => plPrivateSweep().catch(() => {}), 6 * 3600e3);
 function tripStatsHtml(t) {
   const cell = (v, l) => "<div><em>" + v + "</em><span>" + l + "</span></div>";
   return '<div class="trStats">' + cell(t.mi, "miles") + cell(t.min < 60 ? t.min + "m" : Math.floor(t.min / 60) + "h " + (t.min % 60) + "m", "time") +
-    cell(t.avg || "—", "avg mph") + cell(t.max || "—", "top mph") + cell(t.mpg || "—", "mpg") + (t.cost ? cell("$" + t.cost.toFixed(2), "fuel") : "") + cell(t.songs, "songs") + "</div>";
+    cell(t.avg || "—", "avg mph") + cell(t.max || "—", "top mph") + cell(t.mpg || "—", "mpg") + (t.cost ? cell("$" + t.cost.toFixed(2), "fuel") : "") + cell(t.songs, "songs") +
+    (typeof t.sm === "number" ? cell(t.sm, "smooth") : "") + "</div>" +
+    (typeof t.sm === "number" ? '<small class="trSmooth">' + esc(smLine(t.hb, t.fs)) + "</small>" : "");
 }
 function recapShow(t, late) {
   const box = $("recap");
@@ -10655,10 +10966,14 @@ const TRIPS = { open: false };
 function tripsRender() {
   const list = tripList(), m = mtGet();
   let h = "";
-  if (TRIP.cur) h += '<div class="trCard"><b>Driving now</b><small>' + tripMi(TRIP.cur.m).toFixed(1) + " mi · " + Math.round((Date.now() - TRIP.cur.start) / 60000) + " min · " + TRIP.cur.songs.length + " songs so far</small></div>";
+  if (TRIP.cur) h += '<div class="trCard"><b>Driving now</b><small>' + tripMi(TRIP.cur.m).toFixed(1) + " mi · " + Math.round((Date.now() - TRIP.cur.start) / 60000) + " min · " + TRIP.cur.songs.length + " songs so far" +
+    (TRIP.cur.sm ? " · " + esc(smLine(TRIP.cur.hb, TRIP.cur.fs)).replace(/^No /, "no ") : "") + "</small></div>";
   const mon = new Date().toISOString().slice(0, 7), mt = list.filter(t => new Date(t.start).toISOString().slice(0, 7) === mon);
   if (mt.length) { const mi = mt.reduce((a, t) => a + (t.mi || 0), 0), c = mt.reduce((a, t) => a + (t.cost || 0), 0);
-    h += '<div class="trCard"><b>This month</b><small>' + mt.length + " drive" + (mt.length > 1 ? "s" : "") + " · " + Math.round(mi).toLocaleString() + " mi" + (c ? " · about $" + c.toFixed(2) + " in fuel" : "") + "</small></div>"; }
+    const sd = mt.filter(t => typeof t.sm === "number"), smi = sd.reduce((a, t) => a + Math.max(t.mi || 0, 1), 0);
+    const sAvg = sd.length ? Math.round(sd.reduce((a, t) => a + t.sm * Math.max(t.mi || 0, 1), 0) / smi) : null;
+    h += '<div class="trCard"><b>This month</b><small>' + mt.length + " drive" + (mt.length > 1 ? "s" : "") + " · " + Math.round(mi).toLocaleString() + " mi" + (c ? " · about $" + c.toFixed(2) + " in fuel" : "") +
+      (sAvg !== null ? " · smooth score " + sAvg + " (" + sd.reduce((a, t) => a + (t.hb || 0), 0) + " hard brakes, " + sd.reduce((a, t) => a + (t.fs || 0), 0) + " fast starts)" : "") + "</small></div>"; }
   h += "<h3>Recent drives</h3>" + (list.length ? list.slice(0, 30).map((t, i) => '<div class="trCard"><b>' + esc(tripRoute(t)) + "</b><small>" +
     esc(new Date(t.start).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })) + (t.top ? " · 🎵 " + esc(t.top) : "") + "</small>" +
     tripStatsHtml(t) + (t.pl ? '<button data-pl="' + esc(t.pl) + '">▶ Soundtrack</button>' : "") + "</div>").join("")
@@ -11041,7 +11356,7 @@ $("sideBtns").addEventListener("click", e => { const b = e.target.closest("butto
 // { s: set id, t: when, w: who opened it, k: trip key, c: [card ids, in the pack's order], v: reverse-holo slots }).
 const PK_DATA = "https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master/";
 const PK = { open: false, tab: "open", view: "sets", sets: null, jaSets: null, ygSets: null, lang: ["ja", "yg"].includes(LS.getItem("pkLang")) ? LS.getItem("pkLang") : "en", series: LS.getItem("pkSeries") || "All", setId: null, cards: {},
-  run: null, colSet: "all", colSort: "rare", colN: 120, trip: null, viaApp: false, loading: false, err: "" };
+  run: null, colSet: "all", colSort: "rare", colN: 120, colWho: LS.getItem("pkColWho") || null, trd: null, trip: null, viaApp: false, loading: false, err: "" };
 const PK_BALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 7.9 7h-4.1a4 4 0 0 0-7.6 0H4.1A8 8 0 0 1 12 4zm0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 10a8 8 0 0 1-7.9-7h4.1a4 4 0 0 0 7.6 0h4.1A8 8 0 0 1 12 20z"/></svg>';
 // How often each kind of rare turns up in the rare slot (relative weights; only kinds the set has count).
 // Roughly the published pull rates: ex / V about 1 in 6 packs, illustration rares 1 in 13, special ones 1 in 30+.
@@ -11409,6 +11724,85 @@ function pkCounts() {
   $("pkTabTrip").innerHTML = "This trip" + (tn ? "<em>" + tn + "</em>" : "");
   $("pkTabCol").innerHTML = "Collection" + (all ? "<em>" + all + "</em>" : "");
 }
+// ----- whose cards: everyone who opens packs has their own collection, and spare copies can be traded -----
+// A pack belongs to whoever opened it (p.w). Packs opened before collections were split (LS.pkOwn.at) stay with the
+// owner (LS.pkOwn.me: the first name on the list then, normally "Me"), so nothing collected before moves. Trades are
+// col.x, oldest first: { t, a, b, ga: [card ids a gave b], gb: [card ids b gave a] }. Counts are worked out on demand.
+function pkOwn() {
+  let o = null; try { o = JSON.parse(LS.getItem("pkOwn") || "null"); } catch (e) {}
+  if (!o || !o.me) { o = { at: Date.now(), me: pkPeople()[0] || "Me" }; LS.setItem("pkOwn", JSON.stringify(o)); }
+  return o;
+}
+const pkOwner = (p, o) => p.t < o.at ? o.me : p.w || o.me;
+function pkOwned(col, raw) {                                           // person → { card id → copies }
+  const o = pkOwn(), m = {};
+  const add = (who, id, n) => { const b = m[who] || (m[who] = {}); b[id] = (b[id] || 0) + n; };
+  col.p.forEach(p => { const w = pkOwner(p, o); p.c.forEach(id => add(w, id, 1)); });
+  (col.x || []).forEach(x => { x.ga.forEach(id => { add(x.a, id, -1); add(x.b, id, 1); }); x.gb.forEach(id => { add(x.b, id, -1); add(x.a, id, 1); }); });
+  if (!raw) Object.keys(m).forEach(w => { const b = m[w]; Object.keys(b).forEach(id => { if (b[id] <= 0) delete b[id]; }); if (!Object.keys(b).length) delete m[w]; });
+  return m;
+}
+function pkWhoAll(m) {                                                 // the owner first, then the names on the list, then anyone else with cards
+  const l = [pkOwn().me]; pkPeople().concat(Object.keys(m)).forEach(w => { if (!l.includes(w)) l.push(w); });
+  return l;
+}
+function pkTradeView() {
+  const col = pkCol(), m = pkOwned(col), T = PK.trd, who = pkWhoAll(m);
+  if (!who.includes(T.b) || T.b === T.a) T.b = who.find(w => w !== T.a && m[w]) || who.find(w => w !== T.a);
+  const A = m[T.a] || {}, B = m[T.b] || {};
+  const side = (w, mine, other, g, key) => {
+    const ids = Object.keys(mine).filter(id => mine[id] > 1 && col.c[id]);
+    ids.sort((x, y) => (other[x] ? 1 : 0) - (other[y] ? 1 : 0) || pkRank(col.c[x][1], x) - pkRank(col.c[y][1], y));
+    return '<div class="pkTSide"><div class="pkTHead"><b>' + esc(w) + "’s spares</b> · " + ids.length + "</div>" + (ids.length ? '<div class="pkGrid">' + ids.map(id => {
+      const n = g.filter(x => x === id).length;
+      return '<button class="pkTile pkTT" data-tg="' + key + '" data-card="' + esc(id) + '" aria-pressed="' + (n > 0) + '">' + pkImg(col.c[id][4]) + "<em>" + (n ? "✓" + (mine[id] > 2 ? n : "") : "×" + (mine[id] - 1)) + "</em><small" + (other[id] ? "" : ' class="pkNew"') + ">" + (other[id] ? esc(pkShort(col.c[id][1]) || col.c[id][0]) : "New for " + esc(T[key === "a" ? "b" : "a"])) + "</small></button>";
+    }).join("") + "</div>" : '<div class="pkNote">No spares yet: a spare is any card ' + esc(w) + " has more than one of.</div>") + "</div>";
+  };
+  const last = (col.x || []).slice(-4).reverse();
+  $("pkBody").innerHTML = '<div class="pkScroll" id="pkTrScroll"><div class="pkChips"><button data-pk="tradeback">‹ Collection</button>' + who.filter(w => w !== T.b).map(w => '<button data-ta="' + esc(w) + '" aria-pressed="' + (w === T.a) + '">' + esc(w) + "</button>").join("") + '<span class="pkTW">trades with</span>' +
+    who.filter(w => w !== T.a).map(w => '<button data-tb="' + esc(w) + '" aria-pressed="' + (w === T.b) + '">' + esc(w) + "</button>").join("") + "</div>" +
+    '<div class="pkNote">Tap the spares each of you will give: everyone keeps at least one of every card. Cards new to the other person come first.</div>' +
+    '<div class="pkTBar" id="pkTBar"></div><div class="pkTrade">' + side(T.a, A, B, T.ga, "a") + side(T.b, B, A, T.gb, "b") + "</div>" +
+    (last.length ? '<div class="pkTHead" style="margin-top:18px"><b>Recent trades</b></div>' + last.map((x, i) => '<div class="pkTPast">' + esc(new Date(x.t).toLocaleDateString([], { month: "short", day: "numeric" })) + ": " +
+      esc(x.a) + " gave " + pkTNames(col, x.ga) + ", " + esc(x.b) + " gave " + pkTNames(col, x.gb) + (i === 0 ? ' <button data-pk="tradeundo">Undo</button>' : "") + "</div>").join("") : "") + "</div>";
+  pkTBar();
+}
+const pkTNames = (col, ids) => ids.length ? ids.map(id => esc(col.c[id] ? col.c[id][6] || col.c[id][0] : id)).join(", ") : "nothing";
+function pkTBar() {
+  const T = PK.trd, e = $("pkTBar"); if (!e) return;
+  const n = (k) => T[k].length + " card" + (T[k].length === 1 ? "" : "s");
+  e.innerHTML = "<span>" + esc(T.a) + " gives " + n("ga") + " · " + esc(T.b) + " gives " + n("gb") + "</span>" +
+    '<button class="pkBig" data-pk="tradego"' + (T.ga.length || T.gb.length ? "" : " disabled") + ">Trade</button>";
+}
+function pkTradeTap(b) {                                               // pick one more copy, or put them all back
+  const T = PK.trd, g = b.dataset.tg === "a" ? T.ga : T.gb, id = b.dataset.card;
+  const m = pkOwned(pkCol()), have = (m[b.dataset.tg === "a" ? T.a : T.b] || {})[id] || 0, n = g.filter(x => x === id).length;
+  if (n < have - 1) g.push(id); else { for (let i = g.length - 1; i >= 0; i--) if (g[i] === id) g.splice(i, 1); }
+  const k = g.filter(x => x === id).length;
+  b.setAttribute("aria-pressed", String(k > 0));
+  b.querySelector("em").textContent = k ? "✓" + (have > 2 ? k : "") : "×" + (have - 1);
+  pkTBar();
+}
+function pkTradeDo() {
+  const T = PK.trd, col = pkCol();
+  if (!T.ga.length && !T.gb.length) return;
+  col.x = col.x || [];
+  col.x.push({ t: Date.now(), a: T.a, b: T.b, ga: T.ga.slice(), gb: T.gb.slice() });
+  const m = pkOwned(col, true);                                        // never leave anyone with less than one
+  if (T.a === T.b || T.ga.some(id => !((m[T.a] || {})[id] >= 1)) || T.gb.some(id => !((m[T.b] || {})[id] >= 1))) { flash("Those cards aren’t spare any more."); T.ga = []; T.gb = []; return pkTradeView(); }
+  if (!LS.setItem("pkCol", JSON.stringify(col))) { flash("Storage is full: the trade wasn't saved."); return; }
+  flash("Traded: " + T.a + " gave " + (T.ga.length || "no") + " card" + (T.ga.length === 1 ? "" : "s") + ", " + T.b + " gave " + (T.gb.length || "no") + ".");
+  T.ga = []; T.gb = [];
+  pkTradeView();
+}
+function pkTradeUndo() {
+  const col = pkCol(); if (!col.x || !col.x.length) return;
+  const x = col.x.pop(), m = pkOwned(col, true);
+  if (Object.values(m).some(b => Object.values(b).some(n => n < 0))) { flash("Can’t undo: some of those cards were traded on."); return; }
+  LS.setItem("pkCol", JSON.stringify(col));
+  flash("Trade undone.");
+  pkTradeView();
+}
 
 // ----- the panel -----
 function setPk(open) {
@@ -11457,8 +11851,8 @@ async function pkSetsView() {
   }
   const sets = ja ? PK.jaSets : yg ? PK.ygSets : PK.sets;
   if (ja) pkJaNamesFill(sets);
-  const col = pkCol(), have = {};
-  Object.keys(col.c).forEach(id => { const s = pkMainId(col.c[id][2]); have[s] = (have[s] || 0) + 1; });
+  const col = pkCol(), have = {}, mine = pkOwned(col)[LS.getItem("pkWhoNow") || pkPeople()[0]] || {};
+  Object.keys(mine).forEach(id => { if (col.c[id]) { const s = pkMainId(col.c[id][2]); have[s] = (have[s] || 0) + 1; } });
   const series = ["All"]; sets.forEach(s => { if (!series.includes(s[2])) series.push(s[2]); });
   if (!series.includes(PK.series)) PK.series = "All";
   const list = sets.filter(s => PK.series === "All" || s[2] === PK.series);
@@ -11730,10 +12124,14 @@ function pkTripView() {
   $("pkBody").innerHTML = h;
 }
 function pkColView() {
-  const col = pkCol(), ids = Object.keys(col.c);
-  if (!ids.length) return pkMsg("Your collection is empty. Every card you pull lands here.<button class=\"pkMore\" data-pk=\"tab-open\">Open a pack</button>");
-  const count = {}, first = {};
-  for (let i = col.p.length - 1; i >= 0; i--) col.p[i].c.forEach(id => { count[id] = (count[id] || 0) + 1; if (!first[id]) first[id] = col.p[i].t; });
+  const col = pkCol(), m = pkOwned(col), who = pkWhoAll(m);
+  if (!Object.keys(col.c).length) return pkMsg("Your collection is empty. Every card you pull lands here.<button class=\"pkMore\" data-pk=\"tab-open\">Open a pack</button>");
+  if (PK.colWho !== "all" && !who.includes(PK.colWho)) PK.colWho = pkOwn().me;
+  const all = PK.colWho === "all", count = {}, first = {}, o = pkOwn();
+  if (all) for (let i = col.p.length - 1; i >= 0; i--) col.p[i].c.forEach(id => { count[id] = (count[id] || 0) + 1; });
+  else Object.assign(count, m[PK.colWho] || {});
+  for (let i = col.p.length - 1; i >= 0; i--) col.p[i].c.forEach(id => { if (!first[id]) first[id] = col.p[i].t; });
+  const ids = Object.keys(count).filter(id => col.c[id]);
   const sets = {}; ids.forEach(id => { const s = pkMainId(col.c[id][2]); sets[s] = (sets[s] || 0) + 1; });
   if (PK.colSet !== "all" && !sets[PK.colSet]) PK.colSet = "all";
   let list = ids.filter(id => PK.colSet === "all" || pkMainId(col.c[id][2]) === PK.colSet);
@@ -11741,9 +12139,14 @@ function pkColView() {
   if (PK.colSort === "rare") list.sort((a, b) => pkRank(col.c[a][1], a) - pkRank(col.c[b][1], b) || (first[b] || 0) - (first[a] || 0));
   else if (PK.colSort === "new") list.sort((a, b) => (first[b] || 0) - (first[a] || 0));
   else list.sort((a, b) => col.c[a][2] === col.c[b][2] ? num(col.c[a][3]) - num(col.c[b][3]) : col.c[a][2] < col.c[b][2] ? -1 : 1);
-  const total = Object.values(count).reduce((a, n) => a + n, 0), setName = id => { const s = pkSetOf(id); return s ? (s[8] === "ja" ? s[9] || s[1] : s[1]) : id; };
+  const total = ids.reduce((a, id) => a + count[id], 0), setName = id => { const s = pkSetOf(id); return s ? (s[8] === "ja" ? s[9] || s[1] : s[1]) : id; };
+  const packs = all ? col.p.length : col.p.filter(p => pkOwner(p, o) === PK.colWho).length, spare = ids.reduce((a, id) => a + count[id] - 1, 0);
   const order = Object.keys(sets).sort((a, b) => sets[b] - sets[a]);
-  let h = '<div class="pkScroll" id="pkColScroll"><div class="pkStats"><span>' + ids.length + " different cards</span><span>" + total + " pulled</span><span>" + col.p.length + " packs</span><span>" + order.length + " set" + (order.length > 1 ? "s" : "") + "</span></div>" +
+  let h = '<div class="pkScroll" id="pkColScroll"><div class="pkChips">' + who.map(w => '<button data-cwho="' + esc(w) + '" aria-pressed="' + (PK.colWho === w) + '">' + esc(w) + (m[w] ? " · " + Object.keys(m[w]).length : "") + "</button>").join("") +
+    '<button data-cwho="all" aria-pressed="' + all + '">Everyone</button></div>' +
+    '<div class="pkStats"><span>' + ids.length + " different cards</span><span>" + total + (all ? " pulled" : " cards") + "</span><span>" + packs + " pack" + (packs === 1 ? "" : "s") + (all ? "" : " opened") + "</span><span>" + order.length + " set" + (order.length === 1 ? "" : "s") + "</span>" +
+    (!all && who.length > 1 ? '<button class="pkTBtn" data-pk="trade">Trade spares' + (spare ? " (" + spare + ")" : "") + "</button>" : "") + "</div>" +
+    (!all && !ids.length ? '<div class="pkNote">' + esc(PK.colWho) + " has no cards yet. Pick " + esc(PK.colWho) + " under “Who’s opening?” before opening a pack, or trade for some.</div>" : "") +
     '<div class="pkChips"><button data-csort="rare" aria-pressed="' + (PK.colSort === "rare") + '">Rarest first</button><button data-csort="new" aria-pressed="' + (PK.colSort === "new") + '">Newest</button><button data-csort="num" aria-pressed="' + (PK.colSort === "num") + '">Set order</button></div>' +
     '<div class="pkChips"><button data-cset="all" aria-pressed="' + (PK.colSet === "all") + '">All sets</button>' +
     order.map(s => { const st = pkSetOf(s); return '<button data-cset="' + esc(s) + '" aria-pressed="' + (PK.colSet === s) + '">' + esc(setName(s)) + " · " + sets[s] + (st ? "/" + st[5] : "") + "</button>"; }).join("") + "</div>" +
@@ -11756,10 +12159,10 @@ function pkColView() {
 function pkZoom(id) {
   const col = pkCol(), c = col.c[id]; if (!c) return;
   const packs = col.p.filter(p => p.c.includes(id)), firstP = packs[packs.length - 1], set = pkSetOf(c[2]);
-  const n = packs.reduce((a, p) => a + p.c.filter(x => x === id).length, 0);
+  const own = pkOwned(col), hold = pkWhoAll(own).filter(w => own[w] && own[w][id]).map(w => w + (own[w][id] > 1 ? " ×" + own[w][id] : ""));
   const z = document.createElement("div"); z.className = "pkZoom"; z.id = "pkZoomBox";
   z.innerHTML = pkImg(c[5] || c[4]) + "<div><h3>" + esc(c[6] || c[0]) + "</h3>" + (c[6] ? '<div class="pkEnN">' + esc(c[0]) + "</div>" : "") + '<span class="pkR">' + esc(c[1] || "Card") + "</span><p>" +
-    esc((set ? pkSetName(set) : c[2].replace(/^yg:/, "")) + (id.startsWith("yg:") ? " · " + c[3] : " · card " + c[3] + (set ? " of " + set[4] : ""))) + "<br>" + (n > 1 ? "You have " + n + "<br>" : "") +
+    esc((set ? pkSetName(set) : c[2].replace(/^yg:/, "")) + (id.startsWith("yg:") ? " · " + c[3] : " · card " + c[3] + (set ? " of " + set[4] : ""))) + "<br>" + (hold.length ? "Who has it: " + esc(hold.join(", ")) + "<br>" : "") +
     (firstP ? "First pulled by " + esc(firstP.w) + ", " + esc(new Date(firstP.t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })) + "<br>Trip: " + esc(pkTripName(firstP.k)) : "") +
     "</p>" + (id.startsWith("ja:") ? '<div class="pkTr pkTrZ" id="pkZTr"></div>' : id.startsWith("yg:") && ygTxAll()[id] ? '<div class="pkTr pkTrZ">' + ygInfoHtml("", ygTxAll()[id]) + "</div>" : "") + '<div class="pkBtns"><button data-pk="unzoom">Close</button></div></div>';
   $("pkBody").appendChild(z);
@@ -11784,8 +12187,15 @@ $("pkBody").addEventListener("click", e => {
   if (d.trip) { PK.trip = d.trip; pkTripView(); return; }
   if (d.csort) { PK.colSort = d.csort; PK.colN = 120; pkColView(); return; }
   if (d.cset) { PK.colSet = d.cset; PK.colN = 120; pkColView(); return; }
+  if (d.cwho) { PK.colWho = d.cwho; LS.setItem("pkColWho", d.cwho); PK.colN = 120; pkColView(); return; }
+  if (d.tg) { pkTradeTap(b); return; }
+  if (d.ta || d.tb) { const T = PK.trd; if (d.ta) T.a = d.ta; else T.b = d.tb; T.ga = []; T.gb = []; pkTradeView(); return; }
   if (d.card) { pkZoom(d.card); return; }
   switch (d.pk) {
+    case "trade": PK.trd = { a: PK.colWho, b: null, ga: [], gb: [] }; pkTradeView(); break;
+    case "tradego": pkTradeDo(); break;
+    case "tradeundo": pkTradeUndo(); break;
+    case "tradeback": PK.trd = null; pkColView(); break;
     case "retry": if (PK.lang === "ja") PK.jaFresh = false; else if (PK.lang === "yg") PK.ygSets = null; else PK.sets = null; pkSetsView(); break;
     case "sets": PK.view = "sets"; pkSetsView(); break;
     case "set": pkStop(); PK.view = "set"; pkSetView(); break;
@@ -11802,7 +12212,9 @@ $("pkBody").addEventListener("click", e => {
       b.replaceWith(inp); inp.focus();
       const done = () => {
         const v = inp.value.trim().replace(/\s+/g, " ");
-        if (v) { const l = pkPeople().filter(p => p.toLowerCase() !== v.toLowerCase()); l.push(v); LS.setItem("pkPeople", JSON.stringify(l.slice(-6))); LS.setItem("pkWhoNow", v); }
+        const me = pkOwn().me;                                       // the owner never drops off the list
+        if (v && v.toLowerCase() === me.toLowerCase()) LS.setItem("pkWhoNow", me);
+        else if (v) { const l = pkPeople().filter(p => p.toLowerCase() !== v.toLowerCase() && p !== me); l.push(v); LS.setItem("pkPeople", JSON.stringify([me].concat(l.slice(-5)))); LS.setItem("pkWhoNow", v); }
         if (PK.view === "set" && PK.tab === "open") pkSetView();
       };
       inp.addEventListener("keydown", ev => { if (ev.key === "Enter") inp.blur(); });
@@ -12668,7 +13080,14 @@ $("sportsBody").addEventListener("input", e => {
 $("sportsBody").addEventListener("click", e => {
   const b = e.target.closest ? e.target.closest("button") : null;
   if (!b) return;
-  if (b.id === "spHLBtn") {
+  if (b.hasAttribute("data-std")) {               // open / close the standings table
+    const k = b.getAttribute("data-std"), st = SP.stdOpen[k];
+    if (st && !st.err) delete SP.stdOpen[k]; else SP.stdOpen[k] = { wide: st ? st.wide : false };
+    spRenderCards();
+  } else if (b.hasAttribute("data-stdv")) {
+    const st = SP.stdOpen[b.getAttribute("data-stdv")];
+    if (st) { st.wide = b.hasAttribute("data-wide"); spRenderCards(); }
+  } else if (b.id === "spHLBtn") {
     LS.setItem("spHL", spHLOn() ? "off" : "on"); if (!spHLOn()) HL.stop();
     else spOn().forEach(t => { const d = SP.data[t.k]; if (d && d.ev) HL.note(t, d); });
     spRenderTeams(); spRenderCards();
