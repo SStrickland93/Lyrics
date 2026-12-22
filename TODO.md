@@ -22,6 +22,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] On the truck radio: try a Spanish or Japanese song for lyrics translation (#150). Needs the page update; the fallback for radios whose browser can't reach MyMemory needs the app update. *Needs Stephen.*
 - [ ] On the truck radio: try the steering-wheel buttons (#140): Settings → Steering-wheel buttons → Add a button. *Needs Stephen.*
 - [ ] On the truck radio: try the month-test fixes (#157–#164): Like during a Spotify slow-down, everyday voice phrasings, a podcast, search with the keyboard up, voice "take me to…" right after starting. *Needs Stephen.*
+- [ ] On the truck radio: open History → Month recap after a few drives and say whether the counts look right. *Needs Stephen.*
 - [ ] Re-run the month test on the fixed app to confirm the 8 issues are gone (and make the test's own fixes listed in tools/sim/month-results.md).
 
 - [ ] On the truck radio: try Settings → Radio media buttons (Auto, then This app) with the steering wheel and the radio's own buttons, the song on the lock screen / media card, Start Spotify when the app opens, and Open lyrics when Spotify starts. *Needs Stephen.*
@@ -30,7 +31,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 Ideas from Stephen's two brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
 
-Already picked from these lists: #1 timing that fixes itself (#207), #11 new from your artists (#210) and #14 game-day pump-up (#208) are done; #4 lyrics on passengers' phones (#211) and #20 monthly music recap (#209) are finished and waiting to merge.
+Already picked from these lists: #1 timing that fixes itself (#207), #11 new from your artists (#210) and #14 game-day pump-up (#208) and #20 monthly music recap (#209) are done; #4 lyrics on passengers' phones (#211) is finished and waiting to merge.
 
 **Music and lyrics**
 - [ ] 2. Glance mode at speed: over about 45 mph show only the current and next line, much bigger; full lyrics when parked.
@@ -79,6 +80,7 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 
 ## Done
 
+- [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#209).
 - [x] Game-day fight song and hype mix offered with the 15-minute game heads-up, plus "play the game day mix" by voice (#208).
 - [x] New from your artists on Home: the last four weeks' releases from your top and followed artists, with an optional private "New This Week · Your Artists" playlist (#210).
 - [x] Lyric timing learns from Sync taps: each synced song starts where you tapped it, and the overall timing moves when songs keep running early or late (#207).

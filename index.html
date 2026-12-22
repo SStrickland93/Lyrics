@@ -602,10 +602,10 @@
   .srow .date { flex: none; width: 58px; text-align: center; line-height: 1.1; }
   .srow .date b { display: block; font-size: 1.5rem; }
   .srow .date small { display: block; text-transform: uppercase; letter-spacing: .05em; color: #8fd3ff; margin: 0; }
-  #topTabs, #topKinds { display: flex; gap: 8px; padding: 10px 16px 0; }
-  #topKinds { padding-top: 12px; }
-  #topTabs button, #topKinds button { flex: 1; min-height: 44px; padding: 6px 8px; border-radius: 22px; }
-  #topTabs button[aria-pressed="true"], #topKinds button[aria-pressed="true"] { background: #fff; color: #111; }
+  #topTabs, #topKinds, #histTabs { display: flex; gap: 8px; padding: 10px 16px 0; }
+  #topKinds, #histTabs { padding-top: 12px; }
+  #topTabs button, #topKinds button, #histTabs button { flex: 1; min-height: 44px; padding: 6px 8px; border-radius: 22px; }
+  #topTabs button[aria-pressed="true"], #topKinds button[aria-pressed="true"], #histTabs button[aria-pressed="true"] { background: #fff; color: #111; }
   #topNote { padding: 8px 16px 0; color: #aab6c0; font-size: 0.85rem; line-height: 1.4; }
   #topNote:empty { display: none; }
   #topNote button { min-height: 40px; margin-top: 6px; padding: 4px 14px; }
@@ -618,6 +618,16 @@
   #histNote:empty { display: none; }
   #histNote button { min-height: 40px; margin-top: 6px; padding: 4px 14px; }
   #histList { flex: 1; overflow-y: auto; padding: 6px 0 16px; }
+  .rcNav { display: flex; align-items: center; gap: 10px; padding: 6px 16px 0; }
+  .rcNav b { flex: 1; text-align: center; font-size: 1.25rem; }
+  .rcNav button { min-width: 52px; min-height: 44px; padding: 4px 10px; font-size: 1.3rem; }
+  .rcNav button:disabled { opacity: .3; }
+  .rcSum { padding: 6px 16px 0; color: #aab6c0; font-size: .95rem; line-height: 1.4; text-align: center; }
+  .rcTools { display: flex; gap: 8px; padding: 10px 16px 2px; }
+  .rcTools button { flex: 1; min-height: 44px; padding: 6px 8px; }
+  #histList h3 { margin: 14px 16px 2px; font-size: 1rem; color: #8fd3ff; text-transform: uppercase; letter-spacing: .04em; }
+  #histList h3 small { text-transform: none; letter-spacing: 0; color: #aab6c0; font-weight: 400; }
+  .hrow .plays { flex: none; color: #aab6c0; font-size: .9rem; white-space: nowrap; }
   .hrow {
     display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 16px;
     text-align: left; border: 0; border-radius: 0; background: transparent; font-weight: 400;
@@ -2241,6 +2251,10 @@
     <h2>Recently played</h2>
     <button id="histRefresh" aria-label="Refresh history">Refresh</button>
     <button id="histClose" aria-label="Close history">&times;</button>
+  </div>
+  <div id="histTabs">
+    <button data-v="recent" aria-pressed="true">Recent</button>
+    <button data-v="month" aria-pressed="false">Month recap</button>
   </div>
   <div id="histNote"></div>
   <div id="histList"></div>
@@ -6368,6 +6382,7 @@ function histRecord(item) {
   try {
     const list = histLoadLocal();
     if (list.length && list[0].id === item.id) return;               // same song again (lyrics retry)
+    rcLive(item);
     const imgs = (item.album && item.album.images) || [];
     list.unshift({
       id: item.id, name: item.name, u: item.episode ? item.uri : undefined,
@@ -6407,6 +6422,7 @@ async function refreshHistory() {
     if (seq !== histSeq || !r) return;
     if (r.ok) {
       const j = await r.json();
+      rcSpotify(j.items);
       items = [];
       (j.items || []).forEach(x => {
         const t = x && x.track;
@@ -6440,6 +6456,7 @@ async function refreshHistory() {
     } else if (why === "net") note.textContent = "No connection. Showing songs played while this page was open.";
     else note.textContent = spHeld() ? spHoldText() + " Showing songs played while this page was open." : "Spotify's list isn't available right now. Showing songs played while this page was open.";
   }
+  if (MR.tab === "month") { rcRender(); return; }
   list.innerHTML = items.length ? histRows(items) : '<div class="resMsg">Nothing played yet.</div>';
 }
 
@@ -6448,19 +6465,233 @@ function setHist(open) {
   if (open) { setQueue(false); setJam(false); setTop(false); setShow(false); setHome(false); setLiked(false); }
   $("histPanel").classList.toggle("show", open);
   $("histBtn").setAttribute("aria-expanded", String(open));
-  if (open) refreshHistory();
+  if (open) { histTabSync(); refreshHistory(); }
 }
 
 $("histBtn").onclick = () => setHist(!histOpen);
 $("histClose").onclick = () => setHist(false);
 $("histRefresh").onclick = refreshHistory;
 $("histList").addEventListener("click", e => {
+  const b = e.target.closest ? e.target.closest("button") : null;
+  if (b && b.dataset.mo) {                                         // Month recap: month before / after
+    const R = rcLoad(), keys = Object.keys(R.m).filter(k => R.m[k].n > 0).sort(), at = keys.indexOf(MR.view);
+    const go = keys[Math.max(0, Math.min(keys.length - 1, (at < 0 ? keys.length : at) + Number(b.dataset.mo)))];
+    if (go) { MR.view = go; rcRender(); $("histList").scrollTop = 0; }
+    return;
+  }
+  if (b && b.dataset.play) { rcPlay(b.dataset.play); return; }
+  if (b && b.dataset.art) { setHist(false); setHome(true); homePageOpen("spotify:artist:" + b.dataset.art); return; }
   const row = e.target.closest ? e.target.closest(".hrow") : null;
-  if (!row) return;
+  if (!row || !row.getAttribute("data-id")) return;
   setHist(false);
   playUri(row.getAttribute("data-uri") || "spotify:track:" + row.getAttribute("data-id"));      // play it again
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && histOpen) setHist(false); });
+
+/* ---------- Month recap (History → Month recap) ----------
+   The month's most-played songs and artists and its new finds, counted on this device from every song the
+   page sees start (histRecord) plus Spotify's recently-played list whenever History loads it (songs played
+   on the phone while the page was closed). No AI, no outside service.
+   LS "recap" = { v:1, since, spAt, last, seen:{trackId:1}, seenA:{artist:1},
+                  m: { "2026-12": { n plays, ms, nd plays with a known length, s:{id:[name, artists, img, plays, new]},
+                                    a:{name:[plays, artistId, new]}, c (trimmed), ns, na, nn, nna } } }
+   A song skipped within 30 s doesn't count. Past months are trimmed to their top songs and artists. */
+
+const MR = { view: "", tab: "recent" };
+const MR_SKIP_MS = 30000;
+try { MR.tab = LS.getItem("histTab") === "month" ? "month" : "recent"; } catch (e) {}
+
+function rcKey(t) { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function rcName(k) { const p = k.split("-"); return ["January","February","March","April","May","June","July","August","September","October","November","December"][Number(p[1]) - 1] + " " + p[0]; }
+function rcSave(R) { try { LS.setItem("recap", JSON.stringify(R)); } catch (e) { /* storage full: keep going */ } }
+
+function rcLoad() {
+  let R = null;
+  try { R = JSON.parse(LS.getItem("recap") || "null"); } catch (e) {}
+  if (R && R.v === 1 && R.m) return R;
+  // First time: start from the History list this page already kept, oldest first.
+  R = { v: 1, since: Date.now(), spAt: 0, last: null, seen: {}, seenA: {}, m: {} };
+  const old = histLoadLocal().filter(x => x && x.id && !x.u).reverse();
+  if (old.length) R.since = old[0].t;
+  old.forEach(x => rcAdd(R, { id: x.id, name: x.name, arts: String(x.artists || "").split(", ").filter(Boolean).map(n => ({ name: n })), img: x.img }, x.t, false));
+  rcSave(R);
+  return R;
+}
+
+function rcMonth(R, k) { return R.m[k] || (R.m[k] = { n: 0, ms: 0, nd: 0, s: {}, a: {} }); }
+
+// Add one play. live = seen starting on this page right now (so the one before it may turn out to be a skip).
+function rcAdd(R, tr, t, live) {
+  const k = rcKey(t), fresh = !R.m[k];
+  if (live && R.last) {
+    const L = R.last, gone = t - L.t, LM = R.m[L.m];
+    if (gone >= 0 && gone < MR_SKIP_MS) rcUndo(R);
+    else if (LM && L.dur && gone >= 0 && gone < L.dur) LM.ms = Math.max(0, LM.ms - (L.dur - gone));   // stopped part way
+  }
+  if (fresh) rcTrim(R, k);
+  const M = rcMonth(R, k);
+  const ns = !R.seen[tr.id], na = [];
+  R.seen[tr.id] = 1;
+  const s = M.s[tr.id] || (M.s[tr.id] = [tr.name, tr.arts.map(a => a.name).join(", "), tr.img || "", 0, ns ? 1 : 0]);
+  s[3]++;
+  if (tr.img && !s[2]) s[2] = tr.img;
+  tr.arts.forEach(a => {
+    if (!a.name) return;
+    const nA = !R.seenA[a.name];
+    if (nA) { R.seenA[a.name] = 1; na.push(a.name); }
+    const e = M.a[a.name] || (M.a[a.name] = [0, a.id || "", nA ? 1 : 0]);
+    e[0]++;
+    if (a.id && !e[1]) e[1] = a.id;
+  });
+  M.n++;
+  if (tr.dur) { M.ms += tr.dur; M.nd++; }
+  R.last = live ? { id: tr.id, t: t, m: k, dur: tr.dur || 0, ns: ns ? 1 : 0, na: na, arts: tr.arts.map(a => a.name) } : R.last;
+  return fresh;
+}
+
+function rcUndo(R) {
+  const L = R.last; R.last = null;
+  const M = L && R.m[L.m]; if (!M) return;
+  const s = M.s[L.id];
+  if (s && --s[3] <= 0) delete M.s[L.id];
+  if (L.ns) delete R.seen[L.id];
+  (L.arts || []).forEach(n => { const e = M.a[n]; if (e && --e[0] <= 0) delete M.a[n]; });
+  (L.na || []).forEach(n => { delete R.seenA[n]; });
+  M.n = Math.max(0, M.n - 1);
+  if (L.dur) { M.ms = Math.max(0, M.ms - L.dur); M.nd = Math.max(0, M.nd - 1); }
+}
+
+// A new month started: shrink the finished ones, keep two years, and cap the "heard before" lists.
+function rcTrim(R, cur) {
+  Object.keys(R.m).forEach(k => {
+    const M = R.m[k];
+    if (k === cur || M.c) return;
+    const ids = Object.keys(M.s), names = Object.keys(M.a);
+    M.ns = ids.length; M.na = names.length;
+    M.nn = ids.filter(id => M.s[id][4]).length; M.nna = names.filter(n => M.a[n][2]).length;
+    const top = ids.sort((a, b) => M.s[b][3] - M.s[a][3]);
+    const keep = new Set(top.slice(0, 40).concat(top.filter(id => M.s[id][4]).slice(0, 25)));
+    const s = {}; keep.forEach(id => { s[id] = M.s[id]; }); M.s = s;
+    const a = {}; names.sort((x, y) => M.a[y][0] - M.a[x][0]).slice(0, 25).forEach(n => { a[n] = M.a[n]; }); M.a = a;
+    M.c = 1;
+  });
+  Object.keys(R.m).sort().reverse().slice(25).forEach(k => { delete R.m[k]; });
+  [["seen", 12000], ["seenA", 4000]].forEach(([f, max]) => {
+    const ks = Object.keys(R[f]);
+    if (ks.length > max) ks.slice(0, ks.length - max).forEach(x => { delete R[f][x]; });
+  });
+}
+
+// Called by histRecord for every song that starts on this page.
+function rcLive(item) {
+  if (!item || !item.id || item.episode) return;
+  try {
+    const R = rcLoad(), now = Date.now();
+    const imgs = (item.album && item.album.images) || [];
+    const prev = Object.keys(R.m).sort().pop();
+    const fresh = rcAdd(R, {
+      id: item.id, name: item.name, dur: item.duration_ms || 0,
+      arts: (item.artists || []).map(a => ({ name: a.name, id: a.id })),
+      img: imgs.length ? imgs[imgs.length - 1].url : ""
+    }, now, true);
+    rcSave(R);
+    if (fresh && prev && prev !== rcKey(now) && R.m[prev] && R.m[prev].n >= 10)
+      setTimeout(() => tempStatus("Your " + rcName(prev).split(" ")[0] + " recap is ready: History → Month recap.", 9000), 4000);
+  } catch (e) { plog("recap", String(e)); }
+}
+
+// Spotify's recently-played list (History asks for it anyway): add plays this page didn't see.
+function rcSpotify(items) {
+  try {
+    const R = rcLoad(), local = histLoadLocal();
+    let top = R.spAt || 0, added = 0;
+    (items || []).slice().reverse().forEach(x => {
+      const tr = x && x.track, t = x && Date.parse(x.played_at);
+      if (!tr || !tr.id || !t || t <= (R.spAt || 0)) return;
+      top = Math.max(top, t);
+      if (local.some(h => h.id === tr.id && Math.abs(h.t - t) < 15 * 60000)) return;   // this page saw it already
+      const imgs = (tr.album && tr.album.images) || [];
+      rcAdd(R, { id: tr.id, name: tr.name, dur: tr.duration_ms || 0,
+        arts: (tr.artists || []).map(a => ({ name: a.name, id: a.id })),
+        img: imgs.length ? imgs[imgs.length - 1].url : "" }, t, false);
+      added++;
+    });
+    if (top !== R.spAt || added) { R.spAt = top; rcSave(R); }
+  } catch (e) { plog("recap", String(e)); }
+}
+
+function rcHours(M) {
+  if (!M.nd) return "";
+  const h = M.ms / M.nd * M.n / 3600000;
+  return h < 1 ? "about " + Math.max(1, Math.round(h * 60)) + " min" : "about " + (h < 10 ? Math.round(h * 10) / 10 : Math.round(h)) + " h";
+}
+
+function rcSongRows(list, M, ranked) {
+  return '<div>' + list.map((id, i) => {
+    const s = M.s[id];
+    return '<button class="hrow trow" data-id="' + esc(id) + '">' +
+      (ranked ? '<span class="rank">' + (i + 1) + '</span>' : '') +
+      (s[2] ? '<img src="' + esc(s[2]) + '" alt="">' : '<div class="noart"></div>') +
+      '<span class="t"><b>' + esc(s[0]) + '</b><small>' + esc(s[1]) + '</small></span>' +
+      '<span class="plays">' + s[3] + (s[3] === 1 ? ' play' : ' plays') + '</span></button>';
+  }).join("") + '</div>';
+}
+
+function rcRender() {
+  const list = $("histList");
+  $("histNote").textContent = "";
+  const R = rcLoad(), keys = Object.keys(R.m).filter(k => R.m[k].n > 0).sort(), now = rcKey(Date.now());
+  if (!MR.view || !R.m[MR.view]) MR.view = keys.includes(now) || !keys.length ? now : keys[keys.length - 1];
+  const k = MR.view, M = R.m[k] || { n: 0, s: {}, a: {} };
+  let h = '<div class="rcNav"><button data-mo="-1" aria-label="Month before"' + (keys.length && keys[0] < k ? '' : ' disabled') + '>‹</button>' +
+    '<b>' + esc(rcName(k)) + '</b><button data-mo="1" aria-label="Month after"' + (keys.length && keys[keys.length - 1] > k ? '' : ' disabled') + '>›</button></div>';
+  if (!M.n) {
+    list.innerHTML = h + '<div class="resMsg">Nothing counted yet this month. Songs count once they play for 30 seconds.</div>';
+    return;
+  }
+  const ids = Object.keys(M.s).sort((a, b) => M.s[b][3] - M.s[a][3] || M.s[a][0].localeCompare(M.s[b][0]));
+  const fresh = ids.filter(id => M.s[id][4]);
+  const arts = Object.keys(M.a).sort((a, b) => M.a[b][0] - M.a[a][0] || a.localeCompare(b));
+  const nS = M.c ? M.ns : ids.length, nA = M.c ? M.na : arts.length;
+  const nNew = M.c ? M.nn : fresh.length, nNewA = M.c ? M.nna : arts.filter(n => M.a[n][2]).length;
+  const hrs = rcHours(M);
+  h += '<div class="rcSum">' + M.n + (M.n === 1 ? ' play' : ' plays') + (hrs ? ' · ' + hrs : '') + ' · ' + nS + (nS === 1 ? ' song' : ' songs') +
+    ' · ' + nA + (nA === 1 ? ' artist' : ' artists') + '<br>' + nNew + ' new ' + (nNew === 1 ? 'song' : 'songs') + ', ' + nNewA + ' new ' + (nNewA === 1 ? 'artist' : 'artists') + '</div>';
+  h += '<div class="rcTools"><button data-play="top">Play top songs</button>' + (fresh.length ? '<button data-play="new">Play new finds</button>' : '') + '</div>';
+  h += '<h3>Top songs</h3>' + rcSongRows(ids.slice(0, 10), M, true);
+  h += '<h3>Top artists</h3><div>' + arts.slice(0, 10).map((n, i) => {
+    const a = M.a[n];
+    return '<button class="hrow trow"' + (a[1] ? ' data-art="' + esc(a[1]) + '"' : '') + '><span class="rank">' + (i + 1) + '</span>' +
+      '<span class="t"><b>' + esc(n) + '</b>' + (a[2] ? '<small>New this month</small>' : '') + '</span>' +
+      '<span class="plays">' + a[0] + (a[0] === 1 ? ' play' : ' plays') + '</span></button>';
+  }).join("") + '</div>';
+  if (fresh.length) h += '<h3>New finds <small>first heard this month</small></h3>' + rcSongRows(fresh.slice(0, 10), M, false);
+  if (R.since > new Date(k + "-01T00:00:00").getTime())
+    h += '<div class="rcSum">Counted from ' + esc(new Date(R.since).toLocaleDateString([], { month: "short", day: "numeric" })) + ', when the recap started.</div>';
+  list.innerHTML = h;
+}
+
+function rcPlay(which) {
+  const R = rcLoad(), M = R.m[MR.view];
+  if (!M) return;
+  let ids = Object.keys(M.s).sort((a, b) => M.s[b][3] - M.s[a][3]);
+  if (which === "new") ids = ids.filter(id => M.s[id][4]);
+  if (!ids.length) return;
+  setHist(false);
+  homePlay({ uris: ids.slice(0, 50).map(id => "spotify:track:" + id) });
+}
+
+function histTabSync() {
+  document.querySelectorAll("#histTabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === MR.tab)));
+}
+
+$("histTabs").addEventListener("click", e => {
+  const b = e.target.closest ? e.target.closest("button") : null;
+  if (!b || b.dataset.v === MR.tab) return;
+  MR.tab = b.dataset.v; try { LS.setItem("histTab", MR.tab); } catch (e2) {}
+  histTabSync();
+  refreshHistory();
+});
 
 /* ---------- Top 10 (Spotify's own ranking of what you listen to most) ---------- */
 
@@ -14112,7 +14343,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Game-day fight song and hype mix";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Month recap in History";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
