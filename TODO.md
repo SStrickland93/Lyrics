@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page update): on a game or show day, open Shows and check the Leave by time looks right for the drive (#PRNUM). *Needs Stephen.*
 - [ ] On the truck radio (after the page and app update): leave Settings → Speak severe weather warnings On and say whether a warning is read out on a stormy drive. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): open Queue and say whether the No lyrics marks are on the right songs. *Needs Stephen.*
 - [ ] On the truck radio: set Sports → Live score updates to Ticker + big moments for a game, and after a game played with the app off, check the catch-up card on the next start. *Needs Stephen.*
@@ -74,7 +75,6 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 - [ ] 48. Saved places: star any place (Grandma's, the gym) for one-tap routes and voice "navigate to Grandma's".
 - [ ] 49. Then-turn preview: when two turns come close together, show and say "then left" with the next turn.
 - [ ] 50. Where you usually go: at the usual time (a weekday morning), offer the place you usually drive to as a one-tap route.
-- [ ] 51. Leave-by time: Shows and games list "leave by 6:10 to make kickoff", from the drive time from where you are.
 - [ ] 52. Black ice heads-up: near freezing and wet, one spoken warning to watch for ice on bridges.
 - [ ] 53. Pick the route back up: if the app restarts mid-trip, the route comes back by itself.
 
@@ -93,6 +93,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] 51. Leave-by times: games and shows in the next 30 hours on the Shows tab say "Leave by 6:10 PM for kickoff · 42 min drive", from the drive from where the truck is plus a cushion for parking; tap it to route there (#PRNUM).
 - [x] 25. Faster start-up: the app opens its saved copy at once and updates in the background, the player stops re-measuring the screen every second, Leaflet is kept on the device, Sports headlines load only when the panel is open. (Lazy-loading the Cards/Sports/News code was measured and saved almost nothing, so it wasn't done.) (#224)
 - [x] 31. Severe weather warnings spoken once (tornado, flood, ice and other NWS warnings where you are or on the route ahead), waiting for other speech instead of cutting in (#219).
 - [x] Free card packs at the start of each new drive (1–4, one per rider, or off), given once the truck is moving after the app starts (#223).
