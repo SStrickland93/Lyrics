@@ -14,7 +14,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 - [ ] On the truck radio: watch a last-play cartoon during a live game (Sports panel open) and say whether it runs smoothly. *Needs Stephen.*
 
 - [ ] Test the Spotify search fix (#141), the other keyboard fixes (#142) and the lyric timing fix (#144) on the truck radio. *Needs Stephen.*
-- [ ] Refine the lyric speed: lyrics run early. *In progress.*
+- [ ] Refine the lyric speed: lyrics run early. *In progress:* timing now learns from Sync taps (#207); Stephen syncs a few songs on the radio and says whether they still run early.
 - [ ] On the truck radio: open the app with no signal, and send a photo of the speed line at the top of Settings → Problem log after a drive. *Needs Stephen.*
 - [ ] Check on the radio whether songs still pause for a second after the app update with #146. *Needs Stephen.*
 - [ ] On the truck radio: try a Spanish or Japanese song for lyrics translation (#150). Needs the page update; the fallback for radios whose browser can't reach MyMemory needs the app update. *Needs Stephen.*
@@ -28,6 +28,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 ## Done
 
 - [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#PR).
+- [x] Lyric timing learns from Sync taps: each synced song starts where you tapped it, and the overall timing moves when songs keep running early or late (#207).
 - [x] Home's Liked Songs tile opens the My Liked list (filter, Play all, Shuffle) instead of starting the songs straight away (#206).
 - [x] Pokémon gallery and vault mini-sets (Trainer Gallery, Galarian Gallery, Shiny Vault, Classic Collection) folded into their main sets (#205).
 - [x] More → Pokémon is now **Cards**, with Yu-Gi-Oh! booster packs (YGOPRODeck) beside the Pokémon ones, card text in a panel beside each card, all in the same collection (#204).
