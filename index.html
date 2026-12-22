@@ -2044,6 +2044,7 @@
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
     <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
     <div class="setRow"><span class="lbl">Report a problem<small id="rpState" style="display:block;font-size:.78rem;color:#7f8e9b">Sends a note and the problem log to Claude</small></span><button id="rpSetBtn">Report…</button></div>
+    <div class="setRow"><span class="lbl">Report repeated errors<small id="rpAutoNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="rpAutoBtn">Off</button></div>
     <div class="setRow keyRow"><span class="lbl">Problem reports key<small>A GitHub key that can only file reports (see README). Shared with your other devices through your Spotify account, so you can paste it on your phone</small></span>
       <input id="rpKeyInput" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Problem reports key">
       <button id="rpKeySave">Save</button></div>
@@ -2417,6 +2418,7 @@ function plog(kind, msg, where) {
     }
     clearTimeout(PL.saveT);
     PL.saveT = setTimeout(() => { try { LS.setItem("errLog", JSON.stringify(l)); } catch (e) {} }, 2000);
+    if (PL.onRepeat) PL.onRepeat(kind, m, where);               // Report repeated errors (set up with Report a problem)
   } catch (e) { /* never let the log itself cause trouble */ }
 }
 /* Speed on the radio, shown at the top of the Problem log: how long start-up took (page loaded, app ready,
@@ -13776,7 +13778,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
    teams, history, lyrics you typed and song timings. Not your Spotify login or anything that is just a
    cache. On the radio Android asks where to put it (a USB stick survives a factory reset); in a browser
    it downloads. Restore reads such a file back, keeps your Spotify login, and reloads the page. */
-const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt|gAccess|gRefresh|gExpires|gVerifier|reqTopic|reqKeys|reqLast|reqUntil)$|^(spc|bio):|^bk/;
+const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|rpAutoSent|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt|gAccess|gRefresh|gExpires|gVerifier|reqTopic|reqKeys|reqLast|reqUntil)$|^(spc|bio):|^bk/;
 function bkNote(t) { $("bkNote").textContent = t; }
 function bkSave() {
   const d = new Date(), pad = n => String(n).padStart(2, "0");
@@ -14421,7 +14423,7 @@ async function rpFlushNow() {
 // Makes a report and tries to send it. Resolves to what to tell the driver.
 async function rpMake(note, how) {
   note = String(note || "").trim().slice(0, 1000);
-  const short = note ? note.replace(/\s+/g, " ").slice(0, 70) : "Flagged" + (ytMoving() ? " while driving" : "");
+  const short = note ? note.split("\n")[0].replace(/\s+/g, " ").slice(0, 70) : "Flagged" + (ytMoving() ? " while driving" : "");
   const title = short + " · " + new Date().toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const q = rpQueue(); q.push({ t: Date.now(), title: title, body: rpBody(note, how) }); rpQueueSet(q);
   if (!rpKey()) await settingsSync(true);                                   // a key pasted on the phone may be waiting
@@ -14462,6 +14464,40 @@ $("rpKeySave").onclick = async () => {
   try { await setBoxWrite(); } catch (e) {}
   setTimeout(() => { n.textContent = ""; }, 8000);
 };
+/* Report repeated errors (Settings, off unless turned on): when the same error turns up 5 times in one drive
+   (or one start of the app when there's no drive), it files a problem report on its own through rpMake, with
+   the whole problem log, so it can be fixed later. Counting is a map lookup per logged error, nothing per frame.
+   Only real errors count (script crashes, console errors and warnings, failed requests), not lost signal or
+   messages the app showed. At most 3 a drive, and the same error isn't filed again for 3 days (LS rpAutoSent). */
+const RPA = { drive: null, n: new Map(), sent: 0 };
+function rpAutoOn() { return LS.getItem("rpAuto") === "on"; }
+function rpAutoSkip(kind, m) {
+  return !/^(crash|error|warn|net)$/.test(kind) || /^Problem report/.test(m) || navigator.onLine === false ||
+    /timed out|failed \(no connection\?\)|failed to fetch|networkerror|network error|load failed|no connection|AbortError|aborted/i.test(m);
+}
+PL.onRepeat = (kind, m, where) => {
+  if (!rpAutoOn() || rpAutoSkip(kind, m)) return;
+  const drive = TRIP.cur ? "d" + TRIP.cur.start : "s" + SPD.t0;
+  if (drive !== RPA.drive) { RPA.drive = drive; RPA.n.clear(); RPA.sent = 0; }
+  const key = kind + "|" + m, c = (RPA.n.get(key) || 0) + 1;
+  RPA.n.set(key, c);
+  if (c !== 5 || RPA.sent >= 3) return;
+  let done = {}; try { done = JSON.parse(LS.getItem("rpAutoSent") || "{}"); } catch (e) {}
+  const now = Date.now();
+  for (const k in done) if (now - done[k] > 3 * 864e5) delete done[k];
+  if (done[key]) return;
+  done[key] = now; LS.setItem("rpAutoSent", JSON.stringify(done)); RPA.sent++;
+  setTimeout(() => rpMake("Repeated error: [" + kind + "] " + m + (where ? " @" + where : "") + "\n\nIt happened 5 times " +
+    (TRIP.cur ? "in this drive" : "since the app started") + ", so the app filed this report by itself (Report repeated errors is on).",
+    "repeated error").catch(() => {}), 0);                // never from inside the error handler itself
+};
+function rpAutoRow() {
+  const on = rpAutoOn();
+  $("rpAutoBtn").textContent = on ? "On" : "Off";
+  $("rpAutoNote").textContent = on ? "The same error 5 times in one drive sends a report by itself" : "Off: reports are only sent when you ask";
+}
+$("rpAutoBtn").onclick = () => { LS.setItem("rpAuto", rpAutoOn() ? "off" : "on"); rpAutoRow(); };
+rpAutoRow();
 rpStateUpdate();
 addEventListener("online", () => rpFlush().catch(() => {}));
 setTimeout(() => rpFlush().catch(() => {}), 25000);
