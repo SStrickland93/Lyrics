@@ -340,6 +340,20 @@
   .pkStats span { padding: 6px 14px; border-radius: 14px; background: #18232e; font-weight: 650; font-size: .92rem; }
   .pkStats .best { background: rgba(255,209,166,.16); color: #ffd1a6; }
   .pkTripH { font-size: 1.15rem; margin: 2px 0 2px; }
+  .pkStats .pkTBtn { min-height: 36px; padding: 0 16px; border-radius: 14px; background: #4a3d12; color: #ffd77a; font-weight: 700; font-size: .92rem; }
+  .pkTW { flex: none; align-self: center; color: #8fa3b3; padding: 0 4px; }
+  .pkTBar { position: sticky; top: -12px; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 12px; padding: 8px 12px; border-radius: 14px; background: #121c25; font-weight: 650; }
+  .pkTBar .pkBig { margin: 0 0 0 auto; min-height: 50px; padding: 0 34px; font-size: 1.1rem; }
+  .pkTBar .pkBig:disabled { opacity: .4; }
+  .pkTrade { display: flex; gap: 18px; }
+  .pkTSide { flex: 1; min-width: 0; }
+  .pkTHead { margin: 0 0 10px; color: #cbd6df; }
+  .pkTrade .pkGrid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  .pkTT[aria-pressed="true"] img { outline: 4px solid #ffd77a; outline-offset: 2px; }
+  .pkTT[aria-pressed="true"] em { background: #ffd77a; }
+  .pkTile small.pkNew { color: #9fe0a8; }
+  .pkTPast { padding: 6px 0; color: #a9b8c4; font-size: .92rem; }
+  .pkTPast button { min-height: 36px; margin-left: 8px; padding: 0 14px; border-radius: 18px; background: #1d2a36; }
   .pkMore { display: block; margin: 16px auto 0; min-height: 48px; padding: 0 24px; border-radius: 24px; background: #1d2a36; }
   .pkZoom { position: absolute; inset: 0; z-index: 70; background: rgba(8,10,14,.93); display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 16px; }
   .pkZoom img { height: 100%; max-height: 440px; aspect-ratio: 245 / 342; border-radius: 4.5%/3.3%; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
@@ -10996,7 +11010,7 @@ $("sideBtns").addEventListener("click", e => { const b = e.target.closest("butto
 // { s: set id, t: when, w: who opened it, k: trip key, c: [card ids, in the pack's order], v: reverse-holo slots }).
 const PK_DATA = "https://raw.githubusercontent.com/PokemonTCG/pokemon-tcg-data/master/";
 const PK = { open: false, tab: "open", view: "sets", sets: null, jaSets: null, ygSets: null, lang: ["ja", "yg"].includes(LS.getItem("pkLang")) ? LS.getItem("pkLang") : "en", series: LS.getItem("pkSeries") || "All", setId: null, cards: {},
-  run: null, colSet: "all", colSort: "rare", colN: 120, trip: null, viaApp: false, loading: false, err: "" };
+  run: null, colSet: "all", colSort: "rare", colN: 120, colWho: LS.getItem("pkColWho") || null, trd: null, trip: null, viaApp: false, loading: false, err: "" };
 const PK_BALL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 7.9 7h-4.1a4 4 0 0 0-7.6 0H4.1A8 8 0 0 1 12 4zm0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm0 10a8 8 0 0 1-7.9-7h4.1a4 4 0 0 0 7.6 0h4.1A8 8 0 0 1 12 20z"/></svg>';
 // How often each kind of rare turns up in the rare slot (relative weights; only kinds the set has count).
 // Roughly the published pull rates: ex / V about 1 in 6 packs, illustration rares 1 in 13, special ones 1 in 30+.
@@ -11364,6 +11378,85 @@ function pkCounts() {
   $("pkTabTrip").innerHTML = "This trip" + (tn ? "<em>" + tn + "</em>" : "");
   $("pkTabCol").innerHTML = "Collection" + (all ? "<em>" + all + "</em>" : "");
 }
+// ----- whose cards: everyone who opens packs has their own collection, and spare copies can be traded -----
+// A pack belongs to whoever opened it (p.w). Packs opened before collections were split (LS.pkOwn.at) stay with the
+// owner (LS.pkOwn.me: the first name on the list then, normally "Me"), so nothing collected before moves. Trades are
+// col.x, oldest first: { t, a, b, ga: [card ids a gave b], gb: [card ids b gave a] }. Counts are worked out on demand.
+function pkOwn() {
+  let o = null; try { o = JSON.parse(LS.getItem("pkOwn") || "null"); } catch (e) {}
+  if (!o || !o.me) { o = { at: Date.now(), me: pkPeople()[0] || "Me" }; LS.setItem("pkOwn", JSON.stringify(o)); }
+  return o;
+}
+const pkOwner = (p, o) => p.t < o.at ? o.me : p.w || o.me;
+function pkOwned(col, raw) {                                           // person → { card id → copies }
+  const o = pkOwn(), m = {};
+  const add = (who, id, n) => { const b = m[who] || (m[who] = {}); b[id] = (b[id] || 0) + n; };
+  col.p.forEach(p => { const w = pkOwner(p, o); p.c.forEach(id => add(w, id, 1)); });
+  (col.x || []).forEach(x => { x.ga.forEach(id => { add(x.a, id, -1); add(x.b, id, 1); }); x.gb.forEach(id => { add(x.b, id, -1); add(x.a, id, 1); }); });
+  if (!raw) Object.keys(m).forEach(w => { const b = m[w]; Object.keys(b).forEach(id => { if (b[id] <= 0) delete b[id]; }); if (!Object.keys(b).length) delete m[w]; });
+  return m;
+}
+function pkWhoAll(m) {                                                 // the owner first, then the names on the list, then anyone else with cards
+  const l = [pkOwn().me]; pkPeople().concat(Object.keys(m)).forEach(w => { if (!l.includes(w)) l.push(w); });
+  return l;
+}
+function pkTradeView() {
+  const col = pkCol(), m = pkOwned(col), T = PK.trd, who = pkWhoAll(m);
+  if (!who.includes(T.b) || T.b === T.a) T.b = who.find(w => w !== T.a && m[w]) || who.find(w => w !== T.a);
+  const A = m[T.a] || {}, B = m[T.b] || {};
+  const side = (w, mine, other, g, key) => {
+    const ids = Object.keys(mine).filter(id => mine[id] > 1 && col.c[id]);
+    ids.sort((x, y) => (other[x] ? 1 : 0) - (other[y] ? 1 : 0) || pkRank(col.c[x][1], x) - pkRank(col.c[y][1], y));
+    return '<div class="pkTSide"><div class="pkTHead"><b>' + esc(w) + "’s spares</b> · " + ids.length + "</div>" + (ids.length ? '<div class="pkGrid">' + ids.map(id => {
+      const n = g.filter(x => x === id).length;
+      return '<button class="pkTile pkTT" data-tg="' + key + '" data-card="' + esc(id) + '" aria-pressed="' + (n > 0) + '">' + pkImg(col.c[id][4]) + "<em>" + (n ? "✓" + (mine[id] > 2 ? n : "") : "×" + (mine[id] - 1)) + "</em><small" + (other[id] ? "" : ' class="pkNew"') + ">" + (other[id] ? esc(pkShort(col.c[id][1]) || col.c[id][0]) : "New for " + esc(T[key === "a" ? "b" : "a"])) + "</small></button>";
+    }).join("") + "</div>" : '<div class="pkNote">No spares yet: a spare is any card ' + esc(w) + " has more than one of.</div>") + "</div>";
+  };
+  const last = (col.x || []).slice(-4).reverse();
+  $("pkBody").innerHTML = '<div class="pkScroll" id="pkTrScroll"><div class="pkChips"><button data-pk="tradeback">‹ Collection</button>' + who.filter(w => w !== T.b).map(w => '<button data-ta="' + esc(w) + '" aria-pressed="' + (w === T.a) + '">' + esc(w) + "</button>").join("") + '<span class="pkTW">trades with</span>' +
+    who.filter(w => w !== T.a).map(w => '<button data-tb="' + esc(w) + '" aria-pressed="' + (w === T.b) + '">' + esc(w) + "</button>").join("") + "</div>" +
+    '<div class="pkNote">Tap the spares each of you will give: everyone keeps at least one of every card. Cards new to the other person come first.</div>' +
+    '<div class="pkTBar" id="pkTBar"></div><div class="pkTrade">' + side(T.a, A, B, T.ga, "a") + side(T.b, B, A, T.gb, "b") + "</div>" +
+    (last.length ? '<div class="pkTHead" style="margin-top:18px"><b>Recent trades</b></div>' + last.map((x, i) => '<div class="pkTPast">' + esc(new Date(x.t).toLocaleDateString([], { month: "short", day: "numeric" })) + ": " +
+      esc(x.a) + " gave " + pkTNames(col, x.ga) + ", " + esc(x.b) + " gave " + pkTNames(col, x.gb) + (i === 0 ? ' <button data-pk="tradeundo">Undo</button>' : "") + "</div>").join("") : "") + "</div>";
+  pkTBar();
+}
+const pkTNames = (col, ids) => ids.length ? ids.map(id => esc(col.c[id] ? col.c[id][6] || col.c[id][0] : id)).join(", ") : "nothing";
+function pkTBar() {
+  const T = PK.trd, e = $("pkTBar"); if (!e) return;
+  const n = (k) => T[k].length + " card" + (T[k].length === 1 ? "" : "s");
+  e.innerHTML = "<span>" + esc(T.a) + " gives " + n("ga") + " · " + esc(T.b) + " gives " + n("gb") + "</span>" +
+    '<button class="pkBig" data-pk="tradego"' + (T.ga.length || T.gb.length ? "" : " disabled") + ">Trade</button>";
+}
+function pkTradeTap(b) {                                               // pick one more copy, or put them all back
+  const T = PK.trd, g = b.dataset.tg === "a" ? T.ga : T.gb, id = b.dataset.card;
+  const m = pkOwned(pkCol()), have = (m[b.dataset.tg === "a" ? T.a : T.b] || {})[id] || 0, n = g.filter(x => x === id).length;
+  if (n < have - 1) g.push(id); else { for (let i = g.length - 1; i >= 0; i--) if (g[i] === id) g.splice(i, 1); }
+  const k = g.filter(x => x === id).length;
+  b.setAttribute("aria-pressed", String(k > 0));
+  b.querySelector("em").textContent = k ? "✓" + (have > 2 ? k : "") : "×" + (have - 1);
+  pkTBar();
+}
+function pkTradeDo() {
+  const T = PK.trd, col = pkCol();
+  if (!T.ga.length && !T.gb.length) return;
+  col.x = col.x || [];
+  col.x.push({ t: Date.now(), a: T.a, b: T.b, ga: T.ga.slice(), gb: T.gb.slice() });
+  const m = pkOwned(col, true);                                        // never leave anyone with less than one
+  if (T.a === T.b || T.ga.some(id => !((m[T.a] || {})[id] >= 1)) || T.gb.some(id => !((m[T.b] || {})[id] >= 1))) { flash("Those cards aren’t spare any more."); T.ga = []; T.gb = []; return pkTradeView(); }
+  if (!LS.setItem("pkCol", JSON.stringify(col))) { flash("Storage is full: the trade wasn't saved."); return; }
+  flash("Traded: " + T.a + " gave " + (T.ga.length || "no") + " card" + (T.ga.length === 1 ? "" : "s") + ", " + T.b + " gave " + (T.gb.length || "no") + ".");
+  T.ga = []; T.gb = [];
+  pkTradeView();
+}
+function pkTradeUndo() {
+  const col = pkCol(); if (!col.x || !col.x.length) return;
+  const x = col.x.pop(), m = pkOwned(col, true);
+  if (Object.values(m).some(b => Object.values(b).some(n => n < 0))) { flash("Can’t undo: some of those cards were traded on."); return; }
+  LS.setItem("pkCol", JSON.stringify(col));
+  flash("Trade undone.");
+  pkTradeView();
+}
 
 // ----- the panel -----
 function setPk(open) {
@@ -11412,8 +11505,8 @@ async function pkSetsView() {
   }
   const sets = ja ? PK.jaSets : yg ? PK.ygSets : PK.sets;
   if (ja) pkJaNamesFill(sets);
-  const col = pkCol(), have = {};
-  Object.keys(col.c).forEach(id => { const s = pkMainId(col.c[id][2]); have[s] = (have[s] || 0) + 1; });
+  const col = pkCol(), have = {}, mine = pkOwned(col)[LS.getItem("pkWhoNow") || pkPeople()[0]] || {};
+  Object.keys(mine).forEach(id => { if (col.c[id]) { const s = pkMainId(col.c[id][2]); have[s] = (have[s] || 0) + 1; } });
   const series = ["All"]; sets.forEach(s => { if (!series.includes(s[2])) series.push(s[2]); });
   if (!series.includes(PK.series)) PK.series = "All";
   const list = sets.filter(s => PK.series === "All" || s[2] === PK.series);
@@ -11685,10 +11778,14 @@ function pkTripView() {
   $("pkBody").innerHTML = h;
 }
 function pkColView() {
-  const col = pkCol(), ids = Object.keys(col.c);
-  if (!ids.length) return pkMsg("Your collection is empty. Every card you pull lands here.<button class=\"pkMore\" data-pk=\"tab-open\">Open a pack</button>");
-  const count = {}, first = {};
-  for (let i = col.p.length - 1; i >= 0; i--) col.p[i].c.forEach(id => { count[id] = (count[id] || 0) + 1; if (!first[id]) first[id] = col.p[i].t; });
+  const col = pkCol(), m = pkOwned(col), who = pkWhoAll(m);
+  if (!Object.keys(col.c).length) return pkMsg("Your collection is empty. Every card you pull lands here.<button class=\"pkMore\" data-pk=\"tab-open\">Open a pack</button>");
+  if (PK.colWho !== "all" && !who.includes(PK.colWho)) PK.colWho = pkOwn().me;
+  const all = PK.colWho === "all", count = {}, first = {}, o = pkOwn();
+  if (all) for (let i = col.p.length - 1; i >= 0; i--) col.p[i].c.forEach(id => { count[id] = (count[id] || 0) + 1; });
+  else Object.assign(count, m[PK.colWho] || {});
+  for (let i = col.p.length - 1; i >= 0; i--) col.p[i].c.forEach(id => { if (!first[id]) first[id] = col.p[i].t; });
+  const ids = Object.keys(count).filter(id => col.c[id]);
   const sets = {}; ids.forEach(id => { const s = pkMainId(col.c[id][2]); sets[s] = (sets[s] || 0) + 1; });
   if (PK.colSet !== "all" && !sets[PK.colSet]) PK.colSet = "all";
   let list = ids.filter(id => PK.colSet === "all" || pkMainId(col.c[id][2]) === PK.colSet);
@@ -11696,9 +11793,14 @@ function pkColView() {
   if (PK.colSort === "rare") list.sort((a, b) => pkRank(col.c[a][1], a) - pkRank(col.c[b][1], b) || (first[b] || 0) - (first[a] || 0));
   else if (PK.colSort === "new") list.sort((a, b) => (first[b] || 0) - (first[a] || 0));
   else list.sort((a, b) => col.c[a][2] === col.c[b][2] ? num(col.c[a][3]) - num(col.c[b][3]) : col.c[a][2] < col.c[b][2] ? -1 : 1);
-  const total = Object.values(count).reduce((a, n) => a + n, 0), setName = id => { const s = pkSetOf(id); return s ? (s[8] === "ja" ? s[9] || s[1] : s[1]) : id; };
+  const total = ids.reduce((a, id) => a + count[id], 0), setName = id => { const s = pkSetOf(id); return s ? (s[8] === "ja" ? s[9] || s[1] : s[1]) : id; };
+  const packs = all ? col.p.length : col.p.filter(p => pkOwner(p, o) === PK.colWho).length, spare = ids.reduce((a, id) => a + count[id] - 1, 0);
   const order = Object.keys(sets).sort((a, b) => sets[b] - sets[a]);
-  let h = '<div class="pkScroll" id="pkColScroll"><div class="pkStats"><span>' + ids.length + " different cards</span><span>" + total + " pulled</span><span>" + col.p.length + " packs</span><span>" + order.length + " set" + (order.length > 1 ? "s" : "") + "</span></div>" +
+  let h = '<div class="pkScroll" id="pkColScroll"><div class="pkChips">' + who.map(w => '<button data-cwho="' + esc(w) + '" aria-pressed="' + (PK.colWho === w) + '">' + esc(w) + (m[w] ? " · " + Object.keys(m[w]).length : "") + "</button>").join("") +
+    '<button data-cwho="all" aria-pressed="' + all + '">Everyone</button></div>' +
+    '<div class="pkStats"><span>' + ids.length + " different cards</span><span>" + total + (all ? " pulled" : " cards") + "</span><span>" + packs + " pack" + (packs === 1 ? "" : "s") + (all ? "" : " opened") + "</span><span>" + order.length + " set" + (order.length === 1 ? "" : "s") + "</span>" +
+    (!all && who.length > 1 ? '<button class="pkTBtn" data-pk="trade">Trade spares' + (spare ? " (" + spare + ")" : "") + "</button>" : "") + "</div>" +
+    (!all && !ids.length ? '<div class="pkNote">' + esc(PK.colWho) + " has no cards yet. Pick " + esc(PK.colWho) + " under “Who’s opening?” before opening a pack, or trade for some.</div>" : "") +
     '<div class="pkChips"><button data-csort="rare" aria-pressed="' + (PK.colSort === "rare") + '">Rarest first</button><button data-csort="new" aria-pressed="' + (PK.colSort === "new") + '">Newest</button><button data-csort="num" aria-pressed="' + (PK.colSort === "num") + '">Set order</button></div>' +
     '<div class="pkChips"><button data-cset="all" aria-pressed="' + (PK.colSet === "all") + '">All sets</button>' +
     order.map(s => { const st = pkSetOf(s); return '<button data-cset="' + esc(s) + '" aria-pressed="' + (PK.colSet === s) + '">' + esc(setName(s)) + " · " + sets[s] + (st ? "/" + st[5] : "") + "</button>"; }).join("") + "</div>" +
@@ -11711,10 +11813,10 @@ function pkColView() {
 function pkZoom(id) {
   const col = pkCol(), c = col.c[id]; if (!c) return;
   const packs = col.p.filter(p => p.c.includes(id)), firstP = packs[packs.length - 1], set = pkSetOf(c[2]);
-  const n = packs.reduce((a, p) => a + p.c.filter(x => x === id).length, 0);
+  const own = pkOwned(col), hold = pkWhoAll(own).filter(w => own[w] && own[w][id]).map(w => w + (own[w][id] > 1 ? " ×" + own[w][id] : ""));
   const z = document.createElement("div"); z.className = "pkZoom"; z.id = "pkZoomBox";
   z.innerHTML = pkImg(c[5] || c[4]) + "<div><h3>" + esc(c[6] || c[0]) + "</h3>" + (c[6] ? '<div class="pkEnN">' + esc(c[0]) + "</div>" : "") + '<span class="pkR">' + esc(c[1] || "Card") + "</span><p>" +
-    esc((set ? pkSetName(set) : c[2].replace(/^yg:/, "")) + (id.startsWith("yg:") ? " · " + c[3] : " · card " + c[3] + (set ? " of " + set[4] : ""))) + "<br>" + (n > 1 ? "You have " + n + "<br>" : "") +
+    esc((set ? pkSetName(set) : c[2].replace(/^yg:/, "")) + (id.startsWith("yg:") ? " · " + c[3] : " · card " + c[3] + (set ? " of " + set[4] : ""))) + "<br>" + (hold.length ? "Who has it: " + esc(hold.join(", ")) + "<br>" : "") +
     (firstP ? "First pulled by " + esc(firstP.w) + ", " + esc(new Date(firstP.t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })) + "<br>Trip: " + esc(pkTripName(firstP.k)) : "") +
     "</p>" + (id.startsWith("ja:") ? '<div class="pkTr pkTrZ" id="pkZTr"></div>' : id.startsWith("yg:") && ygTxAll()[id] ? '<div class="pkTr pkTrZ">' + ygInfoHtml("", ygTxAll()[id]) + "</div>" : "") + '<div class="pkBtns"><button data-pk="unzoom">Close</button></div></div>';
   $("pkBody").appendChild(z);
@@ -11739,8 +11841,15 @@ $("pkBody").addEventListener("click", e => {
   if (d.trip) { PK.trip = d.trip; pkTripView(); return; }
   if (d.csort) { PK.colSort = d.csort; PK.colN = 120; pkColView(); return; }
   if (d.cset) { PK.colSet = d.cset; PK.colN = 120; pkColView(); return; }
+  if (d.cwho) { PK.colWho = d.cwho; LS.setItem("pkColWho", d.cwho); PK.colN = 120; pkColView(); return; }
+  if (d.tg) { pkTradeTap(b); return; }
+  if (d.ta || d.tb) { const T = PK.trd; if (d.ta) T.a = d.ta; else T.b = d.tb; T.ga = []; T.gb = []; pkTradeView(); return; }
   if (d.card) { pkZoom(d.card); return; }
   switch (d.pk) {
+    case "trade": PK.trd = { a: PK.colWho, b: null, ga: [], gb: [] }; pkTradeView(); break;
+    case "tradego": pkTradeDo(); break;
+    case "tradeundo": pkTradeUndo(); break;
+    case "tradeback": PK.trd = null; pkColView(); break;
     case "retry": if (PK.lang === "ja") PK.jaFresh = false; else if (PK.lang === "yg") PK.ygSets = null; else PK.sets = null; pkSetsView(); break;
     case "sets": PK.view = "sets"; pkSetsView(); break;
     case "set": pkStop(); PK.view = "set"; pkSetView(); break;
@@ -11757,7 +11866,9 @@ $("pkBody").addEventListener("click", e => {
       b.replaceWith(inp); inp.focus();
       const done = () => {
         const v = inp.value.trim().replace(/\s+/g, " ");
-        if (v) { const l = pkPeople().filter(p => p.toLowerCase() !== v.toLowerCase()); l.push(v); LS.setItem("pkPeople", JSON.stringify(l.slice(-6))); LS.setItem("pkWhoNow", v); }
+        const me = pkOwn().me;                                       // the owner never drops off the list
+        if (v && v.toLowerCase() === me.toLowerCase()) LS.setItem("pkWhoNow", me);
+        else if (v) { const l = pkPeople().filter(p => p.toLowerCase() !== v.toLowerCase() && p !== me); l.push(v); LS.setItem("pkPeople", JSON.stringify([me].concat(l.slice(-5)))); LS.setItem("pkWhoNow", v); }
         if (PK.view === "set" && PK.tab === "open") pkSetView();
       };
       inp.addEventListener("keydown", ev => { if (ev.key === "Enter") inp.blur(); });
@@ -15311,7 +15422,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Faster start-up";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Card collections for each passenger";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
