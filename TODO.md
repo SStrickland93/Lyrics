@@ -5,6 +5,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 ## Open
 
 - [ ] On the truck radio: set Sports → Live score updates to Ticker + big moments for a game, and after a game played with the app off, check the catch-up card on the next start. *Needs Stephen.*
+- [ ] Next time the radio says "Log in to Spotify again", scan its QR code with the phone and check the radio logs itself in. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): drive to a place in town and check the parking list that shows on the trip card about 5 minutes out (#215). *Needs Stephen.*
 - [ ] On the truck radio: open Requests, have a passenger scan the code and tap **Lyrics**, and say whether the lines keep up with the song (and follow a Sync tap). Needs the page update. *Needs Stephen.*
 - [ ] On the truck radio: before a game, tap Play on the game-day card (or say "play the game day mix") and check the fight song is the right one for each team. *Needs Stephen.*
@@ -56,7 +57,6 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 40. Re-check missing lyrics: songs with no lyrics are checked again once a week, as LRCLIB keeps adding songs.
 
 **Everyday use**
-- [ ] 21. Spotify sign-in by phone: when the radio's login runs out, a QR code lets you log in again on the phone.
 - [ ] 23. Passenger unlock: a "Passenger is using it" button that allows typing and browsing while moving, a few minutes at a time.
 - [ ] 24. "What can I say?": by voice or a double tap on the mic, a card of voice commands grouped by topic.
 - [ ] 25. Faster start-up: load Cards, Sports and News only when first opened, so lyrics and the map are ready sooner.
@@ -78,6 +78,7 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 ## Done
 
 - [x] 35 and 36: Sports live updates have a **Ticker + big moments** choice (your team's scores, lead changes and the final, not every play), and a **catch-up card** shows the final and top players of a game your team played while the app was off (#218).
+- [x] 21. Log in to Spotify with your phone: when the radio's login runs out, the Connect screen shows a QR code; log in on the phone and the radio logs itself in (#221).
 - [x] 22. Settings grouped into sections (Lyrics, Music, Map, Truck, Sports, App) with jump buttons and a search box (#214).
 - [x] Parking near the destination: about 5 minutes out, the trip card lists the closest lots and garages; tap one to drive there (#215).
 - [x] 32. What the engine was doing when a trouble code set: the OBD freeze frame (speed, rpm, coolant, load, fuel trims and more) under the code on the Truck tab, kept with past codes (#217).

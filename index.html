@@ -800,13 +800,29 @@
   #offsetLabel { min-width: 8em; text-align: center; color: #aab6c0; }
 
   #setup {
-    position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--bg); z-index: 5;
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--bg); z-index: 2600;   /* over the dock and ticker: nothing there works without a login */
     display: none; align-items: center; justify-content: center; padding: 24px;
   }
   #setup.show { display: flex; }
   body.kbOn #setup { align-items: flex-start; overflow-y: auto; }   /* keyboard open: scrolls, so the Client ID box can come into view */
   #setup .box { max-width: 34rem; width: 100%; }
-  #setup h1 { font-size: 1.6rem; margin: 0 0 12px; }
+  #setup.phl { overflow-y: auto; }
+  #setup.phl .box { max-width: 56rem; display: flex; gap: 32px; align-items: center; margin: auto; }
+  #setup .manual { flex: 1; min-width: 0; }
+  #phlBox { flex: none; width: min(300px, 42vw); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  #phlBox[hidden] { display: none; }
+  #phlBox b { font-size: 1.15rem; }
+  #phlQr { background: #fff; padding: 10px; border-radius: 12px; line-height: 0; }
+  #phlCanvas { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
+  #phlNote { color: #b9c2ca; line-height: 1.45; font-size: 0.95rem; }
+  #phlNote.err { color: var(--err); }
+  @media (max-width: 640px) { #setup.phl .box { flex-direction: column; } #phlBox { width: min(300px, 90vw); } }
+  #phlDone { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--bg); z-index: 2700; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  #phlDone .box { max-width: 30rem; }
+  #phlDone p { color: #b9c2ca; line-height: 1.5; font-size: 1.1rem; }
+  #phlDone p.err { color: var(--err); }
+  #phlDone button { margin-top: 12px; padding: 10px 18px; }
+  #setup h1, #phlDone h1 { font-size: 1.6rem; margin: 0 0 12px; }
   #setup p { color: #b9c2ca; line-height: 1.5; }
   #setup label { display: block; margin: 18px 0 6px; font-weight: 600; }
   #setup input {
@@ -814,7 +830,8 @@
     background: var(--panel); border: 1px solid var(--dim); border-radius: 6px;
   }
   code { background: var(--panel); padding: 2px 6px; border-radius: 4px; user-select: all; }
-  #setupError { color: var(--err); margin-top: 12px; min-height: 1.4em; }
+  #setupError { color: var(--err); margin: 0 0 8px; line-height: 1.45; }
+  #setupError:empty { display: none; }
   #loginBtn { margin-top: 16px; background: var(--accent); color: #0b1219; border: 0; font-weight: 700; padding: 10px 18px; }
 
 
@@ -2407,13 +2424,20 @@
 
 <div id="setup" role="dialog" aria-labelledby="setupTitle">
   <div class="box">
-    <h1 id="setupTitle">Connect to Spotify</h1>
-    <p>In your Spotify developer dashboard, open your app's settings and add this exact redirect URI, then save:</p>
-    <p><code id="redirectShow"></code></p>
-    <label for="clientId">Client ID</label>
-    <input id="clientId" autocomplete="off" spellcheck="false">
-    <button id="loginBtn">Log in with Spotify</button>
-    <div id="setupError"></div>
+    <div id="phlBox" hidden>
+      <div id="phlQr"><canvas id="phlCanvas" aria-label="QR code to log in to Spotify with your phone"></canvas></div>
+      <b>Log in with your phone</b>
+      <div id="phlNote">Scan with the phone's camera and log in to Spotify there. No typing on this screen.</div>
+    </div>
+    <div class="manual">
+      <h1 id="setupTitle">Connect to Spotify</h1>
+      <div id="setupError"></div>
+      <p>In your Spotify developer dashboard, open your app's settings and add this exact redirect URI, then save:</p>
+      <p><code id="redirectShow"></code></p>
+      <label for="clientId">Client ID</label>
+      <input id="clientId" autocomplete="off" spellcheck="false">
+      <button id="loginBtn">Log in with Spotify</button>
+    </div>
   </div>
 </div>
 
@@ -2653,10 +2677,13 @@ const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf)))
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 function showSetup(msg) {
+  const lapsed = LS.getItem("spLapsed") === "1";
   $("redirectShow").textContent = REDIRECT;
-  $("clientId").value = LS.getItem("cid") || "";
-  $("setupError").textContent = msg || "";
+  if (!$("setup").classList.contains("show")) $("clientId").value = LS.getItem("cid") || "";
+  $("setupTitle").textContent = lapsed ? "Log in to Spotify again" : "Connect to Spotify";
+  $("setupError").textContent = msg || (lapsed ? "Spotify ended the app's login, so it can't see what's playing. Scan the code with your phone to log in again." : "");
   $("setup").classList.add("show");
+  phlShow();
 }
 
 async function login() {
@@ -2679,11 +2706,22 @@ async function tokenRequest(params) {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(params)
   });
+  if (r.status === 400 && params.grant_type === "refresh_token") {
+    // Spotify ended the login (password changed, app access removed, or the refresh token just ran out): asking
+    // again won't help, so drop it and show the Connect screen with the phone QR code.
+    let e = {}; try { e = await r.json(); } catch (err) {}
+    if (e.error === "invalid_grant") {
+      ["access", "refresh", "expires"].forEach(k => LS.removeItem(k));
+      LS.setItem("spLapsed", "1");
+      plog("warn", "Spotify login ran out (" + (e.error_description || e.error) + ")");
+      return null;
+    }
+  }
   if (!r.ok) throw new Error("Token request failed (" + r.status + ")");
   const j = await r.json();
   LS.setItem("access", j.access_token);
   LS.setItem("expires", String(Date.now() + j.expires_in * 1000));
-  if (j.refresh_token) LS.setItem("refresh", j.refresh_token);
+  if (j.refresh_token) { LS.setItem("refresh", j.refresh_token); LS.removeItem("spLapsed"); }
   return j.access_token;
 }
 
@@ -2697,9 +2735,11 @@ async function getToken() {
 
 async function handleCallback() {
   const q = new URLSearchParams(location.search);
+  if (q.has("pl")) { phlGo(q.get("pl")); return "away"; }          // a phone that scanned the radio's login code
   if (!q.has("code") && !q.has("error")) return;
   history.replaceState({}, "", REDIRECT);
   if (q.get("state") === "guest") { guestCallback(q); return; }     // the passengers' search-only pass (Song requests)
+  if (/^pl\./.test(q.get("state") || "")) { phlSend(q); return "away"; }   // the phone's login, for the radio
   if (q.has("error")) { showSetup("Spotify said: " + q.get("error")); return; }
   try {
     await tokenRequest({
@@ -2707,6 +2747,118 @@ async function handleCallback() {
       client_id: LS.getItem("cid"), code_verifier: LS.getItem("verifier")
     });
   } catch (e) { showSetup(e.message); }
+}
+
+/* ---------- Log in from a phone ----------
+   When the radio's Spotify login runs out (or on first setup, once the Client ID is in), the Connect screen shows a
+   QR code: this page's address with ?pl=<client id>.<topic>.<check>.<code challenge>. The phone opens it, goes
+   straight on to Spotify's login with the radio's challenge, and Spotify sends it back here with a one-time code.
+   The phone passes that code to the radio through ntfy.sh (the same free relay as Song requests) on a random topic
+   that is only in the QR. Only the radio holds the PKCE verifier, so the code is no use to anyone else, and the
+   phone keeps no token. The radio listens only while the Connect screen is up. */
+const PHL = { es: null, st: null, timer: null, wait: 3000, busy: false, shown: "" };
+const PHL_KEEP = 6 * 3600e3;          // the same code keeps working for 6 hours (and across a restart in that time)
+function phlState(cid) {
+  let st = null; try { st = JSON.parse(LS.getItem("phl") || "null"); } catch (e) {}
+  if (st && st.cid === cid && Date.now() - st.at < PHL_KEEP) return st;
+  const rnd = n => b64url(crypto.getRandomValues(new Uint8Array(n)));
+  st = { cid: cid, t: "lgn-" + rnd(15), n: rnd(9), v: rnd(48), at: Date.now() };
+  LS.setItem("phl", JSON.stringify(st));
+  return st;
+}
+async function phlShow() {
+  const cid = ($("clientId").value.trim() || LS.getItem("cid") || "").trim();
+  const ok = /^[0-9A-Za-z]{32}$/.test(cid) && typeof EventSource !== "undefined" && !!(window.crypto && crypto.subtle);
+  $("phlBox").hidden = !ok; $("setup").classList.toggle("phl", ok);
+  if (!ok) { phlStop(); return; }
+  const st = PHL.st = phlState(cid);
+  const ch = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(st.v)));
+  const url = REDIRECT + "?pl=" + [st.cid, st.t, st.n, ch].join(".");
+  if (url !== PHL.shown) {
+    try { drawQR(url, $("phlCanvas"), "L"); PHL.shown = url; }
+    catch (e) { $("phlBox").hidden = true; $("setup").classList.remove("phl"); return; }
+  }
+  phlListen();
+}
+function phlNote(text, err) { $("phlNote").textContent = text; $("phlNote").className = err ? "err" : ""; }
+function phlStop() {
+  clearTimeout(PHL.timer); PHL.timer = null;
+  if (PHL.es) { PHL.es.close(); PHL.es = null; }
+}
+function phlListen() {
+  if (!$("setup").classList.contains("show") || !PHL.st) { phlStop(); return; }
+  if (PHL.es && PHL.es.topic === PHL.st.t) return;
+  phlStop();
+  const st = PHL.st;
+  const es = PHL.es = new EventSource(REQ_RELAY + st.t + "/sse?since=" + Math.floor(st.at / 1000 - 60));   // catches a login sent while the radio was offline
+  es.topic = st.t;
+  es.onopen = () => { PHL.wait = 3000; };
+  es.onmessage = e => { let m = null; try { m = JSON.parse(e.data); } catch (err) { return; } if (m && m.event === "message") phlGot(m.message); };
+  es.onerror = () => {
+    if (PHL.es !== es) return;
+    es.close(); PHL.es = null;
+    PHL.timer = setTimeout(phlListen, PHL.wait);
+    PHL.wait = Math.min(PHL.wait * 2, 60000);
+  };
+}
+async function phlGot(text) {
+  let o = null; try { o = JSON.parse(text); } catch (e) { return; }
+  const st = PHL.st;
+  if (!o || !st || o.s !== st.n || PHL.busy) return;
+  if (o.e) { phlNote(o.e === "access_denied" ? "The login was cancelled on the phone. Scan again to try once more." : "Spotify said: " + o.e + ". Scan again to try once more.", true); return; }
+  if (typeof o.c !== "string" || !o.c) return;
+  PHL.busy = true;
+  phlNote("Got it. Logging in…");
+  let ok = false;
+  try {
+    ok = !!await tokenRequest({ grant_type: "authorization_code", code: o.c, redirect_uri: /^https?:\/\/\S+$/.test(o.r || "") ? o.r : REDIRECT,
+      client_id: st.cid, code_verifier: st.v });
+  } catch (e) { plog("warn", "Phone login: " + e.message); }
+  LS.removeItem("phl");                                   // a code is used once: the next login gets a new one
+  if (ok) {
+    LS.setItem("cid", st.cid); LS.removeItem("spLapsed");
+    phlStop(); phlNote("Logged in. Starting…");
+    setTimeout(() => location.reload(), 600);
+    return;
+  }
+  PHL.busy = false; PHL.st = null;
+  await phlShow();
+  phlNote("That login didn't work. Scan the new code to try again.", true);
+}
+
+// On the phone: off to Spotify with the radio's challenge.
+function phlGo(v) {
+  const [cid, t, n, ch] = String(v).split(".");
+  if (!/^[0-9A-Za-z]{32}$/.test(cid || "") || !/^lgn-[\w-]{10,60}$/.test(t || "") || !/^[\w-]{8,40}$/.test(n || "") || !/^[\w-]{43}$/.test(ch || "")) {
+    phlDone("This code doesn't look right. Scan the code on the radio again.", true); return;
+  }
+  location.replace("https://accounts.spotify.com/authorize?" + new URLSearchParams({
+    client_id: cid, response_type: "code", redirect_uri: REDIRECT, scope: SCOPE, state: "pl." + t + "." + n,
+    code_challenge_method: "S256", code_challenge: ch
+  }));
+}
+// Back on the phone from Spotify: hand the one-time code to the radio.
+async function phlSend(q) {
+  const [, t, n] = q.get("state").split(".");
+  const msg = { s: n, r: REDIRECT };
+  if (q.has("error")) msg.e = q.get("error"); else msg.c = q.get("code");
+  phlDone("Sending the login to the radio…");
+  try {
+    const r = await fetchT(REQ_RELAY + t, { method: "POST", body: JSON.stringify(msg) }, 12000);
+    if (!r.ok) throw new Error("relay " + r.status);
+    phlDone(msg.e ? "Spotify didn't log in (" + msg.e + "). Scan the code on the radio to try again." :
+      "Done. The radio is logging in to Spotify now and will start in a few seconds. You can close this page.");
+  } catch (e) { phlDone("Couldn't reach the radio's relay. Check the phone's internet, then scan the code on the radio again.", true); }
+}
+function phlDone(text, err) {
+  let d = $("phlDone");
+  if (!d) {
+    d = document.createElement("div"); d.id = "phlDone"; d.setAttribute("role", "dialog");
+    d.innerHTML = '<div class="box"><h1>Radio login</h1><p id="phlDoneTxt"></p><button id="phlDoneBtn">Open the app on this phone</button></div>';
+    document.body.appendChild(d);
+    $("phlDoneBtn").onclick = () => location.replace(REDIRECT);
+  }
+  $("phlDoneTxt").textContent = text; $("phlDoneTxt").className = err ? "err" : "";
 }
 
 
@@ -13964,6 +14116,7 @@ $("later").onclick = () => setOffset(S.offset - 0.1);
 $("fullscreen").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 $("logout").onclick = () => { ["access", "refresh", "expires"].forEach(k => LS.removeItem(k)); location.reload(); };
 $("loginBtn").onclick = login;
+$("clientId").addEventListener("input", () => { if ($("setup").classList.contains("show")) phlShow(); });
 
 let wake = null;
 async function keepAwake() {
@@ -14830,7 +14983,7 @@ showVersion();
   renderPlay();
   renderHeart();
   keepAwake();
-  await handleCallback();
+  if (await handleCallback() === "away") return;                 // the phone side of "Log in with your phone"
   if (!LS.getItem("refresh")) { showSetup(); return; }
   poll();
   wakeFrame();
