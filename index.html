@@ -352,6 +352,9 @@
   #newsHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
   #newsHead button { min-height: 44px; padding: 6px 14px; }
   #newsHead h2 { flex: 0 0 auto; }
+  #newsRead { display: flex; align-items: center; gap: 6px; border-radius: 22px; background: #1d2a36; white-space: nowrap; }
+  #newsRead svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+  #newsRead[aria-pressed="true"] { background: #2b5d8a; color: #fff; }
   #newsTabs { display: flex; flex: 1; gap: 4px; }
   #newsTabs button { min-height: 44px; padding: 6px 16px; border-radius: 22px; background: #1d2a36; }
   #newsTabs button[aria-pressed="true"] { background: #e8eef3; color: #111; }
@@ -2202,7 +2205,7 @@
   <div id="tripsBody"></div>
 </aside>
 <aside id="newsPanel" aria-label="News">
-  <div id="newsHead"><h2>News</h2><div id="newsTabs" role="group" aria-label="Which news"><button data-tab="world" aria-pressed="true">World</button><button data-tab="us" aria-pressed="false">US</button><button data-tab="local" aria-pressed="false">Local</button></div><button id="newsRefresh" aria-label="Refresh the news">Refresh</button><button id="newsClose" aria-label="Close news">&times;</button></div>
+  <div id="newsHead"><h2>News</h2><div id="newsTabs" role="group" aria-label="Which news"><button data-tab="world" aria-pressed="true">World</button><button data-tab="us" aria-pressed="false">US</button><button data-tab="local" aria-pressed="false">Local</button></div><button id="newsRead" aria-pressed="false" aria-label="Read the top 5 headlines aloud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z"/></svg><span>Read top 5</span></button><button id="newsRefresh" aria-label="Refresh the news">Refresh</button><button id="newsClose" aria-label="Close news">&times;</button></div>
   <div id="newsSrc" role="group" aria-label="Sources"></div>
   <div id="newsBody"></div>
 </aside>
@@ -10211,6 +10214,72 @@ $("newsBody").onclick = e => {
   if (e.target.closest(".nwRead")) { if (it && it.u) newsOpen(it.u); return; }
   b.classList.toggle("open");
 };
+/* ---------- Headlines read aloud ----------
+   "Read top 5" in News (or say "read the news"): the 5 newest headlines of the tab you're on (World, US or Local,
+   and the source chip if one is picked), at most one per outlet until each has had a turn, near-repeats skipped.
+   Read in a slower, lower voice whatever the voice setting, and also when spoken turns are off. Android ducks the
+   music while it talks. A spoken turn or other alert cuts it short (they all replace what's being said). Tap again,
+   or say "stop reading", to stop. The panel can be closed while it reads. */
+const NWS = { on: false, t: 0, gen: 0 };
+const NWS_ORD = ["First", "Second", "Third", "Fourth", "And fifth"];
+function newsTop(tab, n) {
+  const st = NEWS[tab], feeds = NEWS_FEEDS[tab], src = NEWS.src[tab];
+  const one = feeds && src !== "all" && feeds.some(f => f.n === src) ? src : "";
+  const all = st.items.filter(it => it.t && (!one || it.s === one)), out = [], per = {};
+  for (let round = 1; out.length < n && round <= n; round++)
+    for (const it of all) {
+      if (out.length >= n) break;
+      if ((per[it.s] || 0) >= round || out.indexOf(it) >= 0 || out.some(o => newsSame(o.t, it.t))) continue;
+      per[it.s] = (per[it.s] || 0) + 1; out.push(it);
+    }
+  return out;
+}
+function newsSpeech(tab, top) {
+  const where = tab === "local" ? (NEWS.local.town ? " near " + NEWS.local.town.split(",")[0] : " near you") : tab === "us" ? " in the U.S." : " from around the world";
+  const line = t => { t = t.replace(/\s+/g, " ").trim(); return /[.!?"”’]$/.test(t) ? t : t + "."; };
+  const parts = top.map((it, i) => NWS_ORD[i] + ", from " + (it.s || "the news") + ". " + line(it.t));
+  let text = "Here are the top " + (top.length === 1 ? "headline" : top.length + " headlines") + where.replace(/\.$/, "") + ". " + parts.join("  ") + "  That's the news.";
+  if (text.length > 3800) text = text.slice(0, 3800).replace(/\s+\S*$/, "") + ".";   // Android's speech engine takes about 4,000 characters
+  return text;
+}
+function newsReadBtn() {
+  const b = $("newsRead"); if (!b) return;
+  b.setAttribute("aria-pressed", String(NWS.on));
+  b.lastChild.textContent = NWS.on ? "Stop reading" : "Read top 5";
+}
+function newsHush(quiet) {
+  NWS.gen++; clearTimeout(NWS.t);
+  if (NWS.on && !quiet) {
+    try { if (NATIVE && NATIVE.stopSpeaking) NATIVE.stopSpeaking(); } catch (e) {}
+    if (window.speechSynthesis) speechSynthesis.cancel();
+  }
+  NWS.on = false; newsReadBtn();
+}
+async function newsReadAloud() {
+  if (NWS.on) { newsHush(); return ""; }
+  if (!canSpeak()) return "Reading aloud needs the latest version of the app.";
+  const gen = ++NWS.gen, tab = NEWS.tab, st = NEWS[tab];
+  NWS.on = true; newsReadBtn();
+  await newsLoad(false);                                                   // cached if under 15 minutes old, else fetched
+  for (let i = 0; st.busy && i < 120; i++) await new Promise(r => setTimeout(r, 250));
+  if (gen !== NWS.gen) return "";                                           // stopped while loading
+  const top = newsTop(tab, 5);
+  if (!top.length) { newsHush(true); return st.err || "No headlines right now."; }
+  const text = newsSpeech(tab, top), nat = window.LyricsNative;
+  let sent = false;
+  if (nat && nat.speak) { try { nat.speak(text, 0.95, 0.88); sent = true; } catch (e) {} }
+  if (!sent && window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = "en-US"; u.pitch = 0.95; u.rate = 0.88;
+    u.onend = u.onerror = () => { if (gen === NWS.gen) newsHush(true); };
+    speechSynthesis.speak(u); sent = true;
+  }
+  if (!sent) { newsHush(true); return "Speech isn't working right now."; }
+  // The app doesn't say when it's done talking: the button goes back after about as long as the reading takes.
+  NWS.t = setTimeout(() => { if (gen === NWS.gen) newsHush(true); }, (text.split(" ").length / 2.2 + 4) * 1000);
+  return "";
+}
+$("newsRead").onclick = () => newsReadAloud().then(msg => { if (msg) tempStatus(msg, 5000); });
 // Read the whole story: in the app, the web window on the player (the Google tab's; parked only, like Google),
 // with the News panel closed so the window isn't covered. In a browser, a new tab.
 function newsOpen(url) {
@@ -13946,7 +14015,8 @@ $("bkFile").onchange = () => {
    "play <song / artist>", "next", "previous", "pause", "play", "like this song", "what's playing",
    "volume up / down", "navigate to <place>", "add a stop at <place>", "cancel the route",
    "how long until I get there", "what's the speed limit", "open / close the map", "more like this",
-   "never play this again", "play my daily mix" / "play my <genre> mix", "play the game day mix".
+   "never play this again", "play my daily mix" / "play my <genre> mix", "play the game day mix",
+   "read the news" / "stop reading".
    The radio's Android speech recognizer does the listening (LyricsNative.listen → lyricsVoice);
    in desktop Chrome its own recognizer is used. Answers are shown at the top and spoken. */
 const VC = { on: false, hideT: 0, web: null };
@@ -14016,6 +14086,8 @@ const VC_CMDS = [
   [/^(?:play|resume|unpause|start|continue|keep (?:playing|going)|carry on)(?: (?:it|the music|the song|spotify|music|song|playing))?(?: again)?$/, () => { if (!S.playing) (S.id ? togglePlay() : startSpotify()); return ""; }],
   [/^(?:(?:play )?(?:more|something|songs|music) like (?:this|that|it)(?: song| one| artist)?|play (?:something )?similar|more of this)$/, () => moreLikeThis()],
   [/^(?:never play (?:this|that|it)(?: song)?(?: again)?|don't play (?:this|that|it)(?: song)? again|i (?:don't|do not) like (?:this|that)(?: song)?|i hate (?:this|that)(?: song)?)$/, () => neverAgain()],
+  [/^(?:read|tell|give) (?:me )?(?:the )?(?:top |latest )?(?:news|headlines|news headlines)(?: headlines)?(?: aloud| out loud| to me)?$|^(?:what(?:'s| is) (?:in )?the news|(?:top |latest )?(?:news )?headlines|the news)$/, () => NWS.on ? "" : newsReadAloud()],
+  [/^(?:stop|quit) (?:reading|the news|the headlines|reading the (?:news|headlines))$/, () => { newsHush(); return ""; }],
   [/^play (?:my |the |our |a )?(?:game ?day|fight song|hype)(?: and hype)?(?: mix| playlist| music| songs?)?$/, () => gdPlay()],
   [/^play (?:my |the )?(daily mix|daily|for you(?: mix)?|.+? mix)$/, m => vcMix(m[1])],
   [/^(?:(?:like|love|save|heart)(?: (?:this|the|it|that))?(?: song| track| one)?|i (?:really )?(?:like|love) (?:this|that|it)(?: song| one| track)?|add (?:this|it|that)(?: song| track| one)? to (?:my )?(?:liked songs|likes|favorites|favourites|library|liked)|save (?:this|it|that)(?: song| one)? to (?:my )?(?:liked songs|library|favorites|favourites))$/, () => { if (!S.item) return "Nothing is playing."; if (!S.liked) toggleLike(); return "Saved to your Liked Songs."; }],
@@ -14409,7 +14481,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Lyrics on passengers' phones";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · News read aloud";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
