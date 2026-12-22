@@ -2130,6 +2130,7 @@
     <div class="setRow"><span class="lbl">Preview weather on the map</span><button id="wxPrevBtn">Live</button></div>
     <div data-k="speed lag slow" class="setRow"><span class="lbl">Performance mode<small style="display:block;font-size:.78rem;color:#7f8e9b">Lighter map effects so it keeps up at speed</small></span><button id="perfBtn">Auto (highway)</button></div>
     <div data-k="navigation speech speak" class="setRow"><span class="lbl">Voice directions<small id="voiceNote">Spoken turns on the map</small></span><button id="voiceTest">Test</button><button id="voiceBtn">Off</button></div>
+    <div data-k="restart resume route navigation crash reopen" class="setRow"><span class="lbl">Pick the route back up<small style="display:block;font-size:.78rem;color:#7f8e9b">If the app restarts mid-trip, the map opens and the route comes back by itself</small></span><button id="navrBtn">On</button></div>
     <div data-k="weather storm tornado flood ice alert speech speak" class="setRow"><span class="lbl">Speak severe weather warnings<small style="display:block;font-size:.78rem;color:#7f8e9b">Tornado, flood, ice and other NWS warnings where you are or on your route, said once</small></span><button id="wwBtn">On</button></div>
     <div data-k="tomtom key" class="setRow keyRow"><span class="lbl">Live traffic<small>Free TomTom key from developer.tomtom.com (no card needed). Shared with your other devices through your Spotify account</small></span>
       <input id="ttKeyInput" type="text" placeholder="TomTom API key" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="TomTom API key">
@@ -4432,6 +4433,7 @@ async function setMapOpen(open) {
   if (open) settingsSync(false);
   $("mapsBtn").querySelector("span").textContent = open ? "Close map" : "Map";
   if (!open) {
+    navrClear();   // closed by hand: don't reopen it at the next start
     if (MAP.watch !== null) { navigator.geolocation.clearWatch(MAP.watch); MAP.watch = null; }
     S.idx = -2;   // re-centre the lyrics when they come back
     fitSoon();
@@ -4579,6 +4581,7 @@ function onPosition(p) {
   $("gpsAcc").hidden = acc <= 30;
   if (acc > 30) $("gpsAcc").textContent = "Approximate location (within " + miles(acc) + ") · weak GPS";
   if (MAP.stops.length) {
+    navrMark();
     if (dist(MAP.me, [MAP.stops[0].lat, MAP.stops[0].lon]) < 60) { reachedStop(); return; }
     // Missed a turn? Two fixes in a row clearly off the line (allowing for GPS accuracy) = new route right away.
     const off = MAP.route ? offRoute() : Infinity;
@@ -5085,6 +5088,7 @@ function tripChanged(restoring) {
   drawStopMarkers();
   renderStops();
   const n = MAP.stops.length;
+  if (!n) navrClear();
   applyMapStyle();
   $("navBtn").textContent = n ? "Navigate in Google Maps" : "Open Google Maps";
   $("tripCard").hidden = !n;
@@ -5208,6 +5212,35 @@ function reachedStop() {
   tripChanged();
   $("etaTurn").textContent = "Arrived at " + s.name + ". On to " + MAP.stops[0].name + ".";
 }
+
+/* Pick the route back up: while a route is being followed on the open map, LS navLive {at, k} is stamped every
+   30 s. If the app starts again (Android closed it, the page updated itself, the radio restarted) within 45 minutes
+   of the last stamp and the same stops are still saved, the map opens on its own and the route comes back, with
+   "picking the route back up" instead of "starting route". Ending the trip, arriving or closing the map clears it.
+   Settings → Map → "Pick the route back up" (LS navResume = "0" off). */
+const NAVR_WINDOW = 45 * 60e3;
+function navrOn() { return LS.getItem("navResume") !== "0"; }
+function navrMark() {
+  if (!MAP.stops.length || !navrOn()) return;
+  const now = Date.now(), k = JSON.stringify(MAP.stops);
+  if (MAP.navrAt && now - MAP.navrAt < 30000 && MAP.navrK === k) return;
+  MAP.navrAt = now; MAP.navrK = k;
+  LS.setItem("navLive", JSON.stringify({ at: now, k: k }));
+}
+function navrClear() { MAP.navrAt = 0; MAP.navrK = ""; LS.removeItem("navLive"); }
+function navrStart() {
+  let v = null; try { v = JSON.parse(LS.getItem("navLive") || "null"); } catch (e) {}
+  if (!v || !navrOn()) return false;
+  const stops = loadStops();
+  if (!stops.length || v.k !== JSON.stringify(stops) || !(Date.now() - v.at < NAVR_WINDOW)) { navrClear(); return false; }
+  MAP.resume = v.k;
+  plog("info", "Route picked back up after a restart (" + stops.length + " stop" + (stops.length > 1 ? "s" : "") + ")");
+  setMapOpen(true);
+  return true;
+}
+function renderNavrBtn() { $("navrBtn").textContent = navrOn() ? "On" : "Off"; }
+$("navrBtn").onclick = () => { LS.setItem("navResume", navrOn() ? "0" : "1"); if (!navrOn()) navrClear(); renderNavrBtn(); };
+renderNavrBtn();
 
 /* Route through every stop in order. With a TomTom key it uses live traffic (and keeps picking the
    fastest way as conditions change, since it re-checks every minute); without one it uses OSRM. */
@@ -5389,11 +5422,20 @@ async function getRoute() {
     if (JSON.stringify(MAP.stops) !== key) return;        // the trip changed while we were asking
     setRoute(rt, from);
     gmFallShow(false);
+    if (MAP.resume === key) MAP.fitted = true;            // picked back up mid-trip: stay on you, not the whole route
     if (!MAP.fitted) { MAP.map.fitBounds(MAP.routeLine.getBounds(), { paddingTopLeft: [360, 80], paddingBottomRight: [30, 90] }); MAP.fitted = true; }
     if (recheck && rt.traffic && prevDelay !== null && rt.delay - prevDelay >= 180) trafficNote = "Traffic ahead: now +" + mins(rt.delay) + " delay" + (alt ? "." : ". No faster route right now.");
     if (recheck && before && rt.traffic && !alt && rt.duration - before >= 180 && !trafficNote) trafficNote = "Slowdown ahead: " + mins(rt.duration - before) + " added.";
     if (alt) { if (alt.save >= AUTO_SWITCH) autoSwitch(alt.rt, alt.save); else offerRoute(alt.rt, alt.save); }
-    if (MAP.announced !== key) { MAP.announced = key; const last = stops[stops.length - 1]; say(voiceLine("start", spokenMins(rt.duration), speakable(last.name))); }
+    if (MAP.announced !== key) {
+      MAP.announced = key; const last = stops[stops.length - 1];
+      if (MAP.resume === key) {
+        trafficNote = "Picked your route back up after the app restarted.";
+        setTimeout(() => { if (/^Picked/.test(trafficNote)) { trafficNote = ""; if (MAP.route) showTurn(); } }, 120000);
+        say(voiceLine("resume", spokenMins(rt.duration), speakable(last.name)));
+      } else say(voiceLine("start", spokenMins(rt.duration), speakable(last.name)));
+      MAP.resume = null;
+    }
     else if (!recheck && before) say(voiceLine("reroute"));
     showTurn();
   } catch (e) {
@@ -5453,6 +5495,7 @@ const VOICES = {
     arrive: to => "You have arrived at " + to + ".",
     stop: (at, next) => "Arrived at " + at + ". Next stop, " + next + ".",
     reroute: () => "Rerouting.",
+    resume: (t, to) => "Picking the route back up. " + t + " to " + to + ".",
     faster: x => "Faster route found. It saves " + x + ".",
     took: () => "Switched to the faster route.",
     test: () => "Voice directions are on. In half a mile, turn left onto Main Street." },
@@ -5462,6 +5505,7 @@ const VOICES = {
     arrive: to => "We have reached " + to + ". A journey worthy of song. Now, to the mead hall.",
     stop: (at, next) => at + ", conquered. Rest your horse, for " + next + " awaits.",
     reroute: () => "By my beard, that was the wrong path. I will find us another.",
+    resume: (t, to) => "I have not forgotten our quest. " + to + " lies " + t + " ahead. We ride on.",
     faster: x => "The road ahead is choked with travelers. I know a swifter path. It saves " + x + ".",
     took: () => "The swifter path is ours. Onward.",
     test: () => "I am your guide on this road. In half a mile, turn left onto Main Street. Steady your shield.",
@@ -5475,6 +5519,7 @@ const VOICES = {
     arrive: to => "Yatta! We made it to " + to + "! You did amazing!",
     stop: (at, next) => "Yay, " + at + "! Next up, " + next + "! Ikuzo!",
     reroute: () => "Eh?! Wrong way! Don't worry, I'll find a new route!",
+    resume: (t, to) => "I'm back! Still going to " + to + ", " + t + " left! Ikuzo!",
     faster: x => "Sugoi! I found a faster route! It saves " + x + "!",
     took: () => "Faster route, activated! Yosh!",
     test: () => "Konnichiwa! In half a mile, turn left onto Main Street! You can do it!",
@@ -5586,7 +5631,7 @@ function showTurn() {
   if (next && next.maneuver.type !== "arrive") announceTurn(next, nextD);
   const delay = rt.delay ? Math.round(rt.delay / 60) : 0;
   $("etaSrc").textContent = trafficNote || (rt.traffic ? (delay >= 1 ? "Live traffic: +" + delay + " min delay" : "Live traffic: clear") : "");
-  $("etaSrc").className = trafficNote ? (/^(Switched|Faster)/.test(trafficNote) ? "" : /^(Traffic ahead|Slowdown)/.test(trafficNote) ? "slow" : "warn") : (delay >= 5 ? "slow" : "");
+  $("etaSrc").className = trafficNote ? (/^(Switched|Faster|Picked)/.test(trafficNote) ? "" : /^(Traffic ahead|Slowdown)/.test(trafficNote) ? "slow" : "warn") : (delay >= 5 ? "slow" : "");
   MAP.leftM = left;
   sunNote(sec, rt.duration);
   parkCheck(sec);
@@ -16052,7 +16097,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Saved places";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Route comes back after a restart";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
@@ -16092,6 +16137,7 @@ showVersion();
   renderHeart();
   keepAwake();
   if (await handleCallback() === "away") return;                 // the phone side of "Log in with your phone"
+  try { navrStart(); } catch (e) {}                              // a route that was running when the app closed
   if (!LS.getItem("refresh")) { showSetup(); return; }
   poll();
   wakeFrame();

@@ -78,7 +78,6 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 - [ ] 49. Then-turn preview: when two turns come close together, show and say "then left" with the next turn.
 - [ ] 50. Where you usually go: at the usual time (a weekday morning), offer the place you usually drive to as a one-tap route.
 - [ ] 52. Black ice heads-up: near freezing and wet, one spoken warning to watch for ice on bridges.
-- [ ] 53. Pick the route back up: if the app restarts mid-trip, the route comes back by itself.
 
 **Truck**
 - [ ] 33. Mileage log for taxes: tag drives business or personal in Trips and export a monthly mileage sheet.
@@ -93,6 +92,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] 53. Route comes back by itself when the app restarts mid-trip (map reopens, "Picking the route back up"; Settings → Map to turn off) (#226)
 - [x] 48. Saved places: ☆ any place in Where to? or on the trip card, give it a name (Grandma's, the gym), one-tap ★ chips under Home and Work, voice "navigate to Grandma's", "add a stop at the gym" and "save this place as …" (#228).
 - [x] Whole-app code review, and fixes for everything it found: Spotify login renewed one at a time, outside links no longer take over the app (and only the app's page reaches the radio), news reading and other speech take turns, background Spotify lists paced and the song check kept going during a slow-down, weather warnings not lost on an update, full storage frees caches before song timings, settings playlist sealed; simulator no longer flags the line during Time them (#233).
 
