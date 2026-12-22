@@ -1285,6 +1285,21 @@
   body[data-daylight="night"] #mapView .routeLine { filter: drop-shadow(0 0 4px rgba(255,255,255,.25)); }
   #mapNote { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 500; max-width: 80%; text-align: center;
              background: rgba(14,21,28,.94); border-radius: 14px; padding: 14px 18px; color: #c9d2d9; line-height: 1.45; }
+  /* Dropped pin (hold on the map): save it as a place or go there */
+  #pinCard { position: absolute; right: 12px; top: 70px; z-index: 510; width: 300px; max-width: calc(100% - 24px); background: rgba(14,21,28,.97);
+             border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+  #pinCard[hidden] { display: none; }
+  #pinWhere b, #pinWhere small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pinWhere small { color: #aab6c0; font-size: .85rem; margin-top: 2px; min-height: 1.1em; }
+  #pinName { width: 100%; height: 44px; margin-top: 10px; padding: 0 12px; font: inherit; color: var(--ink); background: rgba(255,255,255,.1); border: 0; border-radius: 10px; }
+  #pinName[hidden] { display: none; }
+  #pinBtns { display: flex; gap: 8px; margin-top: 10px; }
+  #pinBtns button { min-height: 44px; padding: 0 14px; border-radius: 22px; font-weight: 650; white-space: nowrap; }
+  #pinSave { flex: 1; background: rgba(255,209,102,.18); color: #ffd166; }
+  #pinGo { flex: 1; background: #1a73e8; color: #fff; }
+  #pinX { flex: none; width: 44px; padding: 0 !important; background: transparent; font-size: 1.2rem; }
+  .dropPin { font-size: 30px; line-height: 30px; text-align: center; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+  .favPin { width: 24px; height: 24px; border-radius: 50%; background: #2a2412; border: 2px solid #ffd166; color: #ffd166; font-size: 14px; line-height: 20px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
   #overlayAsk { position: absolute; right: 12px; top: 70px; z-index: 501; width: 260px; background: rgba(14,21,28,.97); border-radius: 14px;
                 padding: 12px 14px; line-height: 1.4; box-shadow: 0 6px 20px rgba(0,0,0,.5); }
   #overlayAsk button { min-height: 40px; padding: 0 16px; border-radius: 20px; margin: 10px 8px 0 0; }
@@ -2314,6 +2329,11 @@
       <button id="overlayYes">Yes</button><button id="overlayNo">Not now</button>
     </div>
     <div id="mapNote" hidden></div>
+    <div id="pinCard" hidden>
+      <div id="pinWhere"><b id="pinTitle">Dropped pin</b><small id="pinAddr"></small></div>
+      <input id="pinName" maxlength="40" autocomplete="off" placeholder="Name it, like Grandma's">
+      <div id="pinBtns"><button id="pinSave">★ Save</button><button id="pinGo">Go here</button><button id="pinX" aria-label="Close">✕</button></div>
+    </div>
     <div id="mapLyric" hidden><img id="mlArt" alt="" hidden><div id="mlText"><div id="mlNow"></div><div id="mlNext"></div></div><div id="mlBtns"><button id="mlPrev" aria-label="Replay the last song"></button><button id="mlPlay" aria-label="Play"></button><button id="mlSkip" aria-label="Next song"></button></div></div>
   </section>
 </main>
@@ -4485,6 +4505,12 @@ function initMap() {
     });
     if (on) MAP.base.addTo(MAP.map);
   });
+  MAP.map.on("contextmenu", e => {                                // hold on the map: drop a pin
+    if (e.originalEvent) e.originalEvent.preventDefault();
+    pinDrop([e.latlng.lat, e.latlng.lng]);
+  });
+  MAP.map.on("click", () => { if (!$("pinCard").hidden) pinClear(); });
+  favMarks();
   MAP.map.on("dragstart", () => { MAP.follow = false; MAP.dragAt = Date.now(); $("recenterBtn").hidden = false; });
   satSync();
   applyTrafficLayers();
@@ -4819,7 +4845,65 @@ function hwRow() {
    (saves where you are). Saved in placeFav as [{n: your name, name, sub, lat, lon}], newest first, ≤ 24. */
 const FAV = { edit: false, naming: -1 };
 function favList() { try { const a = JSON.parse(LS.getItem("placeFav") || "[]"); return Array.isArray(a) ? a.filter(p => p && p.lat) : []; } catch (e) { return []; } }
-function favSave(a) { if (a.length) LS.setItem("placeFav", JSON.stringify(a.slice(0, 24))); else LS.removeItem("placeFav"); }
+function favSave(a) { if (a.length) LS.setItem("placeFav", JSON.stringify(a.slice(0, 24))); else LS.removeItem("placeFav"); favMarks(); }
+/* Saved places as small ★ marks on the map; tap one to go there or remove it. Redrawn only when the list changes. */
+let favLayer = null;
+function favMarks() {
+  if (!MAP.map || typeof L === "undefined") return;
+  if (favLayer) favLayer.remove();
+  favLayer = L.layerGroup(favList().map(p => L.marker([p.lat, p.lon], {
+    icon: L.divIcon({ className: "", iconSize: [24, 24], html: '<div class="favPin">★</div>' }), title: p.n, zIndexOffset: 200
+  }).on("click", () => pinDrop([p.lat, p.lon])))).addTo(MAP.map);
+}
+/* Drop a pin: hold a finger on the map (a right-click on a computer). A card offers ★ Save place (with a name
+   you can type) and Go here (a stop on the way when there's already a trip). The address comes from Photon. */
+const PIN = { m: null, at: null, name: "", sub: "", seq: 0 };
+function pinDrop(at) {
+  if (!MAP.map) return;
+  const seq = ++PIN.seq, fi = favAt({ lat: at[0], lon: at[1] }), saved = fi >= 0 && favList()[fi];
+  if (saved) at = [saved.lat, saved.lon];
+  PIN.at = at; PIN.name = saved ? saved.name : ""; PIN.sub = saved ? saved.sub : "";
+  if (PIN.m) PIN.m.remove();
+  PIN.m = saved ? null : L.marker(at, { icon: L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 28], html: '<div class="dropPin">📍</div>' }), zIndexOffset: 900 }).addTo(MAP.map);
+  $("pinTitle").textContent = saved ? "★ " + saved.n : "Dropped pin";
+  $("pinAddr").textContent = saved ? [saved.n !== saved.name ? saved.name : "", saved.sub].filter(Boolean).join(", ") : "Finding the address…";
+  $("pinName").hidden = !!saved; $("pinName").value = "";
+  $("pinSave").textContent = saved ? "Remove" : "★ Save";
+  $("pinGo").textContent = MAP.stops.length ? "Add stop" : "Go here";
+  $("pinCard").hidden = false; destShow("");
+  if (saved) return;
+  fetchT("https://photon.komoot.io/reverse?lat=" + at[0].toFixed(6) + "&lon=" + at[1].toFixed(6) + "&lang=en", null, 8000)
+    .then(r => r.ok ? r.json() : null).then(j => {
+      if (seq !== PIN.seq) return;
+      const p = ((j && j.features || [])[0] || {}).properties || {};
+      const street = [p.housenumber, p.street].filter(Boolean).join(" ");
+      PIN.name = p.name && p.type !== "street" ? p.name : street || p.name || "";
+      PIN.sub = [PIN.name !== street ? street : "", p.city || p.town || p.village || p.county, p.state].filter(Boolean).join(", ");
+      $("pinAddr").textContent = [PIN.name, PIN.sub].filter(Boolean).join(", ") || at[0].toFixed(5) + ", " + at[1].toFixed(5);
+    }).catch(() => { if (seq === PIN.seq) $("pinAddr").textContent = at[0].toFixed(5) + ", " + at[1].toFixed(5); });
+}
+function pinClear() {
+  PIN.seq++; PIN.at = null;
+  if (PIN.m) { PIN.m.remove(); PIN.m = null; }
+  $("pinCard").hidden = true; $("pinName").blur();
+}
+$("pinX").onclick = pinClear;
+$("pinSave").onclick = () => {
+  if (!PIN.at) return;
+  const d = { lat: PIN.at[0], lon: PIN.at[1] }, fi = favAt(d);
+  if (fi >= 0) { const p = favList()[fi]; favDel(fi); tempStatus("Removed from saved places: " + p.n, 3000); pinClear(); return; }
+  const nick = $("pinName").value.trim().slice(0, 40) || PIN.name || "Dropped pin";
+  favAdd({ name: PIN.name || nick, sub: PIN.sub, lat: d.lat, lon: d.lon }, nick);
+  tempStatus("Saved: " + nick + ". It's under Where to?", 4000);
+  pinClear();
+};
+$("pinName").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("pinSave").click(); } });
+$("pinGo").onclick = () => {
+  if (!PIN.at) return;
+  const fi = favAt({ lat: PIN.at[0], lon: PIN.at[1] }), p = fi >= 0 && favList()[fi];
+  const d = p ? { name: p.n, sub: p.sub, lat: p.lat, lon: p.lon } : { name: PIN.name || "Dropped pin", sub: PIN.sub, lat: PIN.at[0], lon: PIN.at[1] };
+  pinClear(); addPlace(d);
+};
 const favAt = d => favList().findIndex(p => dist([p.lat, p.lon], [d.lat, d.lon]) < 60);
 function favAdd(d, nick) {
   const a = favList(), i = favAt(d);
@@ -16106,7 +16190,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Both team logos on Shows games";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Drop a pin";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
