@@ -92,7 +92,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
-- [x] 53. Route comes back by itself when the app restarts mid-trip (map reopens, "Picking the route back up"; Settings → Map to turn off) (#PRNUM)
+- [x] 53. Route comes back by itself when the app restarts mid-trip (map reopens, "Picking the route back up"; Settings → Map to turn off) (#226)
 - [x] 25. Faster start-up: the app opens its saved copy at once and updates in the background, the player stops re-measuring the screen every second, Leaflet is kept on the device, Sports headlines load only when the panel is open. (Lazy-loading the Cards/Sports/News code was measured and saved almost nothing, so it wasn't done.) (#224)
 - [x] 31. Severe weather warnings spoken once (tornado, flood, ice and other NWS warnings where you are or on the route ahead), waiting for other speech instead of cutting in (#219).
 - [x] Free card packs at the start of each new drive (1–4, one per rider, or off), given once the truck is moving after the app starts (#223).
