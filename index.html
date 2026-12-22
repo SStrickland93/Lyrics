@@ -4245,16 +4245,26 @@ async function runSearch() {
   } catch (e) { if (seq === searchSeq) showResultsMsg("No connection. Try again in a moment."); }
 }
 
-// Songs, podcasts and episodes in one list: a podcast whose name matches what you typed comes first, then the
-// songs, then a few episodes and the other podcasts.
+// Songs, podcasts and episodes in one list. Songs whose title is what you typed come first (ahead of a podcast or
+// album with the same name), then a podcast whose name matches, then the other songs (by artist or album),
+// then a few episodes and the other podcasts.
+function searchKey(s) {
+  return (s || "").toLowerCase().replace(/\s+[-\u2013\u2014]\s+.*$/, "").replace(/\s*[([].*?[)\]]/g, "")
+    .replace(/&/g, "and").replace(/[^a-z0-9\u00c0-\u024f]+/g, " ").trim();
+}
 function searchMix(j, q) {
-  const ok = x => x && x.uri, ql = q.toLowerCase();
+  const ok = x => x && x.uri, ql = q.toLowerCase(), qk = searchKey(q);
   const tracks = ((j.tracks && j.tracks.items) || []).filter(ok);
   const shows = ((j.shows && j.shows.items) || []).filter(ok);
   const eps = ((j.episodes && j.episodes.items) || []).filter(ok);
   const near = x => { const n = (x.name || "").toLowerCase(); return n.includes(ql) || (ql.length > 3 && ql.includes(n)); };
+  const tk = t => searchKey(t.name);
+  const exact = qk ? tracks.filter(t => tk(t) === qk) : [];                       // the title is what you typed
+  const starts = qk ? tracks.filter(t => !exact.includes(t) && tk(t).startsWith(qk + " ")) : [];
+  const first = exact.concat(starts);
   const top = shows.filter(near).slice(0, 2);
-  return top.concat(tracks.slice(0, 10), eps.slice(0, 3), shows.filter(x => !top.includes(x)).slice(0, 2));
+  return first.concat(top, tracks.filter(t => !first.includes(t)).slice(0, Math.max(0, 10 - first.length)),
+    eps.slice(0, 3), shows.filter(x => !top.includes(x)).slice(0, 2));
 }
 function renderResults(items) {
   items = items.filter(t => t && t.uri);
@@ -16190,7 +16200,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Drop a pin";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Songs first in search";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
