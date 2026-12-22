@@ -39,7 +39,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 Ideas from Stephen's brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
 
-Already picked from these lists and done: #1 timing that fixes itself (#207), #4 lyrics on passengers' phones (#211), #11 new from your artists (#210), #14 game-day pump-up (#208), #20 monthly music recap (#209), #21 Spotify sign-in by phone (#221), #22 Settings sections and search (#214), #25 faster start-up (#224), #26 reports that file themselves (#213), #28 parking near the destination (#215), #31 spoken weather warnings (#219), #32 engine snapshot with trouble codes (#217), #35 big moments and #36 catch-up card (#218), #37 news read aloud (#216), #38 packs for miles (#220, #223), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222), #54 smooth driving score (#227), #55 idle time and #56 oil changes by engine hours (#PR).
+Already picked from these lists and done: #1 timing that fixes itself (#207), #4 lyrics on passengers' phones (#211), #11 new from your artists (#210), #14 game-day pump-up (#208), #20 monthly music recap (#209), #21 Spotify sign-in by phone (#221), #22 Settings sections and search (#214), #25 faster start-up (#224), #26 reports that file themselves (#213), #28 parking near the destination (#215), #31 spoken weather warnings (#219), #32 engine snapshot with trouble codes (#217), #35 big moments and #36 catch-up card (#218), #37 news read aloud (#216), #38 packs for miles (#220, #223), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222), #54 smooth driving score (#227), #55 idle time and #56 oil changes by engine hours (#231).
 
 **Music and lyrics**
 - [ ] 2. Glance mode at speed: over about 45 mph show only the current and next line, much bigger; full lyrics when parked.
@@ -94,7 +94,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
-- [x] 55 + 56. Idle time and fuel burned idling per drive and per month (Trips), engine hours, and the oil change counting idle hours (33 mi each) and heavy-load miles (towing, by engine load; adapter only) (#PR).
+- [x] 55 + 56. Idle time and fuel burned idling per drive and per month (Trips), engine hours, and the oil change counting idle hours (33 mi each) and heavy-load miles (towing, by engine load; adapter only) (#231).
 - [x] 51. Leave-by times: games and shows in the next 30 hours on the Shows tab say "Leave by 6:10 PM for kickoff · 42 min drive", from the drive from where the truck is plus a cushion for parking; tap it to route there (#229).
 - [x] 54. Smooth driving score: hard brakes and fast starts counted for each drive, with a score out of 100 in the drive recap and Trips (#227).
 - [x] 25. Faster start-up: the app opens its saved copy at once and updates in the background, the player stops re-measuring the screen every second, Leaflet is kept on the device, Sports headlines load only when the panel is open. (Lazy-loading the Cards/Sports/News code was measured and saved almost nothing, so it wasn't done.) (#224)
