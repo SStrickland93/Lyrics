@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio: open Requests, have a passenger scan the code and tap **Lyrics**, and say whether the lines keep up with the song (and follow a Sync tap). Needs the page update. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): More → Pokémon, open a few packs with a passenger, swipe through the cards, and say whether it runs smoothly. *Needs Stephen.*
 - [ ] Get a free SeatGeek Client ID (README → Shows near you) and paste it in Shows → Settings. *Needs Stephen.*
 - [ ] On the truck radio (after the app update): Settings → Show song changes instantly → Allow…, turn on Lyrics, then skip with the steering wheel and in Spotify and say whether the new song shows right away. *Needs Stephen.*
@@ -26,6 +27,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Done
 
+- [x] Passengers can follow the synced lyrics on their phone: Lyrics tab on the Requests page, using the radio's own lines and timing (#PR).
 - [x] Lyric timing learns from Sync taps: each synced song starts where you tapped it, and the overall timing moves when songs keep running early or late (#207).
 - [x] Home's Liked Songs tile opens the My Liked list (filter, Play all, Shuffle) instead of starting the songs straight away (#206).
 - [x] Pokémon gallery and vault mini-sets (Trainer Gallery, Galarian Gallery, Shiny Vault, Classic Collection) folded into their main sets (#205).

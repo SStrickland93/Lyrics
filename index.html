@@ -2901,6 +2901,7 @@ async function loadLyrics(item) {
     S.found = null;
     $("status").textContent = "";
     $("lyrics").innerHTML = '<div class="addLyr">Podcast episode<br><small>' + esc((item.album && item.album.name) || "") + '</small></div>';
+    S.shownId = item.id;
     return;
   }
   $("status").textContent = "Looking for lyrics…";
@@ -2921,6 +2922,7 @@ async function loadLyrics(item) {
   if (S.id !== item.id) return; // song changed while we were fetching
   S.found = data;
   showLyrics(item, data);
+  S.shownId = item.id;              // what passengers' phones may be sent (Requests → Lyrics)
 }
 
 // Lay out the lyrics for this song: your own (if you've added some), else what LRCLIB has.
@@ -6146,7 +6148,7 @@ function reqListen() {
     let m = null; try { m = JSON.parse(e.data); } catch (err) { return; }
     if (!m || m.event !== "message") return;
     try { LS.setItem("reqLast", m.id); } catch (err) {}
-    reqHandle(m.message);
+    reqHandle(m.message, m.time);
   };
   es.onerror = () => {                    // dropped: open again a bit later, carrying on from the last request
     if (REQ.es !== es) return;
@@ -6159,8 +6161,9 @@ function reqListen() {
 function reqAck(i, ok, why) {
   fetchT(REQ_RELAY + reqTopic() + "-ack", { method: "POST", body: JSON.stringify({ i: i, ok: ok, why: why || "" }) }).catch(() => {});
 }
-async function reqHandle(text) {
+async function reqHandle(text, at) {
   let o = null; try { o = JSON.parse(text); } catch (e) { return; }
+  if (o && o.w === 1) { lsWatch(o, at); return; }                                          // a phone showing the lyrics
   if (!o || typeof o.i !== "string" || REQ.done.has(o.i)) return;
   REQ.done.add(o.i); if (REQ.done.size > 200) REQ.done = new Set([...REQ.done].slice(-100));
   if (!reqKeys().some(k => k.k === o.k)) { reqAck(o.i, false, "old"); return; }          // from a code that ran out
@@ -6176,6 +6179,69 @@ async function reqHandle(text) {
   } else reqAck(o.i, false, !r ? "net" : r.status === 404 ? "idle" : r.status === 429 ? "busy" : r.status === 403 ? "premium" : "err");
 }
 setTimeout(reqListen, 4000);             // carry on listening after a restart if a code is still good
+
+/* ---------- Lyrics on passengers' phones ----------
+   request.html has a Lyrics tab. While it's open the phone says so on the relay every few minutes ({w:1}, with
+   its pass key). Only then does the radio send anything: the lines it is showing (with their times, after any
+   stretching, pacing or your own lyrics) once per song on "<topic>-lyr", deflated when the browser can, split
+   to stay under ntfy's 4 KB message size, and a tiny "shift" message when the timing is nudged (Sync, Earlier /
+   Later, or the app correcting itself). The shift is positionSec() - rawSec(), so whatever the app does to its
+   own timing carries over. The phone gets the song position from Spotify itself and runs the lines on its own,
+   so the radio does no per-line work and sends nothing while nobody is watching (ntfy.sh allows 250 messages a
+   day from one connection). Checked every 2 s, only while watched. */
+const LSH = { until: 0, timer: null, sent: "", lineSig: "", shift: null, shiftAt: 0, asked: 0 };
+function lsWatch(o, at) {
+  if (at && Date.now() / 1000 - at > 240) return;                                        // an old ping replayed after a restart
+  if (!reqKeys().some(k => k.k === o.k)) return;
+  LSH.until = Date.now() + 5 * 60000;
+  if (o.h !== LSH.sent) LSH.sent = "";                                                    // the phone hasn't got what we last sent
+  if (Date.now() - LSH.asked > 3000) { LSH.asked = Date.now(); lsTick(); }
+  if (!LSH.timer) LSH.timer = setInterval(lsTick, 2000);
+}
+function lsState() {
+  if (!S.id || S.shownId !== S.id) return null;                                           // still looking
+  const L = S.lines || [];
+  let sig = S.id + "|" + L.length + "|" + (S.plain ? S.plain.length : 0);
+  if (L.length) { let sum = 0; for (let i = 0; i < L.length; i++) sum += L[i].t; sig += "|" + sum.toFixed(2); }
+  return sig;
+}
+function lsShift() {
+  const raw = rawSec();
+  if (!S.duration || raw >= S.duration) return null;
+  return Math.round((positionSec() - raw) * 100) / 100;
+}
+async function lsTick() {
+  if (Date.now() > LSH.until) { clearInterval(LSH.timer); LSH.timer = null; return; }
+  const sig = lsState();
+  if (!sig) return;
+  const sh = lsShift();
+  const ver = String(lsHash(sig));
+  if (LSH.sent !== S.id + ":" + ver) {
+    LSH.sent = S.id + ":" + ver; LSH.shift = sh; LSH.shiftAt = Date.now();
+    const timed = S.lines.length > 0;
+    const body = JSON.stringify({ n: (S.item && S.item.name) || "", l: timed ? S.lines.map(l => [Math.round(l.t * 100) / 100, l.text]) : null,
+      p: !timed && S.plain ? S.plain.slice(0, 12000) : "", e: !!S.est });
+    let data = body, z = 0;
+    try {
+      if (window.CompressionStream) {
+        const buf = await new Response(new Blob([body]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer();
+        data = b64url(new Uint8Array(buf)); z = 1;
+      }
+    } catch (e) { data = body; z = 0; }
+    const parts = [], SZ = 3300;
+    for (let i = 0; i < data.length; i += SZ) parts.push(data.slice(i, i + SZ));
+    if (parts.length > 6) return;                                                         // far too long to be lyrics
+    for (let i = 0; i < parts.length; i++)
+      lsPost({ s: S.id, v: ver, sh: sh, c: i, m: parts.length, z: z, d: parts[i] });
+    return;
+  }
+  if (sh != null && (LSH.shift == null || Math.abs(sh - LSH.shift) >= .05) && Date.now() - LSH.shiftAt > 4000) {
+    LSH.shift = sh; LSH.shiftAt = Date.now();
+    lsPost({ s: S.id, v: ver, sh: sh });
+  }
+}
+function lsHash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return h >>> 0; }
+function lsPost(o) { fetchT(REQ_RELAY + reqTopic() + "-lyr", { method: "POST", body: JSON.stringify(o) }).catch(() => {}); }
 
 function reqLink(t) {
   return new URL("request.html", REDIRECT).href + "#t=" + encodeURIComponent(t) + "&x=" + (Number(LS.getItem("gExpires")) || 0) + "&r=" + reqTopic();
@@ -6222,7 +6288,7 @@ async function renderJam() {
   reqShown = url;
   $("qrBox").hidden = false;
   $("qrCaption").textContent = "Scan to add songs";
-  jamMsg("Passengers: point your phone's camera at the code, search for a song and tap Add. It plays after what's already queued.");
+  jamMsg("Passengers: point your phone's camera at the code, search for a song and tap Add. It plays after what's already queued. The Lyrics tab there follows along with the song.");
   $("jamNote").textContent = "Passengers can only add songs (up to 20 in 10 minutes). The code works for about 40 minutes after it's scanned; then scan again. The app needs to be running for songs to arrive.";
 }
 
@@ -13847,7 +13913,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Lyric timing learns from Sync";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Lyrics on passengers' phones";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
