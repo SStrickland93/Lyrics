@@ -77,10 +77,10 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 35. Only the big moments: a voice setting that speaks your team's scores, lead changes and the final only.
 - [ ] 36. Catch-up card: if a team played while the app was off, the next start shows the final score and top players.
 - [ ] 37. News read aloud: a button that reads the top 5 headlines while you drive.
-- [ ] 38. Packs for miles: a free card pack for every 25 miles driven.
 
 ## Done
 
+- [x] 38. Free card pack for every 25 miles driven, always with a rare hit; counted in the background, with an "Only free packs" switch in Cards (#PR).
 - [x] Passengers can follow the synced lyrics on their phone: Lyrics tab on the Requests page, using the radio's own lines and timing (#211).
 - [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#209).
 - [x] Game-day fight song and hype mix offered with the 15-minute game heads-up, plus "play the game day mix" by voice (#208).
