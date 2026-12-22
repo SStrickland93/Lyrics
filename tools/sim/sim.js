@@ -273,6 +273,12 @@ async function runOne(seed, browser, issues) {
     if (u.includes('open-meteo.com')) return r.fulfill({ json: meteo(u), headers: cors });
     if (u.includes('photon.komoot.io')) return r.fulfill({ json: photon(u), headers: cors });
     if (u.includes('router.project-osrm.org')) return r.fulfill({ json: osrm(u), headers: cors });
+    if (/overpass/.test(u) && /amenity%3Dparking|amenity=parking/.test(r.request().postData() || '')) {   // parking near a destination: a garage, a lot, a customers-only lot, street parking
+      const m = /around(?::|%3A)\d+(?:,|%2C)([-\d.]+)(?:,|%2C)([-\d.]+)/.exec(r.request().postData()) || [0, start[0], start[1]], a = +m[1], b = +m[2];
+      return r.fulfill({ json: { elements: [{ type: 'way', id: 7, center: { lat: a + .002, lon: b + .001 }, tags: { amenity: 'parking', parking: 'multi-storey', name: 'Main Street Garage With A Long Name', fee: 'yes', capacity: '400' } },
+        { type: 'node', id: 8, lat: a + .001, lon: b - .001, tags: { amenity: 'parking', parking: 'surface' } }, { type: 'node', id: 9, lat: a - .0005, lon: b, tags: { amenity: 'parking', access: 'customers', name: 'Kroger' } },
+        { type: 'node', id: 10, lat: a, lon: b + .0003, tags: { amenity: 'parking', parking: 'street_side' } }] }, headers: cors });
+    }
     if (/overpass/.test(u)) return r.fulfill({ json: { elements: [{ type: 'node', id: 1, lat: start[0] + .01, lon: start[1] + .01, tags: { amenity: 'fuel', name: 'Shell' } }] }, headers: cors });
     if (u.includes('geocoding.geo.census.gov') && /callback=([\w]+)/.test(u)) { const cb = /callback=([\w]+)/.exec(u)[1]; return r.fulfill({ body: cb + '(' + JSON.stringify({ result: { addressMatches: R() < .5 ? [] : [{ matchedAddress: '123 MAIN ST, LEXINGTON, KY, 40507', coordinates: { x: start[1] + .03, y: start[0] + .02 } }] } }) + ')', contentType: 'application/javascript' }); }
     if (u.includes('geocoding.geo.census.gov')) return r.fulfill({ json: { result: { geographies: { Counties: [{ NAME: 'Fayette County' }], States: [{ NAME: 'Kentucky' }] } } }, headers: cors });
