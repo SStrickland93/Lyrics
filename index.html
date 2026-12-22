@@ -1980,6 +1980,7 @@
       <button id="earlier" class="step" title="Show lines earlier" aria-label="Show lines earlier">&minus;</button>
       <span id="offsetLabel" class="val">On time</span>
       <button id="later" class="step" title="Show lines later" aria-label="Show lines later">+</button></div>
+    <div class="setRow"><span class="lbl">Learn timing from Sync<small id="sfxNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="sfxBtn">On</button></div>
     <div class="setRow"><span class="lbl">Top margin</span>
       <button id="tpadLess" class="step" title="Use more of the screen" aria-label="Smaller top margin">&minus;</button>
       <span id="tpadLabel" class="val">0 px</span>
@@ -2951,9 +2952,11 @@ function showLyrics(item, data) {
     if (data.scale) S.lines.forEach(l => { l.t *= data.scale; });   // timed for a different-length version: stretch to fit
     S.mood = analyzeMood(S.lines);
     applyMoodMotion();
-    $("status").textContent = data.mine ? "Your timed lyrics. Tap Lyrics to edit or re-time them."
+    const fx = sfxGet(item.id);                          // you synced this song before: start where you left it
+    if (fx !== null) S.adj = fx - S.offset;
+    $("status").textContent = (data.mine ? "Your timed lyrics. Tap Lyrics to edit or re-time them."
       : data.scale ? "Synced lyrics (from a different version, timing stretched to fit). Off? Tap Sync, then the line being sung."
-      : "Synced lyrics from LRCLIB, pace: " + moodLabel(S.mood.global);
+      : "Synced lyrics from LRCLIB, pace: " + moodLabel(S.mood.global)) + (fx !== null && Math.abs(S.adj) >= .05 ? " Timing from your last Sync." : "");
     renderLines();
   } else if (data && data.plainLyrics) {
     S.plain = data.plainLyrics;
@@ -3321,6 +3324,7 @@ function taFinish() {
   const id = TA.id, m = mineGet(id);
   const synced = S.lines.map((l, i) => lrcStamp(TA.stamps[i]) + l.text).join("\n");
   mineSet(id, { plain: m.plain, synced: synced });
+  sfxDrop(id);                                           // new timing: a Sync fix from the old one no longer fits
   LS.removeItem("pace:" + id);
   taEnd();
   showLyrics(S.item, S.found); S.idx = -2;
@@ -12765,6 +12769,11 @@ function syncLyrics() {
     tempStatus("Pace reset for this song: back to the estimate.", 4000); statusSaved = paceStatus();
     return;
   }
+  if (!S.est && S.lines.length && sfxGet(S.id) !== null && tapUntil && performance.now() < tapUntil) {   // Sync twice: forget this song's fix
+    sfxDrop(S.id); S.adj = 0; S.idx = -2; armTap(false);
+    tempStatus("This song's saved timing is cleared.", 4000);
+    return;
+  }
   resyncNow();                         // fetch Spotify's position right now
   S.recenter = true; S.idx = -2;       // and re-centre the current line as soon as it arrives
   if (!S.lines.length) {
@@ -12787,7 +12796,10 @@ $("lyrics").addEventListener("click", e => {
   S.adj = line.t - lyrBase();    // make the tapped line the current one
   S.idx = -2;
   armTap(false);
-  tempStatus("Synced to that line. Use Earlier or Later to fine-tune.", 4000);
+  const moved = S.lines.length > 4 && !TA.on ? sfxNote(S.id, S.offset + S.adj) : 0;
+  tempStatus(moved ? "Synced. Lyrics kept running " + (moved < 0 ? "early" : "late") + " lately, so all songs now start " +
+    +Math.abs(moved).toFixed(2) + " s " + (moved < 0 ? "later" : "sooner") + " (Settings → Lyrics timing)."
+    : LS.getItem("syncLearn") === "off" ? "Synced to that line. Use Earlier or Later to fine-tune." : "Synced to that line. This song will start there next time.", moved ? 7000 : 4000);
 });
 
 /* Tap a timed lyric line to jump the song to the start of that line (the first line = from the top).
@@ -13088,6 +13100,53 @@ function setOffset(v) {
   // Said in words, so the number never looks backwards next to the − / + buttons.
   $("offsetLabel").textContent = !S.offset ? "On time" : +Math.abs(S.offset).toFixed(2) + " s " + (S.offset > 0 ? "earlier" : "later");
 }
+/* ---------- Timing that learns from Sync ----------
+   Each Sync tap on timed lyrics says how far off they were. The total shift that song needed (the timing in
+   Settings plus the tap) is kept for it (LS syncFix, newest 300 songs), so it starts right next time. And when
+   the last songs you synced mostly needed the same way (later, or sooner), the timing in Settings moves halfway
+   to their middle value, so songs you never synced start closer too. Totals are stored, not tap amounts, so a
+   song you synced stays right when the overall timing moves. Off with Settings → Learn timing from Sync. */
+const SFX_MAX = 300, SFX_RECENT = 12;
+function sfxAll() { try { return JSON.parse(LS.getItem("syncFix") || "{}") || {}; } catch (e) { return {}; } }
+function sfxGet(id) { if (!id || LS.getItem("syncLearn") === "off") return null; const v = sfxAll()[id]; return v ? v[0] : null; }
+function sfxDrop(id) { const all = sfxAll(); if (all[id]) { delete all[id]; LS.setItem("syncFix", JSON.stringify(all)); } }
+// Keep this song's total shift; returns how much the overall timing moved (0 if it didn't).
+function sfxNote(id, total) {
+  if (!id || LS.getItem("syncLearn") === "off" || Math.abs(total - S.offset) > 8) return 0;   // a tap that far off was the wrong line
+  const all = sfxAll();
+  all[id] = [Math.round(total * 100) / 100, Date.now()];
+  const ids = Object.keys(all);
+  if (ids.length > SFX_MAX) ids.sort((a, b) => all[a][1] - all[b][1]).slice(0, ids.length - SFX_MAX).forEach(k => { delete all[k]; });
+  LS.setItem("syncFix", JSON.stringify(all));
+  // How far each recent synced song is from the overall timing (+ = it needed lines sooner, − = later).
+  const d = Object.keys(all).map(k => all[k]).sort((a, b) => b[1] - a[1]).slice(0, SFX_RECENT)
+    .map(v => v[0] - S.offset).filter(x => Math.abs(x) < 3).sort((a, b) => a - b);
+  if (d.length < 3) { sfxRow(); return 0; }
+  const later = d.filter(x => x < -.15).length, sooner = d.filter(x => x > .15).length;
+  const mid = d.length % 2 ? d[(d.length - 1) / 2] : (d[d.length / 2 - 1] + d[d.length / 2]) / 2;
+  let step = 0;
+  if (later >= d.length * 2 / 3 && mid < -.15) step = Math.max(-.5, mid / 2);
+  else if (sooner >= d.length * 2 / 3 && mid > .15) step = Math.min(.5, mid / 2);
+  step = Math.round(step * 20) / 20;
+  if (!step) { sfxRow(); return 0; }
+  setOffset(S.offset + step);
+  if (S.id === id) S.adj = all[id][0] - S.offset;        // this song stays exactly where it was tapped
+  LS.setItem("syncLearnAt", String(Date.now()));
+  sfxRow();
+  return step;
+}
+function sfxRow() {
+  const n = Object.keys(sfxAll()).length, off = LS.getItem("syncLearn") === "off";
+  $("sfxBtn").textContent = off ? "Off" : "On";
+  $("sfxNote").textContent = off ? "Sync fixes only the song playing" :
+    "Remembers each song's Sync, and moves the timing above when songs keep running early or late" + (n ? " (" + n + (n === 1 ? " song" : " songs") + " so far)" : "");
+}
+$("sfxBtn").onclick = () => {
+  const off = LS.getItem("syncLearn") !== "off";
+  LS.setItem("syncLearn", off ? "off" : "on");
+  if (S.lines.length && !S.est) { const fx = sfxGet(S.id); S.adj = fx !== null ? fx - S.offset : 0; S.idx = -2; }
+  sfxRow();
+};
 $("earlier").onclick = () => setOffset(S.offset + 0.1);  // lines appear sooner
 $("later").onclick = () => setOffset(S.offset - 0.1);
 $("fullscreen").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -13916,6 +13975,7 @@ showVersion();
 
 (async function start() {
   setOffset(S.offset);
+  sfxRow();
   applyBgMode();
   applyKaraoke();
   applyPad();
