@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] Next time the radio says "Log in to Spotify again", scan its QR code with the phone and check the radio logs itself in. *Needs Stephen.*
 - [ ] On the truck radio: open Requests, have a passenger scan the code and tap **Lyrics**, and say whether the lines keep up with the song (and follow a Sync tap). Needs the page update. *Needs Stephen.*
 - [ ] On the truck radio: before a game, tap Play on the game-day card (or say "play the game day mix") and check the fight song is the right one for each team. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): open Home, look at New from your artists, and try Make a weekly playlist. *Needs Stephen.*
@@ -54,7 +55,6 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 40. Re-check missing lyrics: songs with no lyrics are checked again once a week, as LRCLIB keeps adding songs.
 
 **Everyday use**
-- [ ] 21. Spotify sign-in by phone: when the radio's login runs out, a QR code lets you log in again on the phone.
 - [ ] 22. Tidier Settings: sections (Lyrics, Music, Map, Truck, Sports, App) and a search box at the top.
 - [ ] 23. Passenger unlock: a "Passenger is using it" button that allows typing and browsing while moving, a few minutes at a time.
 - [ ] 24. "What can I say?": by voice or a double tap on the mic, a card of voice commands grouped by topic.
@@ -81,6 +81,7 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 
 ## Done
 
+- [x] 21. Log in to Spotify with your phone: when the radio's login runs out, the Connect screen shows a QR code; log in on the phone and the radio logs itself in (#PR).
 - [x] Passengers can follow the synced lyrics on their phone: Lyrics tab on the Requests page, using the radio's own lines and timing (#211).
 - [x] Month recap in History: the month's top songs, top artists and new finds from your listening, with Play top songs / Play new finds and earlier months (#209).
 - [x] Game-day fight song and hype mix offered with the 15-minute game heads-up, plus "play the game day mix" by voice (#208).
