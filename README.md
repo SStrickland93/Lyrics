@@ -247,6 +247,7 @@ Settings → **App version** shows which page version the radio is running (`PAG
 
 **Data sources:**
 - Spotify Web API (login uses Authorization Code with PKCE; the client ID is entered once on the device)
+  - **Log in with your phone:** when Spotify ends the radio's login (its refresh token is refused), the Connect screen says so and shows a QR code next to the Client ID box (also on first setup, once a Client ID is typed in). Scan it with the phone's camera, log in to Spotify there, and the radio logs itself in and restarts a few seconds later: no typing on the radio. The code opens this page with `?pl=…`, which goes straight to Spotify's login with the radio's PKCE challenge; Spotify sends the phone back with a one-time code, and the phone passes it to the radio through ntfy.sh on a random topic that is only in the QR. Only the radio holds the PKCE verifier, so the code is no use to anyone else, and the phone keeps no token. The radio listens only while the Connect screen is up; the same QR works for 6 hours, and a new one is made after each try. It uses the redirect URI that is already set up, so nothing changes in the Spotify dashboard.
 - LRCLIB (lyrics)
 - ESPN site API (sports)
 - OpenStreetMap and Esri (map tiles)
