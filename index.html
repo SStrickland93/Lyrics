@@ -471,6 +471,8 @@
   .tcNote { margin-top: 8px; }
   .tc b { font-size: 1.1rem; margin-right: 8px; }
   .tc small { display: block; color: #8fa3b3; font-size: .8rem; margin-top: 2px; }
+  .tcFF { margin-top: 6px; padding: 6px 10px; background: #1d2b38; border-radius: 8px; color: #c9d6e0; font-size: .85rem; line-height: 1.35; }
+  .tcFF b { font-size: .85rem; margin-right: 4px; }
   .truckHelp { color: #7f8e9b; font-size: .85rem; margin-top: 16px; line-height: 1.4; }
   #sportsHead { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #2a3846; }
   #sportsHead h2 { margin: 0; font-size: 1.3rem; flex: 1; }
@@ -2048,6 +2050,7 @@
     <div class="setRow"><span class="lbl">Full screen</span><button id="fullscreen">Toggle</button></div>
     <div class="setRow"><span class="lbl">Problem log<small id="plNote" style="display:block;font-size:.78rem;color:#7f8e9b">Nothing has gone wrong</small></span><button id="plView">View</button></div>
     <div class="setRow"><span class="lbl">Report a problem<small id="rpState" style="display:block;font-size:.78rem;color:#7f8e9b">Sends a note and the problem log to Claude</small></span><button id="rpSetBtn">Report…</button></div>
+    <div class="setRow"><span class="lbl">Report repeated errors<small id="rpAutoNote" style="display:block;font-size:.78rem;color:#7f8e9b"></small></span><button id="rpAutoBtn">Off</button></div>
     <div class="setRow keyRow"><span class="lbl">Problem reports key<small>A GitHub key that can only file reports (see README). Shared with your other devices through your Spotify account, so you can paste it on your phone</small></span>
       <input id="rpKeyInput" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Problem reports key">
       <button id="rpKeySave">Save</button></div>
@@ -2428,6 +2431,7 @@ function plog(kind, msg, where) {
     }
     clearTimeout(PL.saveT);
     PL.saveT = setTimeout(() => { try { LS.setItem("errLog", JSON.stringify(l)); } catch (e) {} }, 2000);
+    if (PL.onRepeat) PL.onRepeat(kind, m, where);               // Report repeated errors (set up with Report a problem)
   } catch (e) { /* never let the log itself cause trouble */ }
 }
 /* Speed on the radio, shown at the top of the Problem log: how long start-up took (page loaded, app ready,
@@ -9366,6 +9370,35 @@ function tcSeen(codes, pending) {
   if (ch) LS.setItem("dtcLog", JSON.stringify(log.slice(0, 30)));
   else if (Math.random() < .02) LS.setItem("dtcLog", JSON.stringify(log));     // keep "last seen" roughly current
 }
+/* Freeze frame: what the engine was doing when the code that turned the light on was set (ObdLink reads it once
+   for each new set of codes). Kept on that code's dtcLog entry, so it's still there after the codes are cleared. */
+function tcFreeze(f) {
+  if (!f || !f.c || f.at === TC.ffAt) return;
+  TC.ffAt = f.at;
+  const log = tcLog(); let e = log.find(x => x.c === f.c);
+  if (!e) { e = { c: f.c, first: Date.now(), last: Date.now(), n: 1 }; log.unshift(e); }
+  const ff = Object.assign({}, f); delete ff.c;
+  if (e.ff && JSON.stringify(Object.assign({}, e.ff, { at: 0 })) === JSON.stringify(Object.assign({}, ff, { at: 0 }))) return;
+  e.ff = ff; LS.setItem("dtcLog", JSON.stringify(log.slice(0, 30)));
+}
+const FF_SYS = { 1: "warming up (open loop)", 2: "normal (closed loop)", 4: "open loop: hard acceleration or slowing", 8: "open loop: sensor fault", 16: "closed loop, but a sensor is faulty" };
+function tcFreezeHtml(f, lab) {
+  if (!f) return "";
+  const n = x => typeof x === "number", mph = n(f.kmh) ? Math.round(f.kmh * 0.621371) : null, a = [], b = [];
+  if (mph !== null) a.push(mph === 0 ? (n(f.rpm) && f.rpm > 0 ? "stopped, idling" : "stopped") : "driving " + mph + " mph");
+  if (n(f.rpm)) a.push(f.rpm.toLocaleString() + " rpm");
+  if (n(f.coolC)) a.push("engine " + (f.coolC < 60 ? "cold" : f.coolC < 80 ? "warming up" : f.coolC >= 110 ? "hot" : "warm") + " (" + trF(f.coolC) + " °F)");
+  if (n(f.load)) a.push(f.load + "% load");
+  if (n(f.thr)) b.push("throttle " + f.thr + "%");
+  if (n(f.intakeC)) b.push("intake air " + trF(f.intakeC) + " °F");
+  if (n(f.kpa)) b.push("manifold " + f.kpa + " kPa");
+  const pm = x => (x > 0 ? "+" : "") + x + "%";
+  if (n(f.stft) || n(f.ltft)) b.push("fuel trim " + [n(f.stft) ? "short " + pm(f.stft) : "", n(f.ltft) ? "long " + pm(f.ltft) : ""].filter(Boolean).join(", "));
+  const sys = n(f.fuelSys) && FF_SYS[f.fuelSys & 31]; if (sys) b.push("fuel system " + sys);
+  if (n(f.runS)) b.push("engine on " + (f.runS < 120 ? f.runS + " s" : Math.round(f.runS / 60) + " min"));
+  if (!a.length && !b.length) return "";
+  return '<div class="tcFF"><b>' + (lab ? esc(lab) + " when it set:" : "When it set:") + '</b> ' + esc(a.join(" · ")) + (b.length ? "<small>" + esc(b.join(" · ")) + "</small>" : "") + "</div>";
+}
 const TC = { arm: 0, clearAt: Number(LS.getItem("dtcClearSeen")) || 0 };
 function tcCleared(d) {
   if (!d.cleared || Math.abs(d.cleared) === TC.clearAt) return;
@@ -9383,7 +9416,7 @@ function tcHtml(d, conn) {
     const [lv, lab, tip] = dtcUrg(c), e = log.find(x => x.c === c);
     return '<div class="tc"><b>' + esc(c) + '</b>' + esc(dtcText(c)) + ' <span class="tcU u' + lv + '">' + (p ? "Pending · " : "") + lab + '</span>' +
       '<small>' + esc(tip) + (DTC[c] ? "" : " Search “" + esc(c) + " + your truck” for details.") +
-      (e && e.back ? " Came back after being cleared." : e && e.first < Date.now() - 86400e3 ? " First seen " + new Date(e.first).toLocaleDateString([], { month: "short", day: "numeric" }) + "." : "") + '</small></div>';
+      (e && e.back ? " Came back after being cleared." : e && e.first < Date.now() - 86400e3 ? " First seen " + new Date(e.first).toLocaleDateString([], { month: "short", day: "numeric" }) + "." : "") + '</small>' + tcFreezeHtml(e && e.ff) + '</div>';
   };
   let h = !codes.length && !d.mil && !pend.length ? '<div class="tcOk">✓ No trouble codes · check-engine light off</div>' :
     '<div class="tcMil">' + (d.mil ? "Check-engine light is ON" : codes.length ? "Stored trouble codes" : "Pending trouble codes") +
@@ -9397,7 +9430,8 @@ function tcHtml(d, conn) {
     '<small>Fixed it? Clearing turns the light off. It also resets the emissions readiness checks, so wait about a week of driving before an inspection.</small></div>';
   if (typeof d.clrKm === "number") h += '<div class="tcNote">' + km(d.clrKm) + ' mi since the codes were last cleared</div>';
   const past = log.filter(x => !codes.includes(x.c) && !pend.includes(x.c)).slice(0, 6);
-  if (past.length) h += '<div class="tcNote">Past codes: ' + past.map(x => esc(x.c) + " (" + new Date(x.last).toLocaleDateString([], { month: "short", day: "numeric" }) + ")").join(", ") + '</div>';
+  if (past.length) h += '<div class="tcNote">Past codes: ' + past.map(x => esc(x.c) + " (" + new Date(x.last).toLocaleDateString([], { month: "short", day: "numeric" }) + ")").join(", ") + '</div>' +
+    past.filter(x => x.ff).slice(0, 3).map(x => tcFreezeHtml(x.ff, x.c)).join("");
   return h;
 }
 $("truckCodes").addEventListener("click", e => {
@@ -9459,6 +9493,7 @@ window.lyricsObd = json => {
     transWatch(d);
     if (d.rpm > 400) brfMaybe();
     if (d.nCodes !== undefined) tcSeen(d.codes || [], d.pending || []);
+    if (d.ff) tcFreeze(d.ff);
     if (typeof d.odoKm === "number" && d.odoKm > 0) mtOdo(d.odoKm * 0.621371, "obd");
     (d.codes || []).forEach(c => trAlert("code:" + c, (DTC_TPMS(c) ? "Tire pressure system" : "Check engine light") + ": code " + c + ". " + (DTC[c] || (c[1] !== "0" ? "A maker-specific code; see the Truck tab." : dtcText(c).split(" · ").pop() + " problem.")).replace(/\.?$/, ".") +
       " " + (u => u[0] === 3 ? u[2] : u[1] + ".")(dtcUrg(c))));
@@ -13867,7 +13902,7 @@ if (window.ResizeObserver) new ResizeObserver(() => {
    teams, history, lyrics you typed and song timings. Not your Spotify login or anything that is just a
    cache. On the radio Android asks where to put it (a USB stick survives a factory reset); in a browser
    it downloads. Restore reads such a file back, keeps your Spotify login, and reloads the page. */
-const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt|gAccess|gRefresh|gExpires|gVerifier|reqTopic|reqKeys|reqLast|reqUntil)$|^(spc|bio):|^bk/;
+const BK_SKIP = /^(access|refresh|expires|verifier|ttKeyDirty|rpTok|rpTokAt|rpQ|rpAutoSent|errLog|homeCache|lyricCache|mbTags|kgPlayed|jamLink|jamAt|gAccess|gRefresh|gExpires|gVerifier|reqTopic|reqKeys|reqLast|reqUntil)$|^(spc|bio):|^bk/;
 function bkNote(t) { $("bkNote").textContent = t; }
 function bkSave() {
   const d = new Date(), pad = n => String(n).padStart(2, "0");
@@ -14512,7 +14547,7 @@ async function rpFlushNow() {
 // Makes a report and tries to send it. Resolves to what to tell the driver.
 async function rpMake(note, how) {
   note = String(note || "").trim().slice(0, 1000);
-  const short = note ? note.replace(/\s+/g, " ").slice(0, 70) : "Flagged" + (ytMoving() ? " while driving" : "");
+  const short = note ? note.split("\n")[0].replace(/\s+/g, " ").slice(0, 70) : "Flagged" + (ytMoving() ? " while driving" : "");
   const title = short + " · " + new Date().toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
   const q = rpQueue(); q.push({ t: Date.now(), title: title, body: rpBody(note, how) }); rpQueueSet(q);
   if (!rpKey()) await settingsSync(true);                                   // a key pasted on the phone may be waiting
@@ -14553,6 +14588,40 @@ $("rpKeySave").onclick = async () => {
   try { await setBoxWrite(); } catch (e) {}
   setTimeout(() => { n.textContent = ""; }, 8000);
 };
+/* Report repeated errors (Settings, off unless turned on): when the same error turns up 5 times in one drive
+   (or one start of the app when there's no drive), it files a problem report on its own through rpMake, with
+   the whole problem log, so it can be fixed later. Counting is a map lookup per logged error, nothing per frame.
+   Only real errors count (script crashes, console errors and warnings, failed requests), not lost signal or
+   messages the app showed. At most 3 a drive, and the same error isn't filed again for 3 days (LS rpAutoSent). */
+const RPA = { drive: null, n: new Map(), sent: 0 };
+function rpAutoOn() { return LS.getItem("rpAuto") === "on"; }
+function rpAutoSkip(kind, m) {
+  return !/^(crash|error|warn|net)$/.test(kind) || /^Problem report/.test(m) || navigator.onLine === false ||
+    /timed out|failed \(no connection\?\)|failed to fetch|networkerror|network error|load failed|no connection|AbortError|aborted/i.test(m);
+}
+PL.onRepeat = (kind, m, where) => {
+  if (!rpAutoOn() || rpAutoSkip(kind, m)) return;
+  const drive = TRIP.cur ? "d" + TRIP.cur.start : "s" + SPD.t0;
+  if (drive !== RPA.drive) { RPA.drive = drive; RPA.n.clear(); RPA.sent = 0; }
+  const key = kind + "|" + m, c = (RPA.n.get(key) || 0) + 1;
+  RPA.n.set(key, c);
+  if (c !== 5 || RPA.sent >= 3) return;
+  let done = {}; try { done = JSON.parse(LS.getItem("rpAutoSent") || "{}"); } catch (e) {}
+  const now = Date.now();
+  for (const k in done) if (now - done[k] > 3 * 864e5) delete done[k];
+  if (done[key]) return;
+  done[key] = now; LS.setItem("rpAutoSent", JSON.stringify(done)); RPA.sent++;
+  setTimeout(() => rpMake("Repeated error: [" + kind + "] " + m + (where ? " @" + where : "") + "\n\nIt happened 5 times " +
+    (TRIP.cur ? "in this drive" : "since the app started") + ", so the app filed this report by itself (Report repeated errors is on).",
+    "repeated error").catch(() => {}), 0);                // never from inside the error handler itself
+};
+function rpAutoRow() {
+  const on = rpAutoOn();
+  $("rpAutoBtn").textContent = on ? "On" : "Off";
+  $("rpAutoNote").textContent = on ? "The same error 5 times in one drive sends a report by itself" : "Off: reports are only sent when you ask";
+}
+$("rpAutoBtn").onclick = () => { LS.setItem("rpAuto", rpAutoOn() ? "off" : "on"); rpAutoRow(); };
+rpAutoRow();
 rpStateUpdate();
 addEventListener("online", () => rpFlush().catch(() => {}));
 setTimeout(() => rpFlush().catch(() => {}), 25000);
