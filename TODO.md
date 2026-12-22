@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the page update): Cards → Collection, check your cards are all under Me, have a passenger open a pack under their name, and try a trade of spares. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): on a game or show day, open Shows and check the Leave by time looks right for the drive (#229). *Needs Stephen.*
 - [ ] On the truck radio (after the page and app update): leave Settings → Speak severe weather warnings On and say whether a warning is read out on a stormy drive. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): open Queue and say whether the No lyrics marks are on the right songs. *Needs Stephen.*
@@ -38,7 +39,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 Ideas from Stephen's brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
 
-Already picked from these lists and done: #1 timing that fixes itself (#207), #4 lyrics on passengers' phones (#211), #11 new from your artists (#210), #14 game-day pump-up (#208), #20 monthly music recap (#209), #21 Spotify sign-in by phone (#221), #22 Settings sections and search (#214), #25 faster start-up (#224), #26 reports that file themselves (#213), #28 parking near the destination (#215), #31 spoken weather warnings (#219), #32 engine snapshot with trouble codes (#217), #35 big moments and #36 catch-up card (#218), #37 news read aloud (#216), #38 packs for miles (#220, #223), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222), #54 smooth driving score (#227).
+Already picked from these lists and done: #1 timing that fixes itself (#207), #4 lyrics on passengers' phones (#211), #11 new from your artists (#210), #14 game-day pump-up (#208), #20 monthly music recap (#209), #21 Spotify sign-in by phone (#221), #22 Settings sections and search (#214), #25 faster start-up (#224), #26 reports that file themselves (#213), #28 parking near the destination (#215), #31 spoken weather warnings (#219), #32 engine snapshot with trouble codes (#217), #35 big moments and #36 catch-up card (#218), #37 news read aloud (#216), #38 packs for miles (#220, #223), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222), #54 smooth driving score (#227), #60 a card collection for each passenger, with trading (#232).
 
 **Music and lyrics**
 - [ ] 2. Glance mode at speed: over about 45 mph show only the current and next line, much bigger; full lyrics when parked.
@@ -87,7 +88,6 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 **Sports, News and Cards**
 - [ ] 58. Save a story for later: star a headline while driving, and read the Saved list when parked.
 - [ ] 59. Pick your News: hide sources or topics you don't want in each tab.
-- [ ] 60. Passenger collections: each passenger picks their name once, gets their own Cards collection, and can trade doubles.
 
 ## Done
 
