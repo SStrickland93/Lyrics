@@ -35,9 +35,9 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Backlog
 
-Ideas from Stephen's two brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
+Ideas from Stephen's brainstorms (Dec 22, 2026), kept for later. Nothing here is being worked on: move one up to **Open** when Stephen picks it. The numbers are the ones from the brainstorm.
 
-Already picked from these lists: #1 timing that fixes itself (#207), #11 new from your artists (#210) and #14 game-day pump-up (#208) and #20 monthly music recap (#209), #4 lyrics on passengers' phones (#211) and #28 parking near the destination (#215), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222) are done.
+Already picked from these lists and done: #1 timing that fixes itself (#207), #4 lyrics on passengers' phones (#211), #11 new from your artists (#210), #14 game-day pump-up (#208), #20 monthly music recap (#209), #21 Spotify sign-in by phone (#221), #22 Settings sections and search (#214), #25 faster start-up (#224), #26 reports that file themselves (#213), #28 parking near the destination (#215), #31 spoken weather warnings (#219), #32 engine snapshot with trouble codes (#217), #35 big moments and #36 catch-up card (#218), #37 news read aloud (#216), #38 packs for miles (#220, #223), #39 no-lyrics marks in Queue and #40 weekly re-check of missing lyrics (#222).
 
 **Music and lyrics**
 - [ ] 2. Glance mode at speed: over about 45 mph show only the current and next line, much bigger; full lyrics when parked.
@@ -55,24 +55,41 @@ Already picked from these lists: #1 timing that fixes itself (#207), #11 new fro
 - [ ] 17. Name that tune: a passenger game; title and lyrics hidden for 20 seconds while everyone guesses on their phones.
 - [ ] 18. Finish the lyric: the next line is blanked and passengers type their guess on their phones.
 - [ ] 19. Finish the song when you park: on arrival the music pauses at the end of the song, not mid-line.
+- [ ] 41. Pick another lyrics version: when the lyrics are wrong, list LRCLIB's other versions to choose from, remembered for that song.
+- [ ] 42. Hand off to your phone: when you park and shut off, the song carries on in Spotify on your phone at the same spot.
+- [ ] 43. Podcast buttons: 15 s back and 30 s forward in place of previous / next while an episode plays.
+- [ ] 44. Skip votes: passengers on the Requests page vote to skip the current song; two votes skip it.
 
 **Everyday use**
 - [ ] 23. Passenger unlock: a "Passenger is using it" button that allows typing and browsing while moving, a few minutes at a time.
 - [ ] 24. "What can I say?": by voice or a double tap on the mic, a card of voice commands grouped by topic.
+- [ ] 45. Quiet mode: one button mutes spoken alerts, except safety ones, for an hour (a phone call, sleeping passengers).
+- [ ] 46. Data used this month: a meter in Settings of the mobile data the app used, for the hotspot plan.
+- [ ] 47. Remind me when I get there: voice "remind me to … when I get home" (or to work), spoken on arrival.
 
 **Map and driving**
 - [ ] 27. Speed limit drop warning: a quiet chime and a note when the limit is about to drop ahead.
 - [ ] 29. Share my ETA: a QR code on the trip card opens a live page on someone's phone with where you are and when you'll arrive.
 - [ ] 30. Commute heads-up: on weekday mornings the start-of-drive briefing adds the time to Work and whether traffic is worse than usual.
+- [ ] 48. Saved places: star any place (Grandma's, the gym) for one-tap routes and voice "navigate to Grandma's".
+- [ ] 49. Then-turn preview: when two turns come close together, show and say "then left" with the next turn.
+- [ ] 50. Where you usually go: at the usual time (a weekday morning), offer the place you usually drive to as a one-tap route.
+- [ ] 51. Leave-by time: Shows and games list "leave by 6:10 to make kickoff", from the drive time from where you are.
+- [ ] 52. Black ice heads-up: near freezing and wet, one spoken warning to watch for ice on bridges.
+- [ ] 53. Pick the route back up: if the app restarts mid-trip, the route comes back by itself.
 
 **Truck**
 - [ ] 33. Mileage log for taxes: tag drives business or personal in Trips and export a monthly mileage sheet.
 - [ ] 34. Towing mode: lower transmission and coolant warning limits and spaced-out break reminders while pulling a trailer.
+- [ ] 54. Smooth driving score: hard braking and fast starts counted per drive, shown in Trips.
+- [ ] 55. Idle time: minutes idling and fuel burned idling, per drive and per month.
+- [ ] 56. Maintenance by engine hours: oil change reminders count idling and towing hours, not just miles.
 
 **Sports, News and Cards**
-- [ ] 35. Only the big moments: a voice setting that speaks your team's scores, lead changes and the final only.
-- [ ] 36. Catch-up card: if a team played while the app was off, the next start shows the final score and top players.
-- [ ] 37. News read aloud: a button that reads the top 5 headlines while you drive.
+- [ ] 57. Standings table: tap a team's standing to see the whole conference or division.
+- [ ] 58. Save a story for later: star a headline while driving, and read the Saved list when parked.
+- [ ] 59. Pick your News: hide sources or topics you don't want in each tab.
+- [ ] 60. Passenger collections: each passenger picks their name once, gets their own Cards collection, and can trade doubles.
 
 ## Done
 
