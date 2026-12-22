@@ -660,6 +660,9 @@
   .shH { padding: 12px 16px 2px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .06em; color: #8fd3ff; }
   #showGames .hrow { cursor: pointer; }
   #showGames .live { color: #ff6b6b; font-weight: 700; }
+  #showGames .vsArt { flex: none; display: flex; align-items: center; gap: 2px; width: 96px; height: 46px; padding: 0 4px; box-sizing: border-box; border-radius: 6px; background: #223040; }
+  #showGames .vsArt img, #showGames .vsArt i { width: 36px; height: 36px; flex: none; border-radius: 0; background: none; object-fit: contain; }
+  #showGames .vsArt em { flex: 1; text-align: center; font-style: normal; font-size: .72rem; font-weight: 700; color: #aab6c0; }
   .srow .lb { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 12px; background: #1d3242; color: #8fd3ff; font-size: 0.85rem; font-weight: 600; }
   .srow .lb { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; vertical-align: top; }
   .srow .lb[hidden] { display: none; }
@@ -7854,10 +7857,16 @@ function showGameRows(games) {
     const where = [g.city, g.st].filter(Boolean).join(", ");
     return '<div class="hrow srow" data-k="' + esc(g.k) + '"' + (g.tbd || live ? "" : lbAttrs("game", Date.parse(g.date), null, g.vn, [g.city, g.st], g.sport)) + '>' +
       '<span class="date"><small>' + esc(mon) + '</small><b>' + day + '</b></span>' +
-      (g.logo ? '<img src="' + esc(g.logo) + '" alt="">' : '<div class="noart"></div>') +
+      showVsArt(g) +
       '<span class="t"><b>' + esc(g.me) + (g.home ? " vs " : " at ") + esc(g.opp) + '</b><small>' +
       (live ? '<span class="live">LIVE</span> · ' : '') + esc([g.lg, where, live ? "" : time, g.tv].filter(Boolean).join(" · ")) + '</small>' + LB_SPAN + '</span></div>';
   }).join("");
+}
+// The small tile: your team's logo, then the opponent's (vs at home, @ away); a blank spot when ESPN has no logo.
+function showVsArt(g) {
+  const L = u => u ? '<img src="' + esc(u) + '" alt="" loading="lazy">' : '<i></i>';
+  if (!g.ml && !g.ol) return g.logo ? '<img src="' + esc(g.logo) + '" alt="">' : '<div class="noart"></div>';
+  return '<span class="vsArt">' + L(g.ml) + '<em>' + (g.home ? "vs" : "@") + '</em>' + L(g.ol) + '</span>';
 }
 let showGamesSeq = 0;
 async function showGames(force) {
@@ -7865,7 +7874,7 @@ async function showGames(force) {
   if (!teams.length) { box.innerHTML = ""; return; }
   const head = '<div class="shH">Your teams</div>';
   let c = null; try { c = JSON.parse(LS.getItem("showGames") || "null"); } catch (e) {}
-  const sig = teams.map(t => t.k).join(",");
+  const sig = "2|" + teams.map(t => t.k).join(",");      // "2|": cached rows from before both logos were kept
   const fresh = c && c.sig === sig && Date.now() - c.t < SHOW_GAMES_TTL;
   const draw = games => {
     const up = games.filter(g => Date.parse(g.date) > Date.now() - 4 * 3600000).slice(0, 8);
@@ -7891,7 +7900,7 @@ async function showGames(force) {
         if (at - now > 60 * 864e5) return;                   // the next two months
         const me = e.home.me ? e.home : e.away, opp = e.home.me ? e.away : e.home;
         out.push({ k: t.k, date: e.date, state: e.state, tbd: x.timeValid === false || x.competitions[0].timeValid === false,
-          me: me.name || t.label, opp: opp.name || "TBD", home: e.home.me && !e.neutral, logo: opp.logo || me.logo,
+          me: me.name || t.label, opp: opp.name || "TBD", home: e.home.me && !e.neutral, ml: me.logo || "", ol: opp.logo || "",
           lg: t.lg, city: e.venue && e.venue.city, st: e.venue && e.venue.state, vn: e.venue && e.venue.name, sport: t.sport, tv: e.tv });
       });
     } catch (e) {}
@@ -16097,7 +16106,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Route comes back after a restart";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Both team logos on Shows games";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
