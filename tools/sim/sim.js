@@ -136,7 +136,14 @@ async function runOne(seed, browser, issues) {
     const m = /sports\/(\w+)\/([\w.-]+)\/(?:teams\/(\w+)\/)?(schedule|scoreboard|news|standings)/.exec(u); if (!m) return {};
     const [, sport, league, tid, what] = m;
     if (what === 'news') return { articles: [{ headline: 'Team news headline', published: new Date().toISOString() }] };
-    if (what === 'standings') return { children: [] };
+    if (what === 'standings') {             // two groups of four, with every followed team in one of them
+      const ent = (id, i) => ({ team: { id, abbreviation: 'T' + id, displayName: 'Team ' + id, shortDisplayName: 'Team ' + id, logos: [] },
+        stats: [{ name: 'wins', value: 10 - i, displayValue: String(10 - i) }, { name: 'losses', value: i + 2, displayValue: String(i + 2) }, { name: 'winPercent', displayValue: '.500' },
+          { name: 'streak', displayValue: 'W1' }, { name: 'points', value: 30 - i, displayValue: String(30 - i) }, { name: 'overall', displayValue: (10 - i) + '-' + (i + 2) }, { name: 'vs. Conf.', displayValue: '3-1' }] });
+      const grp = (name, ids) => ({ name, standings: { entries: ids.map(ent) } });
+      return { name: 'League', children: [{ name: 'Big Conference', children: [grp('North', ['251', '290', '15', '1']), grp('South', ['2', '3', '4', '5'])] },
+        grp('Other', ['6', '7', '8'])].concat(R() < .5 ? [] : [grp('Extra', ['9'])]) };
+    }
     const team = (id, ab) => ({ id, abbreviation: ab, displayName: 'Team ' + ab, shortDisplayName: ab, color: pick(['bf5700', '011e41', 'a71930', '13274f', '00338d']), alternateColor: 'ffffff', logos: R() < .7 ? [{ href: 'https://a.espncdn.com/i/teamlogos/ncaa/500/' + id + '.png' }] : [] });
     const game = id => { const me = team(id, 'ME'), opp = team('999', 'OPP');
     const lp = Object.assign({ id: String(Math.floor(R() * 1e9)), team: { id: R() < .5 ? me.id : opp.id }, athletesInvolved: [{ jersey: '7' }, { jersey: '11' }, { jersey: '21' }] }, pick(ESPN_PLAYS[sport] || ESPN_PLAYS.football));
