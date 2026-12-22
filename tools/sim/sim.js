@@ -223,10 +223,10 @@ async function runOne(seed, browser, issues) {
     if (u.includes('api.seatgeek.com')) {   // Shows: concerts for the artist asked about, sometimes another act, no time or a bad ID
       if (R() < .05) return r.fulfill({ status: 403, json: { status: 403 }, headers: cors });
       const q = new URL(u).searchParams.get('q') || '';
-      const events = Array.from({ length: Math.floor(R() * 3) }, (_, i) => ({
+      const events = Array.from({ length: Math.floor(R() * 3) }, (_, i) => ({ datetime_utc: new Date(Date.now() + (i ? i * 9 * 864e5 : (1 + R() * 20) * 3600e3)).toISOString().slice(0, 19),
         id: 900 + i + q.length * 10, title: q + ' with Special Guests', url: 'https://seatgeek.com/e/' + i, time_tbd: R() < .2,
-        datetime_local: new Date(Date.now() + (i + 1) * 9 * 864e5).toISOString().slice(0, 19),
-        venue: { name: 'Rupp Arena', city: 'Lexington', state: 'KY' },
+        datetime_local: new Date(Date.now() + (i ? i * 9 * 864e5 : (1 + R() * 20) * 3600e3)).toISOString().slice(0, 19),   // the first one today or tomorrow (leave-by line)
+        venue: { name: 'Rupp Arena', city: 'Lexington', state: 'KY', location: R() < .7 ? { lat: start[0] + .03, lon: start[1] - .02 } : undefined },
         performers: [{ name: i === 2 ? q + ' Tribute' : q, image: R() < .7 ? 'https://art.example/p.png' : null }]
       }));
       return r.fulfill({ json: { events, meta: { total: events.length } }, headers: cors });

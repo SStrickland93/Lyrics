@@ -632,6 +632,11 @@
   .shH { padding: 12px 16px 2px; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .06em; color: #8fd3ff; }
   #showGames .hrow { cursor: pointer; }
   #showGames .live { color: #ff6b6b; font-weight: 700; }
+  .srow .lb { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 12px; background: #1d3242; color: #8fd3ff; font-size: 0.85rem; font-weight: 600; }
+  .srow .lb { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box; vertical-align: top; }
+  .srow .lb[hidden] { display: none; }
+  .srow .lb.soon { background: #4a3a12; color: #ffd36b; }
+  .srow .lb.late { background: #4a1c1c; color: #ff8a8a; }
   a.srow { text-decoration: none; color: inherit; }
   .srow .date { flex: none; width: 58px; text-align: center; line-height: 1.1; }
   .srow .date b { display: block; font-size: 1.5rem; }
@@ -7377,10 +7382,10 @@ function showRows(events) {
     const mon = parts.length === 3 ? MONTHS[parseInt(parts[1], 10) - 1] || "" : "";
     const day = parts.length === 3 ? String(parseInt(parts[2], 10)) : "?";
     const where = [e.venue, e.city].filter(Boolean).join(", ");
-    return '<a class="hrow srow" target="_blank" rel="noopener" href="' + esc(e.url) + '">' +
+    return '<a class="hrow srow" target="_blank" rel="noopener" href="' + esc(e.url) + '"' + lbAttrs("show", lbShowAt(e), e.ll, e.venue, [e.city, e.st]) + '>' +
       '<span class="date"><small>' + esc(mon) + '</small><b>' + esc(day) + '</b></span>' +
       (e.img ? '<img src="' + esc(e.img) + '" alt="">' : '<div class="noart"></div>') +
-      '<span class="t"><b>' + esc(e.artist) + '</b><small>' + esc(where) + (e.time ? ' · ' + esc(e.time) : '') + '</small></span></a>';
+      '<span class="t"><b>' + esc(e.artist) + '</b><small>' + esc(where) + (e.time ? ' · ' + esc(e.time) : '') + '</small>' + LB_SPAN + '</span></a>';
   }).join("");
 }
 
@@ -7450,7 +7455,9 @@ async function showFind(name, key, where, radius) {
     out.push({
       id: ev.id, artist: name, name: ev.name, url: ev.url,
       date: st.localDate || "", time: tmFmtTime(st.localTime),
-      venue: v.name || "", city: (v.city && v.city.name) || "",
+      at: st.dateTime && !st.timeTBA ? Date.parse(st.dateTime) || 0 : 0,
+      ll: v.location && v.location.latitude ? [+v.location.latitude, +v.location.longitude] : null,
+      venue: v.name || "", city: (v.city && v.city.name) || "", st: (v.state && v.state.stateCode) || "",
       img: imgs.length ? imgs[0].url : ""
     });
   });
@@ -7477,7 +7484,9 @@ async function sgFind(name, id, where, radius) {
     out.push({
       id: "sg" + ev.id, artist: name, name: ev.title || name, url: ev.url || "",
       date: dt.slice(0, 10), time: ev.time_tbd ? "" : tmFmtTime(dt.slice(11, 16)),
-      venue: v.name || "", city: v.city || "",
+      at: !ev.time_tbd && ev.datetime_utc ? Date.parse(ev.datetime_utc + "Z") || 0 : 0,
+      ll: v.location && v.location.lat ? [+v.location.lat, +v.location.lon] : null,
+      venue: v.name || "", city: v.city || "", st: v.state || "",
       img: p.image || ""
     });
   });
@@ -7528,6 +7537,7 @@ async function refreshShows(force) {
       const same = c && (where.pt ? c.pt && dist(where.pt, c.pt) < 24000 : c.zip === where.zip);
       if (c && c.k === cacheKey && same && Date.now() - c.t < SHOW_TTL) {
         list.innerHTML = c.events.length ? showRows(c.events) : '<div class="resMsg">No upcoming shows found for your artists within ' + esc(radius) + ' miles.</div>';
+        lbFill();
         note.textContent = c.events.length + " show" + (c.events.length === 1 ? "" : "s") + " within " + radius + " miles of " + (c.label || where.label) + ". Checked " + agoText(c.t) + ".";
         return;
       }
@@ -7583,6 +7593,7 @@ async function refreshShows(force) {
     try { LS.setItem(ck, JSON.stringify({ k: cacheKey, pt: where.pt || null, zip: where.zip || "", label: where.label, t: Date.now(), events: events })); } catch (e) {}
   }
   list.innerHTML = events.length ? showRows(events) : '<div class="resMsg">No upcoming shows found for your artists within ' + esc(radius) + ' miles.</div>';
+  lbFill();
 }
 
 /* Your teams' next games (the teams in Sports), from the same ESPN schedules: who they play, when, where and on
@@ -7595,11 +7606,11 @@ function showGameRows(games) {
     const live = g.state === "in" || (now >= Date.parse(g.date) && now - Date.parse(g.date) < 4 * 3600000);
     const time = g.tbd ? "Time TBD" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     const where = [g.city, g.st].filter(Boolean).join(", ");
-    return '<div class="hrow srow" data-k="' + esc(g.k) + '">' +
+    return '<div class="hrow srow" data-k="' + esc(g.k) + '"' + (g.tbd || live ? "" : lbAttrs("game", Date.parse(g.date), null, g.vn, [g.city, g.st], g.sport)) + '>' +
       '<span class="date"><small>' + esc(mon) + '</small><b>' + day + '</b></span>' +
       (g.logo ? '<img src="' + esc(g.logo) + '" alt="">' : '<div class="noart"></div>') +
       '<span class="t"><b>' + esc(g.me) + (g.home ? " vs " : " at ") + esc(g.opp) + '</b><small>' +
-      (live ? '<span class="live">LIVE</span> · ' : '') + esc([g.lg, where, live ? "" : time, g.tv].filter(Boolean).join(" · ")) + '</small></span></div>';
+      (live ? '<span class="live">LIVE</span> · ' : '') + esc([g.lg, where, live ? "" : time, g.tv].filter(Boolean).join(" · ")) + '</small>' + LB_SPAN + '</span></div>';
   }).join("");
 }
 let showGamesSeq = 0;
@@ -7613,6 +7624,7 @@ async function showGames(force) {
   const draw = games => {
     const up = games.filter(g => Date.parse(g.date) > Date.now() - 4 * 3600000).slice(0, 8);
     box.innerHTML = head + (up.length ? showGameRows(up) : '<div class="resMsg">No games scheduled for your teams yet.</div>');
+    lbFill();
   };
   if (c && c.sig === sig) draw(c.games);
   if (fresh && !force) return;
@@ -7634,7 +7646,7 @@ async function showGames(force) {
         const me = e.home.me ? e.home : e.away, opp = e.home.me ? e.away : e.home;
         out.push({ k: t.k, date: e.date, state: e.state, tbd: x.timeValid === false || x.competitions[0].timeValid === false,
           me: me.name || t.label, opp: opp.name || "TBD", home: e.home.me && !e.neutral, logo: opp.logo || me.logo,
-          lg: t.lg, city: e.venue && e.venue.city, st: e.venue && e.venue.state, tv: e.tv });
+          lg: t.lg, city: e.venue && e.venue.city, st: e.venue && e.venue.state, vn: e.venue && e.venue.name, sport: t.sport, tv: e.tv });
       });
     } catch (e) {}
   }));
@@ -7646,6 +7658,134 @@ async function showGames(force) {
   draw(games);
 }
 $("showGames").addEventListener("click", e => { if (e.target.closest(".hrow")) setSports(true); });
+
+/* Leave by (idea 51): games and shows in the next 30 hours say when to leave to make the start, from the drive
+   between where the truck is now and the venue, plus a cushion for parking and getting in (LB_PAD). The drive is
+   TomTom's (traffic expected at that hour, with arriveAt) with a key, else OSRM's. Venues: the concert sites give
+   their spot; game venues are looked up by name near their town on Photon (kept in LS lbGeo). Drive times are
+   kept a while (LB.drive) and checked again once the truck has moved. Tap the line to route there on the map. */
+const LB_PAD = { show: 20, game: 30 };            // minutes before the start
+const LB_AHEAD = 30 * 3600e3, LB_FAR = 900e3;     // how far ahead in time, and how far away (straight line, m)
+const LB_START = { football: "kickoff", soccer: "kickoff", basketball: "tip-off", baseball: "first pitch", hockey: "puck drop" };
+const LB_SPAN = '<span class="lb" hidden></span>';
+const LB = { drive: {}, at: 0, seq: 0 };
+function lbAttrs(kind, at, ll, venue, place, sport) {
+  if (!at) return "";
+  return ' data-at="' + at + '" data-lbk="' + kind + '"' + (ll ? ' data-ll="' + (+ll[0]).toFixed(5) + "," + (+ll[1]).toFixed(5) + '"' : "") +
+    ' data-v="' + esc(venue || "") + '" data-p="' + esc(place.filter(Boolean).join(", ")) + '"' + (sport ? ' data-sp="' + esc(sport) + '"' : "");
+}
+// A concert's start: the time the site gave, or its date and shown time (lists saved before this was added).
+function lbShowAt(e) {
+  if (e.at) return e.at;
+  const m = /^(\d+):(\d+) (AM|PM)$/.exec(e.time || ""), d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(e.date || "");
+  if (!m || !d) return 0;
+  return new Date(+d[1], +d[2] - 1, +d[3], (+m[1] % 12) + (m[3] === "PM" ? 12 : 0), +m[2]).getTime();
+}
+async function lbPhoton(q, near, tag) {
+  const j = await (await fetchT("https://photon.komoot.io/api/?limit=1&lang=en" + (tag ? "&osm_tag=place" : "") +
+    (near ? "&lat=" + near[0].toFixed(3) + "&lon=" + near[1].toFixed(3) : "") + "&q=" + encodeURIComponent(q), null, 8000)).json();
+  const f = (j.features || [])[0];
+  return f && f.geometry ? [f.geometry.coordinates[1], f.geometry.coordinates[0]] : null;
+}
+// The venue's spot: its name looked up near its town (kept only if it's within 40 km of the town), else the town.
+async function lbPlace(venue, place) {
+  const key = venue + "|" + place;
+  let geo = {}; try { geo = JSON.parse(LS.getItem("lbGeo") || "{}"); } catch (e) {}
+  if (geo[key]) return geo[key];
+  if (!place) return null;
+  const town = await lbPhoton(place, null, true);
+  if (!town) return null;
+  let ll = town;
+  if (venue) { const v = await lbPhoton(venue + ", " + place, town).catch(() => null); if (v && dist(v, town) < 40000) ll = v; }
+  const ks = Object.keys(geo); if (ks.length >= 60) delete geo[ks[0]];
+  geo[key] = ll; try { LS.setItem("lbGeo", JSON.stringify(geo)); } catch (e) {}
+  return ll;
+}
+function lbIso(ms) {                              // local time with its offset, as TomTom wants arriveAt
+  const d = new Date(ms), p = n => String(n).padStart(2, "0"), o = -d.getTimezoneOffset();
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":00" +
+    (o < 0 ? "-" : "+") + p(Math.floor(Math.abs(o) / 60)) + ":" + p(Math.abs(o) % 60);
+}
+// Seconds of driving from `from` to `to`, arriving by `arrive`. Kept 15 minutes (an hour when the start is 4+ hours off)
+// while the truck stays within 2 km of where it was asked from.
+async function lbDrive(from, to, arrive) {
+  const key = to.join(","), c = LB.drive[key], keep = arrive - Date.now() > 4 * 3600e3 ? 3600e3 : 900e3;
+  if (c && Date.now() - c.t < keep && dist(c.from, from) < 2000) return c.s;
+  let s = null;
+  const tk = ttKey();
+  if (tk) try {
+    const ahead = arrive - Date.now() > 20 * 60e3;
+    const r = await fetchT("https://api.tomtom.com/routing/1/calculateRoute/" + from[0].toFixed(5) + "," + from[1].toFixed(5) + ":" + to[0].toFixed(5) + "," + to[1].toFixed(5) +
+      "/json?key=" + encodeURIComponent(tk) + "&traffic=true&travelMode=car&routeType=fastest&routeRepresentation=summaryOnly" +
+      (ahead ? "&arriveAt=" + encodeURIComponent(lbIso(arrive)) : ""), null, 10000);
+    if (r.ok) { const j = await r.json(), sm = ((j.routes || [])[0] || {}).summary; if (sm && sm.travelTimeInSeconds) s = sm.travelTimeInSeconds; }
+  } catch (e) {}
+  if (s == null) {
+    const r = await fetchT("https://router.project-osrm.org/route/v1/driving/" + from[1].toFixed(5) + "," + from[0].toFixed(5) + ";" + to[1].toFixed(5) + "," + to[0].toFixed(5) + "?overview=false", null, 10000);
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json();
+    if (!j.routes || !j.routes.length) throw new Error("no route");
+    s = j.routes[0].duration;
+  }
+  LB.drive[key] = { s: s, t: Date.now(), from: from.slice() };
+  return s;
+}
+function lbDur(s) {
+  const m = Math.max(1, Math.round(s / 60));
+  return m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
+}
+// Fill in the leave-by lines of the rows on the Shows tab (the soonest 6 in the next 30 hours, within reach).
+async function lbFill() {
+  const seq = ++LB.seq;
+  LB.at = Date.now();
+  await sleepMs(50);                               // both lists redraw together; do it once
+  if (seq !== LB.seq || !showOpen) return;
+  const now = Date.now();
+  const rows = Array.from(document.querySelectorAll("#showScroll [data-at]"))
+    .filter(r => +r.dataset.at > now && +r.dataset.at - now < LB_AHEAD)
+    .sort((a, b) => a.dataset.at - b.dataset.at).slice(0, 6);
+  if (!rows.length) return;
+  let me = MAP.me ? MAP.me.slice() : null;
+  if (!me) { const w = await showWhere().catch(() => null); me = w && w.pt; }
+  if (!me || seq !== LB.seq) return;
+  for (const row of rows) {
+    const span = row.querySelector(".lb"); if (!span) continue;
+    try {
+      let ll = row.dataset.ll ? row.dataset.ll.split(",").map(Number) : await lbPlace(row.dataset.v || "", row.dataset.p || "");
+      if (seq !== LB.seq) return;
+      if (!ll || dist(me, ll) > LB_FAR) continue;
+      row.dataset.ll = ll.join(",");
+      const at = +row.dataset.at, kind = row.dataset.lbk, pad = (LB_PAD[kind] || 20) * 60e3;
+      if (dist(me, ll) < 800) { lbShow(span, "You're there", "", false); continue; }
+      const s = await lbDrive(me, ll, at - pad);
+      if (seq !== LB.seq) return;
+      const leave = at - pad - s * 1000, left = leave - Date.now();
+      const what = kind === "game" ? LB_START[row.dataset.sp] || "the start" : "the show";
+      const t = new Date(leave).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      lbShow(span, (left <= 0 ? "Leave now" : "Leave by " + t) + " for " + what + " · " + lbDur(s) + " drive",
+        left <= 0 ? "late" : left < 30 * 60e3 ? "soon" : "", !MAP.stops.length);
+    } catch (e) {}
+  }
+}
+function lbShow(span, text, cls, go) {
+  span.textContent = text + (go ? " ›" : "");
+  span.className = "lb" + (cls ? " " + cls : "") + (go ? " go" : "");
+  span.hidden = false;
+}
+// Tapping a leave-by line (with no trip under way) routes there on the map.
+$("showScroll").addEventListener("click", async e => {
+  const span = e.target.closest(".lb"); if (!span) return;
+  e.preventDefault(); e.stopPropagation();
+  const row = span.closest("[data-at]");
+  if (!span.classList.contains("go") || MAP.stops.length || !row || !row.dataset.ll) return;
+  const ll = row.dataset.ll.split(",").map(Number);
+  setShow(false);
+  if (!MAP.open) await setMapOpen(true);
+  MAP.stops = [{ name: row.dataset.v || row.dataset.p, sub: row.dataset.v ? row.dataset.p : "", lat: ll[0], lon: ll[1] }];
+  tripChanged();
+}, true);
+// While the tab is open, the times follow the truck (the drives themselves are only asked again as above).
+setInterval(() => { if (showOpen && document.visibilityState !== "hidden" && Date.now() - LB.at > 5 * 60e3) lbFill(); }, 60000);
 
 function setShow(open) {
   showOpen = open;
@@ -15371,7 +15511,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Smooth driving score";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 22 · Leave-by times";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
