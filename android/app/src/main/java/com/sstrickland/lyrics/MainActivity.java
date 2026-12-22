@@ -65,6 +65,11 @@ public class MainActivity extends Activity implements Updater.Callback {
     private View customView;
     private WebChromeClient.CustomViewCallback customViewCallback;
     private boolean loadFailed = false;
+    /** True while the main window shows our own page. Only then does the page get the bridge's powers: a sign-in
+     *  page or any other site opened in the window can't reach the radio, the truck or the backups. */
+    private volatile boolean onOurPage = false;
+    private boolean ours() { return onOurPage; }
+    private static boolean isOurUrl(String url) { return url != null && url.startsWith(START_URL); }
     private boolean resumed = false;
     private long updateReadySince = 0;
     private LyricsOverlay overlay;
@@ -184,7 +189,18 @@ public class MainActivity extends Activity implements Updater.Callback {
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                onOurPage = isOurUrl(url);
+            }
+
+            @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                onOurPage = isOurUrl(url);
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
+                onOurPage = isOurUrl(url);
                 if (url != null && url.startsWith("https://")) {
                     loadFailed = false;
                     handler.removeCallbacks(retry);
@@ -408,6 +424,7 @@ public class MainActivity extends Activity implements Updater.Callback {
     private final class Bridge {
         @JavascriptInterface
         public void state(final String json) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 try {
                     JSONObject st = new JSONObject(json);
@@ -419,10 +436,11 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         /** Settings → Radio media buttons: "auto", "app" or "off" (see MediaLink). */
         @JavascriptInterface
-        public String mediaMode() { return BootReceiver.prefs(MainActivity.this).getString("mediaMode", "auto"); }
+        public String mediaMode() { if (!ours()) return ""; return BootReceiver.prefs(MainActivity.this).getString("mediaMode", "auto"); }
 
         @JavascriptInterface
         public void setMediaMode(final String m) {
+            if (!ours()) return;
             BootReceiver.prefs(MainActivity.this).edit().putString("mediaMode", m).apply();
             handler.post(new Runnable() { @Override public void run() {
                 if (media != null) media.setMode(m);
@@ -432,29 +450,30 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         /** Whether the song can show on the lock screen (Android 13 asks before an app shows notifications). */
         @JavascriptInterface
-        public boolean mediaCard() { return MediaLink.canNotify(MainActivity.this); }
+        public boolean mediaCard() { if (!ours()) return false; return MediaLink.canNotify(MainActivity.this); }
 
         @JavascriptInterface
-        public void askMediaCard() { handler.post(new Runnable() { @Override public void run() { askNotify(true); } }); }
+        public void askMediaCard() { if (!ours()) return; handler.post(new Runnable() { @Override public void run() { askNotify(true); } }); }
 
         /** Settings → Show song changes instantly: "on", "noperm" or "none" (see SongWatch). */
         @JavascriptInterface
-        public String songWatch() { return songWatch == null ? "none" : songWatch.state(); }
+        public String songWatch() { if (!ours()) return ""; return songWatch == null ? "none" : songWatch.state(); }
 
         @JavascriptInterface
-        public void askSongWatch() { handler.post(new Runnable() { @Override public void run() { if (songWatch != null) songWatch.ask(); } }); }
+        public void askSongWatch() { if (!ours()) return; handler.post(new Runnable() { @Override public void run() { if (songWatch != null) songWatch.ask(); } }); }
 
         /** Whether Spotify is installed on the radio itself. */
         @JavascriptInterface
-        public boolean hasSpotify() { return MediaLink.hasSpotify(MainActivity.this); }
+        public boolean hasSpotify() { if (!ours()) return false; return MediaLink.hasSpotify(MainActivity.this); }
 
         /** Press play for the radio's last music app, like the steering wheel's play button. */
         @JavascriptInterface
-        public void pressPlay() { handler.post(new Runnable() { @Override public void run() { if (media != null) media.pressPlay(); } }); }
+        public void pressPlay() { if (!ours()) return; handler.post(new Runnable() { @Override public void run() { if (media != null) media.pressPlay(); } }); }
 
         /** Open Spotify on the radio (so it signs in to Spotify Connect), then come back here after a few seconds. */
         @JavascriptInterface
         public boolean openSpotify() {
+            if (!ours()) return false;
             Intent i = getPackageManager().getLaunchIntentForPackage(MediaLink.SPOTIFY);
             if (i == null) return false;
             final Intent go = i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -468,6 +487,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** "Open lyrics when Spotify starts": bring the app to the front (needs "Display over other apps" on Android 10+). */
         @JavascriptInterface
         public boolean toFront() {
+            if (!ours()) return false;
             if (!BootReceiver.canOpenItself(MainActivity.this)) return false;
             handler.post(new Runnable() { @Override public void run() { comeToFront(); } });
             return true;
@@ -476,6 +496,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Spoken directions: the page sends the words and how deep / fast to say them. */
         @JavascriptInterface
         public void speak(final String text, final float pitch, final float rate) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 if (voice == null) voice = new Voice(MainActivity.this);
                 voice.speak(text, pitch, rate);
@@ -485,6 +506,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Whether the voice is still talking, so a weather warning can wait its turn instead of cutting in. */
         @JavascriptInterface
         public boolean speaking() {
+            if (!ours()) return false;
             Voice v = voice;
             return v != null && v.speaking();
         }
@@ -492,6 +514,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Settings → "Update now": check straight away and install a newer version right now. */
         @JavascriptInterface
         public void updateNow() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 boolean started = Updater.check(MainActivity.this, true, null, new Updater.Result() {
                     @Override public void done(final String status) {
@@ -513,6 +536,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** "Share to LRCLIB": publishes the lyrics you added for a song. Reports back to lyricsPublishResult(state, message). */
         @JavascriptInterface
         public void publishLyrics(final String json) {
+            if (!ours()) return;
             String ua = "LyricsApp/" + Updater.installedVersion(MainActivity.this) + " (https://github.com/SStrickland93/Lyrics)";
             LrclibPublisher.publish(json, ua, new LrclibPublisher.Report() {
                 @Override public void status(final String state, final String message) {
@@ -526,6 +550,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Fetch for the page when its own request fails (allowed hosts only). Answers lyricsFetchResult(id, status, body, error). */
         @JavascriptInterface
         public void fetchText(final String id, final String url) {
+            if (!ours()) return;
             String ua = "Mozilla/5.0 (Linux; Android " + Build.VERSION.RELEASE + ") LyricsApp/" + Updater.installedVersion(MainActivity.this);
             WebFetch.get(url, ua, new WebFetch.Done() {
                 @Override public void result(final int status, final String body, final String error) {
@@ -539,6 +564,7 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         @JavascriptInterface
         public void stopSpeaking() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { if (voice != null) voice.stop(); } });
         }
 
@@ -546,6 +572,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Settings → Backup → Save: Android's file picker asks where (USB stick, Downloads…), then it's written there. */
         @JavascriptInterface
         public void saveBackup(final String json, final String name) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 pendingBackup = json;
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -558,6 +585,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Automatic backup: pick the folder once (Android's folder picker); answers lyricsAutoBackup("folder", name). */
         @JavascriptInterface
         public void backupPickFolder() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
@@ -568,14 +596,15 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         /** The automatic backup folder's name, "" if none, "?" if it can't be reached right now. */
         @JavascriptInterface
-        public String backupFolder() { return AutoBackup.folderName(MainActivity.this); }
+        public String backupFolder() { if (!ours()) return ""; return AutoBackup.folderName(MainActivity.this); }
 
         @JavascriptInterface
-        public void backupForget() { AutoBackup.forget(MainActivity.this); }
+        public void backupForget() { if (!ours()) return; AutoBackup.forget(MainActivity.this); }
 
         /** Writes an automatic backup; answers lyricsAutoBackup("write", status, detail). */
         @JavascriptInterface
         public void autoBackup(final String json, final String stamp) {
+            if (!ours()) return;
             new Thread(new Runnable() { @Override public void run() {
                 final String why = AutoBackup.write(MainActivity.this, json, stamp, 4);
                 handler.post(new Runnable() { @Override public void run() { autoBackupResult("write", why == null ? "ok" : why, ""); } });
@@ -584,11 +613,12 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         /** When the copy kept inside the app was written (ms), or 0. */
         @JavascriptInterface
-        public double localBackupTime() { return AutoBackup.localTime(MainActivity.this); }
+        public double localBackupTime() { if (!ours()) return 0; return AutoBackup.localTime(MainActivity.this); }
 
         /** Restores from the copy kept inside the app: answers lyricsBackupResult("open", ...). */
         @JavascriptInterface
         public void openLocalBackup() {
+            if (!ours()) return;
             new Thread(new Runnable() { @Override public void run() {
                 final String body = AutoBackup.readLocal(MainActivity.this);
                 handler.post(new Runnable() { @Override public void run() { backupResult("open", body == null ? "error" : "ok", body); } });
@@ -598,6 +628,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Settings → Backup → Restore: pick a backup file; its text goes back to the page. */
         @JavascriptInterface
         public void openBackup() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 try { startActivityForResult(i, REQ_OPEN); }
@@ -608,7 +639,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** For "Save data: Auto": whether Android counts the current connection as metered (a phone hotspot usually is). */
         /** Voice commands: whether this radio has a speech recognizer at all. */
         @JavascriptInterface
-        public boolean canListen() { return VoiceInput.available(MainActivity.this); }
+        public boolean canListen() { if (!ours()) return false; return VoiceInput.available(MainActivity.this); }
 
         /** Listen once; asks for the microphone the first time. Results go to window.lyricsVoice. */
         /** Steering-wheel buttons: the key codes the page handles (comma-separated) and whether to report any
@@ -616,11 +647,13 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** The page asks again how much the keyboard covers (when a search box is tapped). */
         @JavascriptInterface
         public void keyboardCheck() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { kbCheck(true); } });
         }
 
         @JavascriptInterface
         public void setKeys(final String codes, final boolean learn) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 keysMapped.clear();
                 for (String c : (codes == null ? "" : codes).split(",")) {
@@ -631,16 +664,18 @@ public class MainActivity extends Activity implements Updater.Callback {
         }
 
         @JavascriptInterface
-        public void listen() { handler.post(new Runnable() { @Override public void run() { startListening(); } }); }
+        public void listen() { if (!ours()) return; handler.post(new Runnable() { @Override public void run() { startListening(); } }); }
 
         @JavascriptInterface
         public void stopListening() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { if (voiceIn != null) voiceIn.stop(); } });
         }
 
         /** Truck gauges: paired Bluetooth devices as JSON, or "perm" (asks for Bluetooth), "off", "nobt". */
         @JavascriptInterface
         public String obdDevices() {
+            if (!ours()) return "";
             if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
                 handler.post(new Runnable() { @Override public void run() {
                     requestPermissions(new String[] { Manifest.permission.BLUETOOTH_CONNECT }, REQ_BT);
@@ -652,6 +687,7 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         @JavascriptInterface
         public void obdConnect(final String addr) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 if (obd == null) obd = new ObdLink(new ObdLink.Out() {
                     @Override public void js(final String script) {
@@ -664,16 +700,19 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         @JavascriptInterface
         public void obdClear() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { if (obd != null) obd.clearCodes(); } });
         }
 
         @JavascriptInterface
         public void obdStop() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { if (obd != null) obd.stop(); } });
         }
 
         @JavascriptInterface
         public void youtube(final String url) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 YouTubeLauncher.open(MainActivity.this, url, new YouTubeLauncher.Done() {
                     @Override public void done(String how) { runJs("window.lyricsYouTube&&lyricsYouTube('" + how + "')"); }
@@ -684,6 +723,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         // YouTube in a window on the player (signed out); see YouTubeWindow.
         @JavascriptInterface
         public void ytShow(final String url, final double x, final double y, final double w, final double h, final double dpr) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 if (ytWin == null) ytWin = new YouTubeWindow(MainActivity.this, rootView, new YouTubeWindow.Host() {
                     @Override public void signIn() { runJs("window.lyricsYtSignIn&&lyricsYtSignIn()"); }
@@ -694,17 +734,20 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         @JavascriptInterface
         public void ytMove(final double x, final double y, final double w, final double h, final double dpr) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { if (ytWin != null) ytWin.move((float) x, (float) y, (float) w, (float) h, (float) dpr); } });
         }
 
         @JavascriptInterface
         public void ytHide() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { if (ytWin != null) ytWin.hide(); } });
         }
 
         // Google search in the same kind of window (any site, signed out); the page's Google tab.
         @JavascriptInterface
         public void webShow(final String url, final double x, final double y, final double w, final double h, final double dpr) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 if (webWin == null) webWin = new YouTubeWindow(MainActivity.this, rootView, new YouTubeWindow.Host() {
                     @Override public void signIn() { runJs("window.lyricsWebSignIn&&lyricsWebSignIn()"); }
@@ -715,32 +758,38 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         @JavascriptInterface
         public void webMove(final double x, final double y, final double w, final double h, final double dpr) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { if (webWin != null) webWin.move((float) x, (float) y, (float) w, (float) h, (float) dpr); } });
         }
 
         @JavascriptInterface
         public void webHide() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { if (webWin != null) webWin.hide(); } });
         }
 
         @JavascriptInterface
         public void webNav(final String what) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { if (webWin != null) webWin.nav(what); } });
         }
 
         @JavascriptInterface
         public void ytNav(final String what) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { if (ytWin != null) ytWin.nav(what); } });
         }
 
         @JavascriptInterface
         public void youtubeClose() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() { try { finishActivity(YouTubeLauncher.REQ_YT); } catch (Exception e) { } } });
         }
 
         /** The radio's media volume, the one the knob turns: {"cur":14,"max":40}. */
         @JavascriptInterface
         public String radioVolume() {
+            if (!ours()) return "";
             try {
                 android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                 watchVolume();
@@ -751,6 +800,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Sets the radio's media volume (0 to max from radioVolume). */
         @JavascriptInterface
         public void setRadioVolume(int level) {
+            if (!ours()) return;
             try {
                 android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                 int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
@@ -761,6 +811,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Tune button: Bass / Mid / Treble / Bass boost for the radio's sound. JSON from the page. */
         @JavascriptInterface
         public void tuneSet(String json) {
+            if (!ours()) return;
             synchronized (MainActivity.this) { if (tune == null) tune = new Tune(MainActivity.this); }
             tune.set(json);
         }
@@ -768,6 +819,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** What the radio's equalizer supports (bands, range, whether it reaches all sound). */
         @JavascriptInterface
         public String tuneInfo() {
+            if (!ours()) return "";
             synchronized (MainActivity.this) { if (tune == null) tune = new Tune(MainActivity.this); }
             return tune.info();
         }
@@ -775,6 +827,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Tune → Import: pick any file; it goes back to the page as base64 (presets can be binary, e.g. Winamp .eqf). */
         @JavascriptInterface
         public void openFileB64() {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 try { startActivityForResult(i, REQ_FILE); }
@@ -785,6 +838,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Tune → Fader: the radio's apps (name and package), so you can pick its sound / DSP app once. */
         @JavascriptInterface
         public String launcherApps() {
+            if (!ours()) return "";
             org.json.JSONArray out = new org.json.JSONArray();
             try {
                 android.content.pm.PackageManager pm = getPackageManager();
@@ -803,6 +857,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Opens one of the radio's apps (from launcherApps). */
         @JavascriptInterface
         public boolean openApp(String pkg, String cls) {
+            if (!ours()) return false;
             try {
                 Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
                         .setClassName(pkg, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -816,6 +871,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Opens the radio's own equalizer screen, if it has one. */
         @JavascriptInterface
         public boolean tuneSystem() {
+            if (!ours()) return false;
             Intent i = new Intent(android.media.audiofx.AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL);
             i.putExtra(android.media.audiofx.AudioEffect.EXTRA_AUDIO_SESSION, 0);
             i.putExtra(android.media.audiofx.AudioEffect.EXTRA_PACKAGE_NAME, getPackageName());
@@ -826,6 +882,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         /** Screen brightness for this app's window, 0.01-1, or below 0 to follow the system setting. */
         @JavascriptInterface
         public void setBrightness(final float level) {
+            if (!ours()) return;
             handler.post(new Runnable() {
                 @Override
                 public void run() {
@@ -838,6 +895,7 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         @JavascriptInterface
         public boolean metered() {
+            if (!ours()) return false;
             try {
                 android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
                 return cm != null && cm.isActiveNetworkMetered();
@@ -846,25 +904,28 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         @JavascriptInterface
         public String autoStart() {
+            if (!ours()) return "";
             if (!BootReceiver.autoStart(MainActivity.this)) return "off";
             return BootReceiver.canOpenItself(MainActivity.this) ? "on" : "noperm";
         }
 
         @JavascriptInterface
         public void setAutoStart(final boolean on) {
+            if (!ours()) return;
             BootReceiver.prefs(MainActivity.this).edit().putBoolean("autoStart", on).apply();
             if (on && !BootReceiver.canOpenItself(MainActivity.this)) handler.post(new Runnable() { @Override public void run() { askOverlayPermission(); } });
         }
 
         @JavascriptInterface
-        public boolean resumeMusic() { return BootReceiver.resumeMusic(MainActivity.this); }
+        public boolean resumeMusic() { if (!ours()) return false; return BootReceiver.resumeMusic(MainActivity.this); }
 
         @JavascriptInterface
-        public void setResumeMusic(boolean on) { BootReceiver.prefs(MainActivity.this).edit().putBoolean("resumeMusic", on).apply(); }
+        public void setResumeMusic(boolean on) { if (!ours()) return; BootReceiver.prefs(MainActivity.this).edit().putBoolean("resumeMusic", on).apply(); }
 
         /** True once, if the radio starting up opened the app in the last two minutes. */
         @JavascriptInterface
         public boolean startedAtBoot() {
+            if (!ours()) return false;
             boolean b = bootAt > 0 && System.currentTimeMillis() - bootAt < 120000;
             bootAt = 0;
             return b;
@@ -872,19 +933,21 @@ public class MainActivity extends Activity implements Updater.Callback {
 
         /** Settings: how big the web cache is (reported to lyricsCacheInfo), or empty it now. */
         @JavascriptInterface
-        public void cacheInfo() { handler.post(new Runnable() { @Override public void run() { cacheCheck(false); } }); }
+        public void cacheInfo() { if (!ours()) return; handler.post(new Runnable() { @Override public void run() { cacheCheck(false); } }); }
 
         @JavascriptInterface
-        public void cacheClear() { handler.post(new Runnable() { @Override public void run() { cacheCheck(true); } }); }
+        public void cacheClear() { if (!ours()) return; handler.post(new Runnable() { @Override public void run() { cacheCheck(true); } }); }
 
         @JavascriptInterface
         public String overlay() {
+            if (!ours()) return "";
             if (!overlay.enabled()) return "off";
             return LyricsOverlay.permitted(MainActivity.this) ? "on" : "noperm";
         }
 
         @JavascriptInterface
         public void setOverlay(final boolean on) {
+            if (!ours()) return;
             handler.post(new Runnable() { @Override public void run() {
                 overlay.setEnabled(on);
                 if (on && !LyricsOverlay.permitted(MainActivity.this)) askOverlayPermission();
@@ -1288,6 +1351,9 @@ public class MainActivity extends Activity implements Updater.Callback {
             // stepped back inside the YouTube window
         } else if (webWin != null && webWin.back()) {
             // stepped back inside the Google window
+        } else if (!onOurPage && !loadFailed && web != null) {
+            // another site took over the window (a link): Back returns to the app
+            if (web.canGoBack()) web.goBack(); else web.loadUrl(START_URL);
         } else {
             moveTaskToBack(true);
         }
