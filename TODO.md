@@ -93,6 +93,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] New releases fill in on the shelf as each artist is checked; the saved list isn't dropped when storage is low (#242).
 - [x] New releases: Try again is paced too, and the shelf counts the artists while it checks (#241).
 - [x] Passenger lyrics tab on phones turned off, to cut Spotify requests (#240).
 - [x] Yesterday's mixes and New releases stay on Home until today's are ready, without error boxes; New releases checks one artist every 12 s (#239).
