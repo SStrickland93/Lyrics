@@ -14522,7 +14522,7 @@ function fyShelf() {
    weeks, newest first. Optional (off until you turn it on from the shelf): a private playlist
    "New This Week · Your Artists" with the songs from the last week's releases, updated when something new comes out. */
 const NR_NAME = "New This Week · Your Artists", NR_DAYS = 28, NR_ARTISTS = 40, NR_KEEP = 30, NR_PL_MAX = 80, NR_PACE = 12000;
-let nrBusy = false, nrErr = "", nrFailAt = 0, nrId = LS.getItem("nrId") || "";
+let nrBusy = false, nrErr = "", nrFailAt = 0, nrStep = "", nrId = LS.getItem("nrId") || "";
 function nrData() { try { return JSON.parse(LS.getItem("nrData") || "null"); } catch (e) { return null; } }
 function nrPlInfo() { try { return JSON.parse(LS.getItem("nrPlInfo") || "null"); } catch (e) { return null; } }
 const nrPlOn = () => LS.getItem("nrPl") === "1";
@@ -14541,7 +14541,7 @@ function nrWhen(date) {
   return a < 7 ? d.toLocaleDateString([], { weekday: "long" }) : d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-async function nrPick(fast) {
+async function nrPick() {
   const [topS, topM, folA] = await Promise.all([      // same requests (and saved answers) as the For You mix
     spPaced("/me/top/artists", { time_range: "short_term", limit: "30" }, 360),
     spPaced("/me/top/artists", { time_range: "medium_term", limit: "30" }, 360),
@@ -14555,12 +14555,16 @@ async function nrPick(fast) {
   if (!artists.length) throw jamErr("few");
   artists.forEach((a, i) => { rank[a.id] = i; });
   // Albums and singles asked for apart: Spotify lists an artist's albums before their singles, newest first in each.
-  // One artist at a time with a pause between (NR_PACE, about 10 minutes for 40 artists) unless you pressed Check
-  // now: it's 80 requests, and in one go they made Spotify ask the app to slow down. Yesterday's list stays up meanwhile.
+  // One artist at a time with a pause between (NR_PACE, about 10 minutes for 40 artists), Try again too: it's 80
+  // requests, and in one go they made Spotify ask the app to slow down. Yesterday's list stays up meanwhile, and the
+  // shelf counts the artists (nrStep, written into #nrNote without redrawing Home).
   let read = 0;
   const found = new Map();
-  for (const a of artists) {
+  for (let k = 0; k < artists.length; k++) {
+    const a = artists[k];
     if (spHeld()) break;
+    nrStep = "Checking your artists… " + (k + 1) + " of " + artists.length;
+    const note = $("nrNote"); if (note) note.textContent = nrStep;
     const t0 = Date.now();
     await Promise.all(["album", "single"].map(g =>
     spPaced("/artists/" + a.id + "/albums", { include_groups: g, market: "from_token", limit: "10" }, 600, true).then(j => {   // kept 10 h: a retry after a hold asks only for the rest
@@ -14574,7 +14578,7 @@ async function nrPick(fast) {
           who: by.slice(0, 2).map(y => y.name).join(", "), r: Math.min(...by.map(y => rank[y.id] === undefined ? 99 : rank[y.id]).concat(99)) });
       });
     })));
-    if (!fast && Date.now() - t0 > 300) await new Promise(w => setTimeout(w, NR_PACE));   // answered from memory (kept from earlier): no wait
+    if (Date.now() - t0 > 300) await new Promise(w => setTimeout(w, NR_PACE));   // answered from memory (kept from earlier): no wait
   }
   if (!read || spHeld()) throw jamErr(spHeld() ? "held" : "err");   // cut short: try again later rather than keep half
   // One of each release (clean and explicit versions, or the same single listed under two artists), newest first.
@@ -14637,12 +14641,12 @@ async function nrMake(force) {
   const d = nrData();
   if (!force && d && d.day === fyToday() && (!nrPlOn() || (nrPlInfo() && nrPlInfo().day === d.day))) return false;
   if (!force && Date.now() - nrFailAt < 30 * 60 * 1000) return false;
-  nrBusy = true; nrErr = "";
+  nrBusy = true; nrErr = ""; nrStep = "";
   if (homeOpen && !homeStack.length) homeRender();
   try {
     let items = d && d.items;
     if (force || !d || d.day !== fyToday()) {
-      items = await nrPick(force);
+      items = await nrPick();
       LS.setItem("nrData", JSON.stringify({ day: fyToday(), at: Date.now(), items: items }));
     }
     if (nrPlOn()) {
@@ -14672,12 +14676,12 @@ function nrShelf() {
     sub: pi.n ? pi.n + " songs" : "Nothing new this week" }) : "";
   let rail = pl + items.map(x => homeCard({ kind: "album", uri: x.uri, name: x.name, img: x.img, sub: sub(x) })).join("");
   const old = items.length > 0;                                   // yesterday's list stays up until today's is ready
-  if (nrBusy && !old) rail += '<div class="resMsg">' + (on && d ? "Making your New This Week playlist…" : "Looking for new releases from your top artists…") + '</div>';
+  if (nrBusy && !old) rail += '<div class="resMsg" id="nrNote">' + esc(nrStep || (on && d ? "Making your New This Week playlist…" : "Looking for new releases from your top artists…")) + '</div>';
   else if (nrErr && !old) rail += '<div class="resMsg">New releases couldn\'t be checked. ' + esc(nrErr) + ' <button data-act="nrNew">Try again</button></div>';
   else if (d && !items.length) rail += '<div class="resMsg">Nothing new from your top artists in the last four weeks.</div>';
   return '<section class="hshelf nrShelf"><h3>New from your artists <button data-act="nrPl" aria-pressed="' + on + '">' +
     (on ? "Weekly playlist: On" : "Make a weekly playlist") + '</button>' +
-    (d && items.length && (nrBusy || nrErr || d.day !== fyToday()) ? '<small class="hNote">' + (nrBusy ? "Checking for new ones…" : "From " + (d.day === fyToday() ? "earlier" : "yesterday") + "'s check") + '</small>' : "") +
+    (d && items.length && (nrBusy || nrErr || d.day !== fyToday()) ? '<small class="hNote"' + (nrBusy ? ' id="nrNote">' + esc(nrStep || "Checking for new ones…") : ">") + (nrBusy ? "" : "From " + (d.day === fyToday() ? "earlier" : "yesterday") + "'s check") + '</small>' : "") +
     '</h3><div class="hrail">' + rail + '</div></section>';
 }
 
@@ -16282,7 +16286,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 23 · Passenger lyrics tab off";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 23 · New releases: artist count while checking";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
