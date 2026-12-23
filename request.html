@@ -80,7 +80,7 @@
   <div id="top">
     <div id="tabs" role="tablist">
       <button id="tabAdd" type="button" role="tab" aria-selected="true">Add songs</button>
-      <button id="tabLyr" type="button" role="tab" aria-selected="false">Lyrics</button>
+      <button id="tabLyr" type="button" role="tab" aria-selected="false" hidden>Lyrics</button>
     </div>
     <div id="lyrHead">
       <div id="lyrSong"></div>
@@ -277,7 +277,10 @@ function lyrOpen(on) {
   window.scrollTo(0, 0);
 }
 $("tabAdd").onclick = () => lyrOpen(false);
-$("tabLyr").onclick = () => lyrOpen(true);
+// Turned off Dec 23 (LY_OFF): each open phone asked Spotify every 10 s with the same app, adding to the
+// "slow down" limits. Set LY_OFF false and remove `hidden` from #tabLyr to bring it back.
+const LY_OFF = true;
+if (!LY_OFF) $("tabLyr").onclick = () => lyrOpen(true);
 
 function lyrPing(force) {
   if (!LY.on || expired()) return;
