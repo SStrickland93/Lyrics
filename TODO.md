@@ -93,6 +93,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] Yesterday's mixes and New releases stay on Home until today's are ready, without error boxes; New releases checks one artist every 12 s (#239).
 - [x] Playlist pages no longer say "Spotify doesn't let apps list this" when the app is only waiting out a Spotify slow-down or offline: they say why, list the app's own mixes from the device, and reload when the wait ends; background Spotify requests paced at 1.5 s (#238).
 - [x] Shows: tapping a game or concert plots directions to its venue on the map (a stop when a trip is running); Tickets and Scores buttons keep the old taps (#237).
 - [x] Spotify search: songs whose title is what you typed show before podcasts and albums with the same name (#236).
