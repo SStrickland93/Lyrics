@@ -13600,8 +13600,8 @@ function homeRender() {
 async function homeGet(path, query) {
   const r = await api("GET", path, query);
   if (!r) throw jamErr("login");
-  if (r.status === 401 || r.status === 403) throw jamErr("perm");
-  if (!r.ok) throw jamErr("err");
+  if (r.status === 401 || r.status === 403) { const e = jamErr("perm"); e.status = r.status; throw e; }
+  if (!r.ok) { const e = jamErr("err"); e.status = r.status; throw e; }
   return r.json();
 }
 
@@ -13798,14 +13798,18 @@ async function homeAlbumPage(uri) {
 // A playlist's songs: tap one to play the playlist from that song (the rest follow, in order or shuffled as you have it).
 // Spotify reads them to apps in pages, so long playlists load a page at a time (up to 1,000 songs).
 // Spotify doesn't let apps like this one list some playlists (mainly ones Spotify itself makes): those still play.
+// That message is only for Spotify's real "no" (403/404). When the app is holding back because Spotify asked it to
+// slow down, or Spotify can't be reached, the page says so, shows the songs the app saved when it made one of its own
+// mixes, and loads again by itself once the hold is over.
 async function homePlaylistPage(uri) {
   const seq = ++homePageSeq;
   homeLoadingPage();
   try {
     const id = encodeURIComponent(idOf(uri));
+    const known = homeKnownPl(uri);
     const pl = await homeFetch("/playlists/" + id, { fields: "name,uri,images,owner(display_name),description,tracks(total),items(total)" })
-      .catch(() => ({ uri: uri, name: "Playlist" }));
-    let items = [], blocked = false;
+      .catch(() => ({ uri: uri, name: known.name || "Playlist", images: known.img ? [{ url: known.img }] : [] }));
+    let items = [], blocked = false, failed = null;
     const key = "pl:" + uri;
     const cached = homePageCache[key];
     if (cached && Date.now() - cached.t < 10 * 60 * 1000) items = cached.v;
@@ -13821,16 +13825,24 @@ async function homePlaylistPage(uri) {
       };
       let j = null;
       try { j = await page(0); }
-      catch (e) { try { limit = 10; j = await page(0); } catch (e2) { blocked = true; } }   // some apps may only read 10 at a time
+      catch (e) {
+        try { limit = 10; j = await page(0); }                           // some apps may only read 10 at a time
+        catch (e2) { if (!spHeld() && (e2.status === 403 || e2.status === 404)) blocked = true; else failed = e2; }
+      }
       while (j && seq === homePageSeq) {
         items = items.concat(j.items || []);
         if (!j.next || items.length >= 1000 || !(j.items || []).length) break;
         j = await page(items.length).catch(() => null);
       }
-      if (!blocked) homePageCache[key] = { t: Date.now(), v: items };
+      if (!blocked && !failed) homePageCache[key] = { t: Date.now(), v: items };
     }
     if (seq !== homePageSeq) return;
-    const tracks = items.map(x => x && (x.item || x.track)).filter(t => t && t.uri && /^spotify:(track|episode):/.test(t.uri)).map(t => ({
+    const saved = failed ? mixSongsGet(idOf(uri)) : null;
+    if (failed && spHeld()) {                                            // open the page again when the hold is over
+      const back = homeStack.length;
+      setTimeout(() => { if (seq === homePageSeq && homeOpen && homeStack.length === back) homePlaylistPage(uri); }, spHoldUntil - Date.now() + 1500);
+    }
+    const tracks = saved ? saved : items.map(x => x && (x.item || x.track)).filter(t => t && t.uri && /^spotify:(track|episode):/.test(t.uri)).map(t => ({
       id: t.id, uri: t.uri, name: t.name, ms: t.duration_ms, explicit: t.explicit,
       img: homeImg((t.album && t.album.images) || t.images, 60),
       sub: t.artists ? t.artists.map(a => a.name).join(", ") : (t.show ? t.show.name : "")
@@ -13844,11 +13856,41 @@ async function homePlaylistPage(uri) {
     if (desc) h += '<div class="dFoot">' + esc(desc) + "</div>";
     if (fyId && idOf(uri) === fyId) h += '<div class="dFoot"><button data-act="fyNew">New picks now</button></div>';
     else if (Object.values(gmIds()).indexOf(idOf(uri)) >= 0) h += '<div class="dFoot"><button data-act="gmNew">New picks now (all genre mixes)</button></div>';
+    const why = !failed ? "" : spHeld() || failed.status === 429 ? spHoldText().replace("Trying again", "The songs load again by themselves")
+      : failed.code === "login" ? "Log in to Spotify to see the songs." : "Couldn't reach Spotify to list the songs. Check the connection.";
+    if (failed) h += '<div class="resMsg">' + esc(why) + (saved ? " These are the songs the app put in this mix." : " Tap Play to start it.") +
+      ' <button data-act="plRetry" data-uri="' + esc(uri) + '">Try again</button></div>';
     h += tracks.length ? '<div class="dList">' + tracks.map((t, i) => trackRow(t, i, { img: true })).join("") + "</div>"
-      : '<div class="resMsg">' + (blocked ? "Spotify doesn't let apps like this one list the songs in this playlist (it does this for most playlists Spotify makes). Tap Play to start it."
+      : failed ? "" : '<div class="resMsg">' + (blocked ? "Spotify doesn't let apps like this one list the songs in this playlist (it does this for most playlists Spotify makes). Tap Play to start it."
         : "This playlist is empty.") + "</div>";
     $("homeBody").innerHTML = h;
   } catch (e) { if (seq === homePageSeq) homePageError(e); }
+}
+
+// A playlist's name and picture from what Home already knows (its lists, and the app's own mixes), for when
+// Spotify can't be asked.
+function homeKnownPl(uri) {
+  const fi = fyInfo(), gi = gmInfo(), pi = nrPlInfo();
+  if (fi && fi.uri === uri) return { name: FY_NAME };
+  const m = ((gi && gi.mixes) || []).find(x => x.uri === uri); if (m) return { name: m.fam + " Mix", img: m.img };
+  if (pi && pi.uri === uri) return { name: "New This Week" };
+  const d = homeData || {}, hit = [].concat(d.mine || [], d.spotify || []).find(x => x.uri === uri);
+  return hit ? { name: hit.name, img: hit.img } : {};
+}
+// The songs the app put in each of its own mixes (For You, the genre mixes), so the mix can still be listed when
+// Spotify is holding the app back. LS mixSongs {playlist id: [[id, uri, name, ms, explicit, img, artists]]}.
+function mixSongsPut(id, tracks) {
+  let all; try { all = JSON.parse(LS.getItem("mixSongs") || "{}"); } catch (e) { all = {}; }
+  all[id] = tracks.filter(t => t && t.uri).map(t => [t.id, t.uri, t.name || "", t.duration_ms || 0, t.explicit ? 1 : 0,
+    homeImg(t.album && t.album.images, 60) || "", (t.artists || []).map(a => a.name).join(", ")]);
+  const keep = [fyId].concat(Object.values(gmIds()));
+  Object.keys(all).forEach(k => { if (keep.indexOf(k) < 0) delete all[k]; });
+  try { LS.setItem("mixSongs", JSON.stringify(all)); } catch (e) {}
+}
+function mixSongsGet(id) {
+  let all; try { all = JSON.parse(LS.getItem("mixSongs") || "{}"); } catch (e) { return null; }
+  const l = all[id];
+  return l && l.length ? l.map(x => ({ id: x[0], uri: x[1], name: x[2], ms: x[3], explicit: !!x[4], img: x[5], sub: x[6] })) : null;
 }
 
 /* ---------- For You: a daily mix of songs picked from your listening ----------
@@ -13862,28 +13904,30 @@ async function homePlaylistPage(uri) {
    songs per artist, shuffled. Each day's choice is different. */
 // Spotify limits how fast apps in Development Mode may call it: the mixes go three at a time and wait when told to.
 // Returns the JSON, or null if Spotify won't give it.
-let spSlots = 2, spLastAt = 0; const spWaiters = [];
+let spSlots = 2, spLastAt = 0; const spWaiters = [], SP_GAP = 1500;
 const spCacheMem = {};
-async function spPaced(path, q, keepMin) {
+// memOnly: keep the answer in memory only (big lists asked for many times, like New releases' 80).
+async function spPaced(path, q, keepMin, memOnly) {
   const key = path + "?" + new URLSearchParams(q || {});
   if (keepMin) {                                               // your top artists etc. change slowly: reuse for a while
     let c = spCacheMem[key];
-    if (!c) { try { c = JSON.parse(LS.getItem("spc:" + key) || "null"); } catch (e) {} }
+    if (!c && !memOnly) { try { c = JSON.parse(LS.getItem("spc:" + key) || "null"); } catch (e) {} }
     if (c && Date.now() - c.t < keepMin * 60000) return c.j;
   }
   if (spHeld()) return null;
   if (spSlots > 0) spSlots--; else await new Promise(r => spWaiters.push(r));
   try {
     for (let tries = 0; tries < 2; tries++) {
-      // About one a second: a burst (New releases asks for ~80 lists) can make Spotify say "slow down", which also
-      // holds the song check. Background work isn't in a hurry.
-      const gap = spLastAt + 900 - Date.now(); spLastAt = Math.max(Date.now(), spLastAt + 900);
+      // One every 1.5 s: the morning's mixes and New releases together ask for ~170 things, and at one a second
+      // Spotify said "slow down", which holds everything else too (playlist pages, the song check's extras).
+      // Background work isn't in a hurry.
+      const gap = spLastAt + SP_GAP - Date.now(); spLastAt = Math.max(Date.now(), spLastAt + SP_GAP);
       if (gap > 0) await new Promise(w => setTimeout(w, gap));
       if (spHeld()) return null;
       let r; try { r = await api("GET", path, q); } catch (e) { r = null; }
       if (r && r.ok) {
         const j = await r.json();
-        if (keepMin) { const c = { t: Date.now(), j: j }; spCacheMem[key] = c; try { LS.setItem("spc:" + key, JSON.stringify(c)); } catch (e) {} }
+        if (keepMin) { const c = { t: Date.now(), j: j }; spCacheMem[key] = c; if (!memOnly) try { LS.setItem("spc:" + key, JSON.stringify(c)); } catch (e) {} }
         return j;
       }
       if (r && r.status === 429) return null;                      // held now (see spHold): give up, try another time
@@ -14030,6 +14074,7 @@ async function fyMake(force) {
     api("PUT", "/playlists/" + encodeURIComponent(id), null,
       { description: "Picked for you on " + when + " from your listening, by the Lyrics app. New picks every day." }).catch(() => {});
     LS.setItem("fyInfo", JSON.stringify({ day: day, id: id, uri: "spotify:playlist:" + id, n: uris.length, at: Date.now() }));
+    mixSongsPut(id, tracks);
     LS.setItem("fyPrev", JSON.stringify(tracks.map(t => t.id).concat(info && info.day !== day ? (JSON.parse(LS.getItem("fyPrev") || "[]")).slice(0, 40) : []).slice(0, 80)));
     delete homePageCache["pl:spotify:playlist:" + id];
     if (homeOpen && !homeStack.length) homeRender();
@@ -14297,6 +14342,7 @@ async function gmMake(force) {
       if (r && r.status === 404) { const ids = gmIds(); delete ids[f]; LS.setItem("gmIds", JSON.stringify(ids)); continue; }   // deleted in Spotify
       if (!r || !r.ok) { const e = jamErr(r && (r.status === 401 || r.status === 403) ? "perm" : r ? "err" : "net"); e.status = r && r.status; lastErr = e; continue; }
       delete homePageCache["pl:spotify:playlist:" + id];
+      mixSongsPut(id, tracks);
       const img = (tracks.find(t => t.album && t.album.images && t.album.images.length) || {}).album;
       mixes.push({ fam: f, id: id, uri: "spotify:playlist:" + id, n: uris.length, img: img ? (img.images[1] || img.images[0]).url : "",
         who: F.main.slice(0, 3).map(a => a.name).join(", ") });
@@ -14507,7 +14553,7 @@ async function nrPick() {
   let read = 0;
   const found = new Map();
   await Promise.all(artists.map(a => ["album", "single"].map(g =>
-    spPaced("/artists/" + a.id + "/albums", { include_groups: g, market: "from_token", limit: "10" }).then(j => {
+    spPaced("/artists/" + a.id + "/albums", { include_groups: g, market: "from_token", limit: "10" }, 600, true).then(j => {   // kept 10 h: a retry after a hold asks only for the rest
       if (!j) return;
       read++;
       (j.items || []).forEach(x => {
@@ -14728,6 +14774,7 @@ $("homeBody").addEventListener("click", e => {
     if (a === "artist") { homePageOpen(act.getAttribute("data-uri")); return; }
     if (a === "play" && homePage) { homePlay({ context_uri: homePage.context }); return; }
     if (a === "shuffle") { homePageShuffle(); return; }
+    if (a === "plRetry") { if (spHeld()) flash(spHoldText()); else homePlaylistPage(act.getAttribute("data-uri")); return; }
     if (a === "gmNew") {
       act.disabled = true; act.textContent = "Picking songs…";
       const back = homePage && homePage.context;
@@ -16220,7 +16267,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 22 · Shows: tap for directions";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 23 · Playlist pages during a Spotify slow-down";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
