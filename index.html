@@ -3235,7 +3235,9 @@ async function upNextDue() {
   UN.timer = 0;
   const id = S.id;
   upNextShow();
-  if (UN.fetching || dataSaver() || spHeld() || !LS.getItem("refresh") || (UN.qFor === id && Date.now() - UN.qAt < 30000)) return;
+  // The queue read when the song started is used if it's under 5 minutes old (one request a song, not two). A song
+  // queued, played or shuffled from this app clears it (UN.qAt = 0 in api), so then it's read again.
+  if (UN.fetching || dataSaver() || spHeld() || !LS.getItem("refresh") || (UN.qFor === id && UN.qAt && Date.now() - UN.qAt < 5 * 60000)) return;
   UN.fetching = true;
   try { const q = await spPaced("/me/player/queue"); if (S.id === id && UN.on) upNextSet(q); }
   finally { UN.fetching = false; }
@@ -3776,6 +3778,8 @@ async function poll() {
     if (!token) { polling = false; showSetup(); return; }
     // Spotify said "slow down" (often because of background work: shelves, mixes): the song check is what matters
     // most, so it still asks every 15 s instead of going quiet for the whole wait; the rest stays held.
+    // Over Spotify's quota for the song check: wait it out (asking again only keeps it used up).
+    if (Date.now() < (S.pollQuota || 0)) { polling = false; schedulePoll(Math.min(S.pollQuota - Date.now() + 500, 30 * 60000)); return; }
     if (spHeld() && Date.now() - (S.heldPollAt || 0) < 15000) { polling = false; schedulePoll(Math.min(15000, spHoldUntil - Date.now() + 500)); return; }
     if (spHeld()) S.heldPollAt = Date.now();
     const r = await fetchT("https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode", {
@@ -3784,7 +3788,11 @@ async function poll() {
     S.lastOk = performance.now(); S.netDown = false;
     if (r.status === 204) idle("Nothing playing");
     else if (r.status === 401) LS.removeItem("access");
-    else if (r.status === 429) { spHold(r); delay = Math.min(60000, spHoldUntil - Date.now() + 500); flash(spHoldText()); }
+    else if (r.status === 429) {
+      const quota = await spQuota(r);
+      if (quota) { S.pollQuota = quota; delay = quota - Date.now() + 500; flash("Spotify's request allowance for this app is used up for now. Lyrics keep running; checking the song again in " + spWaitText(delay) + "."); }
+      else { spHold(r); delay = Math.min(60000, spHoldUntil - Date.now() + 500); flash(spHoldText()); }
+    }
     else if (r.ok) {
       const j = await r.json();
       if (j.item && j.currently_playing_type === "episode") j.item = epItem(j.item);
@@ -3812,7 +3820,16 @@ async function poll() {
   const offline = netNote();
   polling = false;
   if (!offline && delay === POLL_MS) {
-    if (dataSaver()) delay = 10000;
+    // Every check is a Spotify request, and Spotify counts them all (the PC and the radio share one allowance).
+    // Full speed only while a song plays on a screen you can see. Paused or nothing playing: 10 s after 2 min,
+    // 15 s after 10 min. Page in the background: 20 s while playing (the song's end is still caught on time,
+    // below), 60 s otherwise. Coming back to the page, a press in the app or the connection returning checks at once.
+    if (S.playing) S.quietSince = 0; else if (!S.quietSince) S.quietSince = Date.now();
+    const quiet = S.quietSince ? Date.now() - S.quietSince : 0;
+    if (document.visibilityState === "hidden") delay = S.playing ? 20000 : 60000;
+    else if (quiet > 10 * 60000) delay = 15000;
+    else if (quiet > 2 * 60000) delay = 10000;
+    else if (dataSaver()) delay = 10000;
     const left = S.playing && S.duration ? S.duration - rawSec() : 0;           // song ends sooner: check right then
     if (left > 0 && left * 1000 < delay) delay = left * 1000 + 700;
   }
@@ -4033,7 +4050,20 @@ function spHold(r) {
   spHoldUntil = Date.now() + Math.min(sec, 3 * 3600) * 1000;
 }
 const spHeld = () => Date.now() < spHoldUntil;
-const spHoldText = () => { const m = Math.ceil((spHoldUntil - Date.now()) / 60000); return "Spotify asked the app to slow down. Trying again in " + (m <= 1 ? "a minute" : m + " minutes") + "."; };
+// Spotify has two kinds of "too many requests" (both 429): a short-term rate limit (handled above), and a quota
+// on the total for the developer account, marked reason "QUOTA_EXCEEDED" in the answer. Asking again doesn't help a
+// quota and its wait can be hours, so the app waits out all of Spotify's Retry-After (up to a day) and says so.
+let spQuotaHit = false;
+async function spQuota(r) {
+  if (!r || r.status !== 429) return false;
+  let j = null; try { j = await r.clone().json(); } catch (e) {}
+  if (!(j && j.error && j.error.reason === "QUOTA_EXCEEDED")) return false;
+  const told = Number(r.headers.get("Retry-After"));
+  return Date.now() + Math.min(told > 0 ? told : 3600, 24 * 3600) * 1000;   // when it may be asked again
+}
+const spWaitText = ms => { const m = Math.ceil(ms / 60000); return m <= 1 ? "a minute" : m < 90 ? m + " minutes" : Math.round(m / 60) + " hours"; };
+const spHoldText = () => spQuotaHit && spHeld() ? "Spotify's request allowance for this app is used up for now. Trying again in " + spWaitText(spHoldUntil - Date.now()) + "."
+  : "Spotify asked the app to slow down. Trying again in " + spWaitText(spHoldUntil - Date.now()) + ".";
 async function api(method, path, query, body) {
   const token = await getToken();
   if (!token) { showSetup(); return null; }
@@ -4046,7 +4076,9 @@ async function api(method, path, query, body) {
   const opts = { method: method, headers: headers };
   if (body) { headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
   const r = await fetchT(url, opts);
-  spHold(r);
+  const quota = await spQuota(r);
+  if (quota) { spHoldUntil = Math.max(spHoldUntil, quota); spQuotaHit = true; }
+  else { const was = spHoldUntil; spHold(r); if (spHoldUntil !== was) spQuotaHit = false; }
   // Your own press went through while the app was holding back: Spotify is answering again, so end the hold
   // and look at what's playing now (a skip shows its new song straight away). The back-off still doubles if
   // Spotify says "slow down" again.
@@ -14561,24 +14593,34 @@ async function nrPick() {
   // shelf counts the artists (nrStep, written into #nrNote without redrawing Home).
   let read = 0, partN = 0;
   const found = new Map();
+  // Today's progress is saved artist by artist (LS nrProg: {day, done: {artist id: [releases found]}}), so a reload
+  // or a hold part-way through goes on from where it stopped instead of asking Spotify for all 80 lists again.
+  let prog = null; try { prog = JSON.parse(LS.getItem("nrProg") || "null"); } catch (e) {}
+  if (!prog || prog.day !== fyToday()) prog = { day: fyToday(), done: {} };
+  artists.forEach(a => (prog.done[a.id] || []).forEach(x => { if (x && x.id && !found.has(x.id)) found.set(x.id, x); }));
+  if (found.size && !((nrData() || {}).items || []).length) { partN = found.size; nrPart = nrSort(found); if (homeOpen && !homeStack.length) homeRender(); }
   for (let k = 0; k < artists.length; k++) {
     const a = artists[k];
+    if (prog.done[a.id]) { read++; continue; }                     // checked earlier today
     if (spHeld()) break;
     nrStep = "Checking your artists… " + (k + 1) + " of " + artists.length;
     const note = $("nrNote"); if (note) note.textContent = nrStep;
-    const t0 = Date.now();
+    const t0 = Date.now(), mine = [];
+    let ok = 0;
     await Promise.all(["album", "single"].map(g =>
     spPaced("/artists/" + a.id + "/albums", { include_groups: g, market: "from_token", limit: "10" }, 600, true).then(j => {   // kept 10 h: a retry after a hold asks only for the rest
       if (!j) return;
-      read++;
+      read++; ok++;
       (j.items || []).forEach(x => {
         const age = x && nrAge(x.release_date);
         if (!x || !x.id || !x.uri || age === null || age < 0 || age > NR_DAYS || found.has(x.id)) return;
         const by = (x.artists || []).filter(y => y && y.name);
-        found.set(x.id, { id: x.id, uri: x.uri, name: x.name || "", img: homeImg(x.images, 200), date: x.release_date, n: x.total_tracks || 0,
-          who: by.slice(0, 2).map(y => y.name).join(", "), r: Math.min(...by.map(y => rank[y.id] === undefined ? 99 : rank[y.id]).concat(99)) });
+        const it = { id: x.id, uri: x.uri, name: x.name || "", img: homeImg(x.images, 200), date: x.release_date, n: x.total_tracks || 0,
+          who: by.slice(0, 2).map(y => y.name).join(", "), r: Math.min(...by.map(y => rank[y.id] === undefined ? 99 : rank[y.id]).concat(99)) };
+        found.set(x.id, it); mine.push(it);
       });
     })));
+    if (ok === 2) { prog.done[a.id] = mine; try { LS.setItem("nrProg", JSON.stringify(prog)); } catch (e) {} }
     // Nothing on the shelf yet: show what's found so far, artist by artist (Home redrawn only when something new turns up).
     if (found.size !== partN && !((nrData() || {}).items || []).length) {
       partN = found.size; nrPart = nrSort(found);
@@ -16296,7 +16338,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 23 · New releases fill in as they are found";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 23 · Fewer Spotify requests";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

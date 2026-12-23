@@ -93,6 +93,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] Fewer Spotify requests: the song check slows down when paused, idle or in the background; New releases picks up where it stopped after a reload; Spotify's quota refusals are waited out; one queue read per song (#PRNUM).
 - [x] New releases fill in on the shelf as each artist is checked; the saved list isn't dropped when storage is low (#242).
 - [x] New releases: Try again is paced too, and the shelf counts the artists while it checks (#241).
 - [x] Passenger lyrics tab on phones turned off, to cut Spotify requests (#240).
