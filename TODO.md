@@ -93,6 +93,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] New releases: Try again is paced too, and the shelf counts the artists while it checks (#PR).
 - [x] Passenger lyrics tab on phones turned off, to cut Spotify requests (#240).
 - [x] Yesterday's mixes and New releases stay on Home until today's are ready, without error boxes; New releases checks one artist every 12 s (#239).
 - [x] Playlist pages no longer say "Spotify doesn't let apps list this" when the app is only waiting out a Spotify slow-down or offline: they say why, list the app's own mixes from the device, and reload when the wait ends; background Spotify requests paced at 1.5 s (#238).
