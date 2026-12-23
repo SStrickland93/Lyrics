@@ -93,6 +93,7 @@ Already picked from these lists and done: #1 timing that fixes itself (#207), #4
 
 ## Done
 
+- [x] Playlist pages no longer say "Spotify doesn't let apps list this" when the app is only waiting out a Spotify slow-down or offline: they say why, list the app's own mixes from the device, and reload when the wait ends; background Spotify requests paced at 1.5 s (#PR).
 - [x] Shows: tapping a game or concert plots directions to its venue on the map (a stop when a trip is running); Tickets and Scores buttons keep the old taps (#237).
 - [x] Spotify search: songs whose title is what you typed show before podcasts and albums with the same name (#236).
 - [x] Drop a pin on the map (hold a finger on it) to save that spot as a saved place or go there; saved places show as ★ marks on the map (#235).
