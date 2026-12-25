@@ -4,6 +4,7 @@ A running list of work for this app. Add new tasks under **Open**, and move them
 
 ## Open
 
+- [ ] On the truck radio (after the app update): tap the mic, say a command, then skip and restart a song with the steering wheel. If it still doesn't hear you, send a report so the Problem log shows what the microphone did. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): open Shows, tap a game and a concert, and check the map routes to the right venue. *Needs Stephen.*
 - [ ] On the truck radio (after the page and app update): have the news read aloud while navigating, and say whether a turn goes first and the headline is read again after. *Needs Stephen.*
 - [ ] On the truck radio (after the page update): drive with the adapter connected, then look at Trips for the idling on the drive and this month, and at the oil change row (Idle + towing). *Needs Stephen.*

@@ -15821,7 +15821,7 @@ $("bkFile").onchange = () => {
    "read the news" / "stop reading".
    The radio's Android speech recognizer does the listening (LyricsNative.listen → lyricsVoice);
    in desktop Chrome its own recognizer is used. Answers are shown at the top and spoken. */
-const VC = { on: false, hideT: 0, web: null };
+const VC = { on: false, hideT: 0, web: null, dogT: 0 };
 const vcWebRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 function vcCan() { try { if (NATIVE && NATIVE.canListen) return !!NATIVE.canListen(); } catch (e) { return false; } return !NATIVE && !!vcWebRec; }
 function vcBar(main, sub, ms) {
@@ -15855,11 +15855,22 @@ window.lyricsVoice = (state, data) => {
   else if (state === "result") { vcListening(false); let alts = []; try { alts = JSON.parse(data) || []; } catch (e) {} vcRun(alts); }
   else if (state === "error") {
     vcListening(false);
-    // Android: 6 = heard nothing, 7 = didn't understand; "perm" = microphone not allowed.
-    if (data === "perm") vcSay("I need the microphone for voice commands.", "Allow it in Android settings for Lyrics");
-    else if (data === "6" || data === "7") vcBar("Didn't catch that.", "Tap the mic and try again", 3000);
-    else vcBar("Voice isn't working right now.", "", 3000);
+    if (data === "perm") { vcSay("I need the microphone for voice commands.", "Allow it in Android settings for Lyrics"); return; }
+    // The app sends "<code>|<ready>|<speech>|<loudest dB>": what Android's recognizer said and what the microphone did.
+    // Codes: 6 = heard nothing, 7 = didn't understand, 1/2/4/11 = network or server, 3 = audio, 8 = busy,
+    // "timeout" = no answer 15 s after it was ready, "stuck" = never got ready (the app gave up on both).
+    const [code, ready, speech, db] = String(data).split("|"), quiet = ready === "1" && speech !== "1" && Number(db) < 2;
+    const why = { 1: "network timed out", 2: "no network", 3: "microphone error", 4: "speech server error", 5: "recognizer error", 6: "heard nothing",
+      7: "didn't understand", 8: "recognizer busy", 9: "no microphone permission", 11: "speech server dropped", 12: "language not supported",
+      13: "language not available", timeout: "no answer in 15 s", stuck: "recognizer never started", start: "couldn't start" }[code] || "error " + code;
+    if (db !== undefined) plog("warn", "Voice: " + why + (quiet ? " (microphone silent)" : "") + " · ready " + (ready === "1" ? "yes" : "no") +
+      ", speech " + (speech === "1" ? "yes" : "no") + ", loudest " + db + " dB", "voice " + code);
+    if (quiet) vcBar("The microphone didn't pick anything up.", "Tap the mic and try again", 4000);
+    else if (code === "6" || code === "7") vcBar("Didn't catch that.", "Tap the mic and try again", 3000);
+    else if (/^(1|2|4|11)$/.test(code)) vcBar("Voice needs a data connection.", "Check the hotspot and try again", 4000);
+    else vcBar("Voice isn't working right now.", "Tap the mic to try again", 3000);
   } else if (state === "idle") vcListening(false);
+  if (state === "listening" || state === "ready") { clearTimeout(VC.dogT); VC.dogT = setTimeout(() => { if (VC.on) vcStop(); }, 25000); }   // the app ends it by 20 s; this is a backstop
 };
 // What was heard, tidied: lower case, no punctuation, and without the filler people add when they talk to a car
 // ("hey", "hold on", "can you", "please", "a little"), so "hold on, pause it please" reads as "pause it".
@@ -16338,7 +16349,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 23 · Fewer Spotify requests";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 25 · Voice and wheel buttons fix";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +

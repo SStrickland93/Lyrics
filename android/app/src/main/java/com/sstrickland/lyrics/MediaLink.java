@@ -74,6 +74,7 @@ final class MediaLink {
     private Object playbackCb;               // AudioManager.AudioPlaybackCallback (API 26+)
     private boolean musicOn = false;
     private long musicOffAt = 0, claimAt = 0;
+    private boolean claimOnce = false;       // the next claim runs in "auto" mode too (after a voice command)
 
     MediaLink(Activity act, Handler handler, Out out) {
         this.act = act;
@@ -272,7 +273,9 @@ final class MediaLink {
 
     private final Runnable claim = new Runnable() {
         @Override public void run() {
-            if (session == null || !mode.equals("app")) return;
+            boolean once = claimOnce;
+            claimOnce = false;
+            if (session == null || !(mode.equals("app") || (once && mode.equals("auto")))) return;
             claimAt = SystemClock.elapsedRealtime();
             if (Build.VERSION.SDK_INT < 26) {                          // older Android: the playing session gets them
                 session.setActive(false); session.setActive(true);
@@ -301,6 +304,16 @@ final class MediaLink {
     void claimSoon(long ms) {
         handler.removeCallbacks(claim);
         handler.postDelayed(claim, ms);
+    }
+
+    /** A voice command just finished. The speech recognizer's beeps make it the last app that played sound, so
+     *  Android (and the radio) would send the steering-wheel buttons there, where skip and restart do nothing.
+     *  Take them once, even in "auto": this app's session passes them on to Spotify wherever it plays. When
+     *  Spotify next starts playing by itself, Android hands them back to it as usual. */
+    void voiceDone() {
+        if (session == null) return;
+        claimOnce = true;
+        claimSoon(1200);
     }
 
     /** The app came back on screen: take the buttons back if something else played meanwhile. */
