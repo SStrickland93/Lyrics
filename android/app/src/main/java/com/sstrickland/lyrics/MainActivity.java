@@ -963,6 +963,7 @@ public class MainActivity extends Activity implements Updater.Callback {
         if (voice != null) voice.stop();                                   // don't listen to ourselves
         if (voiceIn == null) voiceIn = new VoiceInput(this, new VoiceInput.Out() {
             @Override public void js(String script) { runJs(script); }
+            @Override public void ended() { if (media != null) media.voiceDone(); }
         });
         voiceIn.start();
     }
