@@ -301,7 +301,7 @@
   .pkCard .pkIn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .42s cubic-bezier(.4,0,.3,1); }
   .pkCard.up .pkIn { transform: rotateY(180deg); }
   .pkCard .pkF, .pkCard .pkB { position: absolute; inset: 0; border-radius: 5%/3.6%; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; box-shadow: 0 6px 16px rgba(0,0,0,.5); }
-  .pkCard .pkF { transform: rotateY(180deg); background: #2a3846; }
+  .pkCard .pkF { transform: rotateY(180deg); background: #2a3846 center / 100% 100% no-repeat; }
   .pkCard .pkF img { width: 100%; height: 100%; display: block; }
   .pkB { background: radial-gradient(circle, #ffd77a 0 9%, #1a1320 9.5% 12%, transparent 12.5%), radial-gradient(circle, #2f5fa8 0 26%, #1d3c78 27%); border: 5px solid #d9b45a; }
   .pkB::after { content: ""; position: absolute; inset: 7px; border-radius: 4px; border: 2px solid rgba(255,215,122,.5); }
@@ -12344,13 +12344,32 @@ function pkSetView() {
     if (yg && mx && PK.view === "set" && PK.setId === set[0]) mx.innerHTML = pkMixHtml(set);
   }).catch(() => {});
   if (ja) pkJaNamesFill([set]);                                   // start loading the cards while they choose
+  pkPrepSoon(set);
 }
 
 // ----- opening a pack -----
 function pkStop() { const r = PK.run; if (!r) return; r.dead = true; r.timers.forEach(clearTimeout); PK.run = null; }
-function pkLoadImg(u) {
+function pkLoadImg(u, ms) {
   return new Promise(res => { if (!u) return res(); const i = new Image(); if (PK_CORS.test(u)) i.crossOrigin = "anonymous";
-    const t = setTimeout(res, 10000); i.onload = i.onerror = () => { clearTimeout(t); res(); }; i.src = u; });
+    const t = setTimeout(res, ms || 10000); i.onload = i.onerror = () => { clearTimeout(t); res(); }; i.src = u; });
+}
+// The next pack is made (and its pictures start loading) as soon as a set's page shows, and again after each pack, so
+// pressing Open usually finds everything here already. It's only saved to the collection when it's opened.
+// PK.pre = {id, road, pack, small, first}: small = the small pictures (all of them, ~30 KB each), first = card 1's big one.
+function pkPrep(set, road) {
+  const id = set[0];
+  if (PK.pre && PK.pre.id === id && PK.pre.road === !!road) return PK.pre;
+  const cards = PK.cards[id]; if (!cards) return null;
+  const pack = pkBuild(set, cards, road); if (!pack.length) return null;
+  const pre = PK.pre = { id, road: !!road, pack };
+  pre.small = Promise.all(pack.map(x => pkLoadImg(x.c[4], 8000)));
+  pre.first = pkLoadImg(pack[0].c[5] || pack[0].c[4], 8000);
+  pack.slice(1).reduce((p, x) => p.then(() => pkLoadImg(x.c[5], 15000)), pre.first);   // the big ones, in order
+  return pre;
+}
+function pkPrepSoon(set) {
+  if (dataSaver() || !set) return;
+  pkCards(set[0]).then(() => { if (PK.open && PK.setId === set[0]) pkPrep(set, RD.n && rdOnly()); }).catch(() => {});
 }
 async function pkOpen(road) {
   const set = pkSetOf(PK.setId); if (!set || PK.loading) return;
@@ -12363,18 +12382,20 @@ async function pkOpen(road) {
   $("pkBody").innerHTML = '<div class="pkStage" id="pkStage">' + pkPackHtml(set) + '<div class="pkHint" id="pkHint">Opening…</div></div>';
   let cards;
   try { cards = await pkCards(set[0]); } catch (e) { PK.loading = false; if (!run.dead) pkMsg("Couldn't load this set’s cards" + (navigator.onLine === false ? " (no connection)" : "") + '.<button class="pkMore" data-pk="' + (road ? "road" : "open") + '">Try again</button>'); return; }
-  const pack = pkBuild(set, cards, road);
+  const pre = pkPrep(set, road); PK.pre = null;
+  const pack = pre ? pre.pack : [];
   if (!pack.length) { PK.loading = false; pkMsg("This set has no cards to open."); return; }
   if (road && !rdUse()) { PK.loading = false; return pkSetView(); }
   pkSave(set, pack, who, road);
-  const last = pack[pack.length - 1].c, hit = pkHit(last[2]);
-  // Pictures first, so no card flips over to a blank. The shake and tear play while they load.
+  // The small pictures and card 1's big one first (the rest keep loading while you look), so no card turns over to a
+  // blank: each card shows its small picture until the big one is in. The shake plays while they load.
   const pack$ = $("pkStage").querySelector(".pkPack");
   pack$.classList.add("shake");
-  await Promise.all(pack.map(x => pkLoadImg(x.c[5] || x.c[4])));
+  await Promise.race([Promise.all([pre.small, pre.first]), new Promise(r => setTimeout(r, 6000))]);
   PK.loading = false;
   if (run.dead) return;
   pkDeal(run, set, pack, who, road);
+  pkPrepSoon(set);                                                // the one after
 }
 // The cards come out as a face-down stack and turn over one at a time, big enough to read on the radio.
 // Swipe left (or tap) for the next card, swipe right to look at the last one again. Cards you've seen go to a small
@@ -12399,7 +12420,7 @@ function pkDeal(run, set, pack, who, road) {
   pack.forEach((x, i) => {
     const r = x.c[2], holo = yg ? !ygLow(r) && r !== "Rare" : x.v || r === "Rare Holo" || pkHit(r);
     h += '<div class="pkCard" data-i="' + i + '" style="width:' + cw + "px;height:" + ch + "px;transform:translate(" + cx + "px," + (cy + 40) + "px);opacity:0;z-index:" + (30 - i) + '"><div class="pkIn"><div class="pkB"></div><div class="pkF' +
-      (holo ? " pkHolo" : "") + '">' + pkImg(x.c[5] || x.c[4]) + "</div></div></div>";
+      (holo ? " pkHolo" : "") + '"' + (x.c[4] && x.c[5] ? ' style="background-image:url(&quot;' + esc(x.c[4]) + '&quot;)"' : "") + '>' + pkImg(x.c[5] || x.c[4]).replace(' loading="lazy"', "") + "</div></div></div>";
   });
   h += '<div class="pkGlow" id="pkGlow"></div><div class="pkCap" id="pkCap" style="top:' + (cy + ch + 8) + "px;" + (tp ? "left:" + (cx - 20) + "px;right:auto;width:" + (cw + 40) + "px" : "") + '"></div>' +
     (tp ? '<div class="pkTr" id="pkTr" style="left:' + (cx + cw + 24) + "px;width:" + tw + "px;top:" + cy + 'px;bottom:12px"></div>' : "") +
@@ -16349,7 +16370,7 @@ $("storeClear").onclick = () => {
   const N = window.LyricsNative; if (N && N.cacheClear) { try { N.cacheClear(); } catch (e) {} }   // and the web cache (reports back)
   storageNote(); tempStatus("Cache cleared.", 3000);
 };
-const PAGE_BUILD = "Dec 25 · Voice and wheel buttons fix";   // bump on each change, so you can tell which page the radio has
+const PAGE_BUILD = "Dec 30 · Faster card packs";   // bump on each change, so you can tell which page the radio has
 function showVersion() {
   const app = (navigator.userAgent.match(/LyricsApp\/(\d+)/) || [])[1];
   $("appVer").textContent = "Page " + PAGE_BUILD + (app ? " · App " + app : "") +
